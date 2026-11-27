@@ -8,13 +8,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('globalTopTierContainer');
     if (!refreshBtn || !container) return;
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const L = isEn ? {
+        empty: 'No players ranked yet. Complete the first game to claim the top spot!',
+        player: 'Player', guest: 'Guest', rankTitle: 'Title: ', rankedSuffix: ' Ranked Games', tierPts: 'Tier Points'
+    } : {
+        empty: 'Henüz sıralamaya giren bir oyuncu bulunmuyor. İlk oyunu tamamlayarak zirvenin ilk sahibi olun!',
+        player: 'Oyuncu', guest: 'Misafir', rankTitle: 'Ünvan: ', rankedSuffix: ' Oyun Derecesi', tierPts: 'Tier Puanı'
+    };
+
     const renderGlobalTier = (entries) => {
         container.textContent = '';
 
         if (!Array.isArray(entries) || entries.length === 0) {
             const empty = document.createElement('div');
             empty.style.cssText = 'padding: 2rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;';
-            empty.textContent = 'Henüz sıralamaya giren bir oyuncu bulunmuyor. İlk oyunu tamamlayarak zirvenin ilk sahibi olun!';
+            empty.textContent = L.empty;
             container.appendChild(empty);
             return;
         }
@@ -37,24 +46,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const nameRow = document.createElement('div');
             nameRow.className = 'tier-player-name';
             const nameSpan = document.createElement('span');
-            nameSpan.textContent = entry.playerDisplayName || 'Oyuncu';
+            nameSpan.textContent = entry.playerDisplayName || L.player;
             nameRow.appendChild(nameSpan);
 
             if (entry.isGuestSession) {
                 const guestPill = document.createElement('span');
                 guestPill.className = 'guest-pill';
-                guestPill.textContent = 'Misafir';
+                guestPill.textContent = L.guest;
                 nameRow.appendChild(guestPill);
             }
 
             const subRow = document.createElement('div');
             subRow.className = 'tier-player-sub';
-            subRow.appendChild(document.createTextNode('Ünvan: '));
+            subRow.appendChild(document.createTextNode(L.rankTitle));
             const titleStrong = document.createElement('strong');
             titleStrong.style.color = 'var(--gold-bright)';
             titleStrong.textContent = entry.tierTitle || 'Ehliyetli';
             subRow.appendChild(titleStrong);
-            subRow.appendChild(document.createTextNode(` • ${entry.gamesRankedCount} Oyun Derecesi`));
+            subRow.appendChild(document.createTextNode(` • ${entry.gamesRankedCount}${L.rankedSuffix}`));
 
             meta.appendChild(nameRow);
             meta.appendChild(subRow);
@@ -66,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ptsVal.textContent = String(entry.totalTierPoints);
             const ptsLbl = document.createElement('div');
             ptsLbl.className = 'tier-points-lbl';
-            ptsLbl.textContent = 'Tier Puanı';
+            ptsLbl.textContent = L.tierPts;
             ptsBox.appendChild(ptsVal);
             ptsBox.appendChild(ptsLbl);
 

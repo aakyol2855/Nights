@@ -37,11 +37,12 @@ public sealed partial class GameScoreService : IGameScoreService
     private const string GuestSessionKey = "Divan.Oyunhane.GuestScores.v1";
     private const string CacheVersionKey = "Divan.Oyunhane.CacheVersion";
 
-    // Grand Prix / Tier Puan Dağıtım Tablosu (1. -> 10. sıra)
-    private static readonly int[] BaseTierPointsByRank = [100, 80, 65, 50, 40, 30, 25, 20, 15, 10];
+    // Orantılı Grand Prix / Tier Puan Dağıtım Oranları (1. -> 10. sıra: %100 .. %10)
+    private static readonly double[] TierRankRatios = [1.00, 0.80, 0.65, 0.50, 0.40, 0.30, 0.25, 0.20, 0.15, 0.10];
 
     private readonly ApplicationDbContext _context;
     private readonly IGameRegistryService _registry;
+    private readonly IGameSettingService _settingService;
     private readonly IMemoryCache _cache;
     private readonly ILogger<GameScoreService> _logger;
 
@@ -51,11 +52,13 @@ public sealed partial class GameScoreService : IGameScoreService
     public GameScoreService(
         ApplicationDbContext context,
         IGameRegistryService registry,
+        IGameSettingService settingService,
         IMemoryCache cache,
         ILogger<GameScoreService> logger)
     {
         _context = context;
         _registry = registry;
+        _settingService = settingService;
         _cache = cache;
         _logger = logger;
     }
@@ -74,6 +77,16 @@ public sealed partial class GameScoreService : IGameScoreService
             {
                 Success = false,
                 Message = "İstenen oyun modülü bulunamadı veya aktif değil."
+            };
+        }
+
+        var gameSetting = await _settingService.GetEffectiveSettingAsync(module.Slug, ct);
+        if (gameSetting != null && !gameSetting.IsEnabled)
+        {
+            return new GameScoreSubmitResultDto
+            {
+                Success = false,
+                Message = "Bu oyun yönetici tarafından geçici olarak devre dışı bırakılmıştır."
             };
         }
 
@@ -265,7 +278,8 @@ public sealed partial class GameScoreService : IGameScoreService
                         (diffKey == "all" || string.Equals(g.Difficulty, diffKey, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
-        return BuildFinalGameTop10(module, permanentCandidates, guestScores, currentUserId);
+        var effectiveSetting = await _settingService.GetEffectiveSettingAsync(module.Slug, ct);
+        return BuildFinalGameTop10(module, effectiveSetting, permanentCandidates, guestScores, currentUserId);
     }
 
     public async Task<IReadOnlyList<GlobalTierEntryDto>> GetGlobalTopTierListAsync(
@@ -328,16 +342,23 @@ public sealed partial class GameScoreService : IGameScoreService
         CancellationToken ct)
     {
         var activeModules = _registry.GetActiveGames();
+        var allSettings = await _settingService.GetAllEffectiveSettingsAsync(ct);
         var aggregates = new Dictionary<string, (string DisplayName, int TotalPoints, int GamesCount, int BestRank, bool IsGuest)>(StringComparer.Ordinal);
 
         foreach (var module in activeModules)
         {
+            var effectiveSetting = allSettings.GetValueOrDefault(module.Slug);
+            if (effectiveSetting != null && !effectiveSetting.IsEnabled)
+            {
+                continue;
+            }
+
             var permCandidates = await GetCachedPermanentGameCandidatesAsync(module, "all", ct);
             var moduleGuestScores = guestScores
                 .Where(g => string.Equals(g.GameSlug, module.Slug, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
-            var top10 = BuildFinalGameTop10(module, permCandidates, moduleGuestScores, null);
+            var top10 = BuildFinalGameTop10(module, effectiveSetting, permCandidates, moduleGuestScores, null);
 
             foreach (var entry in top10)
             {
@@ -444,6 +465,7 @@ public sealed partial class GameScoreService : IGameScoreService
 
     private static IReadOnlyList<GameLeaderboardEntryDto> BuildFinalGameTop10(
         IGameModule module,
+        EffectiveGameSettingDto? effectiveSetting,
         IReadOnlyList<PermanentScoreProjection> permanentCandidates,
         IReadOnlyList<GuestSessionScoreItem> guestCandidates,
         string? currentUserId)
@@ -498,14 +520,20 @@ public sealed partial class GameScoreService : IGameScoreService
             .Take(10)
             .ToList();
 
+        var baseTop1Points = effectiveSetting?.BaseTop1Points ?? module.DefaultTop1Points;
+
         for (var i = 0; i < sorted.Count; i++)
         {
             var item = sorted[i];
             item.Rank = i + 1;
 
-            var baseTier = BaseTierPointsByRank[i];
-            var multiplier = diffLookup.GetValueOrDefault(item.Difficulty)?.Multiplier ?? 1.0;
-            item.TierPoints = (int)Math.Round(baseTier * multiplier);
+            var rankRatio = TierRankRatios[i];
+            var diffOpt = diffLookup.GetValueOrDefault(item.Difficulty);
+            var multiplier = diffOpt != null
+                ? (effectiveSetting?.GetMultiplier(diffOpt) ?? diffOpt.Multiplier)
+                : 1.0;
+
+            item.TierPoints = (int)Math.Round(baseTop1Points * rankRatio * multiplier);
         }
 
         return sorted;

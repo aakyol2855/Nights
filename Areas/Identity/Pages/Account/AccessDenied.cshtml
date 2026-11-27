@@ -1,7 +1,7 @@
 @page
 @model Nights.Areas.Identity.Pages.Account.AccessDeniedModel
 @{
-    ViewData["Title"] = "Yetkisiz Erişim";
+    ViewData["Title"] = L["Auth_AccessDeniedTitle"];
 }
 
 <div class="divan-auth-wrapper">
@@ -13,19 +13,19 @@
 
         <span style="font-size: 3rem; color: var(--gold-primary); display: block; margin-bottom: 0.75rem;">۞</span>
         <span class="badge-ottoman" style="border-color: var(--danger-rose); color: var(--danger-rose); margin-bottom: 0.75rem;">
-            <span>✦</span> ERİŞİM REDDEDİLDİ <span>✦</span>
+            <span>✦</span> @L["Auth_AccessDeniedBadge"] <span>✦</span>
         </span>
-        <h1 class="divan-auth-title">Bu Alana Erişim Yetkiniz Yok</h1>
+        <h1 class="divan-auth-title">@L["Auth_AccessDeniedHeading"]</h1>
         <p class="divan-auth-subtitle" style="margin-bottom: 1.75rem;">
-            Talep ettiğiniz makam veya sayfa için gerekli yetki beratına sahip değilsiniz.
+            @L["Auth_AccessDeniedDesc"]
         </p>
 
         <div style="display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;">
             <a asp-area="" asp-controller="Home" asp-action="Index" class="btn-divan-primary">
-                <span>✦ Ana Sayfaya Dön</span>
+                <span>@L["Common_BackHome"]</span>
             </a>
             <a asp-area="" asp-controller="Projects" asp-action="Index" class="btn-ottoman-outline">
-                <span>Projeleri İncele</span>
+                <span>@L["Common_BrowseProjects"]</span>
             </a>
         </div>
     </div>

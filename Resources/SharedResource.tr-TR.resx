@@ -177,4 +177,170 @@
   <data name="Games_Undo" xml:space="preserve"><value>Geri Al</value></data>
   <data name="Games_Mistakes" xml:space="preserve"><value>Hata</value></data>
   <data name="Games_Time" xml:space="preserve"><value>Süre</value></data>
+  <data name="Games_PageTitle" xml:space="preserve"><value>Oyunhane &amp; Genel Top Tier List</value></data>
+  <data name="Games_Badge" xml:space="preserve"><value>MECLİS-İ İRFAN &amp; OYUNHANE</value></data>
+  <data name="Games_Heading" xml:space="preserve"><value>Oyunhane &amp; Zeka Meydanı</value></data>
+  <data name="Games_Subtitle" xml:space="preserve"><value>Tamamı tarayıcınızda sıfır sunucu yüküyle çalışan strateji ve mantık oyunları. Her oyunun ilk 10 listesine girerek kümülatif Tier Puanı toplayın ve Genel Sıralamada zirveye yükselin.</value></data>
+  <data name="Games_ActiveModules" xml:space="preserve"><value>Aktif Oyun Modülleri</value></data>
+  <data name="Games_ModularTag" xml:space="preserve"><value>Tak-Çıkar Modüler Altyapı</value></data>
+  <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Grand Prix Puanlı</value></data>
+  <data name="Games_PlayBtn" xml:space="preserve"><value>✦ Oyna</value></data>
+  <data name="Games_TierSubtitle" xml:space="preserve"><value>Tüm Oyunların Kümülatif Şampiyonluk Puanı</value></data>
+  <data name="Games_Refresh" xml:space="preserve"><value>↻ Yenile</value></data>
+  <data name="Games_EmptyTier" xml:space="preserve"><value>Henüz sıralamaya giren bir oyuncu bulunmuyor. İlk oyunu tamamlayarak zirvenin ilk sahibi olun!</value></data>
+  <data name="Games_GuestPill" xml:space="preserve"><value>Misafir</value></data>
+  <data name="Games_RankTitle" xml:space="preserve"><value>Ünvan:</value></data>
+  <data name="Games_RankedCount" xml:space="preserve"><value>Oyun Derecesi</value></data>
+  <data name="Games_TierPoints" xml:space="preserve"><value>Tier Puanı</value></data>
+  <data name="Games_GrandPrixRule" xml:space="preserve"><value>Grand Prix Kuralı:</value></data>
+  <data name="Games_GrandPrixRuleDesc" xml:space="preserve"><value>Her oyunun Top 10 tablosu sırasıyla 100, 80, 65, 50, 40, 30, 25, 20, 15, 10 baz Tier Puanı × zorluk çarpanı kazandırır.</value></data>
+  <data name="Games_GuestNoticePrefix" xml:space="preserve"><value>Misafir oturumunda kazanılan puanlar yalnızca mevcut oturum süresince geçerlidir. Skorlarınızı kalıcı kılmak ve Genel Top Tier List'te yerinizi korumak için</value></data>
+  <data name="Games_GuestNoticeOr" xml:space="preserve"><value>veya</value></data>
+  <data name="Games_LoginLink" xml:space="preserve"><value>giriş yapın</value></data>
+  <data name="Games_RegisterLink" xml:space="preserve"><value>kayıt olun</value></data>
+  <data name="Games_BackToHub" xml:space="preserve"><value>Oyunhane Vitrinine Dön</value></data>
+  <data name="Games_RegisteredPlayer" xml:space="preserve"><value>Kayıtlı Oyuncu:</value></data>
+  <data name="Games_PermanentScore" xml:space="preserve"><value>Kalıcı Skor</value></data>
+  <data name="Games_GuestSessionBadge" xml:space="preserve"><value>Misafir Oturumu (Geçici Skor)</value></data>
+  <data name="Games_DifficultyAria" xml:space="preserve"><value>Zorluk Seviyeleri</value></data>
+  <data name="Games_LeaderboardSub" xml:space="preserve"><value>En Yüksek Skor &amp; En Kısa Süre Sıralaması</value></data>
+  <data name="Games_AllTab" xml:space="preserve"><value>Genel</value></data>
+  <data name="Games_EmptyLeaderboard" xml:space="preserve"><value>Bu zorluk seviyesinde henüz kayıtlı bir derece yok. İlk rekoru siz kırın!</value></data>
+  <data name="Games_VictoryTitle" xml:space="preserve"><value>Tebrikler, Bulmaca Çözüldü!</value></data>
+  <data name="Games_Score" xml:space="preserve"><value>Skor</value></data>
+  <data name="Games_GuestNickLabel" xml:space="preserve"><value>Oturum Takma Adınız (Liderlik Tablosu İçin):</value></data>
+  <data name="Games_GuestNickPlaceholder" xml:space="preserve"><value>Örn: Seyyah, Mimar Sinan...</value></data>
+  <data name="Games_SubmitScore" xml:space="preserve"><value>✦ Skoru Tabloya İşle</value></data>
+  <data name="Games_PlayAgain" xml:space="preserve"><value>Yeni Oyun Başlat</value></data>
+
+  <data name="Notes_NewHeading" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
+  <data name="Notes_SavedHeading" xml:space="preserve"><value>Kayıtlı Varaklar</value></data>
+  <data name="Notes_PinnedBadge" xml:space="preserve"><value>Sabitlenmiş</value></data>
+  <data name="Notes_EditBtn" xml:space="preserve"><value>Düzenle</value></data>
+  <data name="Notes_DeleteBtn" xml:space="preserve"><value>Sil</value></data>
+  <data name="Notes_Author" xml:space="preserve"><value>Yazar:</value></data>
+  <data name="Notes_AdminTag" xml:space="preserve"><value>(Yönetici)</value></data>
+  <data name="Notes_Edited" xml:space="preserve"><value>Düzenlendi:</value></data>
+  <data name="Notes_Prev" xml:space="preserve"><value>Önceki</value></data>
+  <data name="Notes_Next" xml:space="preserve"><value>Sonraki</value></data>
+  <data name="Notes_EditModalTitle" xml:space="preserve"><value>✦ Notu Düzenle</value></data>
+  <data name="Notes_ShortTitle" xml:space="preserve"><value>Başlık:</value></data>
+  <data name="Notes_ShortContent" xml:space="preserve"><value>İçerik:</value></data>
+  <data name="Notes_ShortWord" xml:space="preserve"><value>Kelime:</value></data>
+  <data name="Notes_PinShort" xml:space="preserve"><value>Başa iğnele</value></data>
+  <data name="Notes_Cancel" xml:space="preserve"><value>Vazgeç</value></data>
+  <data name="Notes_SaveChanges" xml:space="preserve"><value>Değişiklikleri Kaydet</value></data>
+
+  <data name="Auth_LoginPageTitle" xml:space="preserve"><value>Dergâha Giriş</value></data>
+  <data name="Auth_EmailOrUser" xml:space="preserve"><value>E-Posta Adresi veya Kullanıcı Adı</value></data>
+  <data name="Auth_Password" xml:space="preserve"><value>Parola</value></data>
+  <data name="Auth_TogglePassword" xml:space="preserve"><value>Parolayı Göster/Gizle</value></data>
+  <data name="Auth_ProtectedTooltip" xml:space="preserve"><value>256-Bit Şifreli Oturum &amp; Brute-Force Koruması</value></data>
+  <data name="Auth_NoAccount" xml:space="preserve"><value>Henüz bir hesabınız yok mu?</value></data>
+  <data name="Auth_CreateAccount" xml:space="preserve"><value>Yeni Hesap Oluştur</value></data>
+  <data name="Auth_RegisterPageTitle" xml:space="preserve"><value>Yeni Hesap Kaydı</value></data>
+  <data name="Auth_RegisterBadge" xml:space="preserve"><value>DEFTER-İ KAYIT • YENİ ÜYELİK</value></data>
+  <data name="Auth_RegisterHeading" xml:space="preserve"><value>Divan'a Kayıt Ol</value></data>
+  <data name="Auth_RegisterSubtitle" xml:space="preserve"><value>Not defteri ve özel içeriklere erişim yetkisi talep edebilmek için hesabınızı oluşturun.</value></data>
+  <data name="Auth_Email" xml:space="preserve"><value>E-Posta Adresi</value></data>
+  <data name="Auth_PasswordPlaceholder" xml:space="preserve"><value>En az 8 karakter, büyük/küçük harf ve rakam</value></data>
+  <data name="Auth_PasswordHint" xml:space="preserve"><value>En az 8 karakter, büyük/küçük harf ve rakam içermelidir.</value></data>
+  <data name="Auth_ConfirmPassword" xml:space="preserve"><value>Parola Tekrarı</value></data>
+  <data name="Auth_ConfirmPlaceholder" xml:space="preserve"><value>Parolanızı tekrar girin</value></data>
+  <data name="Auth_RegisterSubmit" xml:space="preserve"><value>✦ KAYDI TAMAMLA</value></data>
+  <data name="Auth_HaveAccount" xml:space="preserve"><value>Zaten bir hesabınız var mı?</value></data>
+  <data name="Auth_GoToLogin" xml:space="preserve"><value>Giriş Ekranına Dön</value></data>
+
+  <data name="Mubareze_Title" xml:space="preserve"><value>Mübareze</value></data>
+  <data name="Mubareze_Subtitle" xml:space="preserve"><value>Osmanlı-Türk Ordusu Taktik Kart Savaşı (3 Tur)</value></data>
+  <data name="Mubareze_Diff_Apprentice" xml:space="preserve"><value>Acemi</value></data>
+  <data name="Mubareze_Diff_Tactician" xml:space="preserve"><value>Serdar</value></data>
+  <data name="Mubareze_Diff_Grandmaster" xml:space="preserve"><value>Veziriazam</value></data>
+  <data name="Mubareze_Row_Melee" xml:space="preserve"><value>Piyade Hattı (Yakın Dövüş)</value></data>
+  <data name="Mubareze_Row_Ranged" xml:space="preserve"><value>Okçu Hattı (Menzilli)</value></data>
+  <data name="Mubareze_Row_Siege" xml:space="preserve"><value>Topçu &amp; Kuşatma Hattı</value></data>
+  <data name="Mubareze_YourTurn" xml:space="preserve"><value>Sıra Sizde</value></data>
+  <data name="Mubareze_AiTurn" xml:space="preserve"><value>Rakip Düşünüyor...</value></data>
+  <data name="Mubareze_Passed" xml:space="preserve"><value>PAS GEÇTİ</value></data>
+  <data name="Mubareze_PassBtn" xml:space="preserve"><value>Pas Geç</value></data>
+  <data name="Mubareze_NewMatch" xml:space="preserve"><value>Yeni Maç</value></data>
+  <data name="Mubareze_Round" xml:space="preserve"><value>Tur</value></data>
+  <data name="Mubareze_Deck" xml:space="preserve"><value>Deste</value></data>
+  <data name="Mubareze_Graveyard" xml:space="preserve"><value>Mezarlık</value></data>
+  <data name="Mubareze_Hand" xml:space="preserve"><value>Elinizdeki Kartlar</value></data>
+  <data name="Mubareze_Weather" xml:space="preserve"><value>İklim / Hava Durumu</value></data>
+  <data name="Mubareze_MulliganTitle" xml:space="preserve"><value>Başlangıç Kart Değişimi (Mulligan)</value></data>
+  <data name="Mubareze_MulliganDesc" xml:space="preserve"><value>Desteden 10 kart çekildi. Savaşa başlamadan önce en fazla 2 kartı desteyle değiştirebilirsiniz.</value></data>
+  <data name="Mubareze_MulliganStart" xml:space="preserve"><value>Savaşa Başla</value></data>
+  <data name="Mubareze_MulliganLeft" xml:space="preserve"><value>Kalan Değişim</value></data>
+  <data name="Mubareze_ChooseRowForHorn" xml:space="preserve"><value>Mehter Takımı için kendi savaş hatlarınızdan birini seçin!</value></data>
+  <data name="Mubareze_ChooseMedicTitle" xml:space="preserve"><value>Ordu Cerrahı: Diriltilecek Birlik Seçin</value></data>
+  <data name="Mubareze_RoundWon" xml:space="preserve"><value>Turu Kazandınız!</value></data>
+  <data name="Mubareze_RoundLost" xml:space="preserve"><value>Turu Rakip Kazandı</value></data>
+  <data name="Mubareze_RoundDraw" xml:space="preserve"><value>Tur Berabere Bitti</value></data>
+  <data name="Mubareze_MatchWon" xml:space="preserve"><value>Zafer Sizin! Mübarezeyi Kazandınız!</value></data>
+  <data name="Mubareze_MatchLost" xml:space="preserve"><value>Mağlubiyet — Rakip Ordu Üstün Geldi</value></data>
+  <data name="Mubareze_Ability_Hero" xml:space="preserve"><value>Kahraman: Hava durumu ve özel etkilerden etkilenmez.</value></data>
+  <data name="Mubareze_Ability_Spy" xml:space="preserve"><value>Casus: Rakip sahaya oynanır, size desteden 2 yeni kart çektirir.</value></data>
+  <data name="Mubareze_Ability_Medic" xml:space="preserve"><value>Hekim: Mezarlıktaki kahraman olmayan bir birliği sahaya geri çağırır.</value></data>
+  <data name="Mubareze_Ability_Horn" xml:space="preserve"><value>Komutan Borusu: Seçilen hattaki kahraman olmayan birliklerin gücünü 2 katına çıkarır.</value></data>
+  <data name="Mubareze_Ability_WeatherMelee" xml:space="preserve"><value>İklim: Her iki Piyade hattındaki kahraman olmayan birliklerin gücünü 1'e düşürür.</value></data>
+  <data name="Mubareze_Ability_WeatherRanged" xml:space="preserve"><value>İklim: Her iki Okçu hattındaki kahraman olmayan birliklerin gücünü 1'e düşürür.</value></data>
+  <data name="Mubareze_Ability_WeatherSiege" xml:space="preserve"><value>İklim: Her iki Topçu hattındaki kahraman olmayan birliklerin gücünü 1'e düşürür.</value></data>
+  <data name="Mubareze_Ability_ClearWeather" xml:space="preserve"><value>Güneşli Sancak: Sahadaki tüm hava durumu etkilerini temizler.</value></data>
+  <data name="Mubareze_Ability_Unit" xml:space="preserve"><value>Standart Birlik: Kendi savaş hattına doğrudan savaş gücü ekler.</value></data>
+  <data name="Mubareze_Card_azap_neferi" xml:space="preserve"><value>Azap Neferi</value></data>
+  <data name="Mubareze_Card_sekban_bolugu" xml:space="preserve"><value>Sekban Bölüğü</value></data>
+  <data name="Mubareze_Card_yeniceri_ortasi" xml:space="preserve"><value>Yeniçeri Ortası</value></data>
+  <data name="Mubareze_Card_has_oda_muhafizi" xml:space="preserve"><value>Has Oda Muhafızı</value></data>
+  <data name="Mubareze_Card_yaya_kemankes" xml:space="preserve"><value>Yaya Kemankeş</value></data>
+  <data name="Mubareze_Card_timarli_sipahi" xml:space="preserve"><value>Tımarlı Sipahi</value></data>
+  <data name="Mubareze_Card_solak_muhafizlari" xml:space="preserve"><value>Solak Muhafızları</value></data>
+  <data name="Mubareze_Card_delibasi_suvarisi" xml:space="preserve"><value>Delibaşı Süvarisi</value></data>
+  <data name="Mubareze_Card_lagimci_ocagi" xml:space="preserve"><value>Lağımcı Ocağı</value></data>
+  <data name="Mubareze_Card_humbaraci_birligi" xml:space="preserve"><value>Humbaracı Birliği</value></data>
+  <data name="Mubareze_Card_balyemez_topu" xml:space="preserve"><value>Balyemez Topu</value></data>
+  <data name="Mubareze_Card_sahi_topu" xml:space="preserve"><value>Şahi Topu</value></data>
+  <data name="Mubareze_Card_akinci_beyi" xml:space="preserve"><value>Akıncı Beyi</value></data>
+  <data name="Mubareze_Card_ulak" xml:space="preserve"><value>Ulak / Çeşnigir</value></data>
+  <data name="Mubareze_Card_ordu_cerrahi" xml:space="preserve"><value>Ordu Cerrahı</value></data>
+  <data name="Mubareze_Card_mehter_takimi" xml:space="preserve"><value>Mehter Takımı</value></data>
+  <data name="Mubareze_Card_balkan_ayazi" xml:space="preserve"><value>Balkan Ayazı</value></data>
+  <data name="Mubareze_Card_bogaz_sisi" xml:space="preserve"><value>Boğaz Sisi</value></data>
+  <data name="Mubareze_Card_saganak_yagmur" xml:space="preserve"><value>Sağanak Yağmur</value></data>
+  <data name="Mubareze_Card_gunesli_sancak" xml:space="preserve"><value>Güneşli Sancak</value></data>
+
+  <data name="Mubareze_Geo_Mode_FixedPerMatch" xml:space="preserve"><value>Maç Boyu Sabit Coğrafya</value></data>
+  <data name="Mubareze_Geo_Mode_DynamicPerRound" xml:space="preserve"><value>Her Raunt Değişen Coğrafya</value></data>
+  <data name="Mubareze_Geo_MountainPass" xml:space="preserve"><value>Dağlık / Sarp Geçit</value></data>
+  <data name="Mubareze_Geo_MountainPass_Desc" xml:space="preserve"><value>Süvarilere -2 güç ve -%10 kritik; Piyade ve Okçulara +1 güç ve +%5 kritik.</value></data>
+  <data name="Mubareze_Geo_SwampMarsh" xml:space="preserve"><value>Bataklık / Çamurlu Zemin</value></data>
+  <data name="Mubareze_Geo_SwampMarsh_Desc" xml:space="preserve"><value>Topçu ve Süvarilere -2 güç (Topçu +1 tur Cooldown); Piyade ve Destek +1 güç.</value></data>
+  <data name="Mubareze_Geo_MistyValley" xml:space="preserve"><value>Puslu / Sisli Vadi</value></data>
+  <data name="Mubareze_Geo_MistyValley_Desc" xml:space="preserve"><value>Okçulara -2 güç ve -%12 kritik; Piyade ve Casus/Destek +1 güç ve +%8 kritik.</value></data>
+  <data name="Mubareze_Geo_OpenSteppe" xml:space="preserve"><value>Açık Bozkır / Meydan</value></data>
+  <data name="Mubareze_Geo_OpenSteppe_Desc" xml:space="preserve"><value>Süvarilere +2 güç ve +%12 kritik; Topçulara +1 güç ve açık görüş (+%8 kritik).</value></data>
+  <data name="Mubareze_Role_infantry" xml:space="preserve"><value>Ağır Piyade</value></data>
+  <data name="Mubareze_Role_cavalry" xml:space="preserve"><value>Süvari / Akın</value></data>
+  <data name="Mubareze_Role_ranged" xml:space="preserve"><value>Okçu / Menzilli</value></data>
+  <data name="Mubareze_Role_siege" xml:space="preserve"><value>Topçu / Kuşatma</value></data>
+  <data name="Mubareze_Role_support" xml:space="preserve"><value>Destek / İstihbarat</value></data>
+  <data name="Mubareze_NizamBtn" xml:space="preserve"><value>✦ Nizam (Odaklan)</value></data>
+  <data name="Mubareze_NizamActive" xml:space="preserve"><value>Nizam Aktif: Garantili Kritik!</value></data>
+  <data name="Mubareze_NizamUsed" xml:space="preserve"><value>Nizam Kullanıldı</value></data>
+  <data name="Mubareze_CooldownLabel" xml:space="preserve"><value>Bekleme</value></data>
+  <data name="Mubareze_ArtilleryReady" xml:space="preserve"><value>🔥 Ateş Et</value></data>
+  <data name="Mubareze_TurnTimer" xml:space="preserve"><value>Sıra Süresi</value></data>
+  <data name="Mubareze_TimeoutNotice" xml:space="preserve"><value>30 sn süre doldu! Otomatik pas geçildi.</value></data>
+  <data name="Mubareze_Mode_AI" xml:space="preserve"><value>Yapay Zekaya Karşı (AI)</value></data>
+  <data name="Mubareze_Mode_PvP" xml:space="preserve"><value>Sıra Tabanlı PvP (30 sn)</value></data>
+  <data name="Mubareze_PvP_LoginRequired" xml:space="preserve"><value>Kullanıcı adıyla PvP meydan okuması göndermek için giriş yapmalısınız.</value></data>
+  <data name="Mubareze_PvP_UsernamePlaceholder" xml:space="preserve"><value>Rakip kullanıcı adı (örn. serdar)</value></data>
+  <data name="Mubareze_PvP_ChallengeBtn" xml:space="preserve"><value>⚔ Meydan Oku</value></data>
+  <data name="Mubareze_PvP_Accept" xml:space="preserve"><value>Kabul Et</value></data>
+  <data name="Mubareze_PvP_Decline" xml:space="preserve"><value>Reddet</value></data>
+  <data name="Mubareze_PvP_OpenMatch" xml:space="preserve"><value>Maça Gir</value></data>
+  <data name="Mubareze_PvP_LobbyTitle" xml:space="preserve"><value>Meydan Okumalar &amp; Aktif PvP Maçları</value></data>
+  <data name="Mubareze_PvP_NoMatches" xml:space="preserve"><value>Henüz aktif veya bekleyen bir PvP maçınız yok. Yukarıdan bir kullanıcı adına meydan okuyun!</value></data>
+  <data name="Mubareze_BattleLog" xml:space="preserve"><value>Savaş Günlüğü</value></data>
 </root>

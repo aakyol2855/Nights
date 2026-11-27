@@ -1,0 +1,812 @@
+/* ==========================================================================
+   MÜBAREZE - OSMANLI-TÜRK TAKTİK KART SAVAŞI (GWENT İLHAMLI 3 ŞERİT TAHTA)
+   Görsel üst/orta alanda, alt stat şeridi koyu gradient + ince altın çizgi üzerinde
+   ========================================================================== */
+
+.mubareze-play-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 335px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 1340px) {
+    .mubareze-play-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.mub-root {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    user-select: none;
+}
+
+/* Üst Bilgi ve Durum Şeridi */
+.mub-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+}
+
+.mub-turn-banner {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    letter-spacing: 0.4px;
+}
+
+.mub-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+/* Ana Savaş Alanı: Sol Komuta Paneli + Sağ 6 Savaş Şeridi */
+.mub-arena {
+    display: grid;
+    grid-template-columns: 245px 1fr;
+    gap: 1rem;
+    align-items: stretch;
+}
+
+/* Sol Komuta Sütunu */
+.mub-sidebar {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.mub-commander-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.8rem 0.9rem;
+}
+
+.mub-commander-box.is-active-turn {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 14px var(--gold-glow);
+}
+
+.mub-cmd-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+}
+
+.mub-cmd-name {
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-white);
+}
+
+.mub-total-power {
+    font-family: var(--font-serif);
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    line-height: 1;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-border);
+    background: rgba(197, 160, 89, 0.12);
+}
+
+.mub-gems {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+}
+
+.mub-gem {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold-bright);
+    background: radial-gradient(circle at 35% 35%, #ff6b6b, #a81c24);
+    box-shadow: 0 0 8px rgba(255, 90, 95, 0.6);
+    transition: opacity 0.3s ease, filter 0.3s ease;
+}
+
+.mub-gem.is-player {
+    background: radial-gradient(circle at 35% 35%, #4ef095, #146c43);
+    box-shadow: 0 0 8px rgba(46, 204, 113, 0.6);
+}
+
+.mub-gem.is-lost {
+    background: rgba(100, 116, 139, 0.25);
+    border-color: rgba(148, 163, 184, 0.4);
+    box-shadow: none;
+    opacity: 0.45;
+}
+
+.mub-cmd-stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.mub-pass-tag {
+    display: inline-block;
+    margin-top: 0.35rem;
+    padding: 0.15rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 3px;
+    background: rgba(255, 90, 95, 0.18);
+    border: 1px solid var(--danger-rose);
+    color: var(--danger-rose);
+}
+
+/* İklim / Hava Durumu Kutusu */
+.mub-weather-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.85rem;
+}
+
+.mub-weather-title {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--gold-bright);
+    margin-bottom: 0.45rem;
+    font-weight: 600;
+}
+
+.mub-weather-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    min-height: 26px;
+    align-items: center;
+}
+
+.mub-weather-pill {
+    font-size: 0.74rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 3px;
+    border: 1px solid var(--gold-border);
+    background: rgba(197, 160, 89, 0.12);
+    color: var(--text-white);
+}
+
+/* Kart İnceleme (Inspector) Kutusu */
+.mub-inspector {
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.85rem;
+    min-height: 92px;
+}
+
+.mub-inspector-name {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 0.25rem;
+}
+
+.mub-inspector-desc {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+/* Sağ 6 Savaş Şeridi (Board - Osmanlı Savaş Masası Arkaplanlı) */
+.mub-board {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--gold-primary);
+    background-image:
+        linear-gradient(180deg, rgba(6, 10, 17, 0.36) 0%, rgba(6, 10, 17, 0.50) 100%),
+        url('/images/games/mubareze/battlefield-bg.jpg');
+    background-size: cover;
+    background-position: center;
+    box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.75), 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.mub-divider {
+    height: 2px;
+    margin: 0.25rem 0;
+    background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+    box-shadow: 0 0 10px var(--gold-glow);
+}
+
+.mub-row {
+    display: grid;
+    grid-template-columns: 44px 48px 1fr;
+    gap: 0.55rem;
+    align-items: center;
+    min-height: 126px;
+    padding: 0.45rem 0.65rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(212, 175, 95, 0.34);
+    background: rgba(8, 13, 22, 0.54);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    position: relative;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="light"] .mub-row {
+    background: rgba(14, 22, 34, 0.58);
+}
+
+.mub-row.has-weather-melee {
+    box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.28);
+    border-color: rgba(56, 189, 248, 0.65);
+}
+
+.mub-row.has-weather-ranged {
+    box-shadow: inset 0 0 28px rgba(203, 213, 225, 0.24);
+    border-color: rgba(203, 213, 225, 0.6);
+}
+
+.mub-row.has-weather-siege {
+    box-shadow: inset 0 0 28px rgba(99, 102, 241, 0.28);
+    border-color: rgba(129, 140, 248, 0.65);
+}
+
+.mub-row.is-horn-target {
+    cursor: pointer;
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 18px rgba(247, 214, 136, 0.45);
+    animation: mubPulseGold 1.2s ease-in-out infinite;
+}
+
+@keyframes mubPulseGold {
+    0%, 100% { box-shadow: 0 0 10px rgba(247, 214, 136, 0.3); }
+    50% { box-shadow: 0 0 22px rgba(247, 214, 136, 0.75); }
+}
+
+.mub-row-score {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold-border);
+    background: var(--bg-surface);
+    color: var(--text-white);
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mub-horn-slot {
+    width: 44px;
+    height: 68px;
+    border-radius: var(--radius-sm);
+    border: 1px dashed rgba(197, 160, 89, 0.35);
+    background: rgba(197, 160, 89, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    text-align: center;
+}
+
+.mub-horn-slot.is-active {
+    border: 1.5px solid var(--gold-bright);
+    background: rgba(197, 160, 89, 0.22);
+    color: var(--gold-bright);
+    box-shadow: 0 0 12px var(--gold-glow);
+}
+
+.mub-row-cards {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding: 0.15rem 0;
+    min-height: 112px;
+}
+
+.mub-row-label-bg {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.3rem;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   KART TASARIMI (Üst/Orta İllüstrasyon + Alt Gradient & İnce Altın Çizgili Stat Alanı)
+   ========================================================================== */
+.mub-card {
+    width: 92px;
+    height: 132px;
+    flex-shrink: 0;
+    border-radius: 5px;
+    border: 1.5px solid var(--gold-primary);
+    background: #070B12;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.mub-card.is-hero {
+    border: 2px solid #F7D688;
+    box-shadow: 0 0 12px rgba(247, 214, 136, 0.4), 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.mub-card.is-hand-card {
+    width: 108px;
+    height: 156px;
+    cursor: pointer;
+}
+
+.mub-card.is-hand-card:hover {
+    transform: translateY(-10px) scale(1.04);
+    border-color: #F7D688;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65), 0 0 16px rgba(247, 214, 136, 0.45);
+    z-index: 10;
+}
+
+.mub-card.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.mub-card.is-disabled:hover {
+    transform: none;
+}
+
+/* Üst/Orta Görsel Alanı (Yüz ve silah detayları üst-ortada temiz görünür) */
+.mub-card-art {
+    position: relative;
+    width: 100%;
+    height: 64%;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #18263A 0%, #09101B 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mub-card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 18%;
+    display: block;
+}
+
+/* Görselin alt kenarında yumuşak koyu geçişli gölgeleme */
+.mub-card-art::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26%;
+    background: linear-gradient(180deg, transparent 0%, rgba(7, 11, 18, 0.92) 100%);
+    pointer-events: none;
+}
+
+.mub-card-fallback {
+    font-size: 1.8rem;
+    color: var(--gold-primary);
+    opacity: 0.75;
+}
+
+/* Alt Stat & İsim Şeridi (İnce Altın Çizgi + Koyu Gradient) */
+.mub-card-footer {
+    height: 36%;
+    padding: 0.22rem 0.32rem 0.24rem;
+    border-top: 1px solid rgba(212, 175, 95, 0.65);
+    background: linear-gradient(180deg, rgba(13, 21, 34, 0.96) 0%, #06090F 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.mub-card-name {
+    font-family: var(--font-serif);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #F8F6F0;
+    line-height: 1.08;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mub-card.is-hand-card .mub-card-name {
+    font-size: 0.8rem;
+}
+
+.mub-card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem;
+}
+
+.mub-power-pill {
+    min-width: 22px;
+    height: 19px;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(212, 175, 95, 0.5);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mub-power-pill.is-hero {
+    background: linear-gradient(135deg, #D4AF37 0%, #9E7B23 100%);
+    color: #080D14;
+    border-color: #FFF0B3;
+}
+
+.mub-power-pill.is-buffed {
+    background: rgba(46, 204, 113, 0.24);
+    border-color: #2ECC71;
+    color: #6BFFAA;
+}
+
+.mub-power-pill.is-debuffed {
+    background: rgba(255, 90, 95, 0.24);
+    border-color: #FF5A5F;
+    color: #FF9498;
+}
+
+.mub-card-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    font-size: 0.68rem;
+    color: #F7D688;
+}
+
+/* Oyuncu Eli Şeridi */
+.mub-hand-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.8rem 0.9rem;
+}
+
+.mub-hand-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--gold-bright);
+    font-weight: 600;
+}
+
+.mub-hand-cards {
+    display: flex;
+    gap: 0.55rem;
+    overflow-x: auto;
+    padding: 0.65rem 0.2rem 0.35rem;
+    min-height: 170px;
+    align-items: center;
+}
+
+/* Mulligan & Hekim Seçim Overlay Modalı */
+.mub-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 15, 0.86);
+    backdrop-filter: blur(6px);
+    z-index: 2600;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.mub-overlay.show {
+    display: flex;
+}
+
+.mub-overlay-box {
+    width: 100%;
+    max-width: 780px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 1.75rem;
+    text-align: center;
+}
+
+.mub-modal-cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+    margin: 1.15rem 0 1.35rem;
+}
+
+.mub-round-toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2700;
+    padding: 1.15rem 2.25rem;
+    background: rgba(8, 13, 20, 0.96);
+    border: 2px solid var(--gold-bright);
+    border-radius: var(--radius-sm);
+    color: var(--gold-bright);
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: 700;
+    box-shadow: 0 0 36px rgba(247, 214, 136, 0.45);
+    display: none;
+    text-align: center;
+}
+
+.mub-round-toast.show {
+    display: block;
+}
+
+@media (max-width: 960px) {
+    .mub-arena {
+        grid-template-columns: 1fr;
+    }
+    .mub-sidebar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    }
+}
+
+/* ==========================================================================
+   COĞRAFYA MODU, 30 SN SIRA SAYACI, TOPÇU COOLDOWN, NİZAM & SIRA TABANLI PvP
+   ========================================================================== */
+
+.mub-mode-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+}
+
+.mub-mode-tabs {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.mub-geo-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.mub-geo-select {
+    padding: 0.36rem 0.7rem;
+    font-size: 0.8rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-border);
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.mub-geo-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-border);
+    background: linear-gradient(90deg, rgba(197, 160, 89, 0.14) 0%, var(--bg-surface) 100%);
+    font-size: 0.82rem;
+}
+
+.mub-geo-name {
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--gold-bright);
+}
+
+.mub-geo-desc {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+}
+
+/* 30 Saniyelik Canlı Sıra Sayacı */
+.mub-turn-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.75rem;
+    border-radius: 20px;
+    border: 1px solid var(--gold-primary);
+    background: rgba(197, 160, 89, 0.14);
+    color: var(--gold-bright);
+    font-weight: 700;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.mub-turn-timer.is-urgent {
+    border-color: var(--danger-rose);
+    background: rgba(255, 90, 95, 0.22);
+    color: #ff9c9f;
+    animation: mubUrgentPulse 0.8s ease-in-out infinite;
+}
+
+@keyframes mubUrgentPulse {
+    0%, 100% { box-shadow: 0 0 6px rgba(255, 90, 95, 0.35); }
+    50% { box-shadow: 0 0 18px rgba(255, 90, 95, 0.85); }
+}
+
+/* Nizam / Odaklanma Butonu */
+.mub-nizam-btn {
+    padding: 0.38rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-bright);
+    background: rgba(197, 160, 89, 0.14);
+    color: var(--gold-bright);
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.mub-nizam-btn:hover:not(:disabled) {
+    background: rgba(197, 160, 89, 0.28);
+    box-shadow: 0 0 12px var(--gold-glow);
+}
+
+.mub-nizam-btn.is-active {
+    background: linear-gradient(135deg, #163E33 0%, #0E2922 100%);
+    border-color: var(--emerald-bright);
+    color: #6BFFAA;
+    box-shadow: 0 0 14px rgba(46, 204, 113, 0.45);
+}
+
+.mub-nizam-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+/* Kart Alt Panelinde Kritik % ve Topçu Cooldown / Ateş Et Rozeti */
+.mub-card-submeta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    color: var(--text-muted);
+    margin-top: 1px;
+    line-height: 1;
+}
+
+.mub-cd-pill {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(255, 90, 95, 0.2);
+    border: 1px solid rgba(255, 90, 95, 0.5);
+    color: #ff9c9f;
+    font-weight: 700;
+}
+
+.mub-cd-pill.is-ready {
+    background: rgba(46, 204, 113, 0.24);
+    border-color: #2ECC71;
+    color: #6BFFAA;
+}
+
+.mub-card.is-cannon-ready {
+    cursor: pointer;
+    border-color: #2ECC71;
+    box-shadow: 0 0 14px rgba(46, 204, 113, 0.55);
+}
+
+.mub-card.is-cannon-ready:hover {
+    transform: translateY(-4px) scale(1.03);
+}
+
+/* Savaş Günlüğü (Battle Log) */
+.mub-log-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 0.75rem;
+    max-height: 112px;
+    overflow-y: auto;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.mub-log-line {
+    padding-bottom: 0.2rem;
+    border-bottom: 1px solid rgba(197, 160, 89, 0.12);
+    color: var(--text-main);
+}
+
+/* Sıra Tabanlı PvP Lobi & Meydan Okuma Paneli */
+.mub-pvp-panel {
+    padding: 1.25rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.mub-pvp-challenge-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+}
+
+.mub-pvp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.mub-pvp-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid rgba(197, 160, 89, 0.25);
+}
+
+.mub-pvp-row.is-my-turn {
+    border-color: var(--emerald-bright);
+    box-shadow: 0 0 10px rgba(46, 204, 113, 0.22);
+}

@@ -8,11 +8,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const diffBar = document.getElementById('gameDifficultySelector');
     if (!mount) return;
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = isEn ? {
+        easy: 'Easy', medium: 'Medium', hard: 'Hard', impossible: 'Impossible',
+        liveScore: 'Live Score', mistakes: 'Mistakes', timer: 'Time',
+        gridAria: '9x9 Sudoku Grid', notesTitle: 'Key: N or P', notesLabel: '✎ Notes',
+        notesOn: 'ON', notesOff: 'OFF', undoTitle: 'Key: Z', undoLabel: '↶ Undo',
+        moveSub: 'Move', eraseTitle: 'Key: Delete / Backspace', eraseLabel: '⌫ Erase',
+        clearSub: 'Clear', newLabel: '↻ New', boardSub: 'Board'
+    } : {
+        easy: 'Kolay', medium: 'Orta', hard: 'Zor', impossible: 'İmkansız',
+        liveScore: 'Canlı Skor', mistakes: 'Hata Sayısı', timer: 'Kronometre',
+        gridAria: '9x9 Sudoku Izgarası', notesTitle: 'Klavye: N veya P', notesLabel: '✎ Not Modu',
+        notesOn: 'AÇIK', notesOff: 'KAPALI', undoTitle: 'Klavye: Z', undoLabel: '↶ Geri Al',
+        moveSub: 'Hamle', eraseTitle: 'Klavye: Sil / Backspace', eraseLabel: '⌫ Sil',
+        clearSub: 'Temizle', newLabel: '↻ Yeni', boardSub: 'Tahta'
+    };
+
     const DIFF_CONFIG = {
-        easy: { label: 'Kolay', clues: 40, multiplier: 1.0, targetSec: 360 },
-        medium: { label: 'Orta', clues: 33, multiplier: 1.25, targetSec: 600 },
-        hard: { label: 'Zor', clues: 27, multiplier: 1.5, targetSec: 900 },
-        impossible: { label: 'İmkansız', clues: 23, multiplier: 2.0, targetSec: 1500 }
+        easy: { label: T.easy, clues: 40, multiplier: 1.0, targetSec: 360 },
+        medium: { label: T.medium, clues: 33, multiplier: 1.25, targetSec: 600 },
+        hard: { label: T.hard, clues: 27, multiplier: 1.5, targetSec: 900 },
+        impossible: { label: T.impossible, clues: 23, multiplier: 2.0, targetSec: 1500 }
     };
 
     // --- Bitmask + MRV Tek Çözümlü Sudoku Üretici ---
@@ -212,15 +229,15 @@ document.addEventListener('DOMContentLoaded', () => {
     hud.className = 'sudoku-hud';
     hud.innerHTML = `
         <div class="sudoku-hud-item">
-            <span class="sudoku-hud-label">Canlı Skor</span>
+            <span class="sudoku-hud-label">${T.liveScore}</span>
             <span class="sudoku-hud-value" id="sudokuHudScore">1000</span>
         </div>
         <div class="sudoku-hud-item">
-            <span class="sudoku-hud-label">Hata Sayısı</span>
+            <span class="sudoku-hud-label">${T.mistakes}</span>
             <span class="sudoku-hud-value" id="sudokuHudMistakes">0</span>
         </div>
         <div class="sudoku-hud-item">
-            <span class="sudoku-hud-label">Kronometre</span>
+            <span class="sudoku-hud-label">${T.timer}</span>
             <span class="sudoku-hud-value" id="sudokuHudTimer">00:00</span>
         </div>
     `;
@@ -230,27 +247,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const boardEl = document.createElement('div');
     boardEl.className = 'sudoku-board';
     boardEl.setAttribute('role', 'grid');
-    boardEl.setAttribute('aria-label', '9x9 Sudoku Izgarası');
+    boardEl.setAttribute('aria-label', T.gridAria);
     boardWrap.appendChild(boardEl);
 
     const toolsEl = document.createElement('div');
     toolsEl.className = 'sudoku-tools';
     toolsEl.innerHTML = `
-        <button type="button" class="sudoku-tool-btn" id="btnSudokuNotes" title="Klavye: N veya P">
-            <span>✎ Kalem</span>
-            <small id="lblNotesState" style="font-size:0.65rem; opacity:0.8;">KAPALI</small>
+        <button type="button" class="sudoku-tool-btn" id="btnSudokuNotes" title="${T.notesTitle}">
+            <span>${T.notesLabel}</span>
+            <small id="lblNotesState" style="font-size:0.65rem; opacity:0.8;">${T.notesOff}</small>
         </button>
-        <button type="button" class="sudoku-tool-btn" id="btnSudokuUndo" title="Klavye: Z">
-            <span>↶ Geri Al</span>
-            <small style="font-size:0.65rem; opacity:0.8;">Hamle</small>
+        <button type="button" class="sudoku-tool-btn" id="btnSudokuUndo" title="${T.undoTitle}">
+            <span>${T.undoLabel}</span>
+            <small style="font-size:0.65rem; opacity:0.8;">${T.moveSub}</small>
         </button>
-        <button type="button" class="sudoku-tool-btn" id="btnSudokuErase" title="Klavye: Sil / Backspace">
-            <span>⌫ Sil</span>
-            <small style="font-size:0.65rem; opacity:0.8;">Temizle</small>
+        <button type="button" class="sudoku-tool-btn" id="btnSudokuErase" title="${T.eraseTitle}">
+            <span>${T.eraseLabel}</span>
+            <small style="font-size:0.65rem; opacity:0.8;">${T.clearSub}</small>
         </button>
         <button type="button" class="sudoku-tool-btn" id="btnSudokuNewGame">
-            <span>↻ Yeni</span>
-            <small style="font-size:0.65rem; opacity:0.8;">Tahta</small>
+            <span>${T.newLabel}</span>
+            <small style="font-size:0.65rem; opacity:0.8;">${T.boardSub}</small>
         </button>
     `;
 
@@ -535,11 +552,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggleNotesMode = () => {
         isNotesMode = !isNotesMode;
         if (btnNotes) btnNotes.classList.toggle('is-active', isNotesMode);
-        if (lblNotesState) lblNotesState.textContent = isNotesMode ? 'AÇIK' : 'KAPALI';
+        if (lblNotesState) lblNotesState.textContent = isNotesMode ? T.notesOn : T.notesOff;
         renderBoard();
     };
 
-    const startNewGame = (diffKey) => {
+    const startNewGame = (diffKey, deferTimer = false) => {
         currentDiffKey = DIFF_CONFIG[diffKey] ? diffKey : 'easy';
         const cfg = DIFF_CONFIG[currentDiffKey];
 
@@ -563,7 +580,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // İlk boş hücreyi seç
         selectedIdx = userGrid.findIndex((v) => v === 0);
         renderBoard();
-        startTimer();
+
+        if (timerId) clearInterval(timerId);
+        if (!deferTimer) {
+            startTimer();
+        }
 
         if (window.DivanGameSDK && typeof window.DivanGameSDK.loadLeaderboard === 'function') {
             window.DivanGameSDK.loadLeaderboard(currentDiffKey);
@@ -636,8 +657,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Başlangıç oyununu kur
+    // Başlangıç oyununu kur ve oyun başlamadan önce "Nasıl Oynanır?" rehberini göster
     const host = document.getElementById('divanGameHost');
     const initialDiff = (host && host.dataset.defaultDifficulty) ? host.dataset.defaultDifficulty : 'easy';
-    startNewGame(initialDiff);
+    if (window.DivanGameTutorial && typeof window.DivanGameTutorial.showBeforeStart === 'function') {
+        startNewGame(initialDiff, true);
+        window.DivanGameTutorial.showBeforeStart('sudoku', () => startTimer());
+    } else {
+        startNewGame(initialDiff, false);
+    }
 });

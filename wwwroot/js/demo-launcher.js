@@ -98,6 +98,35 @@ document.addEventListener('DOMContentLoaded', () => {
         return trimmed.startsWith('/') ? trimmed : `/live-demo/${trimmed}`;
     };
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const L = isEn ? {
+        active: 'Live Container Active',
+        slept: 'Entered Sleep Mode',
+        anotherBusy: 'Another Demo Active',
+        ready: 'Ready to Launch',
+        busyMsg: (t) => `The '${t}' demo is currently active. Only 1 demo can run at a time to protect hardware resources.`,
+        turnstileReq: 'Please complete the security verification (Cloudflare Turnstile) first.',
+        starting: 'Starting Container...',
+        busyFallback: 'Another demo is currently active.',
+        sleeping: 'Sleep Mode',
+        startErr: 'An error occurred while starting the live demo.',
+        connErr: 'Connection Error',
+        netErr: 'A network error occurred while connecting to the server. Please try again.'
+    } : {
+        active: 'Canlı Container Aktif',
+        slept: 'Uyku Moduna Geçti',
+        anotherBusy: 'Başka Bir Demo Aktif',
+        ready: 'Başlatılmaya Hazır',
+        busyMsg: (t) => `Şu anda '${t}' demosu aktif. Donanım koruması gereği aynı anda yalnızca 1 demo çalıştırılabilir.`,
+        turnstileReq: 'Lütfen önce güvenlik doğrulamasını (Cloudflare Turnstile) tamamlayınız.',
+        starting: 'Container Başlatılıyor...',
+        busyFallback: 'Şu anda başka bir demo aktif.',
+        sleeping: 'Uyku Modunda',
+        startErr: 'Canlı demo başlatılırken bir hata oluştu.',
+        connErr: 'Bağlantı Hatası',
+        netErr: 'Sunucuya bağlanırken ağ hatası oluştu. Lütfen tekrar deneyin.'
+    };
+
     const showRunningDemo = (demoUrl, idleSeconds) => {
         const safeRelativeUrl = normalizeRelativeDemoUrl(demoUrl);
         if (!safeRelativeUrl) return;
@@ -123,13 +152,13 @@ document.addEventListener('DOMContentLoaded', () => {
             statusDot.style.background = '#2ecc71';
             statusDot.style.boxShadow = '0 0 8px #2ecc71';
         }
-        if (statusText) statusText.textContent = 'Canlı Container Aktif';
+        if (statusText) statusText.textContent = L.active;
 
         if (timerBadge) {
             timerBadge.style.display = 'inline-flex';
             const span = timerBadge.querySelector('span');
             startCountdown(idleSeconds || 900, span, () => {
-                if (statusText) statusText.textContent = 'Uyku Moduna Geçti';
+                if (statusText) statusText.textContent = L.slept;
                 if (statusDot) {
                     statusDot.style.background = '#C5A059';
                     statusDot.style.boxShadow = 'none';
@@ -149,12 +178,12 @@ document.addEventListener('DOMContentLoaded', () => {
             statusDot.style.background = '#F7D688';
             statusDot.style.boxShadow = '0 0 8px #F7D688';
         }
-        if (statusText) statusText.textContent = 'Başka Bir Demo Aktif';
+        if (statusText) statusText.textContent = L.anotherBusy;
 
         startCountdown(waitSeconds || 60, busyCountdown, () => {
             if (busyState) busyState.style.display = 'none';
             if (launcherState) launcherState.style.display = 'flex';
-            if (statusText) statusText.textContent = 'Başlatılmaya Hazır';
+            if (statusText) statusText.textContent = L.ready;
         });
     };
 
@@ -172,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 showRunningDemo(data.demoUrl, data.remainingSeconds);
             } else if (data.hasActiveDemo && !data.isThisProjectActive) {
                 showBusyState(
-                    `Şu anda '${data.activeProjectTitle}' demosu aktif. Donanım koruması gereği aynı anda yalnızca 1 demo çalıştırılabilir.`,
+                    L.busyMsg(data.activeProjectTitle),
                     data.remainingSeconds
                 );
             }
@@ -187,14 +216,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const turnstileToken = getTurnstileToken();
             if (!isAdmin && !turnstileToken) {
-                showError('Lütfen önce güvenlik doğrulamasını (Cloudflare Turnstile) tamamlayınız.');
+                showError(L.turnstileReq);
                 return;
             }
 
             if (launcherState) launcherState.style.display = 'none';
             if (busyState) busyState.style.display = 'none';
             if (loadingState) loadingState.style.display = 'flex';
-            if (statusText) statusText.textContent = 'Container Başlatılıyor...';
+            if (statusText) statusText.textContent = L.starting;
 
             try {
                 const resp = await fetch(`/api/demos/start/${encodeURIComponent(projectId)}`, {
@@ -215,14 +244,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (data.isBusy) {
-                    showBusyState(data.message || 'Şu anda başka bir demo aktif.', data.remainingSeconds);
+                    showBusyState(data.message || L.busyFallback, data.remainingSeconds);
                     return;
                 }
 
                 if (loadingState) loadingState.style.display = 'none';
                 if (launcherState) launcherState.style.display = 'flex';
-                if (statusText) statusText.textContent = 'Uyku Modunda';
-                showError(data.message || 'Canlı demo başlatılırken bir hata oluştu.');
+                if (statusText) statusText.textContent = L.sleeping;
+                showError(data.message || L.startErr);
 
                 if (window.turnstile && typeof window.turnstile.reset === 'function') {
                     window.turnstile.reset();
@@ -230,8 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch {
                 if (loadingState) loadingState.style.display = 'none';
                 if (launcherState) launcherState.style.display = 'flex';
-                if (statusText) statusText.textContent = 'Bağlantı Hatası';
-                showError('Sunucuya bağlanırken ağ hatası oluştu. Lütfen tekrar deneyin.');
+                if (statusText) statusText.textContent = L.connErr;
+                showError(L.netErr);
             }
         });
     }

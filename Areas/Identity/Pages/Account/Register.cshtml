@@ -2,7 +2,7 @@
 @model Nights.Areas.Identity.Pages.Account.RegisterModel
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
-    ViewData["Title"] = "Yeni Hesap Kaydı";
+    ViewData["Title"] = L["Auth_RegisterPageTitle"];
     var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
 }
 
@@ -19,11 +19,11 @@
                 <img src="~/images/tugra.svg" alt="Tuğra" class="divan-auth-tugra" />
             </div>
             <span class="badge-ottoman" style="margin-bottom: 0.75rem;">
-                <span>۞</span> DEFTER-İ KAYIT &bull; YENİ ÜYELİK <span>۞</span>
+                <span>۞</span> @L["Auth_RegisterBadge"] <span>۞</span>
             </span>
-            <h1 class="divan-auth-title">Divan'a Kayıt Ol</h1>
+            <h1 class="divan-auth-title">@L["Auth_RegisterHeading"]</h1>
             <p class="divan-auth-subtitle">
-                Not defteri ve özel içeriklere erişim yetkisi talep edebilmek için hesabınızı oluşturun.
+                @L["Auth_RegisterSubtitle"]
             </p>
         </div>
 
@@ -43,9 +43,9 @@
                         <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                         <polyline points="22,6 12,13 2,6"></polyline>
                     </svg>
-                    E-Posta Adresi
+                    @L["Auth_Email"]
                 </label>
-                <input asp-for="Input.Email" class="form-control divan-auth-input" autocomplete="username" aria-required="true" placeholder="ornek@alanadi.com" required />
+                <input asp-for="Input.Email" class="form-control divan-auth-input" autocomplete="username" aria-required="true" placeholder="@L["Auth_EmailPlaceholder"]" required />
                 <span asp-validation-for="Input.Email" class="text-danger"></span>
             </div>
 
@@ -56,11 +56,11 @@
                         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                         <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                     </svg>
-                    Parola
+                    @L["Auth_Password"]
                 </label>
                 <div class="divan-password-box">
-                    <input asp-for="Input.Password" id="registerPasswordInput" class="form-control divan-auth-input" autocomplete="new-password" aria-required="true" placeholder="En az 8 karakter, büyük/küçük harf ve rakam" required />
-                    <button type="button" class="divan-password-toggle" data-toggle-password="registerPasswordInput" aria-label="Parolayı Göster/Gizle">
+                    <input asp-for="Input.Password" id="registerPasswordInput" class="form-control divan-auth-input" autocomplete="new-password" aria-required="true" placeholder="@L["Auth_PasswordPlaceholder"]" required />
+                    <button type="button" class="divan-password-toggle" data-toggle-password="registerPasswordInput" aria-label="@L["Auth_TogglePassword"]">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
@@ -68,7 +68,7 @@
                     </button>
                 </div>
                 <span asp-validation-for="Input.Password" class="text-danger"></span>
-                <span class="divan-password-hint">En az 8 karakter, büyük/küçük harf ve rakam içermelidir.</span>
+                <span class="divan-password-hint">@L["Auth_PasswordHint"]</span>
             </div>
 
             <!-- Parola Tekrarı -->
@@ -77,11 +77,11 @@
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: -2px; margin-right: 4px;">
                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                     </svg>
-                    Parola Tekrarı
+                    @L["Auth_ConfirmPassword"]
                 </label>
                 <div class="divan-password-box">
-                    <input asp-for="Input.ConfirmPassword" id="registerConfirmInput" class="form-control divan-auth-input" autocomplete="new-password" aria-required="true" placeholder="Parolanızı tekrar girin" required />
-                    <button type="button" class="divan-password-toggle" data-toggle-password="registerConfirmInput" aria-label="Parolayı Göster/Gizle">
+                    <input asp-for="Input.ConfirmPassword" id="registerConfirmInput" class="form-control divan-auth-input" autocomplete="new-password" aria-required="true" placeholder="@L["Auth_ConfirmPlaceholder"]" required />
+                    <button type="button" class="divan-password-toggle" data-toggle-password="registerConfirmInput" aria-label="@L["Auth_TogglePassword"]">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
@@ -98,7 +98,7 @@
 
             <!-- Kayıt Butonu -->
             <button id="registerSubmit" type="submit" class="btn-divan-primary divan-auth-submit">
-                <span>✦ KAYDI TAMAMLA</span>
+                <span>@L["Auth_RegisterSubmit"]</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="5" y1="12" x2="19" y2="12"></line>
                     <polyline points="12 5 19 12 12 19"></polyline>
@@ -115,11 +115,11 @@
         <!-- Alt Bağlantılar -->
         <div class="divan-auth-footer">
             <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.75rem;">
-                Zaten bir hesabınız var mı?
+                @L["Auth_HaveAccount"]
             </p>
             <div class="divan-auth-actions">
                 <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" class="btn-ottoman-outline" style="width: 100%; justify-content: center;">
-                    <span>Giriş Ekranına Dön &rarr;</span>
+                    <span>@L["Auth_GoToLogin"] &rarr;</span>
                 </a>
             </div>
         </div>

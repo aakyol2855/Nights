@@ -15,6 +15,11 @@ public interface IGameModule
     bool IsActive { get; }
     int SortOrder { get; }
 
+    /// <summary>
+    /// Veritabanında özel GameSetting kaydı yoksa 1. sıra için kullanılacak varsayılan baz Tier Puanı.
+    /// </summary>
+    int DefaultTop1Points { get; }
+
     IReadOnlyList<GameDifficultyOption> Difficulties { get; }
 
     string ScriptPath { get; }

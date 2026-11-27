@@ -1,7 +1,21 @@
 @model Nights.Models.ViewModels.OyunhanePlayViewModel
 @{
-    ViewData["Title"] = Model.Game.Title + " - Oyunhane";
+    var isMubareze = string.Equals(Model.Game.Slug, "mubareze", StringComparison.OrdinalIgnoreCase);
+    var displayGameTitle = isMubareze ? L["Mubareze_Title"].Value : Model.Game.Title;
+    var displayGameDesc = isMubareze ? L["Mubareze_Subtitle"].Value : Model.Game.Description;
+    ViewData["Title"] = displayGameTitle + " - " + L["Nav_Games"];
     var firstDiff = Model.Game.Difficulties.FirstOrDefault()?.Key ?? "all";
+    string LocalizeDiff(string keyOrLabel, string fallback) => (keyOrLabel ?? "").Trim().ToLowerInvariant() switch
+    {
+        "easy" or "kolay" => L["Games_Easy"].Value,
+        "medium" or "orta" => L["Games_Medium"].Value,
+        "hard" or "zor" => L["Games_Hard"].Value,
+        "impossible" or "imkansız" or "imkansiz" => L["Games_Impossible"].Value,
+        "apprentice" or "acemi" => L["Mubareze_Diff_Apprentice"].Value,
+        "tactician" or "serdar" => L["Mubareze_Diff_Tactician"].Value,
+        "grandmaster" or "veziriazam" => L["Mubareze_Diff_Grandmaster"].Value,
+        _ => fallback
+    };
 }
 
 <link rel="stylesheet" href="~/css/games/oyunhane.css" asp-append-version="true" />
@@ -10,34 +24,39 @@
     <link rel="stylesheet" href="@Model.Game.StylePath" asp-append-version="true" />
 }
 
-<div class="oyunhane-container">
+<div id="divanGameI18n" data-i18n="@Model.LocalizedStringsJson" hidden></div>
+
+<div class="oyunhane-container @(isMubareze ? "is-wide-game" : "")">
     <!-- Üst Başlık & Navigasyon -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.65rem;">
         <div>
             <a asp-controller="Oyunhane" asp-action="Index" style="font-size: 0.9rem; color: var(--gold-bright); font-weight: 600;">
-                &larr; Oyunhane Vitrinine Dön
+                &larr; @L["Games_BackToHub"]
             </a>
             <h1 style="font-family: var(--font-serif); font-size: 2.3rem; color: var(--text-white); margin: 0.25rem 0 0.2rem;">
-                @Model.Game.Title
+                @displayGameTitle
             </h1>
             <p style="color: var(--text-muted); font-size: 0.95rem; max-width: 720px; margin: 0;">
-                @Model.Game.Description
+                @displayGameDesc
             </p>
         </div>
 
-        <div>
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="button" id="openHowToPlayBtn" class="btn-ottoman-outline" style="padding: 0.45rem 1rem; font-size: 0.84rem;">
+                <span>📖 @(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "How to Play" : "Nasıl Oynanır?")</span>
+            </button>
             @if (Model.IsAuthenticated)
             {
-                <span class="badge-ottoman">✦ Kayıtlı Oyuncu: @Model.SafeCurrentUserName (Kalıcı Skor)</span>
+                <span class="badge-ottoman">✦ @L["Games_RegisteredPlayer"] @Model.SafeCurrentUserName (@L["Games_PermanentScore"])</span>
             }
             else
             {
-                <span class="badge-ottoman">۞ Misafir Oturumu (Geçici Skor)</span>
+                <span class="badge-ottoman">۞ @L["Games_GuestSessionBadge"]</span>
             }
         </div>
     </div>
 
-    <div class="sudoku-play-grid"
+    <div class="@(isMubareze ? "mubareze-play-layout" : "sudoku-play-grid")"
          id="divanGameHost"
          data-game-slug="@Model.Game.Slug"
          data-default-difficulty="@firstDiff"
@@ -51,20 +70,22 @@
             <span class="divan-corner c-bl"></span>
             <span class="divan-corner c-br"></span>
 
-            <!-- Zorluk Seçici Butonlar (IGameModule.Difficulties üzerinden dinamik) -->
+            <!-- Zorluk Seçici Butonlar -->
             @if (Model.Game.Difficulties.Any())
             {
-                <div class="sudoku-diff-bar" id="gameDifficultySelector" role="tablist" aria-label="Zorluk Seviyeleri">
+                <div class="sudoku-diff-bar" id="gameDifficultySelector" role="tablist" aria-label="@L["Games_DifficultyAria"]">
                     @for (var i = 0; i < Model.Game.Difficulties.Count; i++)
                     {
                         var diff = Model.Game.Difficulties[i];
+                        var locLabel = LocalizeDiff(diff.Key, diff.Label);
+                        var effMult = Model.EffectiveSetting?.GetMultiplier(diff) ?? diff.Multiplier;
                         <button type="button"
                                 class="sudoku-diff-btn @(i == 0 ? "active" : "")"
                                 data-difficulty-key="@diff.Key"
-                                data-difficulty-label="@diff.Label"
-                                data-difficulty-multiplier="@diff.Multiplier.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                title="@diff.HintBadge">
-                            @diff.Label
+                                data-difficulty-label="@locLabel"
+                                data-difficulty-multiplier="@effMult.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                title="@diff.HintBadge (@(effMult)x)">
+                            @locLabel
                         </button>
                     }
                 </div>
@@ -83,8 +104,8 @@
 
             <div class="tier-header">
                 <div>
-                    <h2 style="font-size: 1.4rem; color: var(--gold-bright); margin: 0;">🏆 @Model.Game.Title Top 10</h2>
-                    <span style="font-size: 0.78rem; color: var(--text-muted);">En Yüksek Skor &amp; En Kısa Süre Sıralaması</span>
+                    <h2 style="font-size: 1.4rem; color: var(--gold-bright); margin: 0;">🏆 @Model.Game.Title — @L["Games_TopList"]</h2>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">@L["Games_LeaderboardSub"]</span>
                 </div>
             </div>
 
@@ -98,10 +119,10 @@
                         <button type="button"
                                 class="leaderboard-tab @(i == 0 ? "active" : "")"
                                 data-lb-diff="@diff.Key">
-                            @diff.Label
+                            @LocalizeDiff(diff.Key, diff.Label)
                         </button>
                     }
-                    <button type="button" class="leaderboard-tab" data-lb-diff="all">Genel</button>
+                    <button type="button" class="leaderboard-tab" data-lb-diff="all">@L["Games_AllTab"]</button>
                 </div>
             }
 
@@ -109,7 +130,7 @@
                 @if (!Model.InitialLeaderboard.Any())
                 {
                     <div style="padding: 1.85rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
-                        Bu zorluk seviyesinde henüz kayıtlı bir derece yok. İlk rekoru siz kırın!
+                        @L["Games_EmptyLeaderboard"]
                     </div>
                 }
                 else
@@ -127,11 +148,11 @@
                                     <span>@item.PlayerDisplayName</span>
                                     @if (item.IsGuestSession)
                                     {
-                                        <span class="guest-pill">Misafir</span>
+                                        <span class="guest-pill">@L["Games_GuestPill"]</span>
                                     }
                                 </div>
                                 <div class="tier-player-sub">
-                                    @item.DifficultyLabel &bull; Süre: @(mins.ToString("00")):@(secs.ToString("00")) &bull; Hata: @item.Mistakes
+                                    @LocalizeDiff(item.DifficultyLabel, item.DifficultyLabel) &bull; @L["Games_Time"]: @(mins.ToString("00")):@(secs.ToString("00")) &bull; @L["Games_Mistakes"]: @item.Mistakes
                                 </div>
                             </div>
                             <div class="tier-points-box">
@@ -146,9 +167,9 @@
             <!-- Misafir Bilgilendirme Notu -->
             <div class="divan-guest-notice">
                 <span>۞</span>
-                <em>"Misafir oturumunda kazanılan puanlar yalnızca mevcut oturum süresince geçerlidir. Skorlarınızı kalıcı kılmak ve Genel Top Tier List'te yerinizi korumak için
-                <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">giriş yapın</a> veya
-                <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">kayıt olun</a>."</em>
+                <em>"@L["Games_GuestNoticePrefix"]
+                <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">@L["Games_LoginLink"]</a> @L["Games_GuestNoticeOr"]
+                <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">@L["Games_RegisterLink"]</a>."</em>
             </div>
         </aside>
     </div>
@@ -163,20 +184,20 @@
         <span class="divan-corner c-br"></span>
 
         <span style="font-size: 2.5rem; color: var(--gold-bright); display: block; margin-bottom: 0.35rem;">♛</span>
-        <h2 id="victoryModalTitle" style="font-size: 1.85rem; color: var(--text-white); margin-bottom: 0.35rem;">Tebrikler, Bulmaca Çözüldü!</h2>
+        <h2 id="victoryModalTitle" style="font-size: 1.85rem; color: var(--text-white); margin-bottom: 0.35rem;">@L["Games_VictoryTitle"]</h2>
         <p id="victorySummaryText" style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 1.15rem;"></p>
 
         <div class="sudoku-hud" style="margin-bottom: 1.15rem;">
             <div class="sudoku-hud-item">
-                <span class="sudoku-hud-label">Skor</span>
+                <span class="sudoku-hud-label">@L["Games_Score"]</span>
                 <span class="sudoku-hud-value" id="modalFinalScore">0</span>
             </div>
             <div class="sudoku-hud-item">
-                <span class="sudoku-hud-label">Süre</span>
+                <span class="sudoku-hud-label">@L["Games_Time"]</span>
                 <span class="sudoku-hud-value" id="modalFinalTime">00:00</span>
             </div>
             <div class="sudoku-hud-item">
-                <span class="sudoku-hud-label">Hata</span>
+                <span class="sudoku-hud-label">@L["Games_Mistakes"]</span>
                 <span class="sudoku-hud-value" id="modalFinalMistakes">0</span>
             </div>
         </div>
@@ -184,15 +205,15 @@
         @if (!Model.IsAuthenticated)
         {
             <div style="text-align: left; margin-bottom: 1rem;">
-                <label for="guestNicknameInput" class="form-label">Oturum Takma Adınız (Liderlik Tablosu İçin):</label>
-                <input type="text" id="guestNicknameInput" class="form-control" maxlength="24" placeholder="Örn: Seyyah, Mimar Sinan..." />
+                <label for="guestNicknameInput" class="form-label">@L["Games_GuestNickLabel"]</label>
+                <input type="text" id="guestNicknameInput" class="form-control" maxlength="24" placeholder="@L["Games_GuestNickPlaceholder"]" />
             </div>
 
             <div class="divan-guest-notice" style="margin-top: 0; margin-bottom: 1.15rem; text-align: left;">
                 <span>۞</span>
-                <em>"Misafir oturumunda kazanılan puanlar yalnızca mevcut oturum süresince geçerlidir. Skorlarınızı kalıcı kılmak ve Genel Top Tier List'te yerinizi korumak için
-                <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">giriş yapın</a> veya
-                <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">kayıt olun</a>."</em>
+                <em>"@L["Games_GuestNoticePrefix"]
+                <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">@L["Games_LoginLink"]</a> @L["Games_GuestNoticeOr"]
+                <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">@L["Games_RegisterLink"]</a>."</em>
             </div>
         }
 
@@ -200,16 +221,55 @@
 
         <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
             <button type="button" id="submitScoreModalBtn" class="btn-divan-primary">
-                <span>✦ Skoru Tabloya İşle</span>
+                <span>@L["Games_SubmitScore"]</span>
             </button>
             <button type="button" id="playAgainModalBtn" class="btn-ottoman-outline">
-                Yeni Oyun Başlat
+                @L["Games_PlayAgain"]
             </button>
+        </div>
+    </div>
+</div>
+
+<!-- Etkileşimli "Nasıl Oynanır?" Başlangıç Rehberi Modalı -->
+<div class="divan-tutorial-backdrop" id="divanTutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
+    <div class="divan-corner-box ottoman-frame divan-tutorial-card">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div class="divan-tutorial-header">
+            <h2 id="tutorialModalTitle" style="font-size: 1.45rem; color: var(--gold-bright); margin: 0;">Nasıl Oynanır?</h2>
+            <span class="divan-tutorial-step-badge" id="tutorialStepBadge">Adım 1 / 3</span>
+        </div>
+
+        <div class="divan-tutorial-body">
+            <div class="divan-tutorial-icon" id="tutorialStepIcon">۞</div>
+            <h3 class="divan-tutorial-title" id="tutorialStepHeading"></h3>
+            <p class="divan-tutorial-text" id="tutorialStepText"></p>
+            <ul class="divan-tutorial-bullets" id="tutorialStepBullets"></ul>
+        </div>
+
+        <div class="divan-tutorial-dots" id="tutorialDots"></div>
+
+        <div class="divan-tutorial-footer">
+            <button type="button" id="tutorialSkipBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1.05rem; font-size: 0.86rem;">
+                ⏭ Atla &amp; Oyna
+            </button>
+            <div class="divan-tutorial-nav">
+                <button type="button" id="tutorialBackBtn" class="btn-ottoman-outline" style="display: none; padding: 0.5rem 1rem; font-size: 0.86rem;">
+                    &larr; Geri
+                </button>
+                <button type="button" id="tutorialNextBtn" class="btn-divan-primary" style="padding: 0.55rem 1.35rem; font-size: 0.88rem;">
+                    Devam Et &rarr;
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 @section Scripts {
     <script src="~/js/games/game-leaderboard.js" asp-append-version="true"></script>
+    <script src="~/js/games/game-tutorial.js" asp-append-version="true"></script>
     <script src="@Model.Game.ScriptPath" asp-append-version="true"></script>
 }

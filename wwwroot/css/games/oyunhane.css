@@ -3,8 +3,13 @@
    ========================================================================== */
 
 .oyunhane-container {
-    max-width: 1380px;
+    width: 100%;
+    max-width: 1460px;
     margin: 1.5rem auto 3.5rem;
+}
+
+.oyunhane-container.is-wide-game {
+    max-width: 1620px;
 }
 
 .oyunhane-layout-grid {
@@ -242,4 +247,238 @@
     .oyunhane-layout-grid {
         grid-template-columns: 1fr;
     }
+}
+
+/* ==========================================================================
+   ORTAK OYUN SAHNESİ, ZORLUK BUTONLARI & ZAFER MODALI (TÜM IGameModule'LAR)
+   ========================================================================== */
+
+.sudoku-stage-card {
+    padding: 1.5rem;
+    border-radius: var(--radius-sm);
+    position: relative;
+}
+
+.sudoku-diff-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.1rem;
+    justify-content: center;
+}
+
+.sudoku-diff-btn {
+    padding: 0.45rem 1rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-border);
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.sudoku-diff-btn:hover {
+    border-color: var(--gold-bright);
+    color: var(--gold-bright);
+}
+
+.sudoku-diff-btn.active {
+    background: linear-gradient(135deg, #163E33 0%, #0E2922 100%);
+    color: #FFFFFF;
+    border-color: var(--gold-primary);
+    box-shadow: 0 0 12px var(--gold-glow);
+}
+
+.sudoku-hud {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+}
+
+.sudoku-hud-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;
+    text-align: center;
+}
+
+.sudoku-hud-label {
+    display: block;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.sudoku-hud-value {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-white);
+}
+
+/* Oyun Sonu (Zafer & Skor Kayıt) Modalı - Tüm oyunlarda sabit overlay */
+.sudoku-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 15, 0.84);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 2550;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.sudoku-modal-backdrop.show {
+    display: flex;
+}
+
+.sudoku-modal-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 2rem 1.85rem;
+    text-align: center;
+}
+
+/* ==========================================================================
+   ETKİLEŞİMLİ "NASIL OYNANIR?" (HOW TO PLAY) REHBER SİHİRBAZI
+   ========================================================================== */
+
+.divan-tutorial-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 15, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 2800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.divan-tutorial-backdrop.show {
+    display: flex;
+}
+
+.divan-tutorial-card {
+    width: 100%;
+    max-width: 620px;
+    padding: 2rem 2.1rem;
+    background: var(--bg-card);
+    border: 1.5px solid var(--gold-primary);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 28px var(--gold-glow);
+}
+
+.divan-tutorial-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.9rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--gold-border);
+}
+
+.divan-tutorial-step-badge {
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    padding: 0.2rem 0.65rem;
+    border-radius: 20px;
+    border: 1px solid var(--gold-border);
+    background: rgba(197, 160, 89, 0.12);
+}
+
+.divan-tutorial-body {
+    min-height: 185px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.divan-tutorial-icon {
+    font-size: 2.2rem;
+    color: var(--gold-bright);
+    line-height: 1;
+}
+
+.divan-tutorial-title {
+    font-family: var(--font-serif);
+    font-size: 1.6rem;
+    color: var(--text-white);
+    margin: 0;
+}
+
+.divan-tutorial-text {
+    font-size: 0.95rem;
+    color: var(--text-main);
+    line-height: 1.65;
+    margin: 0;
+}
+
+.divan-tutorial-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0.25rem 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.divan-tutorial-bullets li {
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid rgba(197, 160, 89, 0.22);
+    font-size: 0.88rem;
+    color: var(--text-main);
+    line-height: 1.5;
+}
+
+.divan-tutorial-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.45rem;
+    margin: 1.35rem 0 1.2rem;
+}
+
+.divan-tutorial-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(197, 160, 89, 0.28);
+    border: 1px solid var(--gold-border);
+    transition: all 0.2s ease;
+}
+
+.divan-tutorial-dot.active {
+    width: 24px;
+    border-radius: 10px;
+    background: var(--gold-bright);
+    box-shadow: 0 0 8px var(--gold-glow);
+}
+
+.divan-tutorial-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(197, 160, 89, 0.22);
+}
+
+.divan-tutorial-nav {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
 }

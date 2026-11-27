@@ -139,10 +139,13 @@ builder.Services.AddSingleton<IDockerOrchestratorService, DockerOrchestratorServ
 builder.Services.AddHostedService<DemoCleanupHostedService>();
 builder.Services.AddHttpForwarder();
 
-// 3c. Modüler Oyunhane (Tak-Çıkar IGameModule, Sudoku & Misafir Oturum Desteği)
+// 3c. Modüler Oyunhane (Tak-Çıkar IGameModule, Sudoku, Mübareze & Dinamik Puanlama)
 builder.Services.AddSingleton<IGameModule, SudokuGameModule>();
+builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
+builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
+builder.Services.AddScoped<IMubarezePvpService, MubarezePvpService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -207,6 +210,17 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 12,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    // Mübareze sıra tabanlı PvP hamle ve davet rate-limit (dakikada max 30 işlem)
+    options.AddPolicy("pvp-move-policy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous-pvp",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));

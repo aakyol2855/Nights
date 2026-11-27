@@ -1,0 +1,104 @@
+@model IReadOnlyList<Nights.Areas.Admin.Controllers.AdminGamesController.AdminGameSettingItemViewModel>
+@{
+    ViewData["Title"] = "Oyunhane Ayarları & Dinamik Tier Puanlama";
+    var ratios = new[] { 1.00, 0.80, 0.65, 0.50, 0.40, 0.30, 0.25, 0.20, 0.15, 0.10 };
+}
+
+<div style="margin-bottom: 2rem;">
+    <h1 style="font-family: var(--font-serif); font-size: 2.2rem; color: var(--text-white); margin-bottom: 0.35rem;">
+        ✦ Oyunhane Ayarları &amp; Dinamik Puanlama
+    </h1>
+    <p style="color: var(--text-muted); font-size: 0.95rem; max-width: 780px;">
+        Her oyunun <strong>Genel Top-Tier List</strong>'e vereceği 1. sıra baz puanını (<code>BaseTop1Points</code>) ve zorluk çarpanlarını buradan dinamik olarak yönetebilirsiniz. Kaydettiğinizde önbellek anında temizlenir ve Genel Sıralama yeniden hesaplanır.
+    </p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 1.75rem;">
+    @foreach (var item in Model)
+    {
+        var mod = item.Module;
+        var st = item.Setting;
+        <div class="divan-corner-box ottoman-frame" style="padding: 1.85rem;">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <form asp-area="Admin" asp-controller="AdminGames" asp-action="Update" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="gameSlug" value="@mod.Slug" />
+
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 1rem; margin-bottom: 1.25rem;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                            <h2 style="font-size: 1.55rem; color: var(--text-white); margin: 0;">@mod.Title</h2>
+                            <span class="badge-ottoman" style="font-size: 0.72rem; padding: 0.15rem 0.55rem;">@mod.Category</span>
+                            <code style="font-size: 0.78rem;">@mod.Slug</code>
+                        </div>
+                        <p style="font-size: 0.86rem; color: var(--text-muted); margin-top: 0.35rem; margin-bottom: 0;">
+                            @mod.Description
+                        </p>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: var(--gold-bright);">
+                            <input type="checkbox" name="isEnabled" value="true" @(st.IsEnabled ? "checked" : "") style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
+                            <span>Oyun Aktif</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.35rem;">
+                    <div class="form-group">
+                        <label class="form-label">1. Sıra Baz Tier Puanı (BaseTop1Points)</label>
+                        <input type="number" name="baseTop1Points" value="@st.BaseTop1Points" min="5" max="500" required class="form-control" />
+                        <span style="font-size: 0.76rem; color: var(--text-muted);">
+                            Önerilen: Basit oyun <code>20</code>, Orta <code>60</code>, Strateji <code>100</code>. Varsayılan: <code>@mod.DefaultTop1Points</code>.
+                        </span>
+                    </div>
+
+                    @foreach (var diff in mod.Difficulties)
+                    {
+                        var currentMult = st.GetMultiplier(diff);
+                        <div class="form-group">
+                            <label class="form-label">Zorluk Çarpanı: @diff.Label (@diff.Key)</label>
+                            <input type="text"
+                                   name="multipliers[@diff.Key]"
+                                   value="@currentMult.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                   class="form-control"
+                                   required />
+                            <span style="font-size: 0.76rem; color: var(--text-muted);">
+                                1. Sıra: <strong>@((int)Math.Round(st.BaseTop1Points * currentMult))</strong> Tier Puanı
+                            </span>
+                        </div>
+                    }
+                </div>
+
+                <!-- Orantılı Top 10 Dağıtım Önizlemesi -->
+                <div style="padding: 0.85rem 1rem; background: var(--bg-surface); border: 1px solid rgba(197, 160, 89, 0.22); border-radius: var(--radius-sm); margin-bottom: 1.25rem;">
+                    <div style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600; margin-bottom: 0.4rem;">
+                        Orantılı Top 10 Baz Dağıtımı (1.0x Çarpan İle):
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; font-size: 0.76rem; color: var(--text-muted);">
+                        @for (var i = 0; i < ratios.Length; i++)
+                        {
+                            var pts = (int)Math.Round(st.BaseTop1Points * ratios[i]);
+                            <span style="padding: 0.15rem 0.45rem; border: 1px solid rgba(197,160,89,0.22); border-radius: 3px;">
+                                #@(i + 1): <strong style="color: var(--text-white);">@pts</strong>
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                    <span style="font-size: 0.78rem; color: var(--text-dim);">
+                        Son Güncelleme: @st.UpdatedAtUtc.ToLocalTime().ToString("g")
+                    </span>
+                    <button type="submit" class="btn-divan-primary" style="padding: 0.65rem 1.45rem; font-size: 0.88rem;">
+                        <span>✦ Ayarları Kaydet &amp; Sıralamayı Güncelle</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    }
+</div>

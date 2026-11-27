@@ -120,6 +120,12 @@
                     </a>
                 </li>
                 <li>
+                    <a asp-area="Admin" asp-controller="AdminGames" asp-action="Index" 
+                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminGames" ? "active" : "")">
+                        Oyunhane Ayarları
+                    </a>
+                </li>
+                <li>
                     <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" 
                        class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminUsers" ? "active" : "")">
                         Kullanıcılar

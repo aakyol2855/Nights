@@ -177,4 +177,170 @@
   <data name="Games_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Games_Mistakes" xml:space="preserve"><value>Mistakes</value></data>
   <data name="Games_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Games_PageTitle" xml:space="preserve"><value>Arcade &amp; Global Top Tier List</value></data>
+  <data name="Games_Badge" xml:space="preserve"><value>THE ARCADE &amp; MIND ARENA</value></data>
+  <data name="Games_Heading" xml:space="preserve"><value>Arcade &amp; Logic Arena</value></data>
+  <data name="Games_Subtitle" xml:space="preserve"><value>Strategy and logic games running 100% client-side with zero server load. Place in each game's Top 10 to earn cumulative Tier Points and climb the Global Leaderboard.</value></data>
+  <data name="Games_ActiveModules" xml:space="preserve"><value>Active Game Modules</value></data>
+  <data name="Games_ModularTag" xml:space="preserve"><value>Plug-and-Play Modular Engine</value></data>
+  <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Grand Prix Scored</value></data>
+  <data name="Games_PlayBtn" xml:space="preserve"><value>✦ Play</value></data>
+  <data name="Games_TierSubtitle" xml:space="preserve"><value>Cumulative Championship Points Across All Games</value></data>
+  <data name="Games_Refresh" xml:space="preserve"><value>↻ Refresh</value></data>
+  <data name="Games_EmptyTier" xml:space="preserve"><value>No players ranked yet. Complete the first game to claim the top spot!</value></data>
+  <data name="Games_GuestPill" xml:space="preserve"><value>Guest</value></data>
+  <data name="Games_RankTitle" xml:space="preserve"><value>Title:</value></data>
+  <data name="Games_RankedCount" xml:space="preserve"><value>Ranked Games</value></data>
+  <data name="Games_TierPoints" xml:space="preserve"><value>Tier Points</value></data>
+  <data name="Games_GrandPrixRule" xml:space="preserve"><value>Grand Prix Rule:</value></data>
+  <data name="Games_GrandPrixRuleDesc" xml:space="preserve"><value>Each game's Top 10 awards 100, 80, 65, 50, 40, 30, 25, 20, 15, 10 base Tier Points × difficulty multiplier.</value></data>
+  <data name="Games_GuestNoticePrefix" xml:space="preserve"><value>Points earned during a guest session are only valid for the current session. To keep your scores permanent and secure your rank on the Global Top Tier List, please</value></data>
+  <data name="Games_GuestNoticeOr" xml:space="preserve"><value>or</value></data>
+  <data name="Games_LoginLink" xml:space="preserve"><value>sign in</value></data>
+  <data name="Games_RegisterLink" xml:space="preserve"><value>register</value></data>
+  <data name="Games_BackToHub" xml:space="preserve"><value>Back to Arcade</value></data>
+  <data name="Games_RegisteredPlayer" xml:space="preserve"><value>Registered Player:</value></data>
+  <data name="Games_PermanentScore" xml:space="preserve"><value>Permanent Score</value></data>
+  <data name="Games_GuestSessionBadge" xml:space="preserve"><value>Guest Session (Temporary Score)</value></data>
+  <data name="Games_DifficultyAria" xml:space="preserve"><value>Difficulty Levels</value></data>
+  <data name="Games_LeaderboardSub" xml:space="preserve"><value>Highest Score &amp; Fastest Time Ranking</value></data>
+  <data name="Games_AllTab" xml:space="preserve"><value>All</value></data>
+  <data name="Games_EmptyLeaderboard" xml:space="preserve"><value>No records at this difficulty yet. Set the first record!</value></data>
+  <data name="Games_VictoryTitle" xml:space="preserve"><value>Congratulations, Puzzle Solved!</value></data>
+  <data name="Games_Score" xml:space="preserve"><value>Score</value></data>
+  <data name="Games_GuestNickLabel" xml:space="preserve"><value>Session Nickname (For Leaderboard):</value></data>
+  <data name="Games_GuestNickPlaceholder" xml:space="preserve"><value>e.g. Traveler, Architect...</value></data>
+  <data name="Games_SubmitScore" xml:space="preserve"><value>✦ Submit Score</value></data>
+  <data name="Games_PlayAgain" xml:space="preserve"><value>Start New Game</value></data>
+
+  <data name="Notes_NewHeading" xml:space="preserve"><value>✦ Write a New Note</value></data>
+  <data name="Notes_SavedHeading" xml:space="preserve"><value>Saved Notes</value></data>
+  <data name="Notes_PinnedBadge" xml:space="preserve"><value>Pinned</value></data>
+  <data name="Notes_EditBtn" xml:space="preserve"><value>Edit</value></data>
+  <data name="Notes_DeleteBtn" xml:space="preserve"><value>Delete</value></data>
+  <data name="Notes_Author" xml:space="preserve"><value>Author:</value></data>
+  <data name="Notes_AdminTag" xml:space="preserve"><value>(Admin)</value></data>
+  <data name="Notes_Edited" xml:space="preserve"><value>Edited:</value></data>
+  <data name="Notes_Prev" xml:space="preserve"><value>Previous</value></data>
+  <data name="Notes_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Notes_EditModalTitle" xml:space="preserve"><value>✦ Edit Note</value></data>
+  <data name="Notes_ShortTitle" xml:space="preserve"><value>Title:</value></data>
+  <data name="Notes_ShortContent" xml:space="preserve"><value>Content:</value></data>
+  <data name="Notes_ShortWord" xml:space="preserve"><value>Words:</value></data>
+  <data name="Notes_PinShort" xml:space="preserve"><value>Pin to top</value></data>
+  <data name="Notes_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Notes_SaveChanges" xml:space="preserve"><value>Save Changes</value></data>
+
+  <data name="Auth_LoginPageTitle" xml:space="preserve"><value>Sign In</value></data>
+  <data name="Auth_EmailOrUser" xml:space="preserve"><value>Email Address or Username</value></data>
+  <data name="Auth_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Auth_TogglePassword" xml:space="preserve"><value>Show/Hide Password</value></data>
+  <data name="Auth_ProtectedTooltip" xml:space="preserve"><value>Encrypted Session &amp; Brute-Force Protection</value></data>
+  <data name="Auth_NoAccount" xml:space="preserve"><value>Don't have an account yet?</value></data>
+  <data name="Auth_CreateAccount" xml:space="preserve"><value>Create New Account</value></data>
+  <data name="Auth_RegisterPageTitle" xml:space="preserve"><value>Create Account</value></data>
+  <data name="Auth_RegisterBadge" xml:space="preserve"><value>REGISTRY • NEW MEMBERSHIP</value></data>
+  <data name="Auth_RegisterHeading" xml:space="preserve"><value>Register for Divan</value></data>
+  <data name="Auth_RegisterSubtitle" xml:space="preserve"><value>Create an account to save permanent arcade scores and request journal access.</value></data>
+  <data name="Auth_Email" xml:space="preserve"><value>Email Address</value></data>
+  <data name="Auth_PasswordPlaceholder" xml:space="preserve"><value>Min 8 chars, upper/lowercase &amp; digit</value></data>
+  <data name="Auth_PasswordHint" xml:space="preserve"><value>Must be at least 8 characters with uppercase, lowercase, and a digit.</value></data>
+  <data name="Auth_ConfirmPassword" xml:space="preserve"><value>Confirm Password</value></data>
+  <data name="Auth_ConfirmPlaceholder" xml:space="preserve"><value>Re-enter your password</value></data>
+  <data name="Auth_RegisterSubmit" xml:space="preserve"><value>✦ COMPLETE REGISTRATION</value></data>
+  <data name="Auth_HaveAccount" xml:space="preserve"><value>Already have an account?</value></data>
+  <data name="Auth_GoToLogin" xml:space="preserve"><value>Back to Sign In</value></data>
+
+  <data name="Mubareze_Title" xml:space="preserve"><value>Mubareze</value></data>
+  <data name="Mubareze_Subtitle" xml:space="preserve"><value>Ottoman-Turkish Tactical Card Battle (Best of 3)</value></data>
+  <data name="Mubareze_Diff_Apprentice" xml:space="preserve"><value>Apprentice</value></data>
+  <data name="Mubareze_Diff_Tactician" xml:space="preserve"><value>Tactician</value></data>
+  <data name="Mubareze_Diff_Grandmaster" xml:space="preserve"><value>Grandmaster</value></data>
+  <data name="Mubareze_Row_Melee" xml:space="preserve"><value>Infantry Row (Melee)</value></data>
+  <data name="Mubareze_Row_Ranged" xml:space="preserve"><value>Archers Row (Ranged)</value></data>
+  <data name="Mubareze_Row_Siege" xml:space="preserve"><value>Artillery &amp; Siege Row</value></data>
+  <data name="Mubareze_YourTurn" xml:space="preserve"><value>Your Turn</value></data>
+  <data name="Mubareze_AiTurn" xml:space="preserve"><value>Opponent is thinking...</value></data>
+  <data name="Mubareze_Passed" xml:space="preserve"><value>PASSED</value></data>
+  <data name="Mubareze_PassBtn" xml:space="preserve"><value>Pass Round</value></data>
+  <data name="Mubareze_NewMatch" xml:space="preserve"><value>New Match</value></data>
+  <data name="Mubareze_Round" xml:space="preserve"><value>Round</value></data>
+  <data name="Mubareze_Deck" xml:space="preserve"><value>Deck</value></data>
+  <data name="Mubareze_Graveyard" xml:space="preserve"><value>Graveyard</value></data>
+  <data name="Mubareze_Hand" xml:space="preserve"><value>Your Hand</value></data>
+  <data name="Mubareze_Weather" xml:space="preserve"><value>Climate / Weather</value></data>
+  <data name="Mubareze_MulliganTitle" xml:space="preserve"><value>Opening Hand Redraw (Mulligan)</value></data>
+  <data name="Mubareze_MulliganDesc" xml:space="preserve"><value>10 cards drawn from your 24-card army deck. You may redraw up to 2 cards before Round 1 begins.</value></data>
+  <data name="Mubareze_MulliganStart" xml:space="preserve"><value>Start Battle</value></data>
+  <data name="Mubareze_MulliganLeft" xml:space="preserve"><value>Redraws Left</value></data>
+  <data name="Mubareze_ChooseRowForHorn" xml:space="preserve"><value>Select one of your battle rows for the Mehter Band!</value></data>
+  <data name="Mubareze_ChooseMedicTitle" xml:space="preserve"><value>Field Surgeon: Choose a Unit to Revive</value></data>
+  <data name="Mubareze_RoundWon" xml:space="preserve"><value>You Won the Round!</value></data>
+  <data name="Mubareze_RoundLost" xml:space="preserve"><value>Opponent Won the Round</value></data>
+  <data name="Mubareze_RoundDraw" xml:space="preserve"><value>Round Ended in a Draw</value></data>
+  <data name="Mubareze_MatchWon" xml:space="preserve"><value>Victory! You Won the Mubareze!</value></data>
+  <data name="Mubareze_MatchLost" xml:space="preserve"><value>Defeat — The Enemy Army Prevailed</value></data>
+  <data name="Mubareze_Ability_Hero" xml:space="preserve"><value>Hero: Immune to weather and special effects.</value></data>
+  <data name="Mubareze_Ability_Spy" xml:space="preserve"><value>Spy: Placed on opponent's battlefield; draws 2 cards from your deck.</value></data>
+  <data name="Mubareze_Ability_Medic" xml:space="preserve"><value>Medic: Revives a non-hero unit from your graveyard onto the battlefield.</value></data>
+  <data name="Mubareze_Ability_Horn" xml:space="preserve"><value>Commander's Horn: Doubles the strength of all non-hero units on the chosen row.</value></data>
+  <data name="Mubareze_Ability_WeatherMelee" xml:space="preserve"><value>Weather: Sets strength of all non-hero Melee units on both sides to 1.</value></data>
+  <data name="Mubareze_Ability_WeatherRanged" xml:space="preserve"><value>Weather: Sets strength of all non-hero Ranged units on both sides to 1.</value></data>
+  <data name="Mubareze_Ability_WeatherSiege" xml:space="preserve"><value>Weather: Sets strength of all non-hero Siege units on both sides to 1.</value></data>
+  <data name="Mubareze_Ability_ClearWeather" xml:space="preserve"><value>Sunlit Banner: Clears all active weather effects from the battlefield.</value></data>
+  <data name="Mubareze_Ability_Unit" xml:space="preserve"><value>Standard Unit: Adds direct combat strength to its assigned row.</value></data>
+  <data name="Mubareze_Card_azap_neferi" xml:space="preserve"><value>Azap Infantry</value></data>
+  <data name="Mubareze_Card_sekban_bolugu" xml:space="preserve"><value>Sekban Company</value></data>
+  <data name="Mubareze_Card_yeniceri_ortasi" xml:space="preserve"><value>Janissary Regiment</value></data>
+  <data name="Mubareze_Card_has_oda_muhafizi" xml:space="preserve"><value>Imperial Chamber Guard</value></data>
+  <data name="Mubareze_Card_yaya_kemankes" xml:space="preserve"><value>Foot Archer</value></data>
+  <data name="Mubareze_Card_timarli_sipahi" xml:space="preserve"><value>Timarli Sipahi</value></data>
+  <data name="Mubareze_Card_solak_muhafizlari" xml:space="preserve"><value>Solak Guards</value></data>
+  <data name="Mubareze_Card_delibasi_suvarisi" xml:space="preserve"><value>Delibashi Cavalry</value></data>
+  <data name="Mubareze_Card_lagimci_ocagi" xml:space="preserve"><value>Sapper Corps</value></data>
+  <data name="Mubareze_Card_humbaraci_birligi" xml:space="preserve"><value>Bombardier Unit</value></data>
+  <data name="Mubareze_Card_balyemez_topu" xml:space="preserve"><value>Balyemez Cannon</value></data>
+  <data name="Mubareze_Card_sahi_topu" xml:space="preserve"><value>Shahi Great Cannon</value></data>
+  <data name="Mubareze_Card_akinci_beyi" xml:space="preserve"><value>Akinci Bey</value></data>
+  <data name="Mubareze_Card_ulak" xml:space="preserve"><value>Imperial Envoy</value></data>
+  <data name="Mubareze_Card_ordu_cerrahi" xml:space="preserve"><value>Army Surgeon</value></data>
+  <data name="Mubareze_Card_mehter_takimi" xml:space="preserve"><value>Mehter Military Band</value></data>
+  <data name="Mubareze_Card_balkan_ayazi" xml:space="preserve"><value>Balkan Frost</value></data>
+  <data name="Mubareze_Card_bogaz_sisi" xml:space="preserve"><value>Bosphorus Fog</value></data>
+  <data name="Mubareze_Card_saganak_yagmur" xml:space="preserve"><value>Torrential Rain</value></data>
+  <data name="Mubareze_Card_gunesli_sancak" xml:space="preserve"><value>Sunlit Banner</value></data>
+
+  <data name="Mubareze_Geo_Mode_FixedPerMatch" xml:space="preserve"><value>Fixed Geography (Full Match)</value></data>
+  <data name="Mubareze_Geo_Mode_DynamicPerRound" xml:space="preserve"><value>Dynamic Geography (Per Round)</value></data>
+  <data name="Mubareze_Geo_MountainPass" xml:space="preserve"><value>Mountain Pass</value></data>
+  <data name="Mubareze_Geo_MountainPass_Desc" xml:space="preserve"><value>Cavalry -2 power &amp; -10% crit; Infantry &amp; Archers +1 power &amp; +5% crit.</value></data>
+  <data name="Mubareze_Geo_SwampMarsh" xml:space="preserve"><value>Swamp / Muddy Marsh</value></data>
+  <data name="Mubareze_Geo_SwampMarsh_Desc" xml:space="preserve"><value>Artillery &amp; Cavalry -2 power (Artillery +1 turn Cooldown); Infantry &amp; Support +1 power.</value></data>
+  <data name="Mubareze_Geo_MistyValley" xml:space="preserve"><value>Misty Valley</value></data>
+  <data name="Mubareze_Geo_MistyValley_Desc" xml:space="preserve"><value>Archers -2 power &amp; -12% crit; Infantry &amp; Spy/Support +1 power &amp; +8% crit.</value></data>
+  <data name="Mubareze_Geo_OpenSteppe" xml:space="preserve"><value>Open Steppe / Plains</value></data>
+  <data name="Mubareze_Geo_OpenSteppe_Desc" xml:space="preserve"><value>Cavalry +2 power &amp; +12% crit; Artillery +1 power &amp; clear sight (+8% crit).</value></data>
+  <data name="Mubareze_Role_infantry" xml:space="preserve"><value>Heavy Infantry</value></data>
+  <data name="Mubareze_Role_cavalry" xml:space="preserve"><value>Cavalry / Raid</value></data>
+  <data name="Mubareze_Role_ranged" xml:space="preserve"><value>Archers / Ranged</value></data>
+  <data name="Mubareze_Role_siege" xml:space="preserve"><value>Artillery / Siege</value></data>
+  <data name="Mubareze_Role_support" xml:space="preserve"><value>Support / Intel</value></data>
+  <data name="Mubareze_NizamBtn" xml:space="preserve"><value>✦ Nizam (Focus)</value></data>
+  <data name="Mubareze_NizamActive" xml:space="preserve"><value>Focus Active: Guaranteed Crit!</value></data>
+  <data name="Mubareze_NizamUsed" xml:space="preserve"><value>Focus Used</value></data>
+  <data name="Mubareze_CooldownLabel" xml:space="preserve"><value>Cooldown</value></data>
+  <data name="Mubareze_ArtilleryReady" xml:space="preserve"><value>🔥 Fire Salvo</value></data>
+  <data name="Mubareze_TurnTimer" xml:space="preserve"><value>Turn Timer</value></data>
+  <data name="Mubareze_TimeoutNotice" xml:space="preserve"><value>30s turn timer expired! Auto-passed.</value></data>
+  <data name="Mubareze_Mode_AI" xml:space="preserve"><value>Play vs AI</value></data>
+  <data name="Mubareze_Mode_PvP" xml:space="preserve"><value>Turn-Based PvP (30s)</value></data>
+  <data name="Mubareze_PvP_LoginRequired" xml:space="preserve"><value>Sign in to send turn-based PvP challenges by username.</value></data>
+  <data name="Mubareze_PvP_UsernamePlaceholder" xml:space="preserve"><value>Opponent username (e.g. tactician)</value></data>
+  <data name="Mubareze_PvP_ChallengeBtn" xml:space="preserve"><value>⚔ Challenge</value></data>
+  <data name="Mubareze_PvP_Accept" xml:space="preserve"><value>Accept</value></data>
+  <data name="Mubareze_PvP_Decline" xml:space="preserve"><value>Decline</value></data>
+  <data name="Mubareze_PvP_OpenMatch" xml:space="preserve"><value>Enter Match</value></data>
+  <data name="Mubareze_PvP_LobbyTitle" xml:space="preserve"><value>Challenges &amp; Active PvP Matches</value></data>
+  <data name="Mubareze_PvP_NoMatches" xml:space="preserve"><value>No active or pending PvP matches yet. Challenge a player by username above!</value></data>
+  <data name="Mubareze_BattleLog" xml:space="preserve"><value>Battle Log</value></data>
 </root>

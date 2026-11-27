@@ -12,13 +12,14 @@ public sealed class SudokuGameModule : IGameModule
     public string Category => "Zeka & Mantık";
     public bool IsActive => true;
     public int SortOrder => 1;
+    public int DefaultTop1Points => 60;
 
     public IReadOnlyList<GameDifficultyOption> Difficulties { get; } = new List<GameDifficultyOption>
     {
-        new("easy", "Kolay", 1.00, "40 İpucu • Başlangıç"),
-        new("medium", "Orta", 1.25, "33 İpucu • Dengeli"),
-        new("hard", "Zor", 1.50, "27 İpucu • Üstad"),
-        new("impossible", "İmkansız", 2.00, "23 İpucu • Divan Sınavı")
+        new("easy", "Kolay", 0.70, "40 İpucu • Başlangıç"),
+        new("medium", "Orta", 1.00, "33 İpucu • Dengeli"),
+        new("hard", "Zor", 1.30, "27 İpucu • Üstad"),
+        new("impossible", "İmkansız", 1.60, "23 İpucu • Divan Sınavı")
     };
 
     public string ScriptPath => "/js/games/sudoku-game.js";

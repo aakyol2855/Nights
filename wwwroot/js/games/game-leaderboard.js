@@ -46,6 +46,15 @@
             if (savedNick) guestInput.value = savedNick;
         }
 
+        const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+        const L = isEn ? {
+            empty: 'No records at this difficulty yet. Set the first record!',
+            player: 'Player', guest: 'Guest', time: 'Time', mistakes: 'Mistakes'
+        } : {
+            empty: 'Bu zorluk seviyesinde henüz kayıtlı bir derece yok. İlk rekoru siz kırın!',
+            player: 'Oyuncu', guest: 'Misafir', time: 'Süre', mistakes: 'Hata'
+        };
+
         const renderLeaderboardEntries = (entries) => {
             if (!lbContainer) return;
             lbContainer.textContent = '';
@@ -53,7 +62,7 @@
             if (!Array.isArray(entries) || entries.length === 0) {
                 const empty = document.createElement('div');
                 empty.style.cssText = 'padding: 1.85rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;';
-                empty.textContent = 'Bu zorluk seviyesinde henüz kayıtlı bir derece yok. İlk rekoru siz kırın!';
+                empty.textContent = L.empty;
                 lbContainer.appendChild(empty);
                 return;
             }
@@ -76,19 +85,19 @@
                 const nameRow = document.createElement('div');
                 nameRow.className = 'tier-player-name';
                 const nameSpan = document.createElement('span');
-                nameSpan.textContent = item.playerDisplayName || 'Oyuncu';
+                nameSpan.textContent = item.playerDisplayName || L.player;
                 nameRow.appendChild(nameSpan);
 
                 if (item.isGuestSession) {
                     const guestPill = document.createElement('span');
                     guestPill.className = 'guest-pill';
-                    guestPill.textContent = 'Misafir';
+                    guestPill.textContent = L.guest;
                     nameRow.appendChild(guestPill);
                 }
 
                 const subRow = document.createElement('div');
                 subRow.className = 'tier-player-sub';
-                subRow.textContent = `${item.difficultyLabel} • Süre: ${formatDuration(item.durationSeconds)} • Hata: ${item.mistakes}`;
+                subRow.textContent = `${item.difficultyLabel} • ${L.time}: ${formatDuration(item.durationSeconds)} • ${L.mistakes}: ${item.mistakes}`;
 
                 meta.appendChild(nameRow);
                 meta.appendChild(subRow);
