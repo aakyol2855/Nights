@@ -1,74 +1,112 @@
 @model IEnumerable<Nights.Models.ViewModels.UserPermissionViewModel>
 @{
-    ViewData["Title"] = "Kullanıcı İzinleri & Not Defteri Yetkisi";
+    ViewData["Title"] = "Kullanıcılar, Granüler Yetkiler & Şifre Sıfırlama";
+    var isCurrentSuperAdmin = ViewBag.IsCurrentSuperAdmin as bool? ?? false;
 }
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem;">
     <div>
-        <h1 style="font-family: var(--font-serif); font-size: 2.2rem; color: var(--text-white); margin-bottom: 0.35rem;">
-            ✦ Kullanıcı İzinleri &amp; Not Defteri Erişimi
+        <h1 style="font-family: var(--font-serif); font-size: 2.15rem; color: var(--text-white); margin-bottom: 0.35rem;">
+            ✦ Kullanıcılar, Granüler Yetkiler &amp; Şifre Sıfırlama
         </h1>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">
-            Kayıt olan kullanıcılardan hangilerinin özel not alanını görebileceğini ve not ekleyebileceğini buradan yönetebilirsiniz.
+        <p style="color: var(--text-muted); font-size: 0.94rem;">
+            <strong>SuperAdmin</strong> tüm sisteme tam erişir; <strong>Admin</strong> yalnızca seçili modüllere erişebilir; <strong>JournalWriter</strong> yalnızca Günlük (Varaklar) modülünde yazıp <em>HalfPrivate</em> notları görebilir.
         </p>
     </div>
 </div>
 
-<div class="divan-corner-box ottoman-frame" style="padding: 1.75rem; overflow-x: auto;">
+<!-- Üretilen Şifre Sıfırlama Bağlantısı Gösterim Kutusu (Sıfır inline script, admin.js doldurur) -->
+<div id="resetLinkResultBox" class="divan-corner-box ottoman-frame" style="display: none; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; border-color: var(--gold-bright);">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+        <strong style="color: var(--gold-bright);">🔑 Tek Kullanımlık Şifre Sıfırlama Bağlantısı Hazır</strong>
+        <button type="button" id="copyResetLinkBtn" class="btn-divan-primary" style="padding: 0.35rem 0.9rem; font-size: 0.82rem;">📋 Kopyala</button>
+    </div>
+    <input type="text" id="resetLinkInput" class="form-control" readonly style="font-family: monospace; font-size: 0.84rem;" />
+    <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">
+        Bu bağlantıyı yalnızca ilgili kullanıcıya güvenli kanaldan iletin. İşlem <strong>Sistem Günlüğü (AuditLog)</strong> kaydına işlendi.
+    </div>
+</div>
+
+<div class="divan-corner-box ottoman-frame" style="padding: 1.5rem; overflow-x: auto;">
     <span class="divan-corner c-tl"></span>
     <span class="divan-corner c-tr"></span>
     <span class="divan-corner c-bl"></span>
     <span class="divan-corner c-br"></span>
 
-    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
+    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.92rem;">
         <thead>
             <tr style="border-bottom: 1px solid var(--gold-border); color: var(--gold-bright);">
-                <th style="padding: 1rem 1.25rem;">Kullanıcı Adı / E-posta</th>
-                <th style="padding: 1rem 1.25rem;">Rol</th>
-                <th style="padding: 1rem 1.25rem;">Not Defteri Erişimi</th>
-                <th style="padding: 1rem 1.25rem; text-align: right;">Yetki Değiştir</th>
+                <th style="padding: 0.85rem 1rem;">Kullanıcı</th>
+                <th style="padding: 0.85rem 1rem;">Rol</th>
+                <th style="padding: 0.85rem 1rem;">Modül &amp; Yetki Bayrakları</th>
+                <th style="padding: 0.85rem 1rem; text-align: right;">İşlemler</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var user in Model)
             {
-                <tr id="user-row-@user.UserId" style="border-bottom: 1px solid rgba(197, 160, 89, 0.15);">
-                    <td style="padding: 1rem 1.25rem;">
+                var rowLocked = !isCurrentSuperAdmin && (user.IsSuperAdmin || user.IsAdmin);
+                <tr id="user-row-@user.UserId" data-user-perm-row="@user.UserId" style="border-bottom: 1px solid rgba(197, 160, 89, 0.16);">
+                    <td style="padding: 0.9rem 1rem; min-width: 190px;">
                         <strong style="color: var(--text-white);">@user.UserName</strong>
-                        <div style="font-size: 0.82rem; color: var(--text-muted);">@user.Email</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">@user.Email</div>
                     </td>
-                    <td style="padding: 1rem 1.25rem;">
-                        @if (user.IsAdmin)
-                        {
-                            <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.2); border-color: var(--gold-primary);">Yönetici (Admin)</span>
-                        }
-                        else
-                        {
-                            <span style="color: var(--text-muted); font-size: 0.88rem;">Standart Kullanıcı</span>
-                        }
+
+                    <td style="padding: 0.9rem 1rem; min-width: 165px;">
+                        <select class="form-control" data-perm-role style="font-size: 0.85rem; padding: 0.38rem 0.6rem;" disabled="@(rowLocked ? "disabled" : null)">
+                            <option value="User" selected="@(user.PrimaryRole == "User" ? "selected" : null)">Standart Kullanıcı</option>
+                            <option value="JournalWriter" selected="@(user.PrimaryRole == "JournalWriter" ? "selected" : null)">Günlük Yazarı (JournalWriter)</option>
+                            @if (isCurrentSuperAdmin || user.PrimaryRole == "Admin")
+                            {
+                                <option value="Admin" selected="@(user.PrimaryRole == "Admin" ? "selected" : null)">Sınırlı Yönetici (Admin)</option>
+                            }
+                            @if (isCurrentSuperAdmin || user.PrimaryRole == "SuperAdmin")
+                            {
+                                <option value="SuperAdmin" selected="@(user.PrimaryRole == "SuperAdmin" ? "selected" : null)">Tam Yönetici (SuperAdmin)</option>
+                            }
+                        </select>
                     </td>
-                    <td style="padding: 1rem 1.25rem;" id="access-badge-@user.UserId">
-                        @if (user.HasNoteAccess)
-                        {
-                            <span style="color: #2ecc71; font-weight: 600; font-size: 0.9rem;">✓ İzin Verildi (280 Kelime)</span>
-                        }
-                        else
-                        {
-                            <span style="color: var(--danger-rose); font-weight: 500; font-size: 0.9rem;">✕ Erişim Yok</span>
-                        }
+
+                    <td style="padding: 0.9rem 1rem;">
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.65rem 1rem; font-size: 0.82rem; color: var(--text-main);">
+                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                <input type="checkbox" data-perm-flag="CanAccessJournal" checked="@(user.CanAccessJournal ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
+                                <span>Günlük (Varaklar)</span>
+                            </label>
+                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                <input type="checkbox" data-perm-flag="CanManageContent" checked="@(user.CanManageContent ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
+                                <span>İçerik (Anı/Proje/Çöp)</span>
+                            </label>
+                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                <input type="checkbox" data-perm-flag="CanManageGamesAndSettings" checked="@(user.CanManageGamesAndSettings ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
+                                <span>Oyunhane &amp; Ayarlar</span>
+                            </label>
+                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                <input type="checkbox" data-perm-flag="CanManageUsers" checked="@(user.CanManageUsers ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
+                                <span>Kullanıcı Yönetimi</span>
+                            </label>
+                        </div>
                     </td>
-                    <td style="padding: 1rem 1.25rem; text-align: right;">
-                        @if (user.IsAdmin)
-                        {
-                            <span style="color: var(--text-muted); font-size: 0.85rem;">Değiştirilemez</span>
-                        }
-                        else
-                        {
-                            <button type="button" class="btn-ottoman-outline" data-toggle-note-access data-id="@user.UserId"
-                                    style="min-height: 36px; padding: 0.35rem 0.9rem; font-size: 0.85rem;">
-                                @(user.HasNoteAccess ? "Yetkiyi Kaldır" : "Yetki Ver")
-                            </button>
-                        }
+
+                    <td style="padding: 0.9rem 1rem; text-align: right; white-space: nowrap;">
+                        <div style="display: inline-flex; gap: 0.45rem; flex-wrap: wrap; justify-content: flex-end;">
+                            @if (!rowLocked)
+                            {
+                                <button type="button" class="btn-divan-primary" data-save-user-perms="@user.UserId"
+                                        style="min-height: 34px; padding: 0.3rem 0.85rem; font-size: 0.82rem;">
+                                    ✦ Kaydet
+                                </button>
+                                <button type="button" class="btn-ottoman-outline" data-gen-reset-link="@user.UserId"
+                                        style="min-height: 34px; padding: 0.3rem 0.78rem; font-size: 0.82rem;"
+                                        title="Tek kullanımlık şifre sıfırlama bağlantısı üret">
+                                    🔑 Sıfırla
+                                </button>
+                            }
+                            else
+                            {
+                                <span style="color: var(--text-muted); font-size: 0.82rem;">SuperAdmin Korumalı</span>
+                            }
+                        </div>
                     </td>
                 </tr>
             }

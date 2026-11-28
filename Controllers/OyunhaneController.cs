@@ -46,7 +46,14 @@ public class OyunhaneController : Controller
         "Mubareze_Mode_AI", "Mubareze_Mode_PvP", "Mubareze_PvP_LoginRequired",
         "Mubareze_PvP_UsernamePlaceholder", "Mubareze_PvP_ChallengeBtn",
         "Mubareze_PvP_Accept", "Mubareze_PvP_Decline", "Mubareze_PvP_OpenMatch",
-        "Mubareze_PvP_LobbyTitle", "Mubareze_PvP_NoMatches", "Mubareze_BattleLog"
+        "Mubareze_PvP_LobbyTitle", "Mubareze_PvP_NoMatches", "Mubareze_BattleLog",
+        "Mubareze_Setup_Title", "Mubareze_Setup_Subtitle", "Mubareze_Setup_StartAI",
+        "Mubareze_Setup_Difficulty", "Mubareze_Setup_Geography", "Mubareze_Setup_GeoRandom",
+        "Mubareze_Setup_GeoMode", "Mubareze_Setup_RulesBtn", "Mubareze_Setup_BackToSetup",
+        "Mubareze_PvP_InviteCodePlaceholder", "Mubareze_PvP_JoinByCodeBtn",
+        "Mubareze_PvP_WaitingApproval", "Mubareze_PvP_CancelInvite",
+        "Mubareze_PvP_CopyCode", "Mubareze_PvP_CodeCopied", "Mubareze_PvP_ShareCodeHint",
+        "Mubareze_PlayCardBtn", "Mubareze_MatchEnded"
     ];
 
     public OyunhaneController(

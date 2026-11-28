@@ -15,6 +15,13 @@ public sealed class CreatePvpChallengeRequest
     public string? PreferredGeography { get; set; }
 }
 
+public sealed class JoinPvpByCodeRequest
+{
+    [Required]
+    [StringLength(32)]
+    public string MatchCode { get; set; } = string.Empty;
+}
+
 public sealed class SubmitPvpMoveRequest
 {
     [Required]
@@ -95,6 +102,7 @@ public sealed class PvpLobbyMatchSummaryDto
     public int CurrentRound { get; set; }
     public bool IsMyTurn { get; set; }
     public bool IsIncomingInvite { get; set; }
+    public bool IsOutgoingInvite { get; set; }
     public string? WinnerUserName { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }

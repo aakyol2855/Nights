@@ -7,6 +7,7 @@ public class NoteListViewModel
 {
     public List<Note> Notes { get; set; } = new();
     public bool CanCreate { get; set; }
+    public bool CanSeeHalfPrivate { get; set; }
     public bool IsAdmin { get; set; }
     public int CurrentPage { get; set; } = 1;
     public int TotalPages { get; set; } = 1;
@@ -23,6 +24,7 @@ public class NoteCreateInputModel
     public string Content { get; set; } = string.Empty;
 
     public bool IsPinned { get; set; } = false;
+    public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;
 }
 
 public class NoteEditInputModel
@@ -37,6 +39,7 @@ public class NoteEditInputModel
     public string Content { get; set; } = string.Empty;
 
     public bool IsPinned { get; set; } = false;
+    public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;
 }
 
 public class UserPermissionViewModel
@@ -44,6 +47,26 @@ public class UserPermissionViewModel
     public string UserId { get; set; } = string.Empty;
     public string UserName { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
-    public bool HasNoteAccess { get; set; }
+    public string PrimaryRole { get; set; } = "User"; // SuperAdmin, Admin, JournalWriter, User
+    public bool IsSuperAdmin { get; set; }
     public bool IsAdmin { get; set; }
+    public bool HasNoteAccess { get; set; }
+    public bool CanAccessJournal { get; set; }
+    public bool CanManageUsers { get; set; }
+    public bool CanManageGamesAndSettings { get; set; }
+    public bool CanManageContent { get; set; }
+}
+
+public class UpdateUserPermissionsInputModel
+{
+    [Required]
+    public string UserId { get; set; } = string.Empty;
+
+    [Required]
+    public string Role { get; set; } = "User"; // SuperAdmin | Admin | JournalWriter | User
+
+    public bool CanAccessJournal { get; set; }
+    public bool CanManageUsers { get; set; }
+    public bool CanManageGamesAndSettings { get; set; }
+    public bool CanManageContent { get; set; }
 }

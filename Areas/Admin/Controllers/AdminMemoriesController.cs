@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nights.Infrastructure.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = DivanPermissions.PolicyManageContent)]
 public class AdminMemoriesController : Controller
 {
     private readonly IMemoryService _memoryService;

@@ -1,9 +1,9 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Nights.Data;
+using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
 
@@ -58,20 +58,10 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
 
         var idleMinutes = _configuration.GetValue<int?>("DemoOrchestrator:IdleTimeoutMinutes") ?? 15;
         IdleTimeout = TimeSpan.FromMinutes(Math.Clamp(idleMinutes, 1, 60));
-        _containerCli = ResolveContainerCli(_configuration["DemoOrchestrator:ContainerCli"]);
-
-        var configuredNetwork = _configuration["DemoOrchestrator:SharedNetworkName"]?.Trim();
-        _sharedDemoNetwork = !string.IsNullOrWhiteSpace(configuredNetwork) && ValidSlugRegex().IsMatch(configuredNetwork.Replace('_', '-').ToLowerInvariant())
-            ? configuredNetwork
-            : DefaultSharedDemoNetwork;
-
-        _memoryLimit = string.IsNullOrWhiteSpace(_configuration["DemoOrchestrator:MemoryLimit"])
-            ? "512m"
-            : _configuration["DemoOrchestrator:MemoryLimit"]!.Trim();
-
-        _cpuLimit = string.IsNullOrWhiteSpace(_configuration["DemoOrchestrator:CpuLimit"])
-            ? "1.0"
-            : _configuration["DemoOrchestrator:CpuLimit"]!.Trim();
+        _containerCli = ContainerCliHelper.ResolveSafeCliPath(_configuration["DemoOrchestrator:ContainerCli"]);
+        _sharedDemoNetwork = ContainerCliHelper.ValidateNetworkName(_configuration["DemoOrchestrator:SharedNetworkName"], DefaultSharedDemoNetwork);
+        _memoryLimit = ContainerCliHelper.ValidateMemoryLimit(_configuration["DemoOrchestrator:MemoryLimit"], "512m");
+        _cpuLimit = ContainerCliHelper.ValidateCpuLimit(_configuration["DemoOrchestrator:CpuLimit"], "1.0");
 
         var startupSec = _configuration.GetValue<int?>("DemoOrchestrator:StartupTimeoutSeconds") ?? 45;
         _startupTimeout = TimeSpan.FromSeconds(Math.Clamp(startupSec, 15, 120));
@@ -147,11 +137,12 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
 
             if (exitCode != 0)
             {
-                _logger.LogError("[DockerOrchestrator] Container imajı yüklenemedi. ExitCode={Code}, Stderr={Err}", exitCode, stderr);
+                var safeErr = ContainerCliHelper.SanitizeSensitiveOutput(string.IsNullOrWhiteSpace(stderr) ? stdout : stderr, 300);
+                _logger.LogError("[DockerOrchestrator] Container imajı yüklenemedi. ExitCode={Code}, Stderr={Err}", exitCode, safeErr);
                 return new DemoLoadImageResult
                 {
                     Success = false,
-                    Message = $"İmaj yüklenirken hata oluştu: {(string.IsNullOrWhiteSpace(stderr) ? stdout : stderr).Trim()}"
+                    Message = $"İmaj yüklenirken hata oluştu: {safeErr}"
                 };
             }
 
@@ -291,13 +282,15 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 await EnsureDemoNetworkExistsAsync(ct);
             }
 
-            // 4. Güvenli argüman listesi ile container başlat (Sıfır Command Injection)
+            // 4. Güvenli argüman listesi ile container başlat (Sıfır Command Injection + Çekirdek Sıkılaştırma)
             var args = new List<string>
             {
                 "run", "-d", "--rm",
                 "--name", containerName,
                 $"--memory={_memoryLimit}",
                 $"--cpus={_cpuLimit}",
+                "--pids-limit=128",
+                "--cap-drop=ALL",
                 "--read-only",
                 "--tmpfs", "/tmp:rw,noexec,nosuid,mode=1777,size=64m",
                 "--tmpfs", "/root/.aspnet:rw,mode=1777,size=16m",
@@ -378,20 +371,17 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 var exitCodeStr = exitCodeOut.Trim();
 
                 _logger.LogError("[DockerOrchestrator] Container başlatıldıktan hemen sonra çöktü! Container={Name}, ExitCode={ExitCode}, Logs={Logs}",
-                    containerName, exitCodeStr, rawLogs);
+                    containerName, exitCodeStr, ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 600));
 
                 await StopAndRemoveContainerAsync(containerId, containerName, ct);
 
-                var displayLogs = string.IsNullOrWhiteSpace(rawLogs) ? "Container log kaydı bulunamadı." : rawLogs;
-                if (displayLogs.Length > 750)
-                {
-                    displayLogs = displayLogs[^750..];
-                }
+                var displayLogs = ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 400);
+                if (string.IsNullOrWhiteSpace(displayLogs)) displayLogs = "Container log kaydı bulunamadı.";
 
                 return new DemoStartResult
                 {
                     Success = false,
-                    Message = $"Container başlatıldıktan hemen sonra çöktü (ExitCode: {(string.IsNullOrEmpty(exitCodeStr) ? "?" : exitCodeStr)}).\nLog Çıktısı:\n{displayLogs}"
+                    Message = $"Container başlatıldıktan hemen sonra çöktü (ExitCode: {(string.IsNullOrEmpty(exitCodeStr) ? "?" : exitCodeStr)}).\nLog Özeti:\n{displayLogs}"
                 };
             }
 
@@ -408,22 +398,19 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 var stillRunning = await IsContainerRunningAsync(containerName, ct);
 
                 _logger.LogError("[DockerOrchestrator] Container portu zamanında dinlemeye başlamadı. Port={Port}, Running={Running}, Logs={Logs}",
-                    hostPort.Value, stillRunning, rawLogs);
+                    hostPort.Value, stillRunning, ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 600));
 
                 await StopAndRemoveContainerAsync(containerId, containerName, ct);
 
-                var displayLogs = string.IsNullOrWhiteSpace(rawLogs) ? "Uygulama portu dinlemedi veya yanıt vermedi." : rawLogs;
-                if (displayLogs.Length > 750)
-                {
-                    displayLogs = displayLogs[^750..];
-                }
+                var displayLogs = ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 400);
+                if (string.IsNullOrWhiteSpace(displayLogs)) displayLogs = "Uygulama portu dinlemedi veya yanıt vermedi.";
 
                 return new DemoStartResult
                 {
                     Success = false,
                     Message = stillRunning
-                        ? $"Demo container çalışıyor ancak {internalPort} portunu dinlemeye başlamadı (Zaman aşımı).\nLog:\n{displayLogs}"
-                        : $"Demo container portu dinlemeye başlamadan kapandı.\nLog:\n{displayLogs}"
+                        ? $"Demo container çalışıyor ancak {internalPort} portunu dinlemeye başlamadı (Zaman aşımı).\nLog Özeti:\n{displayLogs}"
+                        : $"Demo container portu dinlemeye başlamadan kapandı.\nLog Özeti:\n{displayLogs}"
                 };
             }
 
@@ -663,6 +650,13 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
         return null;
     }
 
+    private static readonly HashSet<string> BlockedEnvKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "LD_PRELOAD", "LD_LIBRARY_PATH", "PATH", "HOME", "USER", "SHELL",
+        "DOCKER_HOST", "PODMAN_HOST", "CONTAINER_HOST",
+        "DOTNET_STARTUP_HOOKS", "COMPLUS_StartupHooks"
+    };
+
     private static Dictionary<string, string> ParseEnvironmentVariables(string? rawEnv)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -685,7 +679,11 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
             var key = line[..eqIndex].Trim();
             var value = line[(eqIndex + 1)..].Trim();
 
-            if (ValidEnvKeyRegex().IsMatch(key))
+            if (key.Length <= 80 &&
+                value.Length <= 1024 &&
+                !value.Contains('\0') &&
+                !BlockedEnvKeys.Contains(key) &&
+                ValidEnvKeyRegex().IsMatch(key))
             {
                 result[key] = value;
             }
@@ -764,74 +762,9 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
         return ValidSlugRegex().IsMatch(collapsed) ? collapsed : $"proje-{fallbackId}";
     }
 
-    private static string ResolveContainerCli(string? configured)
-    {
-        if (!string.IsNullOrWhiteSpace(configured) && !configured.Equals("auto", StringComparison.OrdinalIgnoreCase))
-        {
-            var trimmed = configured.Trim();
-            // systemd servis ortamlarında PATH kısıtlı olabileceği için standart sistem dizinlerini doğrudan çözümle
-            if (!trimmed.Contains('/') && !trimmed.Contains('\\'))
-            {
-                if (File.Exists($"/usr/bin/{trimmed}")) return $"/usr/bin/{trimmed}";
-                if (File.Exists($"/usr/local/bin/{trimmed}")) return $"/usr/local/bin/{trimmed}";
-            }
-            return trimmed;
-        }
-
-        // Debian 13 + Rootless Podman öncelikli tam sistem yolu çözümlemesi (sabit geliştirici dizini içermez)
-        if (File.Exists("/usr/bin/podman")) return "/usr/bin/podman";
-        if (File.Exists("/usr/local/bin/podman")) return "/usr/local/bin/podman";
-        if (File.Exists("/usr/bin/docker")) return "/usr/bin/docker";
-        if (File.Exists("/usr/local/bin/docker")) return "/usr/local/bin/docker";
-
-        return "podman";
-    }
-
-    private async Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(
+    private Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(
         IEnumerable<string> arguments,
         TimeSpan timeout,
         CancellationToken ct)
-    {
-        var psi = new ProcessStartInfo
-        {
-            FileName = _containerCli,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
-
-        // Command Injection'a tamamen kapalı güvenli argüman ekleme
-        foreach (var arg in arguments)
-        {
-            psi.ArgumentList.Add(arg);
-        }
-
-        using var process = new Process { StartInfo = psi };
-        try
-        {
-            process.Start();
-        }
-        catch (Exception ex)
-        {
-            return (-1, string.Empty, $"Container CLI ({_containerCli}) çalıştırılamadı: {ex.Message}");
-        }
-
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeoutCts.CancelAfter(timeout);
-
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(timeoutCts.Token);
-        var stderrTask = process.StandardError.ReadToEndAsync(timeoutCts.Token);
-
-        try
-        {
-            await process.WaitForExitAsync(timeoutCts.Token);
-            return (process.ExitCode, await stdoutTask, await stderrTask);
-        }
-        catch (OperationCanceledException)
-        {
-            try { process.Kill(entireProcessTree: true); } catch { /* ignore */ }
-            return (-1, string.Empty, "Container komutu zaman aşımına uğradı.");
-        }
-    }
+        => ContainerCliHelper.RunAsync(_containerCli, arguments, timeout, ct);
 }

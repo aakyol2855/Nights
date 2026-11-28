@@ -35,11 +35,11 @@
                 <label class="form-label">Arka Plan Tarzı:</label>
                 <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-white);">
-                        <input type="radio" asp-for="BackgroundMode" value="image" id="bgModeImage" onchange="toggleBgMode('image')" style="accent-color: var(--gold-primary);" />
+                        <input type="radio" asp-for="BackgroundMode" value="image" id="bgModeImage" style="accent-color: var(--gold-primary);" />
                         <span>Arka Plan Görseli Kullan (Önerilen)</span>
                     </label>
                     <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--text-white);">
-                        <input type="radio" asp-for="BackgroundMode" value="color" id="bgModeColor" onchange="toggleBgMode('color')" style="accent-color: var(--gold-primary);" />
+                        <input type="radio" asp-for="BackgroundMode" value="color" id="bgModeColor" style="accent-color: var(--gold-primary);" />
                         <span>Yalnızca Düz Renk Kullan (Minimal)</span>
                     </label>
                 </div>
@@ -61,7 +61,7 @@
                     <!-- Varsayılan Boğaz/Ayasofya Silüeti -->
                     <div class="bg-select-card @(string.IsNullOrWhiteSpace(Model.DarkBackgroundImageUrl) || Model.DarkBackgroundImageUrl == "/images/divan-hero-bg.jpg" ? "selected" : "")" 
                          style="border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 0.75rem; background: var(--bg-surface); cursor: pointer; transition: var(--transition-smooth);"
-                         onclick="selectBgImage('/images/divan-hero-bg.jpg')">
+                         data-bg-url="/images/divan-hero-bg.jpg">
                         <div style="height: 95px; width: 100%; border-radius: 3px; overflow: hidden; margin-bottom: 0.5rem; border: 1px solid rgba(197, 160, 89, 0.2);">
                             <img src="/images/divan-hero-bg.jpg" alt="Varsayılan Divan Görseli" style="width: 100%; height: 100%; object-fit: cover;" />
                         </div>
@@ -75,7 +75,7 @@
                         var isSel = string.Equals(Model.DarkBackgroundImageUrl, bgUrl, StringComparison.OrdinalIgnoreCase);
                         <div class="bg-select-card @(isSel ? "selected" : "")" 
                              style="border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 0.75rem; background: var(--bg-surface); cursor: pointer; transition: var(--transition-smooth);"
-                             onclick="selectBgImage('@bgUrl')">
+                             data-bg-url="@bgUrl">
                             <div style="height: 95px; width: 100%; border-radius: 3px; overflow: hidden; margin-bottom: 0.5rem; border: 1px solid rgba(197, 160, 89, 0.2);">
                                 <img src="@bgUrl" alt="@bgName" style="width: 100%; height: 100%; object-fit: cover;" />
                             </div>
@@ -89,12 +89,12 @@
                 <div class="divan-form-row-2" style="margin-bottom: 1.5rem;">
                     <div class="form-group">
                         <label asp-for="DarkBackgroundImageUrl" class="form-label">Karanlık Mod Görsel URL'si:</label>
-                        <input asp-for="DarkBackgroundImageUrl" id="darkBgInput" class="form-control" placeholder="Örn: /images/divan-hero-bg.jpg veya dış link" oninput="updateLivePreview()" />
+                        <input asp-for="DarkBackgroundImageUrl" id="darkBgInput" class="form-control" placeholder="Örn: /images/divan-hero-bg.jpg veya dış link" />
                         <span style="font-size: 0.78rem; color: var(--text-muted);">Boş bırakılırsa varsayılan gece Boğaz görseli kullanılır.</span>
                     </div>
                     <div class="form-group">
                         <label asp-for="LightBackgroundImageUrl" class="form-label">Aydınlık Mod Görsel URL'si (Opsiyonel):</label>
-                        <input asp-for="LightBackgroundImageUrl" id="lightBgInput" class="form-control" placeholder="Örn: /images/aydinlik-bg.jpg (Boşsa karanlık moddaki kullanılır)" oninput="updateLivePreview()" />
+                        <input asp-for="LightBackgroundImageUrl" id="lightBgInput" class="form-control" placeholder="Örn: /images/aydinlik-bg.jpg (Boşsa karanlık moddaki kullanılır)" />
                         <span style="font-size: 0.78rem; color: var(--text-muted);">Aydınlık temada farklı ve daha aydınlık bir görsel kullanmak isterseniz giriniz.</span>
                     </div>
                 </div>
@@ -112,7 +112,7 @@
                         </div>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <span style="font-size: 0.8rem; color: var(--text-muted);">Önizleme Modu:</span>
-                            <button type="button" class="btn-ottoman-outline" id="previewThemeToggleBtn" onclick="togglePreviewTheme()" style="min-height: 30px; padding: 0.2rem 0.75rem; font-size: 0.78rem;">
+                            <button type="button" class="btn-ottoman-outline" id="previewThemeToggleBtn" style="min-height: 30px; padding: 0.2rem 0.75rem; font-size: 0.78rem;">
                                 🌗 Karanlık / Aydınlık Değiştir
                             </button>
                         </div>
@@ -122,8 +122,7 @@
                     <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
                         <span style="font-size: 0.82rem; color: var(--text-dim);">0px (Net)</span>
                         <input type="range" asp-for="BackgroundBlur" id="blurRangeInput" min="0" max="25" step="1" 
-                               style="flex: 1; accent-color: var(--gold-primary); cursor: pointer; height: 6px;" 
-                               oninput="onBlurSliderChange(this.value)" />
+                               style="flex: 1; accent-color: var(--gold-primary); cursor: pointer; height: 6px;" />
                         <span style="font-size: 0.82rem; color: var(--text-dim);">25px (Bulanık)</span>
                     </div>
 
@@ -140,8 +139,7 @@
                         <div style="display: flex; align-items: center; gap: 1rem;">
                             <span style="font-size: 0.82rem; color: var(--text-dim);">%30 (Loş)</span>
                             <input type="range" asp-for="BackgroundOpacity" id="opacityRangeInput" min="30" max="100" step="1" 
-                                   style="flex: 1; accent-color: var(--gold-primary); cursor: pointer; height: 6px;" 
-                                   oninput="onOpacitySliderChange(this.value)" />
+                                   style="flex: 1; accent-color: var(--gold-primary); cursor: pointer; height: 6px;" />
                             <span style="font-size: 0.82rem; color: var(--text-dim);">%100 (Canlı)</span>
                         </div>
                     </div>
@@ -238,7 +236,7 @@
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
                     <!-- Varsayılan Seçenek -->
                     <label class="logo-select-card @(string.IsNullOrWhiteSpace(Model.CustomLogoUrl) ? "selected" : "")" style="cursor: pointer; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; background: var(--bg-surface); transition: var(--transition-smooth); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                        <input type="radio" name="logoSelectionRadio" value="" @(string.IsNullOrWhiteSpace(Model.CustomLogoUrl) ? "checked" : "") style="position: absolute; opacity: 0; pointer-events: none;" onchange="selectLogo('')" />
+                        <input type="radio" name="logoSelectionRadio" value="" @(string.IsNullOrWhiteSpace(Model.CustomLogoUrl) ? "checked" : "") style="position: absolute; opacity: 0; pointer-events: none;" />
                         <div style="height: 60px; display: flex; align-items: center; justify-content: center;">
                             <img src="~/images/tugra.svg" alt="Varsayılan Tuğra" style="max-height: 52px; max-width: 100%; filter: drop-shadow(0 0 4px rgba(197, 160, 89, 0.3));" />
                         </div>
@@ -250,7 +248,7 @@
                         var imgUrl = "/images/" + imgName;
                         var isSelected = string.Equals(Model.CustomLogoUrl, imgUrl, StringComparison.OrdinalIgnoreCase);
                         <label class="logo-select-card @(isSelected ? "selected" : "")" style="cursor: pointer; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; background: var(--bg-surface); transition: var(--transition-smooth); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                            <input type="radio" name="logoSelectionRadio" value="@imgUrl" @(isSelected ? "checked" : "") style="position: absolute; opacity: 0; pointer-events: none;" onchange="selectLogo('@imgUrl')" />
+                            <input type="radio" name="logoSelectionRadio" value="@imgUrl" @(isSelected ? "checked" : "") style="position: absolute; opacity: 0; pointer-events: none;" />
                             <div style="height: 60px; display: flex; align-items: center; justify-content: center;">
                                 <img src="@imgUrl" alt="@imgName" style="max-height: 52px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 4px rgba(197, 160, 89, 0.3));" />
                             </div>
@@ -264,7 +262,7 @@
                 <label asp-for="CustomLogoUrl" class="form-label">Seçili veya Özel Logo URL'si:</label>
                 <div style="display: flex; gap: 0.75rem; align-items: center;">
                     <input asp-for="CustomLogoUrl" id="customLogoUrlInput" class="form-control" placeholder="Örn: /images/tugra.png veya dış görsel linki" style="flex: 1;" />
-                    <button type="button" class="btn-ottoman-outline" onclick="selectLogo('')" style="white-space: nowrap; padding: 0.65rem 1rem;">
+                    <button type="button" id="resetLogoBtn" class="btn-ottoman-outline" style="white-space: nowrap; padding: 0.65rem 1rem;">
                         Varsayılana Sıfırla
                     </button>
                 </div>
@@ -319,110 +317,5 @@
 </div>
 
 @section Scripts {
-    <script>
-        let previewTheme = 'dark';
-
-        function toggleBgMode(mode) {
-            const imgSection = document.getElementById('bgImageSection');
-            const colorSection = document.getElementById('bgColorSection');
-            if (mode === 'color') {
-                imgSection.style.display = 'none';
-                colorSection.style.display = 'block';
-            } else {
-                imgSection.style.display = 'block';
-                colorSection.style.display = 'none';
-                updateLivePreview();
-            }
-        }
-
-        function selectBgImage(url) {
-            document.getElementById('darkBgInput').value = url;
-            document.querySelectorAll('.bg-select-card').forEach(card => {
-                card.classList.remove('selected');
-                card.style.borderColor = 'var(--gold-border)';
-                card.style.boxShadow = 'none';
-            });
-            event.currentTarget.classList.add('selected');
-            event.currentTarget.style.borderColor = 'var(--gold-bright)';
-            event.currentTarget.style.boxShadow = '0 0 12px var(--gold-glow)';
-            updateLivePreview();
-        }
-
-        function onBlurSliderChange(val) {
-            document.getElementById('blurValueDisplay').innerText = val + ' px';
-            updateLivePreview();
-        }
-
-        function onOpacitySliderChange(val) {
-            document.getElementById('opacityValueDisplay').innerText = '%' + val;
-            updateLivePreview();
-        }
-
-        function togglePreviewTheme() {
-            previewTheme = (previewTheme === 'dark') ? 'light' : 'dark';
-            document.getElementById('previewThemeIndicator').innerText = 
-                (previewTheme === 'dark') ? 'Karanlık Mod Görünümü' : 'Aydınlık Mod Görünümü';
-            updateLivePreview();
-        }
-
-        function updateLivePreview() {
-            const blurVal = document.getElementById('blurRangeInput').value || 0;
-            const opacityVal = (document.getElementById('opacityRangeInput') ? document.getElementById('opacityRangeInput').value : 75) / 100;
-            const darkImgInput = document.getElementById('darkBgInput').value.trim() || '/images/divan-hero-bg.jpg';
-            const lightImgInput = document.getElementById('lightBgInput').value.trim() || darkImgInput;
-            
-            const activeImg = (previewTheme === 'dark') ? darkImgInput : lightImgInput;
-            const bgLayer = document.getElementById('demoBgLayer');
-            const vignetteLayer = document.getElementById('demoVignetteLayer');
-
-            if (bgLayer) {
-                bgLayer.style.backgroundImage = `url('${activeImg}')`;
-                bgLayer.style.opacity = opacityVal;
-
-                if (previewTheme === 'dark') {
-                    const brightness = (0.20 + opacityVal * 0.70).toFixed(2);
-                    bgLayer.style.filter = `blur(${blurVal}px) brightness(${brightness}) saturate(1.1)`;
-                } else {
-                    bgLayer.style.filter = `blur(${blurVal}px) brightness(0.96) saturate(0.85)`;
-                }
-            }
-
-            if (vignetteLayer) {
-                const maskStrength = Math.max(0.1, 1.35 - opacityVal * 0.7).toFixed(2);
-                vignetteLayer.style.opacity = maskStrength;
-                if (previewTheme === 'dark') {
-                    vignetteLayer.style.background = 'radial-gradient(circle at 50% 15%, rgba(14, 22, 34, 0.25) 0%, rgba(8, 13, 20, 0.78) 65%, #06090E 100%)';
-                } else {
-                    vignetteLayer.style.background = 'radial-gradient(circle at 50% 15%, rgba(250, 247, 240, 0.45) 0%, rgba(245, 241, 232, 0.85) 65%, #EDE7D8 100%)';
-                }
-            }
-        }
-
-        function selectLogo(url) {
-            document.getElementById('customLogoUrlInput').value = url;
-            document.querySelectorAll('.logo-select-card').forEach(card => {
-                const radio = card.querySelector('input[type="radio"]');
-                if (radio && radio.value === url) {
-                    radio.checked = true;
-                    card.classList.add('selected');
-                    card.style.borderColor = 'var(--gold-bright)';
-                    card.style.boxShadow = '0 0 12px var(--gold-glow)';
-                } else {
-                    if (radio) radio.checked = false;
-                    card.classList.remove('selected');
-                    card.style.borderColor = 'var(--gold-border)';
-                    card.style.boxShadow = 'none';
-                }
-            });
-        }
-
-        // Başlangıç vurgusu ve demo simülasyonunu başlat
-        document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.logo-select-card.selected, .bg-select-card.selected').forEach(card => {
-                card.style.borderColor = 'var(--gold-bright)';
-                card.style.boxShadow = '0 0 12px var(--gold-glow)';
-            });
-            updateLivePreview();
-        });
-    </script>
+    <script src="~/js/admin-settings.js" asp-append-version="true"></script>
 }

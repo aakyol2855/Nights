@@ -32,31 +32,35 @@ public class NoteService : INoteService
         _logger = logger;
     }
 
-    public async Task<(List<Note> notes, int totalCount, int totalPages)> GetNotesPagedAsync(int page = 1, int pageSize = 15)
+    public async Task<(List<Note> notes, int totalCount, int totalPages)> GetNotesPagedAsync(
+        int page = 1, int pageSize = 15, bool includeHalfPrivate = false)
     {
         if (page < 1) page = 1;
         if (pageSize < 1 || pageSize > 50) pageSize = 15;
 
         var cacheVersion = GetCacheVersion();
-        var cacheKey = $"notes_paged_{cacheVersion}_{page}_{pageSize}";
+        var scope = includeHalfPrivate ? "all" : "public";
+        var cacheKey = $"notes_paged_{cacheVersion}_{scope}_{page}_{pageSize}";
 
         return await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
 
-            // SQL seviyesinde IsDeleted filtresi ve Count
-            var total = await _context.Notes
+            var query = _context.Notes
                 .AsNoTracking()
-                .Where(n => !n.IsDeleted)
-                .CountAsync();
+                .Where(n => !n.IsDeleted);
+
+            if (!includeHalfPrivate)
+            {
+                query = query.Where(n => n.Visibility == NoteVisibility.Public);
+            }
+
+            var total = await query.CountAsync();
 
             var totalPages = (int)Math.Ceiling(total / (double)pageSize);
             if (totalPages < 1) totalPages = 1;
 
-            // SQL seviyesinde Where, OrderBy, Skip, Take
-            var items = await _context.Notes
-                .AsNoTracking()
-                .Where(n => !n.IsDeleted)
+            var items = await query
                 .OrderByDescending(n => n.IsPinned)
                 .ThenByDescending(n => n.CreatedAt)
                 .Skip((page - 1) * pageSize)
@@ -74,7 +78,7 @@ public class NoteService : INoteService
     }
 
     public async Task<(bool success, string message, Note? note)> CreateNoteAsync(
-        string title, string content, bool isPinned, string userId, string authorName, bool isAdmin)
+        string title, string content, bool isPinned, NoteVisibility visibility, string userId, string authorName, bool isAdmin)
     {
         title = title?.Trim() ?? string.Empty;
         content = content?.Trim() ?? string.Empty;
@@ -94,6 +98,8 @@ public class NoteService : INoteService
             return (false, $"İzin verilen kelime sınırını aştınız. Sizin için sınır 280 kelimedir (Girdiğiniz: {words} kelime).", null);
         }
 
+        var safeVisibility = Enum.IsDefined(visibility) ? visibility : NoteVisibility.HalfPrivate;
+
         var note = new Note
         {
             Title = title,
@@ -102,6 +108,7 @@ public class NoteService : INoteService
             AuthorName = string.IsNullOrWhiteSpace(authorName) ? "Anonim" : authorName,
             IsAdminNote = isAdmin,
             IsPinned = isAdmin && isPinned, // Yalnızca admin not sabitleyebilir
+            Visibility = safeVisibility,
             WordCount = words,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = null,
@@ -112,12 +119,12 @@ public class NoteService : INoteService
         await _context.SaveChangesAsync();
 
         InvalidateCache();
-        _logger.LogInformation("[NoteService] Yeni not oluşturuldu. NoteId={NoteId}, UserId={UserId}", note.Id, userId);
+        _logger.LogInformation("[NoteService] Yeni not oluşturuldu. NoteId={NoteId}, Visibility={Vis}, UserId={UserId}", note.Id, safeVisibility, userId);
         return (true, "Notunuz başarıyla kaydedildi.", note);
     }
 
     public async Task<(bool success, string message)> UpdateNoteAsync(
-        int id, string title, string content, bool isPinned, string userId, bool isAdmin)
+        int id, string title, string content, bool isPinned, NoteVisibility visibility, string userId, bool isAdmin)
     {
         var note = await _context.Notes.FirstOrDefaultAsync(n => n.Id == id && !n.IsDeleted);
         if (note == null)
@@ -150,6 +157,7 @@ public class NoteService : INoteService
         note.Title = title;
         note.Content = content;
         note.WordCount = words;
+        note.Visibility = Enum.IsDefined(visibility) ? visibility : note.Visibility;
         if (isAdmin)
         {
             note.IsPinned = isPinned;
@@ -159,7 +167,7 @@ public class NoteService : INoteService
         await _context.SaveChangesAsync();
         InvalidateCache();
 
-        _logger.LogInformation("[NoteService] Not güncellendi. NoteId={NoteId}, UserId={UserId}", id, userId);
+        _logger.LogInformation("[NoteService] Not güncellendi. NoteId={NoteId}, Visibility={Vis}, UserId={UserId}", id, note.Visibility, userId);
         return (true, "Not başarıyla güncellendi.");
     }
 

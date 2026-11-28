@@ -32,6 +32,7 @@ public class DemosController : ControllerBase
     }
 
     [HttpPost("start/{projectId:int}")]
+    [ValidateAntiForgeryToken]
     [EnableRateLimiting("demo-start-policy")]
     public async Task<IActionResult> Start(int projectId, [FromBody] StartDemoRequest? request, CancellationToken ct)
     {

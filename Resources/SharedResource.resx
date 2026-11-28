@@ -344,4 +344,38 @@
   <data name="Mubareze_PvP_LobbyTitle" xml:space="preserve"><value>Meydan Okumalar &amp; Aktif PvP Maçları</value></data>
   <data name="Mubareze_PvP_NoMatches" xml:space="preserve"><value>Henüz aktif veya bekleyen bir PvP maçınız yok. Yukarıdan bir kullanıcı adına meydan okuyun!</value></data>
   <data name="Mubareze_BattleLog" xml:space="preserve"><value>Savaş Günlüğü</value></data>
+  <data name="Mubareze_Setup_Title" xml:space="preserve"><value>Mübâreze Sefer Hazırlığı</value></data>
+  <data name="Mubareze_Setup_Subtitle" xml:space="preserve"><value>Savaş modunu, meydan coğrafyasını seçin veya bir arkadaşınıza davet koduyla meydan okuyun.</value></data>
+  <data name="Mubareze_Setup_StartAI" xml:space="preserve"><value>Seferi Başlat</value></data>
+  <data name="Mubareze_Setup_Difficulty" xml:space="preserve"><value>Zorluk Seviyesi</value></data>
+  <data name="Mubareze_Setup_Geography" xml:space="preserve"><value>Başlangıç Meydan Coğrafyası</value></data>
+  <data name="Mubareze_Setup_GeoRandom" xml:space="preserve"><value>Rastgele Coğrafya</value></data>
+  <data name="Mubareze_Setup_GeoMode" xml:space="preserve"><value>Coğrafya Değişim Modu</value></data>
+  <data name="Mubareze_Setup_RulesBtn" xml:space="preserve"><value>Kurallar &amp; Rehber</value></data>
+  <data name="Mubareze_Setup_BackToSetup" xml:space="preserve"><value>Kurulum / Lobi</value></data>
+  <data name="Mubareze_PvP_InviteCodePlaceholder" xml:space="preserve"><value>Davet kodu (örn. MB-1A2B3C4D)</value></data>
+  <data name="Mubareze_PvP_JoinByCodeBtn" xml:space="preserve"><value>Kodla Katıl &amp; Onayla</value></data>
+  <data name="Mubareze_PvP_WaitingApproval" xml:space="preserve"><value>Rakip onayı bekleniyor...</value></data>
+  <data name="Mubareze_PvP_CancelInvite" xml:space="preserve"><value>Daveti İptal Et</value></data>
+  <data name="Mubareze_PvP_CopyCode" xml:space="preserve"><value>Kodu Kopyala</value></data>
+  <data name="Mubareze_PvP_CodeCopied" xml:space="preserve"><value>Kopyalandı!</value></data>
+  <data name="Mubareze_PvP_ShareCodeHint" xml:space="preserve"><value>Bu davet kodunu rakibinizle paylaşın veya lobiden onaylamasını bekleyin. Onaylandığında maç otomatik başlar.</value></data>
+  <data name="Mubareze_PlayCardBtn" xml:space="preserve"><value>Kartı Oyna</value></data>
+  <data name="Mubareze_MatchEnded" xml:space="preserve"><value>Maç Sona Erdi</value></data>
+  <data name="Notes_Visibility_Label" xml:space="preserve"><value>Görünürlük:</value></data>
+  <data name="Notes_Visibility_Public" xml:space="preserve"><value>Herkese Açık (Public)</value></data>
+  <data name="Notes_Visibility_HalfPrivate" xml:space="preserve"><value>Yarı Özel (HalfPrivate)</value></data>
+  <data name="Notes_PublicReadOnlyNotice" xml:space="preserve"><value>Şu anda herkese açık (Public) varakları görüntülüyorsunuz. Yarı özel notları görmek ve yeni varak eklemek için yetkili hesapla giriş yapınız.</value></data>
+  <data name="Auth_ForgotPasswordLink" xml:space="preserve"><value>Şifremi Unuttum?</value></data>
+  <data name="Auth_ForgotPasswordBadge" xml:space="preserve"><value>HESAP KURTARMA</value></data>
+  <data name="Auth_ForgotPasswordTitle" xml:space="preserve"><value>Şifre Sıfırlama Talebi</value></data>
+  <data name="Auth_ForgotPasswordSubtitle" xml:space="preserve"><value>Kayıtlı e-posta adresinizi veya kullanıcı adınızı girin; yönetici onaylı tek kullanımlık sıfırlama bağlantısı oluşturulacaktır.</value></data>
+  <data name="Auth_ForgotPasswordSubmit" xml:space="preserve"><value>Sıfırlama Talebi Gönder</value></data>
+  <data name="Auth_ForgotPasswordSubmitted" xml:space="preserve"><value>Talebiniz güvenle kayıt altına alındı. Hesabınız sistemde mevcutsa yönetici tarafından size tek kullanımlık şifre sıfırlama bağlantısı iletilecektir.</value></data>
+  <data name="Auth_ResetPasswordBadge" xml:space="preserve"><value>YENİ PAROLA</value></data>
+  <data name="Auth_ResetPasswordTitle" xml:space="preserve"><value>Parolanı Sıfırla</value></data>
+  <data name="Auth_ResetPasswordSubtitle" xml:space="preserve"><value>Tek kullanımlık sıfırlama bağlantınız doğrulandı. Hesabınız için güçlü bir yeni parola belirleyin.</value></data>
+  <data name="Auth_NewPassword" xml:space="preserve"><value>Yeni Parola</value></data>
+  <data name="Auth_ResetPasswordSubmit" xml:space="preserve"><value>Parolayı Güncelle</value></data>
+  <data name="Auth_ResetPasswordSuccess" xml:space="preserve"><value>Parolanız başarıyla güncellendi! Artık yeni parolanızla giriş yapabilirsiniz.</value></data>
 </root>

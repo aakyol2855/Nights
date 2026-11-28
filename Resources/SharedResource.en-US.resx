@@ -343,4 +343,38 @@
   <data name="Mubareze_PvP_LobbyTitle" xml:space="preserve"><value>Challenges &amp; Active PvP Matches</value></data>
   <data name="Mubareze_PvP_NoMatches" xml:space="preserve"><value>No active or pending PvP matches yet. Challenge a player by username above!</value></data>
   <data name="Mubareze_BattleLog" xml:space="preserve"><value>Battle Log</value></data>
+  <data name="Mubareze_Setup_Title" xml:space="preserve"><value>Mubareze Campaign Setup</value></data>
+  <data name="Mubareze_Setup_Subtitle" xml:space="preserve"><value>Choose your battle mode and terrain, or challenge a friend with a username and invite code.</value></data>
+  <data name="Mubareze_Setup_StartAI" xml:space="preserve"><value>Start Campaign</value></data>
+  <data name="Mubareze_Setup_Difficulty" xml:space="preserve"><value>Difficulty Level</value></data>
+  <data name="Mubareze_Setup_Geography" xml:space="preserve"><value>Starting Battlefield Terrain</value></data>
+  <data name="Mubareze_Setup_GeoRandom" xml:space="preserve"><value>Random Terrain</value></data>
+  <data name="Mubareze_Setup_GeoMode" xml:space="preserve"><value>Terrain Change Mode</value></data>
+  <data name="Mubareze_Setup_RulesBtn" xml:space="preserve"><value>Rules &amp; Guide</value></data>
+  <data name="Mubareze_Setup_BackToSetup" xml:space="preserve"><value>Setup / Lobby</value></data>
+  <data name="Mubareze_PvP_InviteCodePlaceholder" xml:space="preserve"><value>Invite code (e.g. MB-1A2B3C4D)</value></data>
+  <data name="Mubareze_PvP_JoinByCodeBtn" xml:space="preserve"><value>Join &amp; Accept by Code</value></data>
+  <data name="Mubareze_PvP_WaitingApproval" xml:space="preserve"><value>Waiting for opponent approval...</value></data>
+  <data name="Mubareze_PvP_CancelInvite" xml:space="preserve"><value>Cancel Invite</value></data>
+  <data name="Mubareze_PvP_CopyCode" xml:space="preserve"><value>Copy Code</value></data>
+  <data name="Mubareze_PvP_CodeCopied" xml:space="preserve"><value>Copied!</value></data>
+  <data name="Mubareze_PvP_ShareCodeHint" xml:space="preserve"><value>Share this invite code with your opponent or wait for them to accept in the lobby. The match starts automatically once approved.</value></data>
+  <data name="Mubareze_PlayCardBtn" xml:space="preserve"><value>Play Card</value></data>
+  <data name="Mubareze_MatchEnded" xml:space="preserve"><value>Match Ended</value></data>
+  <data name="Notes_Visibility_Label" xml:space="preserve"><value>Visibility:</value></data>
+  <data name="Notes_Visibility_Public" xml:space="preserve"><value>Public</value></data>
+  <data name="Notes_Visibility_HalfPrivate" xml:space="preserve"><value>Half-Private (Members)</value></data>
+  <data name="Notes_PublicReadOnlyNotice" xml:space="preserve"><value>You are viewing public journal entries. Sign in with an authorized account to view Half-Private notes and write new entries.</value></data>
+  <data name="Auth_ForgotPasswordLink" xml:space="preserve"><value>Forgot Password?</value></data>
+  <data name="Auth_ForgotPasswordBadge" xml:space="preserve"><value>ACCOUNT RECOVERY</value></data>
+  <data name="Auth_ForgotPasswordTitle" xml:space="preserve"><value>Password Reset Request</value></data>
+  <data name="Auth_ForgotPasswordSubtitle" xml:space="preserve"><value>Enter your registered email or username; an administrator will generate a one-time secure reset link.</value></data>
+  <data name="Auth_ForgotPasswordSubmit" xml:space="preserve"><value>Submit Reset Request</value></data>
+  <data name="Auth_ForgotPasswordSubmitted" xml:space="preserve"><value>Your request has been securely logged. If an account matches, an administrator will provide you with a one-time password reset link.</value></data>
+  <data name="Auth_ResetPasswordBadge" xml:space="preserve"><value>NEW PASSWORD</value></data>
+  <data name="Auth_ResetPasswordTitle" xml:space="preserve"><value>Reset Your Password</value></data>
+  <data name="Auth_ResetPasswordSubtitle" xml:space="preserve"><value>Your one-time reset link is ready. Choose a strong new password for your account.</value></data>
+  <data name="Auth_NewPassword" xml:space="preserve"><value>New Password</value></data>
+  <data name="Auth_ResetPasswordSubmit" xml:space="preserve"><value>Update Password</value></data>
+  <data name="Auth_ResetPasswordSuccess" xml:space="preserve"><value>Your password has been updated! You can now sign in with your new password.</value></data>
 </root>

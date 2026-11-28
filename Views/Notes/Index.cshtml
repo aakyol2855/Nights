@@ -18,60 +18,77 @@
         </p>
     </div>
 
-    <!-- Yeni Not Ekleme Kutusu -->
-    <div class="divan-corner-box ottoman-frame" style="padding: 2.25rem; margin-bottom: 3rem;">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span class="divan-corner c-bl"></span>
-        <span class="divan-corner c-br"></span>
+    <!-- Yeni Not Ekleme Kutusu (Yalnızca Günlük Yazma Yetkisi Olanlara) -->
+    @if (Model.CanCreate)
+    {
+        <div class="divan-corner-box ottoman-frame" style="padding: 2.25rem; margin-bottom: 3rem;">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
-            <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.4rem;">
-                @L["Notes_NewHeading"]
-            </h3>
-            @if (Model.IsAdmin)
-            {
-                <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.15); border-color: var(--gold-primary);">
-                    <span>۞</span> @L["Notes_AdminUnlimited"]
-                </span>
-            }
-            else
-            {
-                <span class="badge-ottoman" id="wordCountBadge">
-                    @L["Notes_WordCount"] <strong id="wordCountDisplay">0</strong> / 280
-                </span>
-            }
-        </div>
-
-        <form id="noteCreateForm">
-            <div class="form-group" style="margin-bottom: 1.25rem;">
-                <label for="noteTitle" class="form-label">@L["Notes_TitleLabel"]</label>
-                <input type="text" id="noteTitle" class="form-control" maxlength="150" required placeholder="@L["Notes_TitlePlaceholder"]" />
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
+                <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.4rem;">
+                    @L["Notes_NewHeading"]
+                </h3>
+                @if (Model.IsAdmin)
+                {
+                    <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.15); border-color: var(--gold-primary);">
+                        <span>۞</span> @L["Notes_AdminUnlimited"]
+                    </span>
+                }
+                else
+                {
+                    <span class="badge-ottoman" id="wordCountBadge">
+                        @L["Notes_WordCount"] <strong id="wordCountDisplay">0</strong> / 280
+                    </span>
+                }
             </div>
 
-            <div class="form-group" style="margin-bottom: 1.25rem;">
-                <label for="noteContent" class="form-label">@L["Notes_ContentLabel"]</label>
-                <textarea id="noteContent" class="form-control" rows="6" required 
-                          placeholder="@(Model.IsAdmin ? L["Notes_ContentPlaceholderAdmin"] : L["Notes_ContentPlaceholderUser"])"></textarea>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
-                <div>
-                    @if (Model.IsAdmin)
-                    {
-                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.92rem; color: var(--gold-bright);">
-                            <input type="checkbox" id="noteIsPinned" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
-                            <span>@L["Notes_PinLabel"]</span>
-                        </label>
-                    }
+            <form id="noteCreateForm">
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label for="noteTitle" class="form-label">@L["Notes_TitleLabel"]</label>
+                    <input type="text" id="noteTitle" class="form-control" maxlength="150" required placeholder="@L["Notes_TitlePlaceholder"]" />
                 </div>
 
-                <button type="submit" id="noteSubmitBtn" class="btn-divan-primary" style="cursor: pointer;">
-                    <span>@L["Notes_SaveBtn"]</span>
-                </button>
-            </div>
-        </form>
-    </div>
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label for="noteContent" class="form-label">@L["Notes_ContentLabel"]</label>
+                    <textarea id="noteContent" class="form-control" rows="6" required 
+                              placeholder="@(Model.IsAdmin ? L["Notes_ContentPlaceholderAdmin"] : L["Notes_ContentPlaceholderUser"])"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
+                    <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <label for="noteVisibility" class="form-label" style="margin: 0; font-size: 0.88rem; color: var(--gold-bright);">@L["Notes_Visibility_Label"]</label>
+                            <select id="noteVisibility" class="form-control" style="width: auto; min-width: 195px; padding: 0.38rem 0.75rem; font-size: 0.88rem;">
+                                <option value="0">🌐 @L["Notes_Visibility_Public"]</option>
+                                <option value="1" selected>🔒 @L["Notes_Visibility_HalfPrivate"]</option>
+                            </select>
+                        </div>
+
+                        @if (Model.IsAdmin)
+                        {
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.92rem; color: var(--gold-bright);">
+                                <input type="checkbox" id="noteIsPinned" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
+                                <span>@L["Notes_PinLabel"]</span>
+                            </label>
+                        }
+                    </div>
+
+                    <button type="submit" id="noteSubmitBtn" class="btn-divan-primary" style="cursor: pointer;">
+                        <span>@L["Notes_SaveBtn"]</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="divan-corner-box" style="padding: 1.15rem 1.5rem; margin-bottom: 2.25rem; text-align: center; color: var(--text-muted); font-size: 0.92rem;">
+            🌐 @L["Notes_PublicReadOnlyNotice"]
+        </div>
+    }
 
     <div class="ottoman-divider">
         <div class="ottoman-divider-crest">
@@ -123,6 +140,18 @@
                                     📌 @L["Notes_PinnedBadge"]
                                 </span>
                             }
+                            @if (note.Visibility == Nights.Models.Entities.NoteVisibility.Public)
+                            {
+                                <span class="badge-ottoman" style="background: rgba(46, 204, 113, 0.14); border-color: #2ecc71; color: #7bffb5; font-size: 0.74rem;">
+                                    🌐 @L["Notes_Visibility_Public"]
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.16); border-color: var(--gold-primary); font-size: 0.74rem;">
+                                    🔒 @L["Notes_Visibility_HalfPrivate"]
+                                </span>
+                            }
                             <h3 style="font-family: var(--font-serif); font-size: 1.5rem; color: var(--text-white); margin: 0;">
                                 @note.Title
                             </h3>
@@ -137,6 +166,7 @@
                                         data-title="@note.Title"
                                         data-content="@note.Content"
                                         data-pinned="@(note.IsPinned ? "true" : "false")"
+                                        data-visibility="@((int)note.Visibility)"
                                         style="min-height: 32px; padding: 0.25rem 0.65rem; font-size: 0.8rem;">
                                     @L["Notes_EditBtn"]
                                 </button>
@@ -232,6 +262,14 @@
                     }
                 </div>
                 <textarea id="editNoteContent" class="form-control" rows="6" required></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label for="editNoteVisibility" class="form-label">@L["Notes_Visibility_Label"]</label>
+                <select id="editNoteVisibility" class="form-control">
+                    <option value="0">🌐 @L["Notes_Visibility_Public"]</option>
+                    <option value="1">🔒 @L["Notes_Visibility_HalfPrivate"]</option>
+                </select>
             </div>
 
             @if (Model.IsAdmin)

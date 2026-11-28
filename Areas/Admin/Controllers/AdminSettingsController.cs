@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = DivanPermissions.PolicyManageGamesAndSettings)]
 public class AdminSettingsController : Controller
 {
     private readonly ISettingService _settingService;
@@ -51,7 +52,21 @@ public class AdminSettingsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    private List<string> GetAvailableLogos()
+    private static readonly HashSet<string> LogoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".svg", ".webp"
+    };
+
+    private static readonly HashSet<string> BackgroundExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".png", ".jpg", ".jpeg", ".webp"
+    };
+
+    private List<string> GetAvailableLogos() => GetAvailableImageFiles(LogoExtensions, excludeHeroBg: true);
+
+    private List<string> GetAvailableBackgrounds() => GetAvailableImageFiles(BackgroundExtensions, excludeHeroBg: false);
+
+    private List<string> GetAvailableImageFiles(HashSet<string> allowedExtensions, bool excludeHeroBg)
     {
         var list = new List<string>();
         try
@@ -59,17 +74,12 @@ public class AdminSettingsController : Controller
             var imagesPath = Path.Combine(_environment.WebRootPath, "images");
             if (Directory.Exists(imagesPath))
             {
-                var files = Directory.GetFiles(imagesPath);
-                var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ".png", ".jpg", ".jpeg", ".svg", ".webp"
-                };
-
-                foreach (var file in files)
+                foreach (var file in Directory.GetFiles(imagesPath))
                 {
                     var ext = Path.GetExtension(file);
                     var fileName = Path.GetFileName(file);
-                    if (allowedExtensions.Contains(ext) && !fileName.Contains("hero-bg", StringComparison.OrdinalIgnoreCase))
+                    if (allowedExtensions.Contains(ext) &&
+                        (!excludeHeroBg || !fileName.Contains("hero-bg", StringComparison.OrdinalIgnoreCase)))
                     {
                         list.Add(fileName);
                     }
@@ -78,39 +88,7 @@ public class AdminSettingsController : Controller
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Mevcut logo dosyaları taranırken hata oluştu.");
-        }
-        return list;
-    }
-
-    private List<string> GetAvailableBackgrounds()
-    {
-        var list = new List<string>();
-        try
-        {
-            var imagesPath = Path.Combine(_environment.WebRootPath, "images");
-            if (Directory.Exists(imagesPath))
-            {
-                var files = Directory.GetFiles(imagesPath);
-                var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    ".png", ".jpg", ".jpeg", ".webp"
-                };
-
-                foreach (var file in files)
-                {
-                    var ext = Path.GetExtension(file);
-                    var fileName = Path.GetFileName(file);
-                    if (allowedExtensions.Contains(ext))
-                    {
-                        list.Add(fileName);
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Mevcut arka plan dosyaları taranırken hata oluştu.");
+            _logger.LogError(ex, "Mevcut görsel dosyaları taranırken hata oluştu.");
         }
         return list;
     }

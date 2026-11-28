@@ -134,13 +134,7 @@ public class ProjectService : IProjectService
     }
 
     /// <inheritdoc/>
-    public async Task<Project?> GetProjectWithTutorialsAsync(int id)
-    {
-        return await _context.Projects
-            .AsNoTracking()
-            .Include(p => p.Tutorials.OrderBy(t => t.StepOrder))
-            .FirstOrDefaultAsync(p => p.Id == id);
-    }
+    public Task<Project?> GetProjectWithTutorialsAsync(int id) => GetByIdAsync(id);
 
     /// <inheritdoc/>
     public async Task<ProjectDetailViewModel?> GetProjectDetailViewModelAsync(int id)

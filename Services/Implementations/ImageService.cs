@@ -14,14 +14,27 @@ public class ImageService : IImageService
 
     public ImageService(IWebHostEnvironment env)
     {
-        var baseStorage = Path.Combine(env.ContentRootPath, "Storage", "uploads");
-        _pendingPath = Path.Combine(baseStorage, "pending");
-        _approvedPath = Path.Combine(baseStorage, "approved");
-        _trashPath = Path.Combine(baseStorage, "trash");
+        var baseStorage = Path.GetFullPath(Path.Combine(env.ContentRootPath, "Storage", "uploads"));
+        _pendingPath = Path.GetFullPath(Path.Combine(baseStorage, "pending"));
+        _approvedPath = Path.GetFullPath(Path.Combine(baseStorage, "approved"));
+        _trashPath = Path.GetFullPath(Path.Combine(baseStorage, "trash"));
 
         Directory.CreateDirectory(_pendingPath);
         Directory.CreateDirectory(_approvedPath);
         Directory.CreateDirectory(_trashPath);
+    }
+
+    private static string? ResolveSafePath(string rootDir, string fileName)
+    {
+        var safeName = Path.GetFileName(fileName);
+        if (string.IsNullOrWhiteSpace(safeName) || safeName is "." or "..") return null;
+
+        var fullRoot = rootDir.EndsWith(Path.DirectorySeparatorChar)
+            ? rootDir
+            : rootDir + Path.DirectorySeparatorChar;
+        var fullPath = Path.GetFullPath(Path.Combine(rootDir, safeName));
+
+        return fullPath.StartsWith(fullRoot, StringComparison.Ordinal) ? fullPath : null;
     }
 
     public async Task<string> ProcessAndSavePendingAsync(IFormFile file)
@@ -68,11 +81,10 @@ public class ImageService : IImageService
 
     public Task<bool> ApproveImageAsync(string fileName)
     {
-        fileName = Path.GetFileName(fileName);
-        var sourcePath = Path.Combine(_pendingPath, fileName);
-        var destPath = Path.Combine(_approvedPath, fileName);
+        var sourcePath = ResolveSafePath(_pendingPath, fileName);
+        var destPath = ResolveSafePath(_approvedPath, fileName);
 
-        if (!File.Exists(sourcePath)) return Task.FromResult(false);
+        if (sourcePath == null || destPath == null || !File.Exists(sourcePath)) return Task.FromResult(false);
 
         File.Move(sourcePath, destPath, overwrite: true);
         return Task.FromResult(true);
@@ -80,9 +92,8 @@ public class ImageService : IImageService
 
     public void DeleteImage(string fileName, bool isPending)
     {
-        fileName = Path.GetFileName(fileName);
-        var path = Path.Combine(isPending ? _pendingPath : _approvedPath, fileName);
-        if (File.Exists(path))
+        var path = ResolveSafePath(isPending ? _pendingPath : _approvedPath, fileName);
+        if (path != null && File.Exists(path))
         {
             File.Delete(path);
         }
@@ -90,66 +101,53 @@ public class ImageService : IImageService
 
     public (byte[] fileBytes, string contentType)? GetImageStream(string fileName, bool isPending)
     {
-        fileName = Path.GetFileName(fileName);
-        var path = Path.Combine(isPending ? _pendingPath : _approvedPath, fileName);
-        if (!File.Exists(path)) return null;
+        var path = ResolveSafePath(isPending ? _pendingPath : _approvedPath, fileName);
+        if (path == null || !File.Exists(path)) return null;
 
         return (File.ReadAllBytes(path), "image/webp");
     }
 
     public bool MoveToTrash(string fileName, bool isPending)
     {
-        fileName = Path.GetFileName(fileName);
-        if (string.IsNullOrWhiteSpace(fileName)) return false;
+        var primarySource = ResolveSafePath(isPending ? _pendingPath : _approvedPath, fileName);
+        var fallbackSource = ResolveSafePath(isPending ? _approvedPath : _pendingPath, fileName);
+        var sourcePath = (primarySource != null && File.Exists(primarySource))
+            ? primarySource
+            : (fallbackSource != null && File.Exists(fallbackSource) ? fallbackSource : null);
 
-        var primarySource = Path.Combine(isPending ? _pendingPath : _approvedPath, fileName);
-        var fallbackSource = Path.Combine(isPending ? _approvedPath : _pendingPath, fileName);
-        var sourcePath = File.Exists(primarySource) ? primarySource : (File.Exists(fallbackSource) ? fallbackSource : null);
+        var destPath = ResolveSafePath(_trashPath, fileName);
+        if (sourcePath == null || destPath == null) return false;
 
-        if (sourcePath == null) return false;
-
-        var destPath = Path.Combine(_trashPath, fileName);
         File.Move(sourcePath, destPath, overwrite: true);
         return true;
     }
 
     public bool RestoreFromTrash(string fileName, bool restoreToApproved)
     {
-        fileName = Path.GetFileName(fileName);
-        if (string.IsNullOrWhiteSpace(fileName)) return false;
+        var sourcePath = ResolveSafePath(_trashPath, fileName);
+        var destPath = ResolveSafePath(restoreToApproved ? _approvedPath : _pendingPath, fileName);
+        if (sourcePath == null || destPath == null || !File.Exists(sourcePath)) return false;
 
-        var sourcePath = Path.Combine(_trashPath, fileName);
-        if (!File.Exists(sourcePath)) return false;
-
-        var destPath = Path.Combine(restoreToApproved ? _approvedPath : _pendingPath, fileName);
         File.Move(sourcePath, destPath, overwrite: true);
         return true;
     }
 
     public void DeleteFromTrash(string fileName)
     {
-        fileName = Path.GetFileName(fileName);
-        if (string.IsNullOrWhiteSpace(fileName)) return;
-
-        var trashFile = Path.Combine(_trashPath, fileName);
-        if (File.Exists(trashFile))
+        foreach (var dir in new[] { _trashPath, _pendingPath, _approvedPath })
         {
-            File.Delete(trashFile);
+            var path = ResolveSafePath(dir, fileName);
+            if (path != null && File.Exists(path))
+            {
+                File.Delete(path);
+            }
         }
-
-        // Emniyet olarak pending/approved altında kalmışsa onları da temizle
-        var pendingFile = Path.Combine(_pendingPath, fileName);
-        if (File.Exists(pendingFile)) File.Delete(pendingFile);
-
-        var approvedFile = Path.Combine(_approvedPath, fileName);
-        if (File.Exists(approvedFile)) File.Delete(approvedFile);
     }
 
     public (byte[] fileBytes, string contentType)? GetTrashImageStream(string fileName)
     {
-        fileName = Path.GetFileName(fileName);
-        var path = Path.Combine(_trashPath, fileName);
-        if (!File.Exists(path)) return null;
+        var path = ResolveSafePath(_trashPath, fileName);
+        if (path == null || !File.Exists(path)) return null;
 
         return (File.ReadAllBytes(path), "image/webp");
     }

@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize]
+[Authorize(Policy = DivanPermissions.PolicyAdminPanel)]
 public class DashboardController : Controller
 {
     private readonly IMemoryService _memoryService;

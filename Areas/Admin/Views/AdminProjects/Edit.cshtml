@@ -164,7 +164,7 @@
                         <form asp-area="Admin" asp-action="DeleteTutorial" method="post">
                             <input type="hidden" name="tutorialId" value="@step.Id" />
                             <input type="hidden" name="projectId" value="@Model.Id" />
-                            <button type="submit" class="btn-danger-soft" onclick="return confirm('Bu adımı silmek istiyor musunuz?')">
+                            <button type="submit" class="btn-danger-soft" data-confirm="Bu adımı silmek istiyor musunuz?">
                                 Adımı Sil
                             </button>
                         </form>

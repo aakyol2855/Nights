@@ -1,11 +1,10 @@
 /**
  * DİVAN MÜBAREZE - İleri Seviye Osmanlı-Türk Taktik Kart Savaş Motoru
- * Coğrafya Modları (Sabit/Dinamik) | Rol & Kritik Vuruş | Nizam | Topçu Cooldown | 30 sn Sıra Süresi | AI & Sıra Tabanlı PvP
+ * Kurulum & PvP Davet/Kod Lobisi | Temiz Raunt/30sn Zamanlayıcı Kilidi | PC + Mobil Optimize
  */
 
 document.addEventListener('DOMContentLoaded', () => {
     const mount = document.getElementById('gameBoardMount');
-    const diffBar = document.getElementById('gameDifficultySelector');
     const i18nEl = document.getElementById('divanGameI18n');
     const hostEl = document.getElementById('divanGameHost');
     if (!mount || !hostEl) return;
@@ -25,6 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = document.querySelector('input[name="__RequestVerificationToken"]');
         return el ? el.value : '';
     };
+    const isMobileViewport = () => window.innerWidth <= 768;
 
     const DIFF_CONFIG = {
         apprentice: { label: t('Mubareze_Diff_Apprentice', 'Acemi'), multiplier: 0.85 },
@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const ROWS = ['melee', 'ranged', 'siege'];
     const IMG_BASE = '/images/games/mubareze/';
 
-    // 24 Kartlık Karakter Kimlikli, Kritik Şanslı ve Topçu Cooldown'lı Deste
     const CARD_TEMPLATES = [
         // Piyade (Melee) - 6 kart
         { id: 'azap_neferi', img: 'azap-neferi.webp', row: 'melee', role: 'infantry', power: 4, ability: 'none', isHero: false, critChance: 15, critDamage: 2, maxCooldown: 0, count: 2 },
@@ -50,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'solak_muhafizlari', img: 'solak-muhafizlari.webp', row: 'ranged', role: 'ranged', power: 8, ability: 'none', isHero: false, critChance: 25, critDamage: 3, maxCooldown: 0, count: 1 },
         { id: 'delibasi_suvarisi', img: 'delibasi-suvarisi.webp', row: 'ranged', role: 'cavalry', power: 10, ability: 'hero', isHero: true, critChance: 28, critDamage: 4, maxCooldown: 0, count: 1 },
 
-        // Topçu & Kuşatma (Siege) - 4 kart (Cooldown mekanikli)
+        // Topçu & Kuşatma (Siege) - 4 kart
         { id: 'lagimci_ocagi', img: 'lagimci-ocagi.webp', row: 'siege', role: 'siege', power: 5, ability: 'none', isHero: false, critChance: 15, critDamage: 2, maxCooldown: 1, count: 1 },
         { id: 'humbaraci_birligi', img: 'humbaraci-birligi.webp', row: 'siege', role: 'siege', power: 6, ability: 'none', isHero: false, critChance: 18, critDamage: 2, maxCooldown: 2, count: 1 },
         { id: 'balyemez_topu', img: 'balyemez-topu.webp', row: 'siege', role: 'siege', power: 8, ability: 'none', isHero: false, critChance: 20, critDamage: 3, maxCooldown: 2, count: 1 },
@@ -74,27 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const geoLabel = (geo) => t(`Mubareze_Geo_${geo}`, geo);
     const geoDesc = (geo) => t(`Mubareze_Geo_${geo}_Desc`, '');
 
-    const cardAbilityDesc = (card) => {
-        const base = (() => {
-            switch (card.ability) {
-                case 'hero': return t('Mubareze_Ability_Hero', 'Kahraman: Hava durumu ve özel etkilerden etkilenmez.');
-                case 'spy': return t('Mubareze_Ability_Spy', 'Casus: Rakip sahaya oynanır, size desteden 2 yeni kart çektirir.');
-                case 'medic': return t('Mubareze_Ability_Medic', 'Hekim: Mezarlıktaki kahraman olmayan bir birliği sahaya geri çağırır.');
-                case 'horn': return t('Mubareze_Ability_Horn', 'Komutan Borusu: Seçilen hattaki kahraman olmayan birliklerin gücünü 2 katına çıkarır.');
-                case 'weather_melee': return t('Mubareze_Ability_WeatherMelee', 'İklim: Piyade hattındaki kahraman olmayan birliklerin gücünü 1\'e düşürür.');
-                case 'weather_ranged': return t('Mubareze_Ability_WeatherRanged', 'İklim: Okçu hattındaki kahraman olmayan birliklerin gücünü 1\'e düşürür.');
-                case 'weather_siege': return t('Mubareze_Ability_WeatherSiege', 'İklim: Topçu hattındaki kahraman olmayan birliklerin gücünü 1\'e düşürür.');
-                case 'clear_weather': return t('Mubareze_Ability_ClearWeather', 'Güneşli Sancak: Sahadaki tüm hava durumu etkilerini temizler.');
-                default: return t('Mubareze_Ability_Unit', 'Standart Birlik: Kendi savaş hattına doğrudan savaş gücü ekler.');
-            }
-        })();
-        const cdNote = card.maxCooldown > 0 ? ` | ${t('Mubareze_CooldownLabel', 'Bekleme')}: ${card.maxCooldown} tur` : '';
-        const critNote = card.critChance > 0 ? ` | ⚡ %${getEffectiveCritChance(card, activeGeography())} (+${card.critDamage})` : '';
-        return `[${roleLabel(card.role || 'infantry')}] ${base}${critNote}${cdNote}`;
-    };
-
     const rowIcon = (row) => (row === 'melee' ? '⚔' : row === 'ranged' ? '🏹' : row === 'siege' ? '💣' : row === 'weather' ? '☁' : '🎺');
-    const abilityIcon = (ab) => (ab === 'hero' ? '★' : ab === 'spy' ? '👁' : ab === 'medic' ? '✚' : ab === 'horn' ? '🎺' : ab === 'clear_weather' ? '☀' : ab.startsWith('weather_') ? '❄' : '');
+    const abilityIcon = (ab) => (ab === 'hero' ? '★' : ab === 'spy' ? '👁' : ab === 'medic' ? '✚' : ab === 'horn' ? '🎺' : ab === 'clear_weather' ? '☀' : (ab || '').startsWith('weather_') ? '❄' : '');
     const rowLabel = (row) => (row === 'melee' ? t('Mubareze_Row_Melee', 'Piyade Hattı') : row === 'ranged' ? t('Mubareze_Row_Ranged', 'Okçu Hattı') : t('Mubareze_Row_Siege', 'Topçu & Kuşatma Hattı'));
 
     const shuffle = (arr) => {
@@ -126,19 +106,52 @@ document.addEventListener('DOMContentLoaded', () => {
         return Math.max(5, Math.min(85, card.critChance + mod));
     };
 
-    // --- Çalışma Modu & Durum ---
+    // --- Merkezi Durum & Epoch Tabanlı Zamanlayıcı Kontrolü ---
+    let viewMode = 'setup'; // 'setup' | 'game'
+    let setupTab = 'ai'; // 'ai' | 'pvp'
     let playMode = 'ai'; // 'ai' | 'pvp'
-    let currentDiffKey = 'apprentice';
+
+    let currentDiffKey = (hostEl.dataset.defaultDifficulty && DIFF_CONFIG[hostEl.dataset.defaultDifficulty])
+        ? hostEl.dataset.defaultDifficulty
+        : 'apprentice';
     let selectedGeoMode = 'FixedPerMatch';
-    let state = null; // AI modu yerel durumu
-    let pvpState = null; // PvP modu sunucu durumu
+    let selectedPreferredGeo = 'Random';
+
+    let state = null;
+    let pvpState = null;
     let activePvpMatchId = null;
-    let pvpPollTimer = null;
-    let clockTimerId = null;
+    let waitingInviteMatch = null;
+    let pvpPendingHornCard = null;
+    let selectedMobileCard = null;
+    let lastTimeoutPollVersion = -1;
+
     let matchToken = 0;
+    let turnEpoch = 0;
     let pendingTimeouts = [];
+    let turnTimerId = null;
+    let pvpPollTimer = null;
+    let lobbyPollTimer = null;
 
     const activeGeography = () => (playMode === 'pvp' && pvpState ? pvpState.currentGeography : (state ? state.geography : 'OpenSteppe'));
+
+    const cardAbilityDesc = (card) => {
+        const base = (() => {
+            switch (card.ability) {
+                case 'hero': return t('Mubareze_Ability_Hero', 'Kahraman: Hava durumu ve özel etkilerden etkilenmez.');
+                case 'spy': return t('Mubareze_Ability_Spy', 'Casus: Rakip sahaya oynanır, size desteden 2 yeni kart çektirir.');
+                case 'medic': return t('Mubareze_Ability_Medic', 'Hekim: Mezarlıktaki kahraman olmayan bir birliği sahaya geri çağırır.');
+                case 'horn': return t('Mubareze_Ability_Horn', 'Komutan Borusu: Seçilen hattaki kahraman olmayan birliklerin gücünü 2 katına çıkarır.');
+                case 'weather_melee': return t('Mubareze_Ability_WeatherMelee', 'İklim: Piyade hattındaki kahraman olmayan birliklerin gücünü 1\'e düşürür.');
+                case 'weather_ranged': return t('Mubareze_Ability_WeatherRanged', 'İklim: Okçu hattındaki kahraman olmayan birliklerin gücünü 1\'e düşürür.');
+                case 'weather_siege': return t('Mubareze_Ability_WeatherSiege', 'İklim: Topçu hattındaki kahraman olmayan birliklerin gücünü 1\'e düşürür.');
+                case 'clear_weather': return t('Mubareze_Ability_ClearWeather', 'Güneşli Sancak: Sahadaki tüm hava durumu etkilerini temizler.');
+                default: return t('Mubareze_Ability_Unit', 'Standart Birlik: Kendi savaş hattına doğrudan savaş gücü ekler.');
+            }
+        })();
+        const cdNote = card.maxCooldown > 0 ? ` | ${t('Mubareze_CooldownLabel', 'Bekleme')}: ${card.maxCooldown} tur` : '';
+        const critNote = card.critChance > 0 ? ` | ⚡ %${getEffectiveCritChance(card, activeGeography())} (+${card.critDamage})` : '';
+        return `[${roleLabel(card.role || 'infantry')}] ${base}${critNote}${cdNote}`;
+    };
 
     const scheduleTimeout = (fn, delayMs) => {
         const tok = matchToken;
@@ -156,11 +169,74 @@ document.addEventListener('DOMContentLoaded', () => {
         pendingTimeouts = [];
     };
 
+    const stopTurnTimer = () => {
+        turnEpoch++;
+        if (turnTimerId) {
+            clearInterval(turnTimerId);
+            turnTimerId = null;
+        }
+    };
+
     const stopPvpPolling = () => {
         if (pvpPollTimer) {
             clearInterval(pvpPollTimer);
             pvpPollTimer = null;
         }
+    };
+
+    const stopLobbyPolling = () => {
+        if (lobbyPollTimer) {
+            clearInterval(lobbyPollTimer);
+            lobbyPollTimer = null;
+        }
+    };
+
+    const startTurnTimer = () => {
+        stopTurnTimer();
+        const myEpoch = turnEpoch;
+
+        turnTimerId = setInterval(() => {
+            if (myEpoch !== turnEpoch) {
+                clearInterval(turnTimerId);
+                turnTimerId = null;
+                return;
+            }
+            if (document.hidden || viewMode !== 'game') return;
+
+            if (playMode === 'ai') {
+                if (!state || state.isMatchOver || state.phase !== 'playing') {
+                    stopTurnTimer();
+                    return;
+                }
+                state.elapsedSeconds++;
+                // Yalnızca oyuncunun aktif sırası iken 30 sn geri say!
+                if (state.turn === 'player' && !state.player.passed) {
+                    state.turnRemainingSeconds = Math.max(0, state.turnRemainingSeconds - 1);
+                    updateTimerDisplay(state.turnRemainingSeconds, false);
+                    if (state.turnRemainingSeconds <= 0) {
+                        stopTurnTimer();
+                        if (myEpoch !== turnEpoch || !state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'player') return;
+                        state.player.passed = true;
+                        state.pendingHornCard = null;
+                        selectedMobileCard = null;
+                        appendAiLog(`⏱ ${t('Mubareze_TimeoutNotice', '30 sn süre doldu! Otomatik pas geçildi.')}`);
+                        showRoundBanner(`⏱ ${t('Mubareze_TimeoutNotice', '30 sn süre doldu!')}`);
+                        afterAiModeAction('player');
+                    }
+                }
+            } else if (playMode === 'pvp') {
+                if (!pvpState || pvpState.status !== 'Active') {
+                    stopTurnTimer();
+                    return;
+                }
+                pvpState.turnRemainingSeconds = Math.max(0, pvpState.turnRemainingSeconds - 1);
+                updateTimerDisplay(pvpState.turnRemainingSeconds, false);
+                if (pvpState.turnRemainingSeconds === 0 && lastTimeoutPollVersion !== pvpState.stateVersion) {
+                    lastTimeoutPollVersion = pvpState.stateVersion;
+                    pollPvpMatch();
+                }
+            }
+        }, 1000);
     };
 
     let uidCounter = 1;
@@ -209,60 +285,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const getTotalPower = (rowsObj, hornsObj, weatherObj, geo) =>
         ROWS.reduce((sum, r) => sum + getRowPower(rowsObj[r] || [], hornsObj, weatherObj, geo, r), 0);
 
-    // --- DOM İskeleti ---
+    // =========================================================================
+    // DOM İSKELETİ
+    // =========================================================================
     mount.textContent = '';
     const rootEl = document.createElement('div');
     rootEl.className = 'mub-root';
 
-    // 1. Mod & Coğrafya Seçim Çubuğu (AI vs PvP + Coğrafya Modu)
-    const modeBarEl = document.createElement('div');
-    modeBarEl.className = 'mub-mode-bar';
+    // 1. Oyun Öncesi Kurulum & PvP Davet Lobisi Ekranı
+    const setupScreenEl = document.createElement('div');
+    setupScreenEl.className = 'mub-setup-screen';
 
-    const modeTabsEl = document.createElement('div');
-    modeTabsEl.className = 'mub-mode-tabs';
+    // 2. Aktif Savaş Sahnesi Kapsayıcısı
+    const gameStageWrap = document.createElement('div');
+    gameStageWrap.style.cssText = 'display: none; flex-direction: column; gap: 0.65rem;';
 
-    const btnModeAi = document.createElement('button');
-    btnModeAi.type = 'button';
-    btnModeAi.className = 'sudoku-diff-btn active';
-    btnModeAi.textContent = `🤖 ${t('Mubareze_Mode_AI', 'Yapay Zekaya Karşı (AI)')}`;
-
-    const btnModePvp = document.createElement('button');
-    btnModePvp.type = 'button';
-    btnModePvp.className = 'sudoku-diff-btn';
-    btnModePvp.textContent = `⚔ ${t('Mubareze_Mode_PvP', 'Sıra Tabanlı PvP (30 sn)')}`;
-
-    modeTabsEl.appendChild(btnModeAi);
-    modeTabsEl.appendChild(btnModePvp);
-
-    const geoControlsEl = document.createElement('div');
-    geoControlsEl.className = 'mub-geo-controls';
-    const geoSelect = document.createElement('select');
-    geoSelect.className = 'mub-geo-select';
-    geoSelect.setAttribute('aria-label', 'Coğrafya Modu');
-
-    const optFixed = document.createElement('option');
-    optFixed.value = 'FixedPerMatch';
-    optFixed.textContent = `🗺 ${t('Mubareze_Geo_Mode_FixedPerMatch', 'Maç Boyu Sabit Coğrafya')}`;
-    const optDyn = document.createElement('option');
-    optDyn.value = 'DynamicPerRound';
-    optDyn.textContent = `🌪 ${t('Mubareze_Geo_Mode_DynamicPerRound', 'Her Raunt Değişen Coğrafya')}`;
-    geoSelect.appendChild(optFixed);
-    geoSelect.appendChild(optDyn);
-    geoControlsEl.appendChild(geoSelect);
-
-    modeBarEl.appendChild(modeTabsEl);
-    modeBarEl.appendChild(geoControlsEl);
-
-    // 2. PvP Lobi Paneli (Yalnızca PvP sekmesinde aktif)
-    const pvpLobbyEl = document.createElement('div');
-    pvpLobbyEl.className = 'mub-pvp-panel';
-    pvpLobbyEl.style.display = 'none';
-
-    // 3. Aktif Coğrafya Banner'ı
     const geoBannerEl = document.createElement('div');
     geoBannerEl.className = 'mub-geo-banner';
 
-    // 4. Üst Bilgi Çubuğu (Sıra + 30 sn Sayaç + Nizam + Pas + Yeni Maç)
     const topbarEl = document.createElement('div');
     topbarEl.className = 'mub-topbar';
     const turnBannerEl = document.createElement('div');
@@ -280,18 +320,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const nizamBtn = document.createElement('button');
     nizamBtn.type = 'button';
     nizamBtn.className = 'mub-nizam-btn';
-    nizamBtn.textContent = t('Mubareze_NizamBtn', '✦ Nizam (Odaklan)');
 
     const passBtn = document.createElement('button');
     passBtn.type = 'button';
-    passBtn.className = 'btn-ottoman-outline';
-    passBtn.style.cssText = 'padding: 0.38rem 0.9rem; font-size: 0.82rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;';
+    passBtn.className = 'btn-ottoman-outline mub-pass-desktop';
+    passBtn.style.cssText = 'padding: 0.36rem 0.85rem; font-size: 0.84rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;';
     passBtn.textContent = t('Mubareze_PassBtn', 'Pas Geç');
+
+    const backSetupBtn = document.createElement('button');
+    backSetupBtn.type = 'button';
+    backSetupBtn.className = 'btn-ottoman-outline';
+    backSetupBtn.style.cssText = 'padding: 0.36rem 0.82rem; font-size: 0.82rem;';
+    backSetupBtn.textContent = `← ${t('Mubareze_Setup_BackToSetup', 'Kurulum / Lobi')}`;
 
     const newMatchBtn = document.createElement('button');
     newMatchBtn.type = 'button';
     newMatchBtn.className = 'btn-ottoman-outline';
-    newMatchBtn.style.cssText = 'padding: 0.38rem 0.9rem; font-size: 0.82rem;';
+    newMatchBtn.style.cssText = 'padding: 0.36rem 0.82rem; font-size: 0.82rem;';
     newMatchBtn.textContent = `↻ ${t('Mubareze_NewMatch', 'Yeni Maç')}`;
 
     topActionsEl.appendChild(roundBadgeEl);
@@ -299,10 +344,15 @@ document.addEventListener('DOMContentLoaded', () => {
     topActionsEl.appendChild(nizamBtn);
     topActionsEl.appendChild(passBtn);
     topActionsEl.appendChild(newMatchBtn);
+    topActionsEl.appendChild(backSetupBtn);
     topbarEl.appendChild(turnBannerEl);
     topbarEl.appendChild(topActionsEl);
 
-    // 5. Ana Savaş Alanı
+    // Mobil Kompakt Özet Şeridi
+    const mobileHudEl = document.createElement('div');
+    mobileHudEl.className = 'mub-mobile-hud';
+
+    // Ana Savaş Alanı
     const arenaEl = document.createElement('div');
     arenaEl.className = 'mub-arena';
 
@@ -344,25 +394,43 @@ document.addEventListener('DOMContentLoaded', () => {
     arenaEl.appendChild(sidebarEl);
     arenaEl.appendChild(boardEl);
 
-    // 6. Oyuncu Eli
+    // Oyuncu Eli + Mobil Önizleme + Mobil Başparmak Aksiyon Barı
     const handPanelEl = document.createElement('div');
     handPanelEl.className = 'mub-hand-panel';
+
+    const mobilePreviewEl = document.createElement('div');
+    mobilePreviewEl.className = 'mub-mobile-preview';
+
     const handHeaderEl = document.createElement('div');
     handHeaderEl.className = 'mub-hand-header';
     const handCardsEl = document.createElement('div');
     handCardsEl.className = 'mub-hand-cards';
+
+    const mobileThumbBarEl = document.createElement('div');
+    mobileThumbBarEl.className = 'mub-mobile-thumbbar';
+    const mobileNizamBtn = document.createElement('button');
+    mobileNizamBtn.type = 'button';
+    mobileNizamBtn.className = 'mub-nizam-btn';
+    const mobilePassBtn = document.createElement('button');
+    mobilePassBtn.type = 'button';
+    mobilePassBtn.className = 'btn-ottoman-outline';
+    mobilePassBtn.style.cssText = 'border-color: var(--danger-rose); color: var(--danger-rose) !important;';
+    mobilePassBtn.textContent = `🏳 ${t('Mubareze_PassBtn', 'Pas Geç')}`;
+    mobileThumbBarEl.appendChild(mobileNizamBtn);
+    mobileThumbBarEl.appendChild(mobilePassBtn);
+
+    handPanelEl.appendChild(mobilePreviewEl);
     handPanelEl.appendChild(handHeaderEl);
     handPanelEl.appendChild(handCardsEl);
+    handPanelEl.appendChild(mobileThumbBarEl);
 
-    const gameStageWrap = document.createElement('div');
-    gameStageWrap.style.cssText = 'display: flex; flex-direction: column; gap: 0.85rem;';
     gameStageWrap.appendChild(geoBannerEl);
     gameStageWrap.appendChild(topbarEl);
+    gameStageWrap.appendChild(mobileHudEl);
     gameStageWrap.appendChild(arenaEl);
     gameStageWrap.appendChild(handPanelEl);
 
-    rootEl.appendChild(modeBarEl);
-    rootEl.appendChild(pvpLobbyEl);
+    rootEl.appendChild(setupScreenEl);
     rootEl.appendChild(gameStageWrap);
     mount.appendChild(rootEl);
 
@@ -384,6 +452,19 @@ document.addEventListener('DOMContentLoaded', () => {
         scheduleTimeout(() => roundToastEl.classList.remove('show'), ms);
     };
 
+    const updateTimerDisplay = (seconds, isStopped) => {
+        if (isStopped) {
+            turnTimerPillEl.textContent = `⏱ ${t('Mubareze_MatchEnded', 'Maç Sona Erdi')}`;
+            turnTimerPillEl.classList.remove('is-urgent');
+            turnTimerPillEl.classList.add('is-stopped');
+            return;
+        }
+        const s = Math.max(0, seconds);
+        turnTimerPillEl.textContent = `⏱ ${t('Mubareze_TurnTimer', 'Sıra')}: ${s}s`;
+        turnTimerPillEl.classList.remove('is-stopped');
+        turnTimerPillEl.classList.toggle('is-urgent', s <= 8);
+    };
+
     const inspectCard = (card) => {
         if (!card) return;
         const pwrText = card.power > 0 ? ` (${card.power})` : '';
@@ -391,7 +472,104 @@ document.addEventListener('DOMContentLoaded', () => {
         inspDescEl.textContent = cardAbilityDesc(card);
     };
 
-    // --- Kart DOM Oluşturucu (Üst/Orta İllüstrasyon + Alt Gradient Şerit: İsim, Güç, Kritik%, Cooldown) ---
+    const renderMobilePreview = (onPlaySelected) => {
+        mobilePreviewEl.textContent = '';
+        if (!selectedMobileCard || !isMobileViewport()) {
+            mobilePreviewEl.classList.remove('show');
+            return;
+        }
+        mobilePreviewEl.classList.add('show');
+        const info = document.createElement('div');
+        info.className = 'mub-mobile-preview-info';
+        const title = document.createElement('div');
+        title.className = 'mub-mobile-preview-title';
+        title.textContent = `${cardName(selectedMobileCard)}${selectedMobileCard.power > 0 ? ` (${selectedMobileCard.power})` : ''}`;
+        const desc = document.createElement('div');
+        desc.className = 'mub-mobile-preview-desc';
+        desc.textContent = cardAbilityDesc(selectedMobileCard);
+        info.appendChild(title);
+        info.appendChild(desc);
+
+        const acts = document.createElement('div');
+        acts.style.cssText = 'display:flex; gap:0.4rem; align-items:center; flex-shrink:0;';
+
+        const playBtn = document.createElement('button');
+        playBtn.type = 'button';
+        playBtn.className = 'btn-divan-primary';
+        playBtn.style.cssText = 'padding:0.48rem 0.9rem; font-size:0.84rem;';
+        playBtn.textContent = `⚔ ${t('Mubareze_PlayCardBtn', 'Kartı Oyna')}`;
+        playBtn.addEventListener('click', () => {
+            const c = selectedMobileCard;
+            selectedMobileCard = null;
+            mobilePreviewEl.classList.remove('show');
+            if (c && typeof onPlaySelected === 'function') onPlaySelected(c);
+        });
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'btn-ottoman-outline';
+        closeBtn.style.cssText = 'padding:0.42rem 0.6rem; font-size:0.84rem;';
+        closeBtn.textContent = '✕';
+        closeBtn.addEventListener('click', () => {
+            selectedMobileCard = null;
+            mobilePreviewEl.classList.remove('show');
+            if (playMode === 'ai') renderAiGame();
+            else renderPvpGame();
+        });
+
+        acts.appendChild(playBtn);
+        acts.appendChild(closeBtn);
+        mobilePreviewEl.appendChild(info);
+        mobilePreviewEl.appendChild(acts);
+    };
+
+    const renderMobileHud = (oppName, oppPower, oppGems, oppPassed, myName, myPower, myGems, myPassed, roundNum) => {
+        mobileHudEl.textContent = '';
+
+        const makeGemsStr = (gems, isPlayer) => {
+            let s = '';
+            for (let i = 0; i < 2; i++) s += i < gems ? (isPlayer ? '🟢' : '🔴') : '⚫';
+            return s;
+        };
+
+        const left = document.createElement('div');
+        left.className = 'mub-mobile-hud-side';
+        const lName = document.createElement('div');
+        lName.style.cssText = 'font-weight:700; color:var(--text-white); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+        lName.textContent = oppName + (oppPassed ? ' (PAS)' : '');
+        const lMeta = document.createElement('div');
+        lMeta.innerHTML = '';
+        lMeta.textContent = `${makeGemsStr(oppGems, false)}  `;
+        const lScore = document.createElement('span');
+        lScore.className = 'mub-mobile-hud-score';
+        lScore.textContent = String(oppPower);
+        lMeta.appendChild(lScore);
+        left.appendChild(lName);
+        left.appendChild(lMeta);
+
+        const mid = document.createElement('div');
+        mid.style.cssText = 'text-align:center; font-size:0.74rem; color:var(--gold-bright); font-weight:700;';
+        mid.textContent = `T${roundNum}/3`;
+
+        const right = document.createElement('div');
+        right.className = 'mub-mobile-hud-side is-right';
+        const rName = document.createElement('div');
+        rName.style.cssText = 'font-weight:700; color:var(--text-white); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+        rName.textContent = (myPassed ? '(PAS) ' : '') + myName;
+        const rMeta = document.createElement('div');
+        const rScore = document.createElement('span');
+        rScore.className = 'mub-mobile-hud-score';
+        rScore.textContent = String(myPower);
+        rMeta.appendChild(rScore);
+        rMeta.appendChild(document.createTextNode(`  ${makeGemsStr(myGems, true)}`));
+        right.appendChild(rName);
+        right.appendChild(rMeta);
+
+        mobileHudEl.appendChild(left);
+        mobileHudEl.appendChild(mid);
+        mobileHudEl.appendChild(right);
+    };
+
     const createCardElement = (card, options = {}) => {
         const {
             isHand = false,
@@ -401,6 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
             rowName = null,
             disabled = false,
             canFireArtillery = false,
+            isSelected = false,
             onClick = null
         } = options;
 
@@ -410,8 +589,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isHand) el.classList.add('is-hand-card');
         if (disabled) el.classList.add('is-disabled');
         if (canFireArtillery) el.classList.add('is-cannon-ready');
+        if (isSelected) el.classList.add('is-selected');
 
-        // 1. Üst/Orta Görsel Alanı
         const artWrap = document.createElement('div');
         artWrap.className = 'mub-card-art';
         const img = document.createElement('img');
@@ -427,7 +606,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         artWrap.appendChild(img);
 
-        // 2. Alt Stat ve İsim Şeridi
         const footer = document.createElement('div');
         footer.className = 'mub-card-footer';
 
@@ -461,7 +639,6 @@ document.addEventListener('DOMContentLoaded', () => {
         metaEl.appendChild(powerPill);
         metaEl.appendChild(iconsEl);
 
-        // 3. Alt Satır: Kritik % ve Topçu Cooldown / Ateş Et
         const subMeta = document.createElement('div');
         subMeta.className = 'mub-card-submeta';
 
@@ -508,7 +685,7 @@ document.addEventListener('DOMContentLoaded', () => {
         nameSpan.textContent = `🗺 ${geoLabel(geo)}`;
         const modeSpan = document.createElement('span');
         modeSpan.className = 'badge-ottoman';
-        modeSpan.style.cssText = 'margin-left: 0.55rem; font-size: 0.68rem; padding: 0.12rem 0.45rem;';
+        modeSpan.style.cssText = 'margin-left: 0.5rem; font-size: 0.7rem; padding: 0.1rem 0.45rem;';
         modeSpan.textContent = geoMode === 'DynamicPerRound'
             ? t('Mubareze_Geo_Mode_DynamicPerRound', 'Her Raunt Değişen')
             : t('Mubareze_Geo_Mode_FixedPerMatch', 'Maç Boyu Sabit');
@@ -526,11 +703,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderBattleLog = (lines) => {
         battleLogEl.textContent = '';
         const hdr = document.createElement('div');
-        hdr.style.cssText = 'font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold-bright); font-weight: 700; margin-bottom: 0.2rem;';
+        hdr.style.cssText = 'font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold-bright); font-weight: 700; margin-bottom: 0.18rem;';
         hdr.textContent = `📜 ${t('Mubareze_BattleLog', 'Savaş Günlüğü')}`;
         battleLogEl.appendChild(hdr);
 
-        (lines || []).slice(0, 6).forEach((ln) => {
+        (lines || []).slice(0, 5).forEach((ln) => {
             const row = document.createElement('div');
             row.className = 'mub-log-line';
             row.textContent = ln;
@@ -603,7 +780,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (active.length === 0) {
             const clear = document.createElement('span');
-            clear.style.cssText = 'font-size:0.78rem; color:var(--text-dim);';
+            clear.style.cssText = 'font-size:0.8rem; color:var(--text-muted);';
             clear.textContent = `☀ ${t('Mubareze_Card_gunesli_sancak', 'Güneşli Sancak')}`;
             pills.appendChild(clear);
         } else {
@@ -619,8 +796,522 @@ document.addEventListener('DOMContentLoaded', () => {
         weatherBox.appendChild(pills);
     };
 
+    const syncNizamAndPassButtons = (canAct, nizamActive, nizamUsed) => {
+        const label = nizamActive
+            ? t('Mubareze_NizamActive', 'Nizam Aktif!')
+            : (nizamUsed ? t('Mubareze_NizamUsed', 'Nizam Kullanıldı') : t('Mubareze_NizamBtn', '✦ Nizam (Odaklan)'));
+
+        [nizamBtn, mobileNizamBtn].forEach((b) => {
+            b.disabled = !canAct || nizamUsed;
+            b.classList.toggle('is-active', nizamActive);
+            b.textContent = label;
+        });
+
+        [passBtn, mobilePassBtn].forEach((b) => {
+            b.disabled = !canAct;
+        });
+    };
+
     // =========================================================================
-    // AI MODU (COĞRAFYA + KRİTİK + NİZAM + TOPÇU COOLDOWN + 30 SN SIRA SAYACI)
+    // 1. OYUN ÖNCESİ KURULUM & ARKADAŞ DAVET / ONAY LOBİSİ EKRANI
+    // =========================================================================
+    const showSetupScreen = (initialTab = setupTab) => {
+        matchToken++;
+        stopTurnTimer();
+        clearPendingTimeouts();
+        stopPvpPolling();
+        stopLobbyPolling();
+        overlayEl.classList.remove('show');
+
+        viewMode = 'setup';
+        setupTab = initialTab;
+        selectedMobileCard = null;
+        setupScreenEl.style.display = 'flex';
+        gameStageWrap.style.display = 'none';
+        renderSetupScreen();
+    };
+
+    const renderSetupScreen = () => {
+        setupScreenEl.textContent = '';
+
+        // Üst Başlık + Kurallar Butonu
+        const head = document.createElement('div');
+        head.className = 'mub-setup-head';
+        const titles = document.createElement('div');
+        const h2 = document.createElement('h2');
+        h2.className = 'mub-setup-title';
+        h2.textContent = `⚔ ${t('Mubareze_Setup_Title', 'Mübâreze Sefer Hazırlığı')}`;
+        const sub = document.createElement('p');
+        sub.className = 'mub-setup-sub';
+        sub.textContent = t('Mubareze_Setup_Subtitle', 'Savaş modunu, meydan coğrafyasını seçin veya bir arkadaşınıza davet koduyla meydan okuyun.');
+        titles.appendChild(h2);
+        titles.appendChild(sub);
+
+        const rulesBtn = document.createElement('button');
+        rulesBtn.type = 'button';
+        rulesBtn.className = 'btn-ottoman-outline';
+        rulesBtn.style.cssText = 'padding: 0.5rem 1rem; font-size: 0.88rem;';
+        rulesBtn.textContent = `📖 ${t('Mubareze_Setup_RulesBtn', 'Kurallar & Rehber')}`;
+        rulesBtn.addEventListener('click', () => {
+            if (window.DivanGameTutorial && typeof window.DivanGameTutorial.open === 'function') {
+                window.DivanGameTutorial.open('mubareze');
+            }
+        });
+
+        head.appendChild(titles);
+        head.appendChild(rulesBtn);
+        setupScreenEl.appendChild(head);
+
+        // Mod Sekmeleri
+        const tabs = document.createElement('div');
+        tabs.className = 'mub-setup-tabs';
+
+        const tabAi = document.createElement('button');
+        tabAi.type = 'button';
+        tabAi.className = 'mub-setup-tab' + (setupTab === 'ai' ? ' active' : '');
+        tabAi.textContent = `🤖 ${t('Mubareze_Mode_AI', 'Yapay Zekaya Karşı (AI)')}`;
+        tabAi.addEventListener('click', () => {
+            setupTab = 'ai';
+            stopLobbyPolling();
+            renderSetupScreen();
+        });
+
+        const tabPvp = document.createElement('button');
+        tabPvp.type = 'button';
+        tabPvp.className = 'mub-setup-tab' + (setupTab === 'pvp' ? ' active' : '');
+        tabPvp.textContent = `⚔ ${t('Mubareze_Mode_PvP', 'Sıra Tabanlı PvP (30 sn)')}`;
+        tabPvp.addEventListener('click', () => {
+            setupTab = 'pvp';
+            renderSetupScreen();
+        });
+
+        tabs.appendChild(tabAi);
+        tabs.appendChild(tabPvp);
+        setupScreenEl.appendChild(tabs);
+
+        if (setupTab === 'ai') {
+            renderAiSetupBody();
+        } else {
+            renderPvpSetupBody();
+        }
+    };
+
+    const buildGeoAndModeFields = (container) => {
+        // Meydan Coğrafyası
+        const geoField = document.createElement('div');
+        geoField.className = 'mub-setup-field';
+        const geoLbl = document.createElement('div');
+        geoLbl.className = 'mub-setup-label';
+        geoLbl.textContent = `🗺 ${t('Mubareze_Setup_Geography', 'Başlangıç Meydan Coğrafyası')}`;
+        const geoPills = document.createElement('div');
+        geoPills.className = 'mub-pill-group';
+
+        ['Random', ...GEOGRAPHIES].forEach((g) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mub-choice-pill' + (selectedPreferredGeo === g ? ' active' : '');
+            btn.textContent = g === 'Random' ? `🎲 ${t('Mubareze_Setup_GeoRandom', 'Rastgele Coğrafya')}` : geoLabel(g);
+            btn.addEventListener('click', () => {
+                selectedPreferredGeo = g;
+                renderSetupScreen();
+            });
+            geoPills.appendChild(btn);
+        });
+        geoField.appendChild(geoLbl);
+        geoField.appendChild(geoPills);
+
+        // Coğrafya Değişim Modu
+        const modeField = document.createElement('div');
+        modeField.className = 'mub-setup-field';
+        const modeLbl = document.createElement('div');
+        modeLbl.className = 'mub-setup-label';
+        modeLbl.textContent = `🌪 ${t('Mubareze_Setup_GeoMode', 'Coğrafya Değişim Modu')}`;
+        const modePills = document.createElement('div');
+        modePills.className = 'mub-pill-group';
+
+        [
+            { key: 'FixedPerMatch', label: `🗺 ${t('Mubareze_Geo_Mode_FixedPerMatch', 'Maç Boyu Sabit Coğrafya')}` },
+            { key: 'DynamicPerRound', label: `🌪 ${t('Mubareze_Geo_Mode_DynamicPerRound', 'Her Raunt Değişen Coğrafya')}` }
+        ].forEach((m) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mub-choice-pill' + (selectedGeoMode === m.key ? ' active' : '');
+            btn.textContent = m.label;
+            btn.addEventListener('click', () => {
+                selectedGeoMode = m.key;
+                renderSetupScreen();
+            });
+            modePills.appendChild(btn);
+        });
+        modeField.appendChild(modeLbl);
+        modeField.appendChild(modePills);
+
+        container.appendChild(geoField);
+        container.appendChild(modeField);
+    };
+
+    const renderAiSetupBody = () => {
+        const grid = document.createElement('div');
+        grid.className = 'mub-setup-grid';
+
+        // Zorluk
+        const diffField = document.createElement('div');
+        diffField.className = 'mub-setup-field';
+        const diffLbl = document.createElement('div');
+        diffLbl.className = 'mub-setup-label';
+        diffLbl.textContent = `♛ ${t('Mubareze_Setup_Difficulty', 'Zorluk Seviyesi')}`;
+        const diffPills = document.createElement('div');
+        diffPills.className = 'mub-pill-group';
+
+        Object.keys(DIFF_CONFIG).forEach((k) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mub-choice-pill' + (currentDiffKey === k ? ' active' : '');
+            btn.textContent = DIFF_CONFIG[k].label;
+            btn.addEventListener('click', () => {
+                currentDiffKey = k;
+                renderSetupScreen();
+                if (window.DivanGameSDK && typeof window.DivanGameSDK.loadLeaderboard === 'function') {
+                    window.DivanGameSDK.loadLeaderboard(currentDiffKey);
+                }
+            });
+            diffPills.appendChild(btn);
+        });
+        diffField.appendChild(diffLbl);
+        diffField.appendChild(diffPills);
+        grid.appendChild(diffField);
+
+        buildGeoAndModeFields(grid);
+        setupScreenEl.appendChild(grid);
+
+        const footer = document.createElement('div');
+        footer.className = 'mub-setup-footer';
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-divan-primary';
+        startBtn.style.cssText = 'padding: 0.72rem 1.8rem; font-size: 1rem;';
+        startBtn.textContent = `⚔ ${t('Mubareze_Setup_StartAI', 'Seferi Başlat')}`;
+        startBtn.addEventListener('click', () => startNewAiMatch(currentDiffKey));
+        footer.appendChild(startBtn);
+        setupScreenEl.appendChild(footer);
+    };
+
+    const renderPvpSetupBody = () => {
+        if (!isAuthenticated) {
+            const notice = document.createElement('div');
+            notice.className = 'divan-guest-notice';
+            notice.style.marginTop = '0';
+            notice.textContent = `🔒 ${t('Mubareze_PvP_LoginRequired', 'Kullanıcı adıyla PvP meydan okuması göndermek için giriş yapmalısınız.')}`;
+            setupScreenEl.appendChild(notice);
+            return;
+        }
+
+        // Bekleme Kartı (Gönderilmiş bekleyen davet varsa)
+        const waitingSlot = document.createElement('div');
+        setupScreenEl.appendChild(waitingSlot);
+
+        // Coğrafya + Değişim Modu
+        const geoRow = document.createElement('div');
+        geoRow.className = 'mub-pvp-two-col';
+        buildGeoAndModeFields(geoRow);
+        setupScreenEl.appendChild(geoRow);
+
+        // İki Sütun: Kullanıcı Adıyla Davet Gönder | Davet Kodu ile Katıl & Onayla
+        const twoCol = document.createElement('div');
+        twoCol.className = 'mub-pvp-two-col';
+
+        // Sol: Davet Gönder
+        const sendBox = document.createElement('div');
+        sendBox.className = 'mub-pvp-box';
+        const sendLbl = document.createElement('div');
+        sendLbl.className = 'mub-setup-label';
+        sendLbl.textContent = `⚔ ${t('Mubareze_PvP_ChallengeBtn', 'Meydan Oku')}`;
+        const sendForm = document.createElement('div');
+        sendForm.className = 'mub-pvp-challenge-form';
+        const oppInput = document.createElement('input');
+        oppInput.type = 'text';
+        oppInput.className = 'form-control';
+        oppInput.style.flex = '1';
+        oppInput.placeholder = t('Mubareze_PvP_UsernamePlaceholder', 'Rakip kullanıcı adı');
+        const btnSend = document.createElement('button');
+        btnSend.type = 'button';
+        btnSend.className = 'btn-divan-primary';
+        btnSend.style.padding = '0.52rem 1.05rem';
+        btnSend.textContent = t('Mubareze_PvP_ChallengeBtn', '⚔ Meydan Oku');
+        const sendMsg = document.createElement('div');
+        sendMsg.style.cssText = 'font-size:0.84rem; color:var(--gold-bright);';
+
+        btnSend.addEventListener('click', async () => {
+            const opp = oppInput.value.trim();
+            if (!opp) return;
+            btnSend.disabled = true;
+            try {
+                const payload = {
+                    opponentUsername: opp,
+                    geographyMode: selectedGeoMode,
+                    preferredGeography: selectedPreferredGeo === 'Random' ? null : selectedPreferredGeo
+                };
+                const resp = await fetch('/api/games/mubareze/pvp/challenge', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json().catch(() => ({}));
+                sendMsg.textContent = data.message || '';
+                if (resp.ok && data.success && data.match) {
+                    oppInput.value = '';
+                    waitingInviteMatch = data.match;
+                    refreshPvpLobbyLists(waitingSlot, listWrap);
+                }
+            } finally {
+                btnSend.disabled = false;
+            }
+        });
+
+        sendForm.appendChild(oppInput);
+        sendForm.appendChild(btnSend);
+        sendBox.appendChild(sendLbl);
+        sendBox.appendChild(sendForm);
+        sendBox.appendChild(sendMsg);
+
+        // Sağ: Davet Koduyla Katıl & Onayla
+        const codeBox = document.createElement('div');
+        codeBox.className = 'mub-pvp-box';
+        const codeLbl = document.createElement('div');
+        codeLbl.className = 'mub-setup-label';
+        codeLbl.textContent = `🔑 ${t('Mubareze_PvP_JoinByCodeBtn', 'Kodla Katıl & Onayla')}`;
+        const codeForm = document.createElement('div');
+        codeForm.className = 'mub-pvp-challenge-form';
+        const codeInput = document.createElement('input');
+        codeInput.type = 'text';
+        codeInput.className = 'form-control';
+        codeInput.style.cssText = 'flex:1; text-transform:uppercase; font-family:monospace;';
+        codeInput.placeholder = t('Mubareze_PvP_InviteCodePlaceholder', 'Davet kodu (örn. MB-1A2B3C4D)');
+        const btnJoinCode = document.createElement('button');
+        btnJoinCode.type = 'button';
+        btnJoinCode.className = 'btn-divan-primary';
+        btnJoinCode.style.padding = '0.52rem 1.05rem';
+        btnJoinCode.textContent = `✓ ${t('Mubareze_PvP_JoinByCodeBtn', 'Kodla Katıl')}`;
+        const codeMsg = document.createElement('div');
+        codeMsg.style.cssText = 'font-size:0.84rem; color:var(--gold-bright);';
+
+        btnJoinCode.addEventListener('click', async () => {
+            const code = codeInput.value.trim().toUpperCase();
+            if (!code) return;
+            btnJoinCode.disabled = true;
+            try {
+                const resp = await fetch('/api/games/mubareze/pvp/join-by-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
+                    body: JSON.stringify({ matchCode: code })
+                });
+                const data = await resp.json().catch(() => ({}));
+                codeMsg.textContent = data.message || '';
+                if (resp.ok && data.success && data.state) {
+                    openPvpMatch(data.state.matchId);
+                }
+            } finally {
+                btnJoinCode.disabled = false;
+            }
+        });
+
+        codeForm.appendChild(codeInput);
+        codeForm.appendChild(btnJoinCode);
+        codeBox.appendChild(codeLbl);
+        codeBox.appendChild(codeForm);
+        codeBox.appendChild(codeMsg);
+
+        twoCol.appendChild(sendBox);
+        twoCol.appendChild(codeBox);
+        setupScreenEl.appendChild(twoCol);
+
+        // Gelen Davetler & Aktif Maçlar Listesi
+        const listTitle = document.createElement('div');
+        listTitle.className = 'mub-setup-label';
+        listTitle.textContent = `📜 ${t('Mubareze_PvP_LobbyTitle', 'Meydan Okumalar & Aktif PvP Maçları')}`;
+        setupScreenEl.appendChild(listTitle);
+
+        const listWrap = document.createElement('div');
+        listWrap.className = 'mub-pvp-list';
+        setupScreenEl.appendChild(listWrap);
+
+        refreshPvpLobbyLists(waitingSlot, listWrap);
+        stopLobbyPolling();
+        lobbyPollTimer = setInterval(() => {
+            if (viewMode === 'setup' && setupTab === 'pvp' && !document.hidden) {
+                refreshPvpLobbyLists(waitingSlot, listWrap);
+            }
+        }, 2500);
+    };
+
+    const renderWaitingInviteCard = (waitingSlot, matchSummary, listWrap) => {
+        waitingSlot.textContent = '';
+        if (!matchSummary) return;
+
+        const card = document.createElement('div');
+        card.className = 'mub-pvp-waiting-card';
+
+        const pulse = document.createElement('div');
+        pulse.className = 'mub-waiting-pulse';
+        pulse.textContent = `⏳ ${t('Mubareze_PvP_WaitingApproval', 'Rakip onayı bekleniyor...')} (${matchSummary.opponentUserName})`;
+
+        const codeBox = document.createElement('div');
+        codeBox.className = 'mub-invite-code-box';
+        codeBox.textContent = matchSummary.matchCode;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-ottoman-outline';
+        copyBtn.style.cssText = 'padding:0.25rem 0.65rem; font-size:0.78rem;';
+        copyBtn.textContent = `📋 ${t('Mubareze_PvP_CopyCode', 'Kodu Kopyala')}`;
+        copyBtn.addEventListener('click', () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(matchSummary.matchCode).catch(() => {});
+            }
+            copyBtn.textContent = `✓ ${t('Mubareze_PvP_CodeCopied', 'Kopyalandı!')}`;
+            setTimeout(() => {
+                copyBtn.textContent = `📋 ${t('Mubareze_PvP_CopyCode', 'Kodu Kopyala')}`;
+            }, 1500);
+        });
+        codeBox.appendChild(copyBtn);
+
+        const hint = document.createElement('div');
+        hint.style.cssText = 'font-size:0.84rem; color:var(--text-muted); max-width:560px;';
+        hint.textContent = t('Mubareze_PvP_ShareCodeHint', 'Bu davet kodunu rakibinizle paylaşın veya lobiden onaylamasını bekleyin. Onaylandığında maç otomatik başlar.');
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-danger-soft';
+        cancelBtn.style.cssText = 'padding:0.42rem 1rem; font-size:0.84rem;';
+        cancelBtn.textContent = `✕ ${t('Mubareze_PvP_CancelInvite', 'Daveti İptal Et')}`;
+        cancelBtn.addEventListener('click', async () => {
+            cancelBtn.disabled = true;
+            await fetch(`/api/games/mubareze/pvp/matches/${matchSummary.matchId}/cancel`, {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': getCsrfToken() }
+            });
+            waitingInviteMatch = null;
+            refreshPvpLobbyLists(waitingSlot, listWrap);
+        });
+
+        card.appendChild(pulse);
+        card.appendChild(codeBox);
+        card.appendChild(hint);
+        card.appendChild(cancelBtn);
+        waitingSlot.appendChild(card);
+    };
+
+    const refreshPvpLobbyLists = async (waitingSlot, listWrap) => {
+        try {
+            const resp = await fetch('/api/games/mubareze/pvp/lobby', { headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            const matches = data.matches || [];
+
+            // Eğer beklediğimiz davet rakip tarafından onaylanıp 'Active' olduysa maçı otomatik aç!
+            if (waitingInviteMatch) {
+                const updated = matches.find((m) => m.matchId === waitingInviteMatch.matchId);
+                if (updated && updated.status === 'Active') {
+                    waitingInviteMatch = null;
+                    openPvpMatch(updated.matchId);
+                    return;
+                }
+                if (!updated || updated.status !== 'Pending') {
+                    waitingInviteMatch = null;
+                }
+            }
+
+            const outgoing = waitingInviteMatch || matches.find((m) => m.isOutgoingInvite);
+            waitingInviteMatch = outgoing || null;
+            renderWaitingInviteCard(waitingSlot, waitingInviteMatch, listWrap);
+
+            listWrap.textContent = '';
+            if (matches.length === 0) {
+                const empty = document.createElement('div');
+                empty.style.cssText = 'font-size: 0.88rem; color: var(--text-muted); padding: 0.4rem 0;';
+                empty.textContent = t('Mubareze_PvP_NoMatches', 'Henüz aktif veya bekleyen bir PvP maçınız yok.');
+                listWrap.appendChild(empty);
+                return;
+            }
+
+            matches.forEach((m) => {
+                const row = document.createElement('div');
+                row.className = 'mub-pvp-row' + (m.isMyTurn ? ' is-my-turn' : '');
+
+                const info = document.createElement('div');
+                const h = document.createElement('strong');
+                h.style.color = 'var(--text-white)';
+                h.textContent = `${m.challengerUserName} vs ${m.opponentUserName} (${m.matchCode})`;
+                const sub = document.createElement('div');
+                sub.style.cssText = 'font-size: 0.82rem; color: var(--text-muted);';
+                sub.textContent = `${m.status} • ${geoLabel(m.currentGeography)} • ${t('Mubareze_Round', 'Tur')} ${m.currentRound}${m.winnerUserName ? ' • ♛ ' + m.winnerUserName : ''}`;
+                info.appendChild(h);
+                info.appendChild(sub);
+
+                const acts = document.createElement('div');
+                acts.style.cssText = 'display:flex; gap:0.45rem; flex-wrap:wrap;';
+
+                if (m.isIncomingInvite) {
+                    const acc = document.createElement('button');
+                    acc.type = 'button';
+                    acc.className = 'btn-divan-primary';
+                    acc.style.cssText = 'padding:0.38rem 0.9rem; font-size:0.82rem;';
+                    acc.textContent = `✓ ${t('Mubareze_PvP_Accept', 'Onayla')}`;
+                    acc.addEventListener('click', async () => {
+                        const r = await fetch(`/api/games/mubareze/pvp/matches/${m.matchId}/accept`, {
+                            method: 'POST', headers: { 'RequestVerificationToken': getCsrfToken() }
+                        });
+                        if (r.ok) openPvpMatch(m.matchId);
+                    });
+
+                    const dec = document.createElement('button');
+                    dec.type = 'button';
+                    dec.className = 'btn-danger-soft';
+                    dec.style.cssText = 'padding:0.38rem 0.8rem; font-size:0.82rem;';
+                    dec.textContent = `✕ ${t('Mubareze_PvP_Decline', 'Reddet')}`;
+                    dec.addEventListener('click', async () => {
+                        await fetch(`/api/games/mubareze/pvp/matches/${m.matchId}/decline`, {
+                            method: 'POST', headers: { 'RequestVerificationToken': getCsrfToken() }
+                        });
+                        refreshPvpLobbyLists(waitingSlot, listWrap);
+                    });
+                    acts.appendChild(acc);
+                    acts.appendChild(dec);
+                } else if (m.isOutgoingInvite) {
+                    const cnl = document.createElement('button');
+                    cnl.type = 'button';
+                    cnl.className = 'btn-danger-soft';
+                    cnl.style.cssText = 'padding:0.38rem 0.8rem; font-size:0.82rem;';
+                    cnl.textContent = `✕ ${t('Mubareze_PvP_CancelInvite', 'İptal Et')}`;
+                    cnl.addEventListener('click', async () => {
+                        await fetch(`/api/games/mubareze/pvp/matches/${m.matchId}/cancel`, {
+                            method: 'POST', headers: { 'RequestVerificationToken': getCsrfToken() }
+                        });
+                        if (waitingInviteMatch && waitingInviteMatch.matchId === m.matchId) waitingInviteMatch = null;
+                        refreshPvpLobbyLists(waitingSlot, listWrap);
+                    });
+                    acts.appendChild(cnl);
+                } else if (m.status === 'Active' || m.status === 'Completed') {
+                    const openBtn = document.createElement('button');
+                    openBtn.type = 'button';
+                    openBtn.className = 'btn-ottoman-outline';
+                    openBtn.style.cssText = 'padding:0.38rem 0.9rem; font-size:0.82rem;';
+                    openBtn.textContent = t('Mubareze_PvP_OpenMatch', 'Maça Gir');
+                    openBtn.addEventListener('click', () => openPvpMatch(m.matchId));
+                    acts.appendChild(openBtn);
+                }
+
+                row.appendChild(info);
+                row.appendChild(acts);
+                listWrap.appendChild(row);
+            });
+        } catch {
+            // sessiz
+        }
+    };
+
+    // =========================================================================
+    // 2. AI MODU (TEMİZ RAUNT SIFIRLAMA + GAMEOVER KİLİDİ + 30 SN SIRA)
     // =========================================================================
     const appendAiLog = (msg) => {
         if (!state) return;
@@ -650,15 +1341,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!state) return;
         const geo = state.geography;
         const diffCfg = DIFF_CONFIG[currentDiffKey] || DIFF_CONFIG.apprentice;
+        const plTotal = getTotalPower(state.player.rows, state.player.horns, state.weather, geo);
+        const aiTotal = getTotalPower(state.ai.rows, state.ai.horns, state.weather, geo);
 
         renderGeoBanner(geo, state.geoMode);
-        roundBadgeEl.textContent = `✦ ${t('Mubareze_Round', 'Tur')} ${state.round} / 3`;
+        roundBadgeEl.textContent = `✦ ${t('Mubareze_Round', 'Tur')} ${state.round} / 3 • ${diffCfg.label}`;
+        updateTimerDisplay(state.turnRemainingSeconds, state.isMatchOver || state.phase === 'gameover');
 
-        const remSec = Math.max(0, state.turnRemainingSeconds);
-        turnTimerPillEl.textContent = `⏱ ${t('Mubareze_TurnTimer', 'Sıra')}: ${remSec}s`;
-        turnTimerPillEl.classList.toggle('is-urgent', state.phase === 'playing' && remSec <= 8);
-
-        if (state.phase === 'gameover') {
+        if (state.isMatchOver || state.phase === 'gameover') {
             if (state.winner === 'player') turnBannerEl.textContent = `♛ ${t('Mubareze_MatchWon', 'Zafer Sizin! Mübarezeyi Kazandınız!')}`;
             else if (state.winner === 'draw') turnBannerEl.textContent = `⚖ ${t('Mubareze_RoundDraw', 'Mübareze Berabere Bitti')}`;
             else turnBannerEl.textContent = `✕ ${t('Mubareze_MatchLost', 'Mağlubiyet — Rakip Ordu Üstün Geldi')}`;
@@ -672,20 +1362,17 @@ document.addEventListener('DOMContentLoaded', () => {
             turnBannerEl.textContent = `⏳ ${t('Mubareze_AiTurn', 'Rakip Düşünüyor...')}`;
         }
 
-        const isPlayerActive = state.phase === 'playing' && state.turn === 'player' && !state.player.passed && !state.pendingHornCard;
-        passBtn.disabled = !isPlayerActive;
-        nizamBtn.disabled = !isPlayerActive || state.player.nizamUsedThisRound;
-        nizamBtn.classList.toggle('is-active', state.player.nizamActive);
-        nizamBtn.textContent = state.player.nizamActive
-            ? t('Mubareze_NizamActive', 'Nizam Aktif!')
-            : (state.player.nizamUsedThisRound ? t('Mubareze_NizamUsed', 'Nizam Kullanıldı') : t('Mubareze_NizamBtn', '✦ Nizam (Odaklan)'));
+        const isPlayerActive = !state.isMatchOver && state.phase === 'playing' && state.turn === 'player' && !state.player.passed && !state.pendingHornCard;
+        syncNizamAndPassButtons(isPlayerActive, state.player.nizamActive, state.player.nizamUsedThisRound);
 
-        renderCommanderBox(oppCmdBox, `AI (${diffCfg.label})`, getTotalPower(state.ai.rows, state.ai.horns, state.weather, geo),
-            state.ai.gems, state.ai.hand.length, state.ai.deck.length, state.ai.graveyard.length, state.ai.passed, false, state.phase === 'playing' && state.turn === 'ai');
+        const playerLabel = currentPlayerDisplayName || t('Mubareze_Title', 'Mübareze');
+        renderCommanderBox(oppCmdBox, `AI (${diffCfg.label})`, aiTotal,
+            state.ai.gems, state.ai.hand.length, state.ai.deck.length, state.ai.graveyard.length, state.ai.passed, false, !state.isMatchOver && state.phase === 'playing' && state.turn === 'ai');
         renderWeatherBox(state.weather);
         renderBattleLog(state.battleLog);
-        renderCommanderBox(playerCmdBox, currentPlayerDisplayName || t('Mubareze_Title', 'Mübareze'), getTotalPower(state.player.rows, state.player.horns, state.weather, geo),
-            state.player.gems, state.player.hand.length, state.player.deck.length, state.player.graveyard.length, state.player.passed, true, state.phase === 'playing' && state.turn === 'player');
+        renderCommanderBox(playerCmdBox, playerLabel, plTotal,
+            state.player.gems, state.player.hand.length, state.player.deck.length, state.player.graveyard.length, state.player.passed, true, !state.isMatchOver && state.phase === 'playing' && state.turn === 'player');
+        renderMobileHud(`AI (${diffCfg.label})`, aiTotal, state.ai.gems, state.ai.passed, playerLabel, plTotal, state.player.gems, state.player.passed, state.round);
 
         // 6 Savaş Şeridi
         boardEl.textContent = '';
@@ -694,7 +1381,7 @@ document.addEventListener('DOMContentLoaded', () => {
             rowEl.className = 'mub-row';
             if (state.weather[rowName]) rowEl.classList.add(`has-weather-${rowName}`);
 
-            const isChoosingHorn = isPlayerRow && state.pendingHornCard != null && !side.horns[rowName];
+            const isChoosingHorn = isPlayerRow && !state.isMatchOver && state.pendingHornCard != null && !side.horns[rowName];
             if (isChoosingHorn) {
                 rowEl.classList.add('is-horn-target');
                 rowEl.addEventListener('click', () => {
@@ -750,6 +1437,19 @@ document.addEventListener('DOMContentLoaded', () => {
         ['melee', 'ranged', 'siege'].forEach((r) => boardEl.appendChild(buildRow(state.player, r, true)));
 
         // Oyuncu Eli
+        const handlePlayAiCard = (c) => {
+            if (c.ability === 'horn') {
+                const avail = ROWS.filter((r) => !state.player.horns[r]);
+                if (avail.length === 0) return executeAiModeCardPlay('player', c, 'melee');
+                state.pendingHornCard = c;
+                renderAiGame();
+                return;
+            }
+            executeAiModeCardPlay('player', c);
+        };
+
+        renderMobilePreview(handlePlayAiCard);
+
         handHeaderEl.textContent = '';
         const hL = document.createElement('span');
         hL.textContent = `${t('Mubareze_Hand', 'Elinizdeki Kartlar')} (${state.player.hand.length})`;
@@ -765,22 +1465,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 isHand: true,
                 geo,
                 disabled: !isPlayerActive,
+                isSelected: selectedMobileCard && selectedMobileCard.uid === c.uid,
                 onClick: () => {
-                    if (c.ability === 'horn') {
-                        const avail = ROWS.filter((r) => !state.player.horns[r]);
-                        if (avail.length === 0) return executeAiModeCardPlay('player', c, 'melee');
-                        state.pendingHornCard = c;
+                    if (isMobileViewport()) {
+                        selectedMobileCard = c;
+                        inspectCard(c);
                         renderAiGame();
                         return;
                     }
-                    executeAiModeCardPlay('player', c);
+                    handlePlayAiCard(c);
                 }
             }));
         });
     };
 
     const firePlayerArtillery = (cannon) => {
-        if (!state || state.phase !== 'playing' || state.turn !== 'player' || cannon.cooldownLeft > 0) return;
+        if (!state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'player' || cannon.cooldownLeft > 0) return;
         const dmg = cannon.critDamage + (state.player.nizamActive ? 2 : 0);
         state.player.nizamActive = false;
         const hit = applyDamageToStrongestTarget(state.ai, dmg, state.geography);
@@ -790,6 +1490,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const executeAiModeCardPlay = (actorKey, card, chosenHornRow = null) => {
+        if (!state || state.isMatchOver || state.phase !== 'playing') return;
         const actor = actorKey === 'player' ? state.player : state.ai;
         const enemy = actorKey === 'player' ? state.ai : state.player;
         const idx = actor.hand.findIndex((c) => c.uid === card.uid);
@@ -808,7 +1509,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return afterAiModeAction(actorKey);
         }
 
-        // Birlik sahaya iner
         actor.rows[card.row].push(card);
 
         const guaranteedCrit = actor.nizamActive;
@@ -821,6 +1521,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const revivable = actor.graveyard.filter((g) => g.power > 0 && !g.isHero);
             if (revivable.length > 0) {
                 if (actorKey === 'player') {
+                    stopTurnTimer();
                     renderAiGame();
                     openMedicOverlay(revivable, (picked) => {
                         const gi = actor.graveyard.findIndex((x) => x.uid === picked.uid);
@@ -863,8 +1564,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const afterAiModeAction = (actorKey) => {
-        if (!state || state.phase !== 'playing') return;
+        if (!state || state.isMatchOver || state.phase !== 'playing') return;
 
+        // Sadece elinde hiç kart kalmayan taraf pas durumuna geçer
         if (state.player.hand.length === 0) state.player.passed = true;
         if (state.ai.hand.length === 0) state.ai.passed = true;
 
@@ -878,28 +1580,33 @@ document.addEventListener('DOMContentLoaded', () => {
             : (state.player.passed ? 'ai' : 'player');
 
         state.turnRemainingSeconds = 30;
+        selectedMobileCard = null;
 
-        // Sırası gelen tarafın topçu Cooldown'larını 1 tur azalt
         const nextSide = state.turn === 'player' ? state.player : state.ai;
         nextSide.rows.siege.forEach((c) => {
             if (c.cooldownLeft > 0) c.cooldownLeft--;
         });
 
         renderAiGame();
-        if (state.phase === 'playing' && state.turn === 'ai') {
-            scheduleTimeout(runAiTurn, 650);
+
+        if (state.phase === 'playing' && !state.isMatchOver) {
+            if (state.turn === 'player') {
+                startTurnTimer();
+            } else {
+                stopTurnTimer();
+                scheduleTimeout(runAiTurn, 620);
+            }
         }
     };
 
     const runAiTurn = () => {
-        if (!state || state.phase !== 'playing' || state.turn !== 'ai' || state.ai.passed) return;
+        if (!state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'ai' || state.ai.passed) return;
         const ai = state.ai;
         const pl = state.player;
         const geo = state.geography;
         const aiTotal = getTotalPower(ai.rows, ai.horns, state.weather, geo);
         const plTotal = getTotalPower(pl.rows, pl.horns, state.weather, geo);
 
-        // Hazır topçu varsa ateş et!
         const readyCannon = ai.rows.siege.find((c) => c.maxCooldown > 0 && c.cooldownLeft === 0);
         if (readyCannon && !(pl.passed && aiTotal > plTotal)) {
             const hit = applyDamageToStrongestTarget(pl, readyCannon.critDamage, geo);
@@ -929,7 +1636,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const spy = ai.hand.find((c) => c.ability === 'spy' && ai.deck.length >= 2);
         if (spy && (!pl.passed || ai.gems === 2)) return executeAiModeCardPlay('ai', spy);
 
-        // En güçlü hamleyi seç
         const ranked = ai.hand.map((c) => ({
             card: c,
             val: c.power > 0 ? Math.max(1, c.power + getGeographyPowerMod(c, geo)) : (c.ability === 'horn' ? 9 : 4)
@@ -938,9 +1644,108 @@ document.addEventListener('DOMContentLoaded', () => {
         executeAiModeCardPlay('ai', ranked[0].card, 'melee');
     };
 
+    // Merkezi Temiz Raunt Başlatıcı (StartNextRound)
+    const startNextAiRound = (nextStarter) => {
+        if (!state || state.isMatchOver) return;
+        stopTurnTimer();
+        clearPendingTimeouts();
+
+        ROWS.forEach((r) => {
+            state.player.graveyard.push(...state.player.rows[r]);
+            state.ai.graveyard.push(...state.ai.rows[r]);
+            state.player.rows[r] = [];
+            state.ai.rows[r] = [];
+            state.player.horns[r] = false;
+            state.ai.horns[r] = false;
+        });
+
+        state.weather = { melee: false, ranged: false, siege: false };
+        state.pendingHornCard = null;
+        selectedMobileCard = null;
+
+        // İki tarafın da pas durumu kesinlikle sıfırlanır (yalnızca elinde 0 kart olan taraf pas sayılır)
+        state.player.passed = state.player.hand.length === 0;
+        state.ai.passed = state.ai.hand.length === 0;
+        state.player.nizamUsedThisRound = false;
+        state.player.nizamActive = false;
+        state.ai.nizamUsedThisRound = false;
+        state.ai.nizamActive = false;
+
+        state.round++;
+
+        if (state.geoMode === 'DynamicPerRound') {
+            const others = GEOGRAPHIES.filter((g) => g !== state.geography);
+            state.geography = others[Math.floor(Math.random() * others.length)];
+            appendAiLog(`🗺 ${state.round}. Tur Coğrafyası: ${geoLabel(state.geography)}`);
+        }
+
+        state.phase = 'playing';
+        state.turnRemainingSeconds = 30;
+
+        if (state.player.passed && state.ai.passed) {
+            renderAiGame();
+            resolveAiModeRound();
+            return;
+        }
+
+        if (nextStarter === 'ai') {
+            state.turn = state.ai.passed ? 'player' : 'ai';
+        } else {
+            state.turn = state.player.passed ? 'ai' : 'player';
+        }
+
+        renderAiGame();
+        if (state.turn === 'player') {
+            startTurnTimer();
+        } else {
+            scheduleTimeout(runAiTurn, 700);
+        }
+    };
+
+    const finalizeAiMatch = () => {
+        if (!state || state.isMatchOver) return;
+        state.isMatchOver = true;
+        state.phase = 'gameover';
+        state.pendingHornCard = null;
+        selectedMobileCard = null;
+        stopTurnTimer();
+        clearPendingTimeouts();
+
+        if (state.ai.gems <= 0 && state.player.gems > 0) state.winner = 'player';
+        else if (state.player.gems <= 0 && state.ai.gems > 0) state.winner = 'ai';
+        else state.winner = 'draw';
+
+        renderAiGame();
+
+        if (state.winner === 'player') {
+            const diffCfg = DIFF_CONFIG[currentDiffKey] || DIFF_CONFIG.apprentice;
+            const duration = Math.max(15, state.elapsedSeconds);
+            const powerSum = Math.min(600, Math.max(10, state.totalPlayerMatchPower));
+            const flawless = state.roundsLost === 0 ? 350 : 0;
+            const previewScore = Math.max(200, Math.round(
+                (1200 + flawless + Math.min(400, powerSum * 3) + Math.max(0, (600 - duration) * 0.8)) * diffCfg.multiplier
+            ));
+
+            scheduleTimeout(() => {
+                if (window.DivanGameSDK && typeof window.DivanGameSDK.openVictoryModal === 'function') {
+                    window.DivanGameSDK.openVictoryModal({
+                        difficulty: currentDiffKey,
+                        difficultyLabel: diffCfg.label,
+                        durationSeconds: duration,
+                        mistakes: Math.min(1, state.roundsLost),
+                        completedCells: powerSum,
+                        previewScore,
+                        onPlayAgain: () => startNewAiMatch(currentDiffKey)
+                    });
+                }
+            }, 900);
+        }
+    };
+
     const resolveAiModeRound = () => {
-        if (!state || state.phase !== 'playing') return;
+        if (!state || state.isMatchOver || state.phase !== 'playing') return;
         state.phase = 'resolving';
+        stopTurnTimer();
         clearPendingTimeouts();
 
         const geo = state.geography;
@@ -968,76 +1773,17 @@ document.addEventListener('DOMContentLoaded', () => {
         renderAiGame();
 
         if (state.player.gems <= 0 || state.ai.gems <= 0) {
-            state.phase = 'gameover';
-            if (state.ai.gems <= 0 && state.player.gems > 0) state.winner = 'player';
-            else if (state.player.gems <= 0 && state.ai.gems > 0) state.winner = 'ai';
-            else state.winner = 'draw';
-            renderAiGame();
-
-            if (state.winner === 'player') {
-                const diffCfg = DIFF_CONFIG[currentDiffKey] || DIFF_CONFIG.apprentice;
-                const duration = Math.max(15, state.elapsedSeconds);
-                const powerSum = Math.min(600, Math.max(10, state.totalPlayerMatchPower));
-                const flawless = state.roundsLost === 0 ? 350 : 0;
-                const previewScore = Math.max(200, Math.round(
-                    (1200 + flawless + Math.min(400, powerSum * 3) + Math.max(0, (600 - duration) * 0.8)) * diffCfg.multiplier
-                ));
-
-                scheduleTimeout(() => {
-                    if (window.DivanGameSDK && typeof window.DivanGameSDK.openVictoryModal === 'function') {
-                        window.DivanGameSDK.openVictoryModal({
-                            difficulty: currentDiffKey,
-                            difficultyLabel: diffCfg.label,
-                            durationSeconds: duration,
-                            mistakes: Math.min(1, state.roundsLost),
-                            completedCells: powerSum,
-                            previewScore,
-                            onPlayAgain: () => startNewAiMatch(currentDiffKey, false)
-                        });
-                    }
-                }, 1100);
-            }
+            finalizeAiMatch();
             return;
         }
 
-        scheduleTimeout(() => {
-            ROWS.forEach((r) => {
-                state.player.graveyard.push(...state.player.rows[r]);
-                state.ai.graveyard.push(...state.ai.rows[r]);
-                state.player.rows[r] = [];
-                state.ai.rows[r] = [];
-                state.player.horns[r] = false;
-                state.ai.horns[r] = false;
-            });
-            state.weather = { melee: false, ranged: false, siege: false };
-            state.player.passed = state.player.hand.length === 0;
-            state.ai.passed = state.ai.hand.length === 0;
-            state.player.nizamUsedThisRound = false;
-            state.player.nizamActive = false;
-            state.ai.nizamUsedThisRound = false;
-            state.ai.nizamActive = false;
-            state.round++;
-
-            if (state.geoMode === 'DynamicPerRound') {
-                const others = GEOGRAPHIES.filter((g) => g !== state.geography);
-                state.geography = others[Math.floor(Math.random() * others.length)];
-                appendAiLog(`🗺 ${state.round}. Tur Coğrafyası: ${geoLabel(state.geography)}`);
-            }
-
-            state.phase = 'playing';
-            state.turn = nextStarter === 'ai' && !state.ai.passed ? 'ai' : 'player';
-            state.turnRemainingSeconds = 30;
-            renderAiGame();
-
-            if (state.player.passed && state.ai.passed) resolveAiModeRound();
-            else if (state.turn === 'ai') scheduleTimeout(runAiTurn, 700);
-        }, 1700);
+        scheduleTimeout(() => startNextAiRound(nextStarter), 1650);
     };
 
     const openMulliganOverlay = () => {
         overlayBox.textContent = '';
         const h2 = document.createElement('h2');
-        h2.style.cssText = 'font-size: 1.55rem; color: var(--gold-bright); margin-bottom: 0.35rem;';
+        h2.style.cssText = 'font-size: 1.5rem; color: var(--gold-bright); margin-bottom: 0.35rem;';
         h2.textContent = t('Mubareze_MulliganTitle', 'Başlangıç Kart Değişimi (Mulligan)');
         const desc = document.createElement('p');
         desc.style.cssText = 'font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.5rem;';
@@ -1082,16 +1828,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const finishMulligan = () => {
         overlayEl.classList.remove('show');
+        if (!state || state.isMatchOver) return;
         state.phase = 'playing';
         state.turn = 'player';
         state.turnRemainingSeconds = 30;
         renderAiGame();
+        startTurnTimer();
     };
 
     const openMedicOverlay = (revivableCards, onPick) => {
         overlayBox.textContent = '';
         const h2 = document.createElement('h2');
-        h2.style.cssText = 'font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 0.75rem;';
+        h2.style.cssText = 'font-size: 1.4rem; color: var(--gold-bright); margin-bottom: 0.75rem;';
         h2.textContent = `✚ ${t('Mubareze_ChooseMedicTitle', 'Ordu Cerrahı: Diriltilecek Birlik Seçin')}`;
         const cardsWrap = document.createElement('div');
         cardsWrap.className = 'mub-modal-cards';
@@ -1110,33 +1858,34 @@ document.addEventListener('DOMContentLoaded', () => {
         overlayEl.classList.add('show');
     };
 
-    const startNewAiMatch = (diffKey, showTutorialFirst = false) => {
+    const startNewAiMatch = (diffKey) => {
         matchToken++;
+        stopTurnTimer();
         clearPendingTimeouts();
         stopPvpPolling();
-        playMode = 'ai';
-        pvpLobbyEl.style.display = 'none';
-        gameStageWrap.style.display = 'flex';
-        btnModeAi.classList.add('active');
-        btnModePvp.classList.remove('active');
-        if (diffBar) diffBar.style.display = 'flex';
+        stopLobbyPolling();
 
-        currentDiffKey = DIFF_CONFIG[diffKey] ? diffKey : 'apprentice';
-        if (diffBar) {
-            diffBar.querySelectorAll('[data-difficulty-key]').forEach((b) => {
-                b.classList.toggle('active', b.dataset.difficultyKey === currentDiffKey);
-            });
-        }
+        playMode = 'ai';
+        viewMode = 'game';
+        selectedMobileCard = null;
+        setupScreenEl.style.display = 'none';
+        gameStageWrap.style.display = 'flex';
+        newMatchBtn.style.display = 'inline-flex';
         overlayEl.classList.remove('show');
 
+        currentDiffKey = DIFF_CONFIG[diffKey] ? diffKey : 'apprentice';
         const pl = createFreshSide();
         const ai = createFreshSide();
         drawCards(pl, 10);
         drawCards(ai, 10);
-        const initGeo = GEOGRAPHIES[Math.floor(Math.random() * GEOGRAPHIES.length)];
+
+        const initGeo = GEOGRAPHIES.includes(selectedPreferredGeo)
+            ? selectedPreferredGeo
+            : GEOGRAPHIES[Math.floor(Math.random() * GEOGRAPHIES.length)];
 
         state = {
             phase: 'mulligan',
+            isMatchOver: false,
             round: 1,
             turn: 'player',
             mulligansLeft: 2,
@@ -1155,11 +1904,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         renderAiGame();
-        if (showTutorialFirst && window.DivanGameTutorial && typeof window.DivanGameTutorial.showBeforeStart === 'function') {
-            window.DivanGameTutorial.showBeforeStart('mubareze', () => openMulliganOverlay());
-        } else {
-            openMulliganOverlay();
-        }
+        openMulliganOverlay();
 
         if (window.DivanGameSDK && typeof window.DivanGameSDK.loadLeaderboard === 'function') {
             window.DivanGameSDK.loadLeaderboard(currentDiffKey);
@@ -1167,153 +1912,10 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // =========================================================================
-    // SIRA TABANLI PvP MODU (KULLANICI ADIYLA MEYDAN OKUMA + 30 SN SÜRE + POLLING)
+    // 3. SIRA TABANLI PvP SAVAŞ EKRANI
     // =========================================================================
-    const loadPvpLobby = async () => {
-        pvpLobbyEl.textContent = '';
-
-        if (!isAuthenticated) {
-            const notice = document.createElement('div');
-            notice.className = 'divan-guest-notice';
-            notice.style.marginTop = '0';
-            notice.textContent = `🔒 ${t('Mubareze_PvP_LoginRequired', 'Kullanıcı adıyla PvP meydan okuması göndermek için giriş yapmalısınız.')}`;
-            pvpLobbyEl.appendChild(notice);
-            return;
-        }
-
-        const title = document.createElement('h3');
-        title.style.cssText = 'font-size: 1.35rem; color: var(--gold-bright); margin: 0;';
-        title.textContent = `⚔ ${t('Mubareze_PvP_LobbyTitle', 'Meydan Okumalar & Aktif PvP Maçları')}`;
-        pvpLobbyEl.appendChild(title);
-
-        const form = document.createElement('div');
-        form.className = 'mub-pvp-challenge-form';
-
-        const input = document.createElement('input');
-        input.type = 'text';
-        input.className = 'form-control';
-        input.style.maxWidth = '280px';
-        input.placeholder = t('Mubareze_PvP_UsernamePlaceholder', 'Rakip kullanıcı adı');
-
-        const btnSend = document.createElement('button');
-        btnSend.type = 'button';
-        btnSend.className = 'btn-divan-primary';
-        btnSend.style.padding = '0.6rem 1.2rem';
-        btnSend.textContent = t('Mubareze_PvP_ChallengeBtn', '⚔ Meydan Oku');
-
-        const msgBox = document.createElement('div');
-        msgBox.style.cssText = 'font-size: 0.84rem; color: var(--gold-bright); width: 100%;';
-
-        btnSend.addEventListener('click', async () => {
-            const opp = input.value.trim();
-            if (!opp) return;
-            btnSend.disabled = true;
-            try {
-                const resp = await fetch('/api/games/mubareze/pvp/challenge', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
-                    body: JSON.stringify({ opponentUsername: opp, geographyMode: selectedGeoMode })
-                });
-                const data = await resp.json().catch(() => ({}));
-                msgBox.textContent = data.message || '';
-                if (resp.ok && data.success) {
-                    input.value = '';
-                    loadPvpLobby();
-                }
-            } finally {
-                btnSend.disabled = false;
-            }
-        });
-
-        form.appendChild(input);
-        form.appendChild(btnSend);
-        form.appendChild(msgBox);
-        pvpLobbyEl.appendChild(form);
-
-        const listWrap = document.createElement('div');
-        listWrap.className = 'mub-pvp-list';
-        pvpLobbyEl.appendChild(listWrap);
-
-        try {
-            const resp = await fetch('/api/games/mubareze/pvp/lobby', { headers: { 'Accept': 'application/json' } });
-            if (!resp.ok) return;
-            const data = await resp.json();
-            const matches = data.matches || [];
-
-            if (matches.length === 0) {
-                const empty = document.createElement('div');
-                empty.style.cssText = 'font-size: 0.88rem; color: var(--text-muted); padding: 0.5rem 0;';
-                empty.textContent = t('Mubareze_PvP_NoMatches', 'Henüz aktif veya bekleyen bir PvP maçınız yok.');
-                listWrap.appendChild(empty);
-                return;
-            }
-
-            matches.forEach((m) => {
-                const row = document.createElement('div');
-                row.className = 'mub-pvp-row' + (m.isMyTurn ? ' is-my-turn' : '');
-
-                const info = document.createElement('div');
-                const h = document.createElement('strong');
-                h.style.color = 'var(--text-white)';
-                h.textContent = `${m.challengerUserName} vs ${m.opponentUserName} (${m.matchCode})`;
-                const sub = document.createElement('div');
-                sub.style.cssText = 'font-size: 0.78rem; color: var(--text-muted);';
-                sub.textContent = `${m.status} • ${geoLabel(m.currentGeography)} • ${t('Mubareze_Round', 'Tur')} ${m.currentRound}${m.winnerUserName ? ' • ♛ ' + m.winnerUserName : ''}`;
-                info.appendChild(h);
-                info.appendChild(sub);
-
-                const acts = document.createElement('div');
-                acts.style.cssText = 'display:flex; gap:0.45rem;';
-
-                if (m.isIncomingInvite) {
-                    const acc = document.createElement('button');
-                    acc.type = 'button';
-                    acc.className = 'btn-divan-primary';
-                    acc.style.cssText = 'padding:0.35rem 0.85rem; font-size:0.8rem;';
-                    acc.textContent = t('Mubareze_PvP_Accept', 'Kabul Et');
-                    acc.addEventListener('click', async () => {
-                        const r = await fetch(`/api/games/mubareze/pvp/matches/${m.matchId}/accept`, {
-                            method: 'POST', headers: { 'RequestVerificationToken': getCsrfToken() }
-                        });
-                        if (r.ok) openPvpMatch(m.matchId);
-                    });
-
-                    const dec = document.createElement('button');
-                    dec.type = 'button';
-                    dec.className = 'btn-danger-soft';
-                    dec.style.cssText = 'padding:0.35rem 0.75rem; font-size:0.8rem;';
-                    dec.textContent = t('Mubareze_PvP_Decline', 'Reddet');
-                    dec.addEventListener('click', async () => {
-                        await fetch(`/api/games/mubareze/pvp/matches/${m.matchId}/decline`, {
-                            method: 'POST', headers: { 'RequestVerificationToken': getCsrfToken() }
-                        });
-                        loadPvpLobby();
-                    });
-                    acts.appendChild(acc);
-                    acts.appendChild(dec);
-                } else if (m.status === 'Active' || m.status === 'Completed') {
-                    const openBtn = document.createElement('button');
-                    openBtn.type = 'button';
-                    openBtn.className = 'btn-ottoman-outline';
-                    openBtn.style.cssText = 'padding:0.35rem 0.85rem; font-size:0.8rem;';
-                    openBtn.textContent = t('Mubareze_PvP_OpenMatch', 'Maça Gir');
-                    openBtn.addEventListener('click', () => openPvpMatch(m.matchId));
-                    acts.appendChild(openBtn);
-                }
-
-                row.appendChild(info);
-                row.appendChild(acts);
-                listWrap.appendChild(row);
-            });
-        } catch {
-            // sessiz
-        }
-    };
-
-    let pvpPendingHornCard = null;
-
     const sendPvpMove = async (payload) => {
-        if (!activePvpMatchId) return;
+        if (!activePvpMatchId || !pvpState || pvpState.status !== 'Active') return;
         const resp = await fetch(`/api/games/mubareze/pvp/matches/${activePvpMatchId}/move`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
@@ -1322,6 +1924,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await resp.json().catch(() => ({}));
         if (data.state) {
             pvpState = data.state;
+            selectedMobileCard = null;
             renderPvpGame();
         }
     };
@@ -1329,12 +1932,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const renderPvpGame = () => {
         if (!pvpState) return;
         const geo = pvpState.currentGeography;
-        renderGeoBanner(geo, pvpState.geographyMode);
-        roundBadgeEl.textContent = `⚔ PvP • ${t('Mubareze_Round', 'Tur')} ${pvpState.currentRound} / 3`;
+        const isOver = pvpState.status !== 'Active';
+        const myTotal = getTotalPower(pvpState.myRows, pvpState.myHorns, pvpState.weather, geo);
+        const oppTotal = getTotalPower(pvpState.opponentRows, pvpState.opponentHorns, pvpState.weather, geo);
 
-        const remSec = Math.max(0, pvpState.turnRemainingSeconds);
-        turnTimerPillEl.textContent = `⏱ ${t('Mubareze_TurnTimer', 'Sıra')}: ${remSec}s`;
-        turnTimerPillEl.classList.toggle('is-urgent', pvpState.status === 'Active' && remSec <= 8);
+        if (isOver) {
+            stopTurnTimer();
+            stopPvpPolling();
+            pvpPendingHornCard = null;
+            selectedMobileCard = null;
+        }
+
+        renderGeoBanner(geo, pvpState.geographyMode);
+        roundBadgeEl.textContent = `⚔ PvP (${pvpState.matchCode}) • ${t('Mubareze_Round', 'Tur')} ${pvpState.currentRound} / 3`;
+        updateTimerDisplay(pvpState.turnRemainingSeconds, isOver);
 
         if (pvpState.status === 'Completed') {
             if (pvpState.isDraw) turnBannerEl.textContent = `⚖ ${t('Mubareze_RoundDraw', 'Mübareze Berabere Bitti')}`;
@@ -1348,20 +1959,17 @@ document.addEventListener('DOMContentLoaded', () => {
             turnBannerEl.textContent = `⏳ ${pvpState.opponentUserName} ...`;
         }
 
-        const canAct = pvpState.status === 'Active' && pvpState.isMyTurn && !pvpState.myPassed && !pvpPendingHornCard;
-        passBtn.disabled = !canAct;
-        nizamBtn.disabled = !canAct || pvpState.myNizamUsedThisRound;
-        nizamBtn.classList.toggle('is-active', pvpState.myNizamActive);
-        nizamBtn.textContent = pvpState.myNizamActive
-            ? t('Mubareze_NizamActive', 'Nizam Aktif!')
-            : (pvpState.myNizamUsedThisRound ? t('Mubareze_NizamUsed', 'Nizam Kullanıldı') : t('Mubareze_NizamBtn', '✦ Nizam (Odaklan)'));
+        const canAct = !isOver && pvpState.isMyTurn && !pvpState.myPassed && !pvpPendingHornCard;
+        syncNizamAndPassButtons(canAct, pvpState.myNizamActive, pvpState.myNizamUsedThisRound);
 
-        renderCommanderBox(oppCmdBox, pvpState.opponentUserName, getTotalPower(pvpState.opponentRows, pvpState.opponentHorns, pvpState.weather, geo),
-            pvpState.opponentGems, pvpState.opponentHandCount, pvpState.opponentDeckCount, pvpState.opponentGraveyardCount, pvpState.opponentPassed, false, pvpState.status === 'Active' && !pvpState.isMyTurn);
+        renderCommanderBox(oppCmdBox, pvpState.opponentUserName, oppTotal,
+            pvpState.opponentGems, pvpState.opponentHandCount, pvpState.opponentDeckCount, pvpState.opponentGraveyardCount, pvpState.opponentPassed, false, !isOver && !pvpState.isMyTurn);
         renderWeatherBox(pvpState.weather);
         renderBattleLog(pvpState.battleLog);
-        renderCommanderBox(playerCmdBox, pvpState.myUserName, getTotalPower(pvpState.myRows, pvpState.myHorns, pvpState.weather, geo),
-            pvpState.myGems, pvpState.myHand.length, pvpState.myDeckCount, pvpState.myGraveyard.length, pvpState.myPassed, true, pvpState.status === 'Active' && pvpState.isMyTurn);
+        renderCommanderBox(playerCmdBox, pvpState.myUserName, myTotal,
+            pvpState.myGems, pvpState.myHand.length, pvpState.myDeckCount, pvpState.myGraveyard.length, pvpState.myPassed, true, !isOver && pvpState.isMyTurn);
+        renderMobileHud(pvpState.opponentUserName, oppTotal, pvpState.opponentGems, pvpState.opponentPassed,
+            pvpState.myUserName, myTotal, pvpState.myGems, pvpState.myPassed, pvpState.currentRound);
 
         boardEl.textContent = '';
         const buildPvpRow = (rowsObj, hornsObj, rowName, isMyRow) => {
@@ -1369,7 +1977,7 @@ document.addEventListener('DOMContentLoaded', () => {
             rowEl.className = 'mub-row';
             if (pvpState.weather[rowName]) rowEl.classList.add(`has-weather-${rowName}`);
 
-            const isChoosingHorn = isMyRow && pvpPendingHornCard != null && !hornsObj[rowName];
+            const isChoosingHorn = isMyRow && !isOver && pvpPendingHornCard != null && !hornsObj[rowName];
             if (isChoosingHorn) {
                 rowEl.classList.add('is-horn-target');
                 rowEl.addEventListener('click', () => {
@@ -1420,6 +2028,17 @@ document.addEventListener('DOMContentLoaded', () => {
         boardEl.appendChild(div);
         ['melee', 'ranged', 'siege'].forEach((r) => boardEl.appendChild(buildPvpRow(pvpState.myRows, pvpState.myHorns, r, true)));
 
+        const handlePlayPvpCard = (c) => {
+            if (c.ability === 'horn') {
+                pvpPendingHornCard = c;
+                renderPvpGame();
+                return;
+            }
+            sendPvpMove({ moveType: 'PlayCard', cardUid: c.uid });
+        };
+
+        renderMobilePreview(handlePlayPvpCard);
+
         handHeaderEl.textContent = '';
         const hL = document.createElement('span');
         hL.textContent = `${t('Mubareze_Hand', 'Elinizdeki Kartlar')} (${pvpState.myHand.length})`;
@@ -1431,20 +2050,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 isHand: true,
                 geo,
                 disabled: !canAct,
+                isSelected: selectedMobileCard && selectedMobileCard.uid === c.uid,
                 onClick: () => {
-                    if (c.ability === 'horn') {
-                        pvpPendingHornCard = c;
+                    if (isMobileViewport()) {
+                        selectedMobileCard = c;
+                        inspectCard(c);
                         renderPvpGame();
                         return;
                     }
-                    sendPvpMove({ moveType: 'PlayCard', cardUid: c.uid });
+                    handlePlayPvpCard(c);
                 }
             }));
         });
     };
 
     const pollPvpMatch = async () => {
-        if (playMode !== 'pvp' || !activePvpMatchId) return;
+        if (playMode !== 'pvp' || viewMode !== 'game' || !activePvpMatchId) return;
         try {
             const resp = await fetch(`/api/games/mubareze/pvp/matches/${activePvpMatchId}`, { headers: { 'Accept': 'application/json' } });
             if (!resp.ok) return;
@@ -1452,7 +2073,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.success && data.state) {
                 pvpState = data.state;
                 renderPvpGame();
-                if (pvpState.status !== 'Active') stopPvpPolling();
+                if (pvpState.status !== 'Active') {
+                    stopPvpPolling();
+                    stopTurnTimer();
+                }
             }
         } catch {
             // sessiz
@@ -1460,94 +2084,72 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const openPvpMatch = async (matchId) => {
+        matchToken++;
+        stopTurnTimer();
+        clearPendingTimeouts();
+        stopLobbyPolling();
+        stopPvpPolling();
+
+        playMode = 'pvp';
+        viewMode = 'game';
         activePvpMatchId = matchId;
         pvpPendingHornCard = null;
+        selectedMobileCard = null;
+        lastTimeoutPollVersion = -1;
+
+        setupScreenEl.style.display = 'none';
         gameStageWrap.style.display = 'flex';
+        newMatchBtn.style.display = 'none';
+
         await pollPvpMatch();
-        stopPvpPolling();
-        pvpPollTimer = setInterval(pollPvpMatch, 2500);
+        if (pvpState && pvpState.status === 'Active') {
+            startTurnTimer();
+            pvpPollTimer = setInterval(pollPvpMatch, 2500);
+        }
     };
 
-    // --- 1 Saniyelik Global Kronometre & 30 sn Sıra Süresi Geri Sayımı ---
-    clockTimerId = setInterval(() => {
-        if (document.hidden) return;
-        if (playMode === 'ai' && state && state.phase === 'playing') {
-            state.elapsedSeconds++;
-            if (state.turn === 'player' && !state.player.passed) {
-                state.turnRemainingSeconds = Math.max(0, state.turnRemainingSeconds - 1);
-                turnTimerPillEl.textContent = `⏱ ${t('Mubareze_TurnTimer', 'Sıra')}: ${state.turnRemainingSeconds}s`;
-                turnTimerPillEl.classList.toggle('is-urgent', state.turnRemainingSeconds <= 8);
-                if (state.turnRemainingSeconds <= 0) {
-                    state.player.passed = true;
-                    state.pendingHornCard = null;
-                    appendAiLog(`⏱ ${t('Mubareze_TimeoutNotice', '30 sn süre doldu! Otomatik pas geçildi.')}`);
-                    showRoundBanner(`⏱ ${t('Mubareze_TimeoutNotice', '30 sn süre doldu!')}`);
-                    afterAiModeAction('player');
-                }
-            }
-        } else if (playMode === 'pvp' && pvpState && pvpState.status === 'Active') {
-            pvpState.turnRemainingSeconds = Math.max(0, pvpState.turnRemainingSeconds - 1);
-            turnTimerPillEl.textContent = `⏱ ${t('Mubareze_TurnTimer', 'Sıra')}: ${pvpState.turnRemainingSeconds}s`;
-            turnTimerPillEl.classList.toggle('is-urgent', pvpState.turnRemainingSeconds <= 8);
-            if (pvpState.turnRemainingSeconds === 0) {
-                pollPvpMatch();
-            }
-        }
-    }, 1000);
-
-    // --- Olay Dinleyicileri ---
-    btnModeAi.addEventListener('click', () => startNewAiMatch(currentDiffKey, false));
-    btnModePvp.addEventListener('click', () => {
-        matchToken++;
-        clearPendingTimeouts();
-        stopPvpPolling();
-        playMode = 'pvp';
-        btnModePvp.classList.add('active');
-        btnModeAi.classList.remove('active');
-        if (diffBar) diffBar.style.display = 'none';
-        pvpLobbyEl.style.display = 'flex';
-        if (!activePvpMatchId) gameStageWrap.style.display = 'none';
-        loadPvpLobby();
-    });
-
-    geoSelect.addEventListener('change', () => {
-        selectedGeoMode = geoSelect.value;
-        if (playMode === 'ai') startNewAiMatch(currentDiffKey, false);
-    });
-
-    nizamBtn.addEventListener('click', () => {
-        if (playMode === 'ai' && state && state.phase === 'playing' && state.turn === 'player' && !state.player.nizamUsedThisRound) {
+    // =========================================================================
+    // OLAY DİNLEYİCİLERİ
+    // =========================================================================
+    const triggerNizam = () => {
+        if (playMode === 'ai' && state && !state.isMatchOver && state.phase === 'playing' && state.turn === 'player' && !state.player.nizamUsedThisRound) {
             state.player.nizamUsedThisRound = true;
             state.player.nizamActive = true;
             appendAiLog(`✦ ${t('Mubareze_NizamActive', 'Nizam Aktif: Garantili Kritik!')}`);
             renderAiGame();
-        } else if (playMode === 'pvp' && pvpState && pvpState.isMyTurn && !pvpState.myNizamUsedThisRound) {
+        } else if (playMode === 'pvp' && pvpState && pvpState.status === 'Active' && pvpState.isMyTurn && !pvpState.myNizamUsedThisRound) {
             sendPvpMove({ moveType: 'NizamFocus' });
         }
-    });
+    };
 
-    passBtn.addEventListener('click', () => {
-        if (playMode === 'ai' && state && state.phase === 'playing' && state.turn === 'player' && !state.player.passed) {
+    const triggerPass = () => {
+        if (playMode === 'ai' && state && !state.isMatchOver && state.phase === 'playing' && state.turn === 'player' && !state.player.passed) {
+            stopTurnTimer();
             state.player.passed = true;
+            state.pendingHornCard = null;
+            selectedMobileCard = null;
             afterAiModeAction('player');
-        } else if (playMode === 'pvp' && pvpState && pvpState.isMyTurn && !pvpState.myPassed) {
+        } else if (playMode === 'pvp' && pvpState && pvpState.status === 'Active' && pvpState.isMyTurn && !pvpState.myPassed) {
             sendPvpMove({ moveType: 'Pass' });
         }
-    });
+    };
+
+    nizamBtn.addEventListener('click', triggerNizam);
+    mobileNizamBtn.addEventListener('click', triggerNizam);
+    passBtn.addEventListener('click', triggerPass);
+    mobilePassBtn.addEventListener('click', triggerPass);
 
     newMatchBtn.addEventListener('click', () => {
-        if (playMode === 'ai') startNewAiMatch(currentDiffKey, false);
-        else loadPvpLobby();
+        if (playMode === 'ai') startNewAiMatch(currentDiffKey);
     });
 
-    if (diffBar) {
-        diffBar.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-difficulty-key]');
-            if (!btn) return;
-            startNewAiMatch(btn.dataset.difficultyKey, false);
-        });
-    }
+    backSetupBtn.addEventListener('click', () => {
+        showSetupScreen(playMode === 'pvp' ? 'pvp' : 'ai');
+    });
 
-    const initialDiff = (hostEl && hostEl.dataset.defaultDifficulty) ? hostEl.dataset.defaultDifficulty : 'apprentice';
-    startNewAiMatch(initialDiff, true);
+    // Başlangıç: Otomatik yardım veya rastgele maç yerine şık Kurulum & Lobi Ekranını aç
+    showSetupScreen('ai');
+    if (window.DivanGameSDK && typeof window.DivanGameSDK.loadLeaderboard === 'function') {
+        window.DivanGameSDK.loadLeaderboard(currentDiffKey);
+    }
 });

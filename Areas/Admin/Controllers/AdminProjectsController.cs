@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
 using Nights.Models.ViewModels;
 using Nights.Services.Implementations;
@@ -9,7 +10,7 @@ using Nights.Services.Interfaces;
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = DivanPermissions.PolicyManageContent)]
 public class AdminProjectsController : Controller
 {
     private readonly IProjectService _projectService;

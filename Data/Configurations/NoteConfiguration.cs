@@ -14,11 +14,11 @@ public class NoteConfiguration : IEntityTypeConfiguration<Note>
         builder.Property(e => e.UserId).HasMaxLength(450).IsRequired();
         builder.Property(e => e.AuthorName).HasMaxLength(256).IsRequired();
         builder.Property(e => e.IsDeleted).IsRequired().HasDefaultValue(false);
+        builder.Property(e => e.Visibility).IsRequired().HasDefaultValue(NoteVisibility.HalfPrivate).HasSentinel((NoteVisibility)(-1));
 
         // Performans ve Sıralama İndeksleri
-        // IsDeleted filtresi WHERE koşulunda sık kullanıldığından composite indeks
-        builder.HasIndex(e => new { e.IsDeleted, e.IsPinned, e.CreatedAt })
-            .HasDatabaseName("IX_Notes_IsDeleted_IsPinned_CreatedAt");
+        builder.HasIndex(e => new { e.IsDeleted, e.Visibility, e.IsPinned, e.CreatedAt })
+            .HasDatabaseName("IX_Notes_IsDeleted_Visibility_IsPinned_CreatedAt");
         builder.HasIndex(e => e.CreatedAt)
             .HasDatabaseName("IX_Notes_CreatedAt");
         builder.HasIndex(e => e.UserId)

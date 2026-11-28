@@ -1,5 +1,11 @@
 namespace Nights.Models.Entities;
 
+public enum NoteVisibility
+{
+    Public = 0,
+    HalfPrivate = 1
+}
+
 public class Note : ISoftDeletable
 {
     public int Id { get; set; }
@@ -10,6 +16,7 @@ public class Note : ISoftDeletable
     public string AuthorName { get; set; } = string.Empty;
     public bool IsAdminNote { get; set; } = false;
     public bool IsPinned { get; set; } = false;
+    public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;
 
     public int WordCount { get; set; } = 0;
 

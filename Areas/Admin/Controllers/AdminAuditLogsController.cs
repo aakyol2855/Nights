@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nights.Infrastructure.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = DivanPermissions.PolicySuperAdmin)]
 public class AdminAuditLogsController : Controller
 {
     private readonly IAuditLogService _auditLogService;

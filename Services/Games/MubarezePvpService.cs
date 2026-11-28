@@ -25,6 +25,16 @@ public interface IMubarezePvpService
         bool accept,
         CancellationToken ct = default);
 
+    Task<(bool Success, string Message, PvpClientStateDto? State)> JoinByCodeAsync(
+        string matchCode,
+        string userId,
+        CancellationToken ct = default);
+
+    Task<(bool Success, string Message)> CancelChallengeAsync(
+        int matchId,
+        string userId,
+        CancellationToken ct = default);
+
     Task<(bool Success, string Message, PvpClientStateDto? State)> GetMatchStateAsync(
         int matchId,
         string userId,
@@ -101,7 +111,10 @@ public sealed class MubarezePvpService : IMubarezePvpService
     {
         var matches = await _context.MubarezeMatches
             .AsNoTracking()
-            .Where(m => !m.IsDeleted && (m.ChallengerUserId == userId || m.OpponentUserId == userId))
+            .Where(m => !m.IsDeleted &&
+                m.Status != "Cancelled" &&
+                m.Status != "Declined" &&
+                (m.ChallengerUserId == userId || m.OpponentUserId == userId))
             .OrderByDescending(m => m.UpdatedAtUtc)
             .Take(12)
             .Select(m => new PvpLobbyMatchSummaryDto
@@ -116,6 +129,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
                 CurrentRound = m.CurrentRound,
                 IsMyTurn = m.Status == "Active" && m.CurrentTurnUserId == userId,
                 IsIncomingInvite = m.Status == "Pending" && m.OpponentUserId == userId,
+                IsOutgoingInvite = m.Status == "Pending" && m.ChallengerUserId == userId,
                 WinnerUserName = m.WinnerUserName,
                 UpdatedAtUtc = m.UpdatedAtUtc
             })
@@ -218,8 +232,65 @@ public sealed class MubarezePvpService : IMubarezePvpService
             CurrentRound = match.CurrentRound,
             IsMyTurn = false,
             IsIncomingInvite = false,
+            IsOutgoingInvite = true,
             UpdatedAtUtc = match.UpdatedAtUtc
         });
+    }
+
+    public async Task<(bool Success, string Message, PvpClientStateDto? State)> JoinByCodeAsync(
+        string matchCode,
+        string userId,
+        CancellationToken ct = default)
+    {
+        var normalized = (matchCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (normalized.Length < 4)
+            return (false, "Geçerli bir davet kodu giriniz.", null);
+
+        var match = await _context.MubarezeMatches
+            .FirstOrDefaultAsync(m => !m.IsDeleted && m.MatchCode == normalized, ct);
+
+        if (match == null)
+            return (false, "Bu davet koduna ait bir maç bulunamadı.", null);
+
+        if (match.Status == "Active" && (match.ChallengerUserId == userId || match.OpponentUserId == userId))
+        {
+            var activeState = DeserializeState(match.StateJson);
+            return (true, "Aktif maça bağlanıldı.", ProjectClientState(match, activeState, userId));
+        }
+
+        if (match.Status != "Pending")
+            return (false, "Bu davet kodu artık geçerli değil.", null);
+
+        if (match.OpponentUserId != userId)
+            return (false, "Bu davet kodu yalnızca davet edilen oyuncu tarafından onaylanabilir.", null);
+
+        return await RespondToChallengeAsync(match.Id, userId, true, ct);
+    }
+
+    public async Task<(bool Success, string Message)> CancelChallengeAsync(
+        int matchId,
+        string userId,
+        CancellationToken ct = default)
+    {
+        var match = await _context.MubarezeMatches
+            .FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
+
+        if (match == null)
+            return (false, "Davet bulunamadı.");
+
+        if (match.ChallengerUserId != userId)
+            return (false, "Yalnızca kendi gönderdiğiniz daveti iptal edebilirsiniz.");
+
+        if (match.Status != "Pending")
+            return (false, "Yalnızca beklemedeki davetler iptal edilebilir.");
+
+        match.Status = "Cancelled";
+        match.UpdatedAtUtc = DateTime.UtcNow;
+        match.StateVersion++;
+        await _context.SaveChangesAsync(ct);
+        InvalidateMatchCache(match.Id);
+
+        return (true, "Davet iptal edildi.");
     }
 
     public async Task<(bool Success, string Message, PvpClientStateDto? State)> RespondToChallengeAsync(
@@ -434,10 +505,14 @@ public sealed class MubarezePvpService : IMubarezePvpService
         var timedOutSide = isChallenger ? state.Challenger : state.Opponent;
         var timedOutName = isChallenger ? match.ChallengerUserName : match.OpponentUserName;
 
-        timedOutSide.Passed = true;
-        var summary = $"⏱ {timedOutName} 30 saniye içinde hamle yapmadı (Zaman Aşımı -> Otomatik Pas).";
-        AppendLog(state, summary);
-        RecordMove(match, state, match.CurrentTurnUserId, timedOutName, "TurnTimeout", null, null, summary);
+        // Zaten pas geçmiş bir taraf için tekrar zaman aşımı üretme; doğrudan sıra/raunt ilerlet
+        if (!timedOutSide.Passed)
+        {
+            timedOutSide.Passed = true;
+            var summary = $"⏱ {timedOutName} 30 saniye içinde hamle yapmadı (Zaman Aşımı -> Otomatik Pas).";
+            AppendLog(state, summary);
+            RecordMove(match, state, match.CurrentTurnUserId, timedOutName, "TurnTimeout", null, null, summary);
+        }
 
         await AdvanceTurnOrResolveRoundAsync(match, state, isChallenger, ct);
 
@@ -661,6 +736,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         state.Weather["melee"] = false;
         state.Weather["ranged"] = false;
         state.Weather["siege"] = false;
+        // Temiz Raunt Başlangıcı: Yalnızca eli boş olan taraf pas sayılır; aksi halde iki taraf da aktif başlar
         state.Challenger.Passed = state.Challenger.Hand.Count == 0;
         state.Opponent.Passed = state.Opponent.Hand.Count == 0;
         state.Challenger.NizamUsedThisRound = false;
@@ -678,7 +754,14 @@ public sealed class MubarezePvpService : IMubarezePvpService
             AppendLog(state, $"🗺 {match.CurrentRound}. Tur Meydan Coğrafyası değişti: {match.CurrentGeography}");
         }
 
-        match.CurrentTurnUserId = nextStarterChallenger ? match.ChallengerUserId : match.OpponentUserId;
+        // Başlayan tarafın eli boşsa sırayı otomatik olarak kartı olan tarafa devret
+        var starterIsChallenger = nextStarterChallenger;
+        if (starterIsChallenger && state.Challenger.Passed && !state.Opponent.Passed)
+            starterIsChallenger = false;
+        else if (!starterIsChallenger && state.Opponent.Passed && !state.Challenger.Passed)
+            starterIsChallenger = true;
+
+        match.CurrentTurnUserId = starterIsChallenger ? match.ChallengerUserId : match.OpponentUserId;
         match.TurnStartedAtUtc = DateTime.UtcNow;
 
         if (state.Challenger.Passed && state.Opponent.Passed)

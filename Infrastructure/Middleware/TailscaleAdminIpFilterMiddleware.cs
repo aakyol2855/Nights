@@ -25,9 +25,11 @@ public class TailscaleAdminIpFilterMiddleware
     {
         var path = context.Request.Path.Value ?? string.Empty;
 
-        // Hem gizli prefix hem de standart Admin rotası filtrelenir
+        // Gizli admin prefix'i, standart Admin rotası ve yöneticiye özel hassas API uç noktaları filtrelenir
         if (path.StartsWith(SecretAdminPrefix, StringComparison.OrdinalIgnoreCase) ||
-            path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase))
+            path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/api/health-stats", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/api/demos/stop", StringComparison.OrdinalIgnoreCase))
         {
             var remoteIp = context.Connection.RemoteIpAddress;
 

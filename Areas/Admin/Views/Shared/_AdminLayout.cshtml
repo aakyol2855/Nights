@@ -100,6 +100,12 @@
                 </svg>
             </button>
 
+            @{
+                var canManageContent = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageContent);
+                var canManageGamesSettings = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageGamesAndSettings);
+                var canManageUsers = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageUsers);
+                var isSuperAdmin = Nights.Infrastructure.Security.DivanPermissions.IsSuperAdmin(User);
+            }
             <ul class="divan-menu">
                 <li>
                     <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" 
@@ -107,54 +113,72 @@
                         Özet
                     </a>
                 </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminMemories" ? "active" : "")">
-                        Onay Bekleyen Anılar
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminProjects" ? "active" : "")">
-                        Projeler &amp; Rehberler
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminGames" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminGames" ? "active" : "")">
-                        Oyunhane Ayarları
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminUsers" ? "active" : "")">
-                        Kullanıcılar
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminTrash" ? "active" : "")">
-                        Çöp Kutusu
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminAuditLogs" ? "active" : "")">
-                        Sistem Günlüğü
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminMaintenance" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminMaintenance" ? "active" : "")">
-                        Veri Bakım
-                    </a>
-                </li>
-                <li>
-                    <a asp-area="Admin" asp-controller="AdminSettings" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminSettings" ? "active" : "")" style="color: var(--gold-bright); font-weight: 600;">
-                        ✦ Ayarlar
-                    </a>
-                </li>
+                @if (canManageContent)
+                {
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminMemories" ? "active" : "")">
+                            Onay Bekleyen Anılar
+                        </a>
+                    </li>
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminProjects" ? "active" : "")">
+                            Projeler &amp; Rehberler
+                        </a>
+                    </li>
+                }
+                @if (canManageGamesSettings)
+                {
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminGames" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminGames" ? "active" : "")">
+                            Oyunhane Ayarları
+                        </a>
+                    </li>
+                }
+                @if (canManageUsers)
+                {
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminUsers" ? "active" : "")">
+                            Kullanıcılar
+                        </a>
+                    </li>
+                }
+                @if (canManageContent)
+                {
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminTrash" ? "active" : "")">
+                            Çöp Kutusu
+                        </a>
+                    </li>
+                }
+                @if (isSuperAdmin)
+                {
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminAuditLogs" ? "active" : "")">
+                            Sistem Günlüğü
+                        </a>
+                    </li>
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminMaintenance" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminMaintenance" ? "active" : "")">
+                            Veri Bakım
+                        </a>
+                    </li>
+                }
+                @if (canManageGamesSettings)
+                {
+                    <li>
+                        <a asp-area="Admin" asp-controller="AdminSettings" asp-action="Index" 
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminSettings" ? "active" : "")" style="color: var(--gold-bright); font-weight: 600;">
+                            ✦ Ayarlar
+                        </a>
+                    </li>
+                }
                 <li>
                     <a asp-area="" asp-controller="Home" asp-action="Index" class="divan-menu-link" target="_blank">
                         Siteye Git &nearr;

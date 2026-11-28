@@ -141,6 +141,17 @@
                             '☀ Güneşli Sancak: Sahadaki tüm hava durumu etkilerini anında temizler.',
                             'İpucu: Bir turda çok gerideyseniz kart harcamak yerine Pas Geçip güçlü kartlarınızı sonraki turlara saklayın!'
                         ]
+                    },
+                    {
+                        icon: '🗺',
+                        heading: '5. Coğrafya, Nizam, Topçu & 30 sn PvP',
+                        text: 'İleri seviye taktik mekanikler her turda stratejinizi derinleştirir:',
+                        bullets: [
+                            '🗺 Meydan Coğrafyası: Sarp Geçit, Bataklık, Puslu Vadi ve Açık Bozkır farklı birlik sınıflarına güç ve kritik avantaj/dezavantaj verir.',
+                            '✦ Nizam (Odaklan): Her turda 1 kez kullanılır; sonraki birliğinizin kritik vuruşunu garantiler ve o hattaki hava etkisini dağıtır.',
+                            '🔥 Topçu Cooldown: Topçu birlikleri sahaya indiğinde salvo atar ve bekleme süresi (CD) sıfırlanınca tekrar ateşlenebilir.',
+                            '⚔ PvP (30 sn): Kullanıcı adı veya davet koduyla arkadaşınıza meydan okuyun; her hamle için 30 saniye süreniz vardır.'
+                        ]
                     }
                 ]
             },
@@ -191,6 +202,17 @@
                             '❄ Balkan Frost (Melee), 🌫 Bosphorus Fog (Ranged), 🌧 Torrential Rain (Siege): Sets all non-hero units on that row to 1 strength.',
                             '☀ Sunlit Banner: Clears all active weather effects from the board.',
                             'Tip: If you fall far behind in Round 1, pass early to conserve your strongest cards for Rounds 2 and 3!'
+                        ]
+                    },
+                    {
+                        icon: '🗺',
+                        heading: '5. Terrain, Nizam, Artillery & 30s PvP',
+                        text: 'Master battlefield geography and special tactical timings:',
+                        bullets: [
+                            '🗺 Battlefield Terrain: Mountain Pass, Swamp Marsh, Misty Valley, and Open Steppe buff/debuff specific unit classes.',
+                            '✦ Nizam (Focus): Usable once per round; guarantees a critical strike on your next unit and clears row weather.',
+                            '🔥 Artillery Cooldown: Siege units fire an opening salvo and can be clicked to fire again once cooldown reaches 0.',
+                            '⚔ Turn-Based PvP (30s): Challenge friends by username or invite code with an authoritative 30-second turn timer.'
                         ]
                     }
                 ]

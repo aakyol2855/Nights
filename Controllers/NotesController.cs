@@ -2,12 +2,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
-[Authorize]
 public class NotesController : Controller
 {
     private readonly INoteService _noteService;
@@ -20,24 +20,22 @@ public class NotesController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> Index(int page = 1)
     {
-        var isAdmin = User.IsInRole("Admin");
-        var isContributor = User.IsInRole("NoteContributor");
+        var isAdmin = DivanPermissions.IsAnyAdmin(User);
+        var hasJournalAccess = DivanPermissions.HasJournalAccess(User);
 
-        // Yalnızca Admin ve izin verilen NoteContributor rolündekiler erişebilir
-        if (!isAdmin && !isContributor)
-        {
-            _logger.LogWarning("[NotesController] Yetkisiz erişim denemesi. User={User}", User.Identity?.Name);
-            return View("AccessDeniedCustom");
-        }
-
-        var (notes, totalCount, totalPages) = await _noteService.GetNotesPagedAsync(page, 15);
+        // Anonim ve standart kullanıcılar yalnızca Public notları görür;
+        // JournalWriter / Admin / SuperAdmin hem Public hem HalfPrivate notları görür ve yazabilir.
+        var (notes, totalCount, totalPages) = await _noteService.GetNotesPagedAsync(
+            page, 15, includeHalfPrivate: hasJournalAccess);
 
         var viewModel = new NoteListViewModel
         {
             Notes = notes,
-            CanCreate = true,
+            CanCreate = hasJournalAccess,
+            CanSeeHalfPrivate = hasJournalAccess,
             IsAdmin = isAdmin,
             CurrentPage = page,
             TotalPages = totalPages,
@@ -48,13 +46,12 @@ public class NotesController : Controller
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromForm] NoteCreateInputModel model)
     {
-        var isAdmin = User.IsInRole("Admin");
-        var isContributor = User.IsInRole("NoteContributor");
-
-        if (!isAdmin && !isContributor)
+        var isAdmin = DivanPermissions.IsAnyAdmin(User);
+        if (!DivanPermissions.HasJournalAccess(User))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not oluşturma denemesi. User={User}", User.Identity?.Name);
             return Json(new { success = false, message = "Not ekleme yetkiniz bulunmuyor." });
@@ -73,19 +70,18 @@ public class NotesController : Controller
         var authorName = User.Identity?.Name ?? "Misafir";
 
         var (success, message, note) = await _noteService.CreateNoteAsync(
-            model.Title, model.Content, model.IsPinned, userId, authorName, isAdmin);
+            model.Title, model.Content, model.IsPinned, model.Visibility, userId, authorName, isAdmin);
 
         return Json(new { success, message, noteId = note?.Id });
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit([FromForm] NoteEditInputModel model)
     {
-        var isAdmin = User.IsInRole("Admin");
-        var isContributor = User.IsInRole("NoteContributor");
-
-        if (!isAdmin && !isContributor)
+        var isAdmin = DivanPermissions.IsAnyAdmin(User);
+        if (!DivanPermissions.HasJournalAccess(User))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not düzenleme denemesi. User={User}", User.Identity?.Name);
             return Json(new { success = false, message = "Yetkiniz bulunmuyor." });
@@ -98,19 +94,18 @@ public class NotesController : Controller
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
         var (success, message) = await _noteService.UpdateNoteAsync(
-            model.Id, model.Title, model.Content, model.IsPinned, userId, isAdmin);
+            model.Id, model.Title, model.Content, model.IsPinned, model.Visibility, userId, isAdmin);
 
         return Json(new { success, message });
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
-        var isAdmin = User.IsInRole("Admin");
-        var isContributor = User.IsInRole("NoteContributor");
-
-        if (!isAdmin && !isContributor)
+        var isAdmin = DivanPermissions.IsAnyAdmin(User);
+        if (!DivanPermissions.HasJournalAccess(User))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not silme denemesi. User={User}", User.Identity?.Name);
             return Json(new { success = false, message = "Yetkiniz bulunmuyor." });

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -11,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Nights.Data;
 using Nights.Infrastructure.Middleware;
 using Nights.Infrastructure.Proxy;
+using Nights.Infrastructure.Security;
 using Nights.Services.Background;
 using Nights.Services.Games;
 using Nights.Services.Games.Modules;
@@ -19,9 +21,9 @@ using Nights.Services.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Veritabanı (MSSQL / SQL Server) ve Identity
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? "Server=127.0.0.1,1433;Database=NightsDb;User Id=sa;Password=2855.Giresun;TrustServerCertificate=True;Encrypt=False;Connect Timeout=30;MultipleActiveResultSets=true;";
+// 1. Veritabanı (MSSQL / SQL Server) ve Identity (${DBPASS} / ${DB_PASSWORD} ortam değişkeni enjeksiyonu)
+var connectionString = ConnectionStringResolver.Resolve(
+    builder.Configuration.GetConnectionString("DefaultConnection"));
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString, sqlOptions =>
@@ -110,11 +112,16 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 // 2. Cloudflare Tunnel Gerçek Ziyaretçi IP & HTTPS Protokol Okuyucu (Forwarded Headers)
+// Yalnızca aynı sunucudaki yerel reverse proxy / cloudflared (127.0.0.1, ::1) güvenilir kabul edilir;
+// dışarıdan gelen sahte X-Forwarded-For başlıklarıyla IP filtresi ve rate-limit atlatması engellenir.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+    options.ForwardLimit = 1;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
 });
 
 // 3. İş Servisleri (DI) & Cloudflare Turnstile HTTP İstemcisi
@@ -243,6 +250,8 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         new QueryStringRequestCultureProvider()
     };
 });
+
+builder.Services.AddAuthorization(DivanPermissions.ConfigurePolicies);
 
 builder.Services.AddControllersWithViews(options =>
 {

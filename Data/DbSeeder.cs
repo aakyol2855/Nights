@@ -25,7 +25,7 @@ public static class DbSeeder
         }
 
         // ---- Rol Seeding ----
-        var roles = new[] { "Admin", "NoteContributor" };
+        var roles = new[] { "SuperAdmin", "Admin", "JournalWriter", "NoteContributor" };
         foreach (var role in roles)
         {
             if (!await roleManager.RoleExistsAsync(role))
@@ -39,7 +39,7 @@ public static class DbSeeder
             }
         }
 
-        // ---- Admin Kullanıcı Seeding ----
+        // ---- SuperAdmin Kullanıcı Seeding ----
         const string adminEmail = "admin@nights.local";
         const string adminPassword = "Admin123!*";
 
@@ -56,21 +56,26 @@ public static class DbSeeder
             var createResult = await userManager.CreateAsync(adminUser, adminPassword);
             if (createResult.Succeeded)
             {
-                logger.LogInformation("[DbSeeder] Admin kullanıcısı oluşturuldu: {Email}", adminEmail);
+                logger.LogInformation("[DbSeeder] SuperAdmin kullanıcısı oluşturuldu: {Email}", adminEmail);
+                await userManager.AddToRoleAsync(adminUser, "SuperAdmin");
                 await userManager.AddToRoleAsync(adminUser, "Admin");
             }
             else
             {
-                logger.LogError("[DbSeeder] Admin kullanıcısı oluşturulamadı: {Errors}",
+                logger.LogError("[DbSeeder] SuperAdmin kullanıcısı oluşturulamadı: {Errors}",
                     string.Join(", ", createResult.Errors.Select(e => e.Description)));
             }
         }
         else
         {
+            if (!await userManager.IsInRoleAsync(adminUser, "SuperAdmin"))
+            {
+                await userManager.AddToRoleAsync(adminUser, "SuperAdmin");
+                logger.LogInformation("[DbSeeder] Mevcut admin kullanıcısına 'SuperAdmin' rolü atandı.");
+            }
             if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
             {
                 await userManager.AddToRoleAsync(adminUser, "Admin");
-                logger.LogInformation("[DbSeeder] Mevcut admin kullanıcısına 'Admin' rolü atandı.");
             }
         }
 

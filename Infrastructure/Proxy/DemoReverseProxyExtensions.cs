@@ -19,6 +19,9 @@ public static partial class DemoReverseProxyExtensions
     [GeneratedRegex(@"(?<attr>\b(?:href|src|action|data-url)\s*=\s*)(?<quote>[""'])/(?!/|live-demo/)(?<rest>[^""']*)\k<quote>", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex HtmlRootRelativeAttrRegex();
 
+    [GeneratedRegex(@"^[a-z0-9][a-z0-9-]{0,80}$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex ValidDemoSlugRegex();
+
     /// <summary>
     /// Demo container içindeki uygulamaların JavaScript (fetch/$.ajax) veya kök-göreli isteklerini
     /// Referer başlığı üzerinden tespit ederek DİVAN ana sitesine düşmeden aktif /live-demo/{slug}/
@@ -35,7 +38,8 @@ public static partial class DemoReverseProxyExtensions
                 !path.StartsWith("/api/demos", StringComparison.OrdinalIgnoreCase))
             {
                 var referer = context.Request.Headers.Referer.ToString();
-                if (TryExtractLiveDemoSlugFromReferer(referer, out var slug))
+                if (!path.StartsWith("//", StringComparison.Ordinal) &&
+                    TryExtractLiveDemoSlugFromReferer(referer, context.Request.Host.Host, out var slug))
                 {
                     var orchestrator = context.RequestServices.GetRequiredService<IDockerOrchestratorService>();
                     var session = orchestrator.GetActiveSessionBySlug(slug);
@@ -94,6 +98,12 @@ public static partial class DemoReverseProxyExtensions
             IDockerOrchestratorService orchestrator,
             ILoggerFactory loggerFactory) =>
         {
+            if (string.IsNullOrWhiteSpace(slug) || !ValidDemoSlugRegex().IsMatch(slug))
+            {
+                httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
             var rawPath = httpContext.Request.Path.Value ?? string.Empty;
             var exactPrefix = $"/live-demo/{slug}";
             if (string.Equals(rawPath, exactPrefix, StringComparison.OrdinalIgnoreCase))
@@ -220,10 +230,17 @@ public static partial class DemoReverseProxyExtensions
                ext.Equals(".eot", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool TryExtractLiveDemoSlugFromReferer(string? referer, out string slug)
+    private static bool TryExtractLiveDemoSlugFromReferer(string? referer, string? currentHost, out string slug)
     {
         slug = string.Empty;
         if (string.IsNullOrWhiteSpace(referer) || !Uri.TryCreate(referer, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        // Aynı host dışından gelen sahte Referer başlıklarıyla yönlendirme manipülasyonunu engelle
+        if (!string.IsNullOrWhiteSpace(currentHost) &&
+            !uri.Host.Equals(currentHost, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -238,7 +255,7 @@ public static partial class DemoReverseProxyExtensions
         var remainder = absPath[marker.Length..];
         var slashIdx = remainder.IndexOf('/');
         var candidate = slashIdx >= 0 ? remainder[..slashIdx] : remainder;
-        if (string.IsNullOrWhiteSpace(candidate))
+        if (string.IsNullOrWhiteSpace(candidate) || !ValidDemoSlugRegex().IsMatch(candidate))
         {
             return false;
         }
@@ -362,6 +379,13 @@ public static partial class DemoReverseProxyExtensions
 
             if (Uri.TryCreate(location, UriKind.Absolute, out var uri))
             {
+                // Tehlikeli şemalara (javascript:, data:, vbscript:) yönlendirmeyi kesinlikle engelle
+                if (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+                    !uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+                {
+                    return $"{prefix}/";
+                }
+
                 var isInternalLoopback =
                     uri.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
                     uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||

@@ -70,18 +70,15 @@
                 <span asp-validation-for="Input.Password" class="text-danger"></span>
             </div>
 
-            <!-- Beni Hatırla & Güvenlik Rozeti -->
+            <!-- Beni Hatırla & Şifremi Unuttum -->
             <div class="divan-auth-options">
                 <label asp-for="Input.RememberMe" class="divan-checkbox-label">
                     <input class="form-check-input" asp-for="Input.RememberMe" />
                     <span>@L["Auth_RememberMe"]</span>
                 </label>
-                <span class="divan-security-pill" title="@L["Auth_ProtectedTooltip"]">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                    </svg>
-                    @L["Auth_ProtectedSession"]
-                </span>
+                <a asp-page="./ForgotPassword" style="font-size: 0.85rem; color: var(--gold-bright); text-decoration: none;">
+                    @L["Auth_ForgotPasswordLink"]
+                </a>
             </div>
 
             <!-- Cloudflare Turnstile CAPTCHA -->

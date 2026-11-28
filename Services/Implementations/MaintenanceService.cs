@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Nights.Data;
+using Nights.Infrastructure.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Services.Implementations;
@@ -13,7 +13,6 @@ public sealed class MaintenanceService : IMaintenanceService
     private readonly IMemoryCache _cache;
     private readonly IDockerOrchestratorService _orchestrator;
     private readonly IAuditLogService _auditLogService;
-    private readonly IConfiguration _configuration;
     private readonly ILogger<MaintenanceService> _logger;
 
     private readonly string _uploadsBase;
@@ -35,15 +34,12 @@ public sealed class MaintenanceService : IMaintenanceService
         _cache = cache;
         _orchestrator = orchestrator;
         _auditLogService = auditLogService;
-        _configuration = configuration;
         _logger = logger;
 
-        _uploadsBase = Path.Combine(_env.ContentRootPath, "Storage", "uploads");
-        _tempImagesPath = Path.Combine(_env.ContentRootPath, "Storage", "temp-images");
-        _cliPath = ResolveCli(configuration["DemoOrchestrator:ContainerCli"]);
-        _sharedNetworkName = string.IsNullOrWhiteSpace(configuration["DemoOrchestrator:SharedNetworkName"])
-            ? "divan_demo_net"
-            : configuration["DemoOrchestrator:SharedNetworkName"]!.Trim();
+        _uploadsBase = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "Storage", "uploads"));
+        _tempImagesPath = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "Storage", "temp-images"));
+        _cliPath = ContainerCliHelper.ResolveSafeCliPath(configuration["DemoOrchestrator:ContainerCli"]);
+        _sharedNetworkName = ContainerCliHelper.ValidateNetworkName(configuration["DemoOrchestrator:SharedNetworkName"]);
     }
 
     public async Task<MaintenanceDiagnosticsDto> GetDiagnosticsAsync(CancellationToken ct = default)
@@ -206,16 +202,25 @@ public sealed class MaintenanceService : IMaintenanceService
     private string? ResolveOrphanFilePath(string folder, string fileName)
     {
         var safeFile = Path.GetFileName(fileName);
-        if (string.IsNullOrWhiteSpace(safeFile)) return null;
+        if (string.IsNullOrWhiteSpace(safeFile) || safeFile is "." or "..") return null;
 
-        return folder switch
+        var targetRoot = folder switch
         {
-            "uploads/pending" => Path.Combine(_uploadsBase, "pending", safeFile),
-            "uploads/approved" => Path.Combine(_uploadsBase, "approved", safeFile),
-            "uploads/trash" => Path.Combine(_uploadsBase, "trash", safeFile),
-            "temp-images" => Path.Combine(_tempImagesPath, safeFile),
+            "uploads/pending" => Path.GetFullPath(Path.Combine(_uploadsBase, "pending")),
+            "uploads/approved" => Path.GetFullPath(Path.Combine(_uploadsBase, "approved")),
+            "uploads/trash" => Path.GetFullPath(Path.Combine(_uploadsBase, "trash")),
+            "temp-images" => _tempImagesPath,
             _ => null
         };
+
+        if (targetRoot == null) return null;
+
+        var candidate = Path.GetFullPath(Path.Combine(targetRoot, safeFile));
+        var rootWithSep = targetRoot.EndsWith(Path.DirectorySeparatorChar)
+            ? targetRoot
+            : targetRoot + Path.DirectorySeparatorChar;
+
+        return candidate.StartsWith(rootWithSep, StringComparison.Ordinal) ? candidate : null;
     }
 
     private async Task<PodmanHealthDiagnosticsDto> CheckPodmanHealthAsync(CancellationToken ct)
@@ -345,59 +350,9 @@ public sealed class MaintenanceService : IMaintenanceService
         return (0, "-", "-");
     }
 
-    private static string ResolveCli(string? configured)
-    {
-        if (!string.IsNullOrWhiteSpace(configured) && !configured.Equals("auto", StringComparison.OrdinalIgnoreCase))
-        {
-            var t = configured.Trim();
-            if (!t.Contains('/') && !t.Contains('\\'))
-            {
-                if (File.Exists($"/usr/bin/{t}")) return $"/usr/bin/{t}";
-                if (File.Exists($"/usr/local/bin/{t}")) return $"/usr/local/bin/{t}";
-            }
-            return t;
-        }
-        if (File.Exists("/usr/bin/podman")) return "/usr/bin/podman";
-        if (File.Exists("/usr/local/bin/podman")) return "/usr/local/bin/podman";
-        if (File.Exists("/usr/bin/docker")) return "/usr/bin/docker";
-        if (File.Exists("/usr/local/bin/docker")) return "/usr/local/bin/docker";
-        return "podman";
-    }
-
-    private async Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(
+    private Task<(int ExitCode, string Stdout, string Stderr)> RunCliAsync(
         IEnumerable<string> arguments, TimeSpan timeout, CancellationToken ct)
-    {
-        var psi = new ProcessStartInfo
-        {
-            FileName = _cliPath,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true
-        };
-        foreach (var arg in arguments) psi.ArgumentList.Add(arg);
-
-        using var proc = new Process { StartInfo = psi };
-        try { proc.Start(); }
-        catch (Exception ex) { return (-1, string.Empty, ex.Message); }
-
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeout);
-
-        var outTask = proc.StandardOutput.ReadToEndAsync(cts.Token);
-        var errTask = proc.StandardError.ReadToEndAsync(cts.Token);
-
-        try
-        {
-            await proc.WaitForExitAsync(cts.Token);
-            return (proc.ExitCode, await outTask, await errTask);
-        }
-        catch (OperationCanceledException)
-        {
-            try { proc.Kill(entireProcessTree: true); } catch { /* ignore */ }
-            return (-1, string.Empty, "Zaman aşımı");
-        }
-    }
+        => ContainerCliHelper.RunAsync(_cliPath, arguments, timeout, ct);
 
     private static string FormatBytes(long bytes)
     {

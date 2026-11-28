@@ -639,6 +639,11 @@ namespace Nights.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<int>("Visibility")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("WordCount")
                         .HasColumnType("int");
 
@@ -650,8 +655,8 @@ namespace Nights.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_Notes_UserId");
 
-                    b.HasIndex("IsDeleted", "IsPinned", "CreatedAt")
-                        .HasDatabaseName("IX_Notes_IsDeleted_IsPinned_CreatedAt");
+                    b.HasIndex("IsDeleted", "Visibility", "IsPinned", "CreatedAt")
+                        .HasDatabaseName("IX_Notes_IsDeleted_Visibility_IsPinned_CreatedAt");
 
                     b.ToTable("Notes");
                 });

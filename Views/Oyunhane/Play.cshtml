@@ -70,8 +70,8 @@
             <span class="divan-corner c-bl"></span>
             <span class="divan-corner c-br"></span>
 
-            <!-- Zorluk Seçici Butonlar -->
-            @if (Model.Game.Difficulties.Any())
+            <!-- Zorluk Seçici Butonlar (Mübareze kendi kurulum ekranında yönetir) -->
+            @if (Model.Game.Difficulties.Any() && !isMubareze)
             {
                 <div class="sudoku-diff-bar" id="gameDifficultySelector" role="tablist" aria-label="@L["Games_DifficultyAria"]">
                     @for (var i = 0; i < Model.Game.Difficulties.Count; i++)

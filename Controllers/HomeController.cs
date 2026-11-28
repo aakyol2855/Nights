@@ -36,7 +36,7 @@ public class HomeController : Controller
         var featuredProjects = await _projectService.GetFeaturedProjectsAsync(3);
         var memories = await _memoryService.GetApprovedMemoriesAsync();
         var healthStats = await _healthService.GetHealthStatsAsync();
-        var (notes, _, _) = await _noteService.GetNotesPagedAsync(1, 3);
+        var (notes, _, _) = await _noteService.GetNotesPagedAsync(1, 3, includeHalfPrivate: false);
 
         ViewBag.FeaturedProjects = featuredProjects;
         ViewBag.RecentMemories = memories.Take(4).ToList();

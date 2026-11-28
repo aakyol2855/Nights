@@ -78,6 +78,39 @@ public class MubarezePvpController : ControllerBase
         return Ok(new { success = true, message });
     }
 
+    [HttpPost("join-by-code")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("pvp-move-policy")]
+    public async Task<IActionResult> JoinByCode([FromBody] JoinPvpByCodeRequest request, CancellationToken ct)
+    {
+        var userId = CurrentUserId;
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        if (!ModelState.IsValid)
+            return BadRequest(new { success = false, message = "Geçersiz davet kodu." });
+
+        var (success, message, state) = await _pvpService.JoinByCodeAsync(request.MatchCode, userId, ct);
+        if (!success)
+            return BadRequest(new { success = false, message });
+
+        return Ok(new { success = true, message, state });
+    }
+
+    [HttpPost("matches/{matchId:int}/cancel")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("pvp-move-policy")]
+    public async Task<IActionResult> Cancel(int matchId, CancellationToken ct)
+    {
+        var userId = CurrentUserId;
+        if (string.IsNullOrEmpty(userId)) return Unauthorized();
+
+        var (success, message) = await _pvpService.CancelChallengeAsync(matchId, userId, ct);
+        if (!success)
+            return BadRequest(new { success = false, message });
+
+        return Ok(new { success = true, message });
+    }
+
     [HttpGet("matches/{matchId:int}")]
     public async Task<IActionResult> GetMatchState(int matchId, CancellationToken ct)
     {
