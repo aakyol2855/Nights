@@ -22,6 +22,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<GameSetting> GameSettings => Set<GameSetting>();
     public DbSet<MubarezeMatch> MubarezeMatches => Set<MubarezeMatch>();
     public DbSet<MubarezeMatchMove> MubarezeMatchMoves => Set<MubarezeMatchMove>();
+    public DbSet<SeasonBadge> SeasonBadges => Set<SeasonBadge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -34,6 +35,7 @@ public class ApplicationDbContext : IdentityDbContext
         builder.Entity<Note>().HasQueryFilter(n => !n.IsDeleted);
         builder.Entity<GameScore>().HasQueryFilter(g => !g.IsDeleted);
         builder.Entity<MubarezeMatch>().HasQueryFilter(m => !m.IsDeleted);
+        builder.Entity<SeasonBadge>().HasQueryFilter(b => !b.IsDeleted);
 
         // İlişkili alt tablolar için eşleşen filtreler (EF Core 10622 uyarısını önler)
         builder.Entity<ProjectTutorial>().HasQueryFilter(t => t.Project != null && !t.Project.IsDeleted);

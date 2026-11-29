@@ -33,6 +33,54 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const GEOGRAPHIES = ['MountainPass', 'SwampMarsh', 'MistyValley', 'OpenSteppe'];
+    const HISTORICAL_SCENARIOS = [
+        {
+            key: 'plevne_defense',
+            icon: '🛡',
+            titleKey: 'Mubareze_Scenario_Plevne_Title',
+            titleFallback: 'Plevne Müdafaası',
+            descKey: 'Mubareze_Scenario_Plevne_Desc',
+            descFallback: 'Sarp Geçit üzerinde 8 savunma kartıyla 10 kartlık düşman taarruzunu 2 tur durdur!',
+            geography: 'MountainPass',
+            geoMode: 'FixedPerMatch',
+            difficulty: 'tactician',
+            bonusMultiplier: 1.25,
+            guaranteedCards: ['has_oda_muhafizi', 'yeniceri_ortasi', 'balyemez_topu', 'mehter_takimi'],
+            playerHandSize: 8,
+            aiHandSize: 10
+        },
+        {
+            key: 'vienna_siege',
+            icon: '💣',
+            titleKey: 'Mubareze_Scenario_Vienna_Title',
+            titleFallback: 'Viyana Kuşatması',
+            descKey: 'Mubareze_Scenario_Vienna_Desc',
+            descFallback: 'Puslu Vadi altında ağır topçu bataryalarıyla (Şahi + Balyemez + Humbaracı) surları yar!',
+            geography: 'MistyValley',
+            geoMode: 'FixedPerMatch',
+            difficulty: 'grandmaster',
+            bonusMultiplier: 1.45,
+            guaranteedCards: ['sahi_topu', 'balyemez_topu', 'humbaraci_birligi', 'lagimci_ocagi'],
+            playerHandSize: 9,
+            aiHandSize: 10
+        },
+        {
+            key: 'mohacs_charge',
+            icon: '🐎',
+            titleKey: 'Mubareze_Scenario_Mohacs_Title',
+            titleFallback: 'Mohaç Akını',
+            descKey: 'Mubareze_Scenario_Mohacs_Desc',
+            descFallback: 'Açık Bozkırda süvari ve akıncı öncüleriyle yüksek kritik bonusunu kullanarak zafer kazan!',
+            geography: 'OpenSteppe',
+            geoMode: 'FixedPerMatch',
+            difficulty: 'tactician',
+            bonusMultiplier: 1.30,
+            guaranteedCards: ['delibasi_suvarisi', 'timarli_sipahi', 'akinci_beyi', 'mehter_takimi'],
+            playerHandSize: 9,
+            aiHandSize: 10
+        }
+    ];
+    let activeScenario = null;
     const ROWS = ['melee', 'ranged', 'siege'];
     const IMG_BASE = '/images/games/mubareze/';
 
@@ -885,12 +933,25 @@ document.addEventListener('DOMContentLoaded', () => {
             renderSetupScreen();
         });
 
+        const tabScenarios = document.createElement('button');
+        tabScenarios.type = 'button';
+        tabScenarios.className = 'mub-setup-tab' + (setupTab === 'scenarios' ? ' active' : '');
+        tabScenarios.textContent = `📜 ${t('Mubareze_Mode_Scenarios', 'Tarihi Senaryolar')}`;
+        tabScenarios.addEventListener('click', () => {
+            setupTab = 'scenarios';
+            stopLobbyPolling();
+            renderSetupScreen();
+        });
+
         tabs.appendChild(tabAi);
+        tabs.appendChild(tabScenarios);
         tabs.appendChild(tabPvp);
         setupScreenEl.appendChild(tabs);
 
         if (setupTab === 'ai') {
             renderAiSetupBody();
+        } else if (setupTab === 'scenarios') {
+            renderScenariosSetupBody();
         } else {
             renderPvpSetupBody();
         }
@@ -991,9 +1052,60 @@ document.addEventListener('DOMContentLoaded', () => {
         startBtn.className = 'btn-divan-primary';
         startBtn.style.cssText = 'padding: 0.72rem 1.8rem; font-size: 1rem;';
         startBtn.textContent = `⚔ ${t('Mubareze_Setup_StartAI', 'Seferi Başlat')}`;
-        startBtn.addEventListener('click', () => startNewAiMatch(currentDiffKey));
+        startBtn.addEventListener('click', () => {
+            activeScenario = null;
+            startNewAiMatch(currentDiffKey);
+        });
         footer.appendChild(startBtn);
         setupScreenEl.appendChild(footer);
+    };
+
+    const renderScenariosSetupBody = () => {
+        const grid = document.createElement('div');
+        grid.className = 'mub-scenario-grid';
+
+        HISTORICAL_SCENARIOS.forEach((sc) => {
+            const card = document.createElement('div');
+            card.className = 'mub-scenario-card';
+
+            const top = document.createElement('div');
+            const badge = document.createElement('span');
+            badge.className = 'badge-ottoman';
+            badge.style.cssText = 'font-size: 0.72rem; margin-bottom: 0.5rem; display: inline-block;';
+            badge.textContent = `🗺 ${geoLabel(sc.geography)} • ${DIFF_CONFIG[sc.difficulty].label} (${sc.bonusMultiplier}x)`;
+
+            const h3 = document.createElement('h3');
+            h3.style.cssText = 'font-family: var(--font-serif); font-size: 1.25rem; color: var(--gold-bright); margin: 0.25rem 0 0.45rem;';
+            h3.textContent = `${sc.icon} ${t(sc.titleKey, sc.titleFallback)}`;
+
+            const desc = document.createElement('p');
+            desc.style.cssText = 'font-size: 0.86rem; color: var(--text-muted); line-height: 1.5; margin: 0;';
+            desc.textContent = t(sc.descKey, sc.descFallback);
+
+            top.appendChild(badge);
+            top.appendChild(h3);
+            top.appendChild(desc);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-divan-primary';
+            btn.style.cssText = 'width: 100%; justify-content: center; padding: 0.58rem 1rem; font-size: 0.88rem;';
+            btn.textContent = `⚔ ${t('Mubareze_Scenario_StartBtn', 'Senaryoyu Başlat')}`;
+            btn.addEventListener('click', () => startScenarioMatch(sc));
+
+            card.appendChild(top);
+            card.appendChild(btn);
+            grid.appendChild(card);
+        });
+
+        setupScreenEl.appendChild(grid);
+    };
+
+    const startScenarioMatch = (scenario) => {
+        activeScenario = scenario;
+        selectedPreferredGeo = scenario.geography;
+        selectedGeoMode = scenario.geoMode;
+        startNewAiMatch(scenario.difficulty, scenario);
     };
 
     const renderPvpSetupBody = () => {
@@ -1722,20 +1834,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const duration = Math.max(15, state.elapsedSeconds);
             const powerSum = Math.min(600, Math.max(10, state.totalPlayerMatchPower));
             const flawless = state.roundsLost === 0 ? 350 : 0;
+            const scenarioMult = activeScenario ? activeScenario.bonusMultiplier : 1.0;
             const previewScore = Math.max(200, Math.round(
-                (1200 + flawless + Math.min(400, powerSum * 3) + Math.max(0, (600 - duration) * 0.8)) * diffCfg.multiplier
+                (1200 + flawless + Math.min(400, powerSum * 3) + Math.max(0, (600 - duration) * 0.8)) * diffCfg.multiplier * scenarioMult
             ));
 
             scheduleTimeout(() => {
                 if (window.DivanGameSDK && typeof window.DivanGameSDK.openVictoryModal === 'function') {
                     window.DivanGameSDK.openVictoryModal({
                         difficulty: currentDiffKey,
-                        difficultyLabel: diffCfg.label,
+                        difficultyLabel: activeScenario
+                            ? `${t(activeScenario.titleKey, activeScenario.titleFallback)} (${diffCfg.label})`
+                            : diffCfg.label,
                         durationSeconds: duration,
                         mistakes: Math.min(1, state.roundsLost),
                         completedCells: powerSum,
                         previewScore,
-                        onPlayAgain: () => startNewAiMatch(currentDiffKey)
+                        onPlayAgain: () => activeScenario ? startScenarioMatch(activeScenario) : startNewAiMatch(currentDiffKey)
                     });
                 }
             }, 900);
@@ -1858,13 +1973,14 @@ document.addEventListener('DOMContentLoaded', () => {
         overlayEl.classList.add('show');
     };
 
-    const startNewAiMatch = (diffKey) => {
+    const startNewAiMatch = (diffKey, scenario = null) => {
         matchToken++;
         stopTurnTimer();
         clearPendingTimeouts();
         stopPvpPolling();
         stopLobbyPolling();
 
+        activeScenario = scenario;
         playMode = 'ai';
         viewMode = 'game';
         selectedMobileCard = null;
@@ -1876,26 +1992,42 @@ document.addEventListener('DOMContentLoaded', () => {
         currentDiffKey = DIFF_CONFIG[diffKey] ? diffKey : 'apprentice';
         const pl = createFreshSide();
         const ai = createFreshSide();
-        drawCards(pl, 10);
-        drawCards(ai, 10);
 
-        const initGeo = GEOGRAPHIES.includes(selectedPreferredGeo)
-            ? selectedPreferredGeo
-            : GEOGRAPHIES[Math.floor(Math.random() * GEOGRAPHIES.length)];
+        if (scenario && Array.isArray(scenario.guaranteedCards)) {
+            scenario.guaranteedCards.forEach((cid) => {
+                const idx = pl.deck.findIndex((c) => c.id === cid);
+                if (idx >= 0) pl.hand.push(pl.deck.splice(idx, 1)[0]);
+            });
+            drawCards(pl, Math.max(0, (scenario.playerHandSize || 9) - pl.hand.length));
+            drawCards(ai, scenario.aiHandSize || 10);
+        } else {
+            drawCards(pl, 10);
+            drawCards(ai, 10);
+        }
+
+        const initGeo = scenario
+            ? scenario.geography
+            : (GEOGRAPHIES.includes(selectedPreferredGeo)
+                ? selectedPreferredGeo
+                : GEOGRAPHIES[Math.floor(Math.random() * GEOGRAPHIES.length)]);
+
+        const introLog = scenario
+            ? `${scenario.icon} ${t(scenario.titleKey, scenario.titleFallback)} — 🗺 ${geoLabel(initGeo)}`
+            : `🗺 ${geoLabel(initGeo)} — ${selectedGeoMode === 'DynamicPerRound' ? t('Mubareze_Geo_Mode_DynamicPerRound', 'Her Raunt Değişen') : t('Mubareze_Geo_Mode_FixedPerMatch', 'Sabit')}`;
 
         state = {
             phase: 'mulligan',
             isMatchOver: false,
             round: 1,
             turn: 'player',
-            mulligansLeft: 2,
+            mulligansLeft: scenario ? 1 : 2,
             pendingHornCard: null,
-            geoMode: selectedGeoMode,
+            geoMode: scenario ? scenario.geoMode : selectedGeoMode,
             geography: initGeo,
             weather: { melee: false, ranged: false, siege: false },
             player: pl,
             ai,
-            battleLog: [`🗺 ${geoLabel(initGeo)} — ${selectedGeoMode === 'DynamicPerRound' ? t('Mubareze_Geo_Mode_DynamicPerRound', 'Her Raunt Değişen') : t('Mubareze_Geo_Mode_FixedPerMatch', 'Sabit')}`],
+            battleLog: [introLog],
             elapsedSeconds: 0,
             turnRemainingSeconds: 30,
             totalPlayerMatchPower: 0,

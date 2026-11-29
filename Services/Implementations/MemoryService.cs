@@ -47,7 +47,7 @@ public class MemoryService : IMemoryService
             return await _context.Memories
                 .AsNoTracking()
                 .Where(m => m.IsApproved)
-                .OrderByDescending(m => m.CreatedAt)
+                .OrderByDescending(m => m.MemoryDate ?? m.CreatedAt)
                 .Take(60)
                 .Select(m => new Memory
                 {
@@ -56,6 +56,8 @@ public class MemoryService : IMemoryService
                     ImageFileName = m.ImageFileName,
                     IsApproved = m.IsApproved,
                     CreatedAt = m.CreatedAt,
+                    MemoryDate = m.MemoryDate,
+                    Location = m.Location,
                     SubmitterIpHash = string.Empty // Güvenlik & Projeksiyon: UI'a sızdırılmaz
                 })
                 .ToListAsync();
@@ -95,7 +97,7 @@ public class MemoryService : IMemoryService
     }
 
     /// <inheritdoc/>
-    public async Task AddPendingMemoryAsync(string description, IFormFile file, string ipAddress)
+    public async Task AddPendingMemoryAsync(string description, IFormFile file, string ipAddress, string? location = null, DateTime? memoryDate = null)
     {
         var safeFileName = await _imageService.ProcessAndSavePendingAsync(file);
 
@@ -103,12 +105,21 @@ public class MemoryService : IMemoryService
             ? "unknown"
             : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ipAddress)));
 
+        var cleanLocation = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
+        if (cleanLocation != null && cleanLocation.Length > 100) cleanLocation = cleanLocation[..100];
+
+        var safeDate = memoryDate.HasValue && memoryDate.Value.Year is >= 1950 and <= 2100
+            ? DateTime.SpecifyKind(memoryDate.Value, DateTimeKind.Utc)
+            : (DateTime?)null;
+
         var memory = new Memory
         {
             Description = description.Trim(),
             ImageFileName = safeFileName,
             IsApproved = false,
             CreatedAt = DateTime.UtcNow,
+            MemoryDate = safeDate,
+            Location = cleanLocation,
             SubmitterIpHash = ipHash
         };
 

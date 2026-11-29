@@ -4,11 +4,13 @@ namespace Nights.Infrastructure.Security;
 
 /// <summary>
 /// Bağlantı dizelerindeki ${DBPASS} / ${DB_PASSWORD} yer tutucularını
-/// ortam değişkenlerinden güvenli biçimde çözer. Parola asla loga veya hata mesajına yazılmaz.
+/// yalnızca eşleşen ortam değişkeninden güvenli biçimde çözer.
+/// Farklı projelerin (örn. DB_PASSWORD) parolalarının yanlışlıkla enjekte edilmesini önler.
+/// Parola asla loga veya hata mesajına yazılmaz.
 /// </summary>
 public static partial class ConnectionStringResolver
 {
-    [GeneratedRegex(@"\$\{(DBPASS|DB_PASSWORD)\}", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\$\{(?<name>DBPASS|DB_PASSWORD|NIGHTS_DBPASS)\}", RegexOptions.IgnoreCase)]
     private static partial Regex DbPassPlaceholderRegex();
 
     public static string Resolve(string? rawConnectionString)
@@ -24,19 +26,26 @@ public static partial class ConnectionStringResolver
             return rawConnectionString;
         }
 
-        var dbPass = Environment.GetEnvironmentVariable("DBPASS");
-        if (string.IsNullOrEmpty(dbPass))
+        return DbPassPlaceholderRegex().Replace(rawConnectionString, match =>
         {
-            dbPass = Environment.GetEnvironmentVariable("DB_PASSWORD");
-        }
+            var varName = match.Groups["name"].Value.ToUpperInvariant();
+            var value = Environment.GetEnvironmentVariable(varName);
 
-        if (string.IsNullOrEmpty(dbPass))
-        {
-            throw new InvalidOperationException(
-                "Veritabanı bağlantı dizesindeki ${DBPASS} yer tutucusu çözülemedi. " +
-                "Lütfen 'DBPASS' (veya 'DB_PASSWORD') ortam değişkenini tanımlayarak uygulamayı başlatın.");
-        }
+            // ${DBPASS} için yalnızca projeye özel NIGHTS_DBPASS opsiyonel önceliği desteklenir;
+            // başka projelerin kullandığı DB_PASSWORD değişkenine sessiz fallback yapılmaz.
+            if (string.IsNullOrEmpty(value) && varName == "DBPASS")
+            {
+                value = Environment.GetEnvironmentVariable("NIGHTS_DBPASS");
+            }
 
-        return DbPassPlaceholderRegex().Replace(rawConnectionString, _ => dbPass);
+            if (string.IsNullOrEmpty(value))
+            {
+                throw new InvalidOperationException(
+                    $"Veritabanı bağlantı dizesindeki ${{{varName}}} yer tutucusu çözülemedi. " +
+                    $"Lütfen '{varName}' ortam değişkenini tanımlayarak uygulamayı başlatın (örn: export {varName}='...').");
+            }
+
+            return value;
+        });
     }
 }

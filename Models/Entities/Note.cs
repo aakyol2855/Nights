@@ -17,6 +17,7 @@ public class Note : ISoftDeletable
     public bool IsAdminNote { get; set; } = false;
     public bool IsPinned { get; set; } = false;
     public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;
+    public string Tags { get; set; } = string.Empty;
 
     public int WordCount { get; set; } = 0;
 

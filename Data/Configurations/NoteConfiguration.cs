@@ -13,6 +13,7 @@ public class NoteConfiguration : IEntityTypeConfiguration<Note>
         builder.Property(e => e.Content).IsRequired();
         builder.Property(e => e.UserId).HasMaxLength(450).IsRequired();
         builder.Property(e => e.AuthorName).HasMaxLength(256).IsRequired();
+        builder.Property(e => e.Tags).HasMaxLength(250).IsRequired().HasDefaultValue(string.Empty);
         builder.Property(e => e.IsDeleted).IsRequired().HasDefaultValue(false);
         builder.Property(e => e.Visibility).IsRequired().HasDefaultValue(NoteVisibility.HalfPrivate).HasSentinel((NoteVisibility)(-1));
 

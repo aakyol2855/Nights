@@ -1,9 +1,13 @@
 using System.Security.Claims;
+using System.Text;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
+using Nights.Models.Entities;
 using Nights.Models.ViewModels;
+using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
@@ -21,19 +25,27 @@ public class NotesController : Controller
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(int page = 1, string? tag = null)
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
         var hasJournalAccess = DivanPermissions.HasJournalAccess(User);
+        var normTag = NoteService.NormalizeSingleTag(tag);
 
-        // Anonim ve standart kullanıcılar yalnızca Public notları görür;
-        // JournalWriter / Admin / SuperAdmin hem Public hem HalfPrivate notları görür ve yazabilir.
         var (notes, totalCount, totalPages) = await _noteService.GetNotesPagedAsync(
-            page, 15, includeHalfPrivate: hasJournalAccess);
+            page, 15, includeHalfPrivate: hasJournalAccess, tag: normTag);
+
+        var availableTags = await _noteService.GetAvailableTagsAsync(includeHalfPrivate: hasJournalAccess);
+
+        // OpenGraph (yalnızca genel sayfa bilgisi; HalfPrivate içerik sızdırılmaz)
+        ViewData["OgTitle"] = normTag != null ? $"#{normTag} — Varaklar (Günlük)" : "Varaklar — DİVAN Günlük";
+        ViewData["OgDescription"] = "DİVAN dijital arşivindeki herkese açık (Public) teknik notlar, yazılar ve düşünceler.";
+        ViewData["OgType"] = "website";
 
         var viewModel = new NoteListViewModel
         {
             Notes = notes,
+            AvailableTags = availableTags,
+            ActiveTag = normTag,
             CanCreate = hasJournalAccess,
             CanSeeHalfPrivate = hasJournalAccess,
             IsAdmin = isAdmin,
@@ -43,6 +55,81 @@ public class NotesController : Controller
         };
 
         return View(viewModel);
+    }
+
+    [HttpGet]
+    [AllowAnonymous]
+    public async Task<IActionResult> Detail(int id)
+    {
+        var note = await _noteService.GetByIdAsync(id);
+        if (note == null) return NotFound();
+
+        var hasJournalAccess = DivanPermissions.HasJournalAccess(User);
+        if (note.Visibility == NoteVisibility.HalfPrivate && !hasJournalAccess)
+        {
+            // HalfPrivate notlar doğrudan URL ile de yetkisiz kullanıcılara sızdırılmaz
+            return NotFound();
+        }
+
+        if (note.Visibility == NoteVisibility.Public)
+        {
+            var snippet = note.Content.Length > 180 ? note.Content[..177] + "..." : note.Content;
+            ViewData["OgTitle"] = note.Title;
+            ViewData["OgDescription"] = snippet;
+            ViewData["OgType"] = "article";
+        }
+        else
+        {
+            ViewData["DisableOpenGraph"] = true;
+        }
+
+        ViewBag.ReadingMinutes = NoteService.EstimateReadingMinutes(note.WordCount);
+        ViewBag.ParsedTags = NoteService.ParseTags(note.Tags);
+        return View(note);
+    }
+
+    [HttpGet("/Journal/Rss")]
+    [HttpGet("/Notes/Rss")]
+    [AllowAnonymous]
+    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    public async Task<IActionResult> Rss()
+    {
+        // RSS akışında YALNIZCA Public ve silinmemiş notlar yayınlanır
+        var publicNotes = await _noteService.GetPublicNotesForRssAsync(25);
+        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+
+        var channel = new XElement("channel",
+            new XElement("title", "DİVAN — Varaklar (Public Journal)"),
+            new XElement("link", $"{baseUrl}/Notes"),
+            new XElement("description", "DİVAN kişisel dijital arşivinden herkese açık teknik notlar ve yazılar."),
+            new XElement("language", "tr-TR"),
+            new XElement("lastBuildDate", DateTime.UtcNow.ToString("R")));
+
+        foreach (var note in publicNotes)
+        {
+            var itemUrl = $"{baseUrl}/Notes/Detail/{note.Id}";
+            var summary = note.Content.Length > 320 ? note.Content[..317] + "..." : note.Content;
+            var item = new XElement("item",
+                new XElement("title", note.Title),
+                new XElement("link", itemUrl),
+                new XElement("guid", new XAttribute("isPermaLink", "true"), itemUrl),
+                new XElement("pubDate", note.CreatedAt.ToUniversalTime().ToString("R")),
+                new XElement("description", summary));
+
+            foreach (var tag in NoteService.ParseTags(note.Tags))
+            {
+                item.Add(new XElement("category", tag));
+            }
+
+            channel.Add(item);
+        }
+
+        var rssDoc = new XDocument(
+            new XDeclaration("1.0", "utf-8", null),
+            new XElement("rss", new XAttribute("version", "2.0"), channel));
+
+        var xml = rssDoc.Declaration + Environment.NewLine + rssDoc.Root;
+        return Content(xml, "application/rss+xml", Encoding.UTF8);
     }
 
     [HttpPost]
@@ -70,7 +157,7 @@ public class NotesController : Controller
         var authorName = User.Identity?.Name ?? "Misafir";
 
         var (success, message, note) = await _noteService.CreateNoteAsync(
-            model.Title, model.Content, model.IsPinned, model.Visibility, userId, authorName, isAdmin);
+            model.Title, model.Content, model.IsPinned, model.Visibility, model.Tags, userId, authorName, isAdmin);
 
         return Json(new { success, message, noteId = note?.Id });
     }
@@ -94,7 +181,7 @@ public class NotesController : Controller
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
         var (success, message) = await _noteService.UpdateNoteAsync(
-            model.Id, model.Title, model.Content, model.IsPinned, model.Visibility, userId, isAdmin);
+            model.Id, model.Title, model.Content, model.IsPinned, model.Visibility, model.Tags, userId, isAdmin);
 
         return Json(new { success, message });
     }

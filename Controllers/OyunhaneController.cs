@@ -12,6 +12,7 @@ public class OyunhaneController : Controller
     private readonly IGameRegistryService _gameRegistry;
     private readonly IGameScoreService _scoreService;
     private readonly IGameSettingService _settingService;
+    private readonly ISeasonBadgeService _seasonBadgeService;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<OyunhaneController> _logger;
 
@@ -53,19 +54,25 @@ public class OyunhaneController : Controller
         "Mubareze_PvP_InviteCodePlaceholder", "Mubareze_PvP_JoinByCodeBtn",
         "Mubareze_PvP_WaitingApproval", "Mubareze_PvP_CancelInvite",
         "Mubareze_PvP_CopyCode", "Mubareze_PvP_CodeCopied", "Mubareze_PvP_ShareCodeHint",
-        "Mubareze_PlayCardBtn", "Mubareze_MatchEnded"
+        "Mubareze_PlayCardBtn", "Mubareze_MatchEnded",
+        "Mubareze_Mode_Scenarios", "Mubareze_Scenario_StartBtn",
+        "Mubareze_Scenario_Plevne_Title", "Mubareze_Scenario_Plevne_Desc",
+        "Mubareze_Scenario_Vienna_Title", "Mubareze_Scenario_Vienna_Desc",
+        "Mubareze_Scenario_Mohacs_Title", "Mubareze_Scenario_Mohacs_Desc"
     ];
 
     public OyunhaneController(
         IGameRegistryService gameRegistry,
         IGameScoreService scoreService,
         IGameSettingService settingService,
+        ISeasonBadgeService seasonBadgeService,
         IStringLocalizer<SharedResource> localizer,
         ILogger<OyunhaneController> logger)
     {
         _gameRegistry = gameRegistry;
         _scoreService = scoreService;
         _settingService = settingService;
+        _seasonBadgeService = seasonBadgeService;
         _localizer = localizer;
         _logger = logger;
     }
@@ -81,12 +88,16 @@ public class OyunhaneController : Controller
             .ToList();
 
         var topTier = await _scoreService.GetGlobalTopTierListAsync(User, HttpContext.Session, ct);
+        var recentBadges = await _seasonBadgeService.GetRecentBadgesAsync(8, ct);
+        var playerBadges = await _seasonBadgeService.GetBadgesByPlayerAsync(ct);
 
         var vm = new OyunhaneIndexViewModel
         {
             Games = enabledGames,
             GameSettings = settingsMap,
             GlobalTopTier = topTier,
+            RecentSeasonBadges = recentBadges,
+            PlayerBadges = playerBadges,
             IsAuthenticated = User.Identity?.IsAuthenticated == true
         };
 

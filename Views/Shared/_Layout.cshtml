@@ -15,6 +15,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - @settings.LogoText | @settings.LogoSubText</title>
+    <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/Journal/Rss" />
+
+    @if (!(ViewData["DisableOpenGraph"] is true))
+    {
+        var ogTitle = ViewData["OgTitle"] as string ?? $"{ViewData["Title"]} - {settings.LogoText}";
+        var ogDesc = ViewData["OgDescription"] as string ?? settings.QuoteText;
+        var ogType = ViewData["OgType"] as string ?? "website";
+        var ogUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}";
+        var ogImgPath = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/divan-hero-bg.jpg";
+        var ogImage = ogImgPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? ogImgPath : $"{Context.Request.Scheme}://{Context.Request.Host}{ogImgPath}";
+        <meta name="description" content="@ogDesc" />
+        <meta property="og:title" content="@ogTitle" />
+        <meta property="og:description" content="@ogDesc" />
+        <meta property="og:type" content="@ogType" />
+        <meta property="og:url" content="@ogUrl" />
+        <meta property="og:image" content="@ogImage" />
+        <meta property="og:site_name" content="@settings.LogoText" />
+        <meta name="twitter:card" content="summary_large_image" />
+    }
+    else
+    {
+        <meta name="robots" content="noindex, nofollow" />
+    }
     
     <!-- Sayfa Yüklenirken Tema Flaşını Önleyen Hızlı Betik -->
     <script>

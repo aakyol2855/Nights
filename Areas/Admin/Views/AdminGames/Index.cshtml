@@ -101,4 +101,79 @@
             </form>
         </div>
     }
+
+    <!-- SEZONLUK ŞAMPİYONLUK ROZETLERİ YÖNETİMİ -->
+    @{
+        var seasonBadges = ViewBag.SeasonBadges as List<Nights.Models.Entities.SeasonBadge> ?? new();
+        var currentMonthKey = ViewBag.CurrentMonthKey as string ?? DateTime.UtcNow.ToString("yyyy-MM");
+        var currentWeekKey = ViewBag.CurrentWeekKey as string ?? "2026-W48";
+    }
+    <div class="divan-corner-box ottoman-frame" style="padding: 1.75rem 2rem; margin-top: 0.5rem;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <h2 style="font-size: 1.5rem; color: var(--gold-bright); margin: 0 0 0.35rem;">
+            ♛ Sezon Kapatma &amp; Şampiyonluk Rozeti Atama
+        </h2>
+        <p style="font-size: 0.86rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            Mevcut skorları silmeden aylık (<code>@currentMonthKey</code>) veya haftalık (<code>@currentWeekKey</code>) dönemin liderine kalıcı şampiyonluk rozeti atayın.
+        </p>
+
+        <form asp-area="Admin" asp-controller="AdminGames" asp-action="CloseSeason" method="post" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.85rem; align-items: end; margin-bottom: 1.5rem;">
+            @Html.AntiForgeryToken()
+            <div>
+                <label class="form-label">Dönem Tipi</label>
+                <select name="periodType" class="form-control">
+                    <option value="Monthly">Aylık (yyyy-MM)</option>
+                    <option value="Weekly">Haftalık (yyyy-Www)</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Dönem Anahtarı</label>
+                <input type="text" name="seasonKey" value="@currentMonthKey" class="form-control" required placeholder="@currentMonthKey" />
+            </div>
+            <div>
+                <label class="form-label">Kapsam</label>
+                <select name="gameSlug" class="form-control">
+                    <option value="mubareze">MÜBAREZE</option>
+                    <option value="global">Genel Top-Tier</option>
+                    <option value="sudoku">Sudoku</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Rozet Unvanı</label>
+                <input type="text" name="badgeTitle" value="Ayın Serdarı" maxlength="80" class="form-control" required />
+            </div>
+            <div>
+                <button type="submit" class="btn-divan-primary" style="width: 100%; justify-content: center; padding: 0.65rem 1rem; font-size: 0.86rem;">
+                    <span>♛ Şampiyonu Mühürle</span>
+                </button>
+            </div>
+        </form>
+
+        @if (seasonBadges.Any())
+        {
+            <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+                @foreach (var b in seasonBadges)
+                {
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; padding: 0.65rem 0.9rem; background: var(--bg-surface); border: 1px solid rgba(197, 160, 89, 0.25); border-radius: var(--radius-sm);">
+                        <div style="font-size: 0.88rem; color: var(--text-white);">
+                            <span style="color: var(--gold-bright); font-weight: 700;">@b.BadgeIcon @b.BadgeTitle</span>
+                            &bull; <strong>@b.PlayerDisplayName</strong>
+                            <span style="color: var(--text-muted); font-size: 0.8rem;">(@b.SeasonKey • @b.GameSlug • Skor: @b.WinningScore)</span>
+                        </div>
+                        <form asp-area="Admin" asp-controller="AdminGames" asp-action="RevokeBadge" method="post" style="margin: 0;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="badgeId" value="@b.Id" />
+                            <button type="submit" class="btn-danger-soft" data-confirm="Bu sezon rozetini kaldırmak istiyor musunuz?" style="padding: 0.28rem 0.7rem; font-size: 0.78rem;">
+                                Kaldır
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
 </div>

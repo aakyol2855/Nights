@@ -145,6 +145,13 @@
                             <div class="tier-player-meta">
                                 <div class="tier-player-name">
                                     <span>@entry.PlayerDisplayName</span>
+                                    @if (Model.PlayerBadges.TryGetValue(entry.PlayerDisplayName, out var pBadges) && pBadges.Any())
+                                    {
+                                        var topBadge = pBadges.First();
+                                        <span class="badge-ottoman" style="font-size: 0.66rem; padding: 0.08rem 0.42rem; margin-left: 0.25rem;" title="@topBadge.SeasonKey">
+                                            @topBadge.BadgeIcon @topBadge.BadgeTitle
+                                        </span>
+                                    }
                                     @if (entry.IsGuestSession)
                                     {
                                         <span class="guest-pill">@L["Games_GuestPill"]</span>
@@ -162,6 +169,25 @@
                     }
                 }
             </div>
+
+            <!-- Sezon Şampiyonları Mühürleri -->
+            @if (Model.RecentSeasonBadges.Any())
+            {
+                <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid rgba(197, 160, 89, 0.22);">
+                    <div style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.5rem;">
+                        ♛ @L["Games_SeasonChampionsTitle"]
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                        @foreach (var sb in Model.RecentSeasonBadges.Take(5))
+                        {
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.78rem; padding: 0.35rem 0.55rem; border-radius: var(--radius-sm); background: rgba(197, 160, 89, 0.08); border: 1px solid rgba(197, 160, 89, 0.22);">
+                                <span><strong style="color: var(--gold-bright);">@sb.BadgeIcon @sb.BadgeTitle</strong> &bull; @sb.PlayerDisplayName</span>
+                                <span style="color: var(--text-muted); font-family: monospace;">@sb.SeasonKey</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
 
             <!-- Puan Dağıtım Özeti -->
             <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid rgba(197, 160, 89, 0.16); font-size: 0.76rem; color: var(--text-dim);">

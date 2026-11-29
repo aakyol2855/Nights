@@ -129,7 +129,7 @@ public class DemosController : ControllerBase
     }
 
     [HttpPost("stop")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Stop(CancellationToken ct)
     {

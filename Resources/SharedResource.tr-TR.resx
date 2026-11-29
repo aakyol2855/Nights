@@ -377,4 +377,29 @@
   <data name="Auth_NewPassword" xml:space="preserve"><value>Yeni Parola</value></data>
   <data name="Auth_ResetPasswordSubmit" xml:space="preserve"><value>Parolayı Güncelle</value></data>
   <data name="Auth_ResetPasswordSuccess" xml:space="preserve"><value>Parolanız başarıyla güncellendi! Artık yeni parolanızla giriş yapabilirsiniz.</value></data>
+  <data name="Games_SeasonChampionsTitle" xml:space="preserve"><value>Sezon Şampiyonları Mühürleri</value></data>
+  <data name="Mubareze_Mode_Scenarios" xml:space="preserve"><value>Tarihi Senaryolar</value></data>
+  <data name="Mubareze_Scenario_StartBtn" xml:space="preserve"><value>Senaryoyu Başlat</value></data>
+  <data name="Mubareze_Scenario_Plevne_Title" xml:space="preserve"><value>Plevne Müdafaası</value></data>
+  <data name="Mubareze_Scenario_Plevne_Desc" xml:space="preserve"><value>Sarp Geçit üzerinde 8 savunma kartıyla 10 kartlık düşman taarruzunu 2 tur durdur!</value></data>
+  <data name="Mubareze_Scenario_Vienna_Title" xml:space="preserve"><value>Viyana Kuşatması</value></data>
+  <data name="Mubareze_Scenario_Vienna_Desc" xml:space="preserve"><value>Puslu Vadi altında ağır topçu bataryalarıyla (Şahi + Balyemez + Humbaracı) surları yar!</value></data>
+  <data name="Mubareze_Scenario_Mohacs_Title" xml:space="preserve"><value>Mohaç Akını</value></data>
+  <data name="Mubareze_Scenario_Mohacs_Desc" xml:space="preserve"><value>Açık Bozkırda süvari ve akıncı öncüleriyle yüksek kritik bonusunu kullanarak zafer kazan!</value></data>
+  <data name="Notes_TagsLabel" xml:space="preserve"><value>Etiketler (virgülle ayırın):</value></data>
+  <data name="Notes_TagsPlaceholder" xml:space="preserve"><value>Örn: #dotnet, #linux, #oyun-tasarimi, #tarih</value></data>
+  <data name="Notes_ReadingMinutes" xml:space="preserve"><value>dk okuma</value></data>
+  <data name="Notes_RssLink" xml:space="preserve"><value>RSS Akışı</value></data>
+  <data name="Notes_AllTags" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Memories_LocationLabel" xml:space="preserve"><value>Şehir / Konum (Opsiyonel):</value></data>
+  <data name="Memories_LocationPlaceholder" xml:space="preserve"><value>Örn: İstanbul, Strazburg, Giresun</value></data>
+  <data name="Memories_DateLabel" xml:space="preserve"><value>Anı Tarihi (Opsiyonel):</value></data>
+  <data name="Memories_ViewTimeline" xml:space="preserve"><value>Zaman Çizelgesi</value></data>
+  <data name="Memories_ViewGrid" xml:space="preserve"><value>Dijital Defter</value></data>
+  <data name="Memories_FilterYear" xml:space="preserve"><value>Yıl / Dönem</value></data>
+  <data name="Memories_FilterLocation" xml:space="preserve"><value>Şehir / Konum</value></data>
+  <data name="Memories_FilterSearch" xml:space="preserve"><value>Anahtar Kelime</value></data>
+  <data name="Memories_FilterSearchPlaceholder" xml:space="preserve"><value>Açıklama veya konum ara...</value></data>
+  <data name="Memories_FilterAll" xml:space="preserve"><value>Tümü</value></data>
+  <data name="Memories_FilterBtn" xml:space="preserve"><value>Süz</value></data>
 </root>

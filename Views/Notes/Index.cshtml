@@ -57,6 +57,11 @@
                               placeholder="@(Model.IsAdmin ? L["Notes_ContentPlaceholderAdmin"] : L["Notes_ContentPlaceholderUser"])"></textarea>
                 </div>
 
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label for="noteTags" class="form-label">@L["Notes_TagsLabel"]</label>
+                    <input type="text" id="noteTags" class="form-control" maxlength="250" placeholder="@L["Notes_TagsPlaceholder"]" />
+                </div>
+
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem;">
                     <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -96,15 +101,40 @@
         </div>
     </div>
 
-    <!-- Notlar Listesi -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem;">
-        <h2 style="font-family: var(--font-serif); font-size: 1.85rem; color: var(--text-white);">
+    <!-- Notlar Listesi & Etiket Filtreleme + RSS -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+        <h2 style="font-family: var(--font-serif); font-size: 1.85rem; color: var(--text-white); margin: 0;">
             @L["Notes_SavedHeading"] (@Model.TotalCount)
+            @if (!string.IsNullOrWhiteSpace(Model.ActiveTag))
+            {
+                <span class="badge-ottoman" style="font-size: 0.85rem; vertical-align: middle; margin-left: 0.45rem;">#@Model.ActiveTag</span>
+            }
         </h2>
-        <span style="font-size: 0.88rem; color: var(--text-muted);">
-            @L["Notes_Page"] @Model.CurrentPage / @Model.TotalPages
-        </span>
+        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            <a href="/Journal/Rss" target="_blank" rel="noopener" class="btn-ottoman-outline" style="min-height: 32px; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
+                📡 @L["Notes_RssLink"]
+            </a>
+            <span style="font-size: 0.88rem; color: var(--text-muted);">
+                @L["Notes_Page"] @Model.CurrentPage / @Model.TotalPages
+            </span>
+        </div>
     </div>
+
+    @if (Model.AvailableTags.Any())
+    {
+        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.5rem; align-items: center;">
+            <a asp-action="Index" class="@(string.IsNullOrWhiteSpace(Model.ActiveTag) ? "btn-divan-primary" : "btn-ottoman-outline")" style="min-height: 30px; padding: 0.2rem 0.7rem; font-size: 0.78rem;">
+                @L["Notes_AllTags"]
+            </a>
+            @foreach (var tg in Model.AvailableTags)
+            {
+                var isAct = string.Equals(Model.ActiveTag, tg, StringComparison.OrdinalIgnoreCase);
+                <a asp-action="Index" asp-route-tag="@tg" class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")" style="min-height: 30px; padding: 0.2rem 0.7rem; font-size: 0.78rem;">
+                    #@tg
+                </a>
+            }
+        </div>
+    }
 
     @if (!Model.Notes.Any())
     {
@@ -125,6 +155,8 @@
             {
                 var isAuthor = currentUserId == note.UserId;
                 var canEdit = Model.IsAdmin || isAuthor;
+                var readingMin = Nights.Services.Implementations.NoteService.EstimateReadingMinutes(note.WordCount);
+                var noteTags = Nights.Services.Implementations.NoteService.ParseTags(note.Tags);
 
                 <div class="divan-corner-box" id="note-card-@note.Id" style="padding: 1.6rem 2rem;">
                     <span class="divan-corner c-tl"></span>
@@ -133,7 +165,7 @@
                     <span class="divan-corner c-br"></span>
 
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
                             @if (note.IsPinned)
                             {
                                 <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.2); border-color: var(--gold-primary);">
@@ -152,8 +184,11 @@
                                     🔒 @L["Notes_Visibility_HalfPrivate"]
                                 </span>
                             }
+                            <span class="badge-ottoman" style="font-size: 0.74rem;">
+                                ⏱ @readingMin @L["Notes_ReadingMinutes"]
+                            </span>
                             <h3 style="font-family: var(--font-serif); font-size: 1.5rem; color: var(--text-white); margin: 0;">
-                                @note.Title
+                                <a asp-action="Detail" asp-route-id="@note.Id" style="color: inherit; text-decoration: none;">@note.Title</a>
                             </h3>
                         </div>
 
@@ -165,6 +200,7 @@
                                         data-id="@note.Id"
                                         data-title="@note.Title"
                                         data-content="@note.Content"
+                                        data-tags="@note.Tags"
                                         data-pinned="@(note.IsPinned ? "true" : "false")"
                                         data-visibility="@((int)note.Visibility)"
                                         style="min-height: 32px; padding: 0.25rem 0.65rem; font-size: 0.8rem;">
@@ -180,7 +216,19 @@
                         }
                     </div>
 
-                    <div style="font-size: 0.95rem; color: var(--text-main); line-height: 1.7; white-space: pre-wrap; margin-bottom: 1.25rem;">@note.Content</div>
+                    <div style="font-size: 0.95rem; color: var(--text-main); line-height: 1.7; white-space: pre-wrap; margin-bottom: 0.85rem;">@note.Content</div>
+
+                    @if (noteTags.Any())
+                    {
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem;">
+                            @foreach (var tg in noteTags)
+                            {
+                                <a asp-action="Index" asp-route-tag="@tg" class="badge-ottoman" style="text-decoration: none; font-size: 0.72rem; padding: 0.12rem 0.52rem;">
+                                    #@tg
+                                </a>
+                            }
+                        </div>
+                    }
 
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
                         <div style="display: flex; gap: 1rem; align-items: center;">
@@ -262,6 +310,11 @@
                     }
                 </div>
                 <textarea id="editNoteContent" class="form-control" rows="6" required></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label for="editNoteTags" class="form-label">@L["Notes_TagsLabel"]</label>
+                <input type="text" id="editNoteTags" class="form-control" maxlength="250" placeholder="@L["Notes_TagsPlaceholder"]" />
             </div>
 
             <div class="form-group" style="margin-bottom: 1.25rem;">

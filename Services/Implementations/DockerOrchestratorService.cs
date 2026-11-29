@@ -23,6 +23,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _configuration;
+    private readonly IDemoDatabaseProvisioner _dbProvisioner;
     private readonly ILogger<DockerOrchestratorService> _logger;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -49,11 +50,13 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
         IServiceScopeFactory scopeFactory,
         IWebHostEnvironment env,
         IConfiguration configuration,
+        IDemoDatabaseProvisioner dbProvisioner,
         ILogger<DockerOrchestratorService> logger)
     {
         _scopeFactory = scopeFactory;
         _env = env;
         _configuration = configuration;
+        _dbProvisioner = dbProvisioner;
         _logger = logger;
 
         var idleMinutes = _configuration.GetValue<int?>("DemoOrchestrator:IdleTimeoutMinutes") ?? 15;
@@ -311,15 +314,37 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 args.Add(_sharedDemoNetwork);
             }
 
-            // Ortam değişkenlerini güvenli ayrıştır
+            // Ortam değişkenlerini merkezi allowlist/blocklist filtresiyle ayrıştır
             var envPairs = ParseEnvironmentVariables(project.EnvironmentVariables);
             if (!envPairs.ContainsKey("ASPNETCORE_ENVIRONMENT"))
             {
                 envPairs["ASPNETCORE_ENVIRONMENT"] = "Demo";
             }
 
+            // 3b. Tek seferlik izole demo veritabanı hazırlığı (Create If Not Exists) & bağlantı dizesi enjeksiyonu
+            var autoProvisionDb = _configuration.GetValue<bool?>("DemoOrchestrator:AutoProvisionDemoDatabase") ?? true;
+            if (autoProvisionDb && project.UseSharedDemoNetwork && !envPairs.ContainsKey("ConnectionStrings__DefaultConnection"))
+            {
+                var dbProvision = await _dbProvisioner.EnsureDemoDatabaseAsync(slug, ct);
+                if (!dbProvision.Success || string.IsNullOrWhiteSpace(dbProvision.ContainerConnectionString))
+                {
+                    return new DemoStartResult
+                    {
+                        Success = false,
+                        Message = dbProvision.Message
+                    };
+                }
+
+                envPairs["ConnectionStrings__DefaultConnection"] = dbProvision.ContainerConnectionString;
+                _logger.LogInformation(
+                    "[DockerOrchestrator] Demo veritabanı hazırlandı. Slug={Slug}, Db={Db}, CreatedNew={CreatedNew}",
+                    slug, dbProvision.DatabaseName, dbProvision.CreatedNew);
+            }
+
             foreach (var kv in envPairs)
             {
+                if (!ContainerCliHelper.IsSafeEnvironmentVariable(kv.Key, kv.Value))
+                    continue;
                 args.Add("-e");
                 args.Add($"{kv.Key}={kv.Value}");
             }
@@ -650,13 +675,6 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
         return null;
     }
 
-    private static readonly HashSet<string> BlockedEnvKeys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "LD_PRELOAD", "LD_LIBRARY_PATH", "PATH", "HOME", "USER", "SHELL",
-        "DOCKER_HOST", "PODMAN_HOST", "CONTAINER_HOST",
-        "DOTNET_STARTUP_HOOKS", "COMPLUS_StartupHooks"
-    };
-
     private static Dictionary<string, string> ParseEnvironmentVariables(string? rawEnv)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -679,11 +697,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
             var key = line[..eqIndex].Trim();
             var value = line[(eqIndex + 1)..].Trim();
 
-            if (key.Length <= 80 &&
-                value.Length <= 1024 &&
-                !value.Contains('\0') &&
-                !BlockedEnvKeys.Contains(key) &&
-                ValidEnvKeyRegex().IsMatch(key))
+            if (ContainerCliHelper.IsSafeEnvironmentVariable(key, value))
             {
                 result[key] = value;
             }

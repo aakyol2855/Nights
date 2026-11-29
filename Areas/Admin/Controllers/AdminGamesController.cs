@@ -12,13 +12,16 @@ public class AdminGamesController : Controller
 {
     private readonly IGameRegistryService _gameRegistry;
     private readonly IGameSettingService _gameSettingService;
+    private readonly ISeasonBadgeService _seasonBadgeService;
 
     public AdminGamesController(
         IGameRegistryService gameRegistry,
-        IGameSettingService gameSettingService)
+        IGameSettingService gameSettingService,
+        ISeasonBadgeService seasonBadgeService)
     {
         _gameRegistry = gameRegistry;
         _gameSettingService = gameSettingService;
+        _seasonBadgeService = seasonBadgeService;
     }
 
     public sealed class AdminGameSettingItemViewModel
@@ -46,7 +49,39 @@ public class AdminGamesController : Controller
             }
         }).ToList();
 
+        ViewBag.SeasonBadges = await _seasonBadgeService.GetRecentBadgesAsync(15, ct);
+        ViewBag.CurrentMonthKey = DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        ViewBag.CurrentWeekKey = $"{ISOWeek.GetYear(DateTime.UtcNow)}-W{ISOWeek.GetWeekOfYear(DateTime.UtcNow):D2}";
         return View(items);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CloseSeason(
+        string seasonKey,
+        string periodType,
+        string gameSlug,
+        string badgeTitle,
+        CancellationToken ct)
+    {
+        var (success, message, _) = await _seasonBadgeService.CloseSeasonAndAwardChampionAsync(
+            seasonKey, periodType, gameSlug, badgeTitle, User.Identity?.Name, ct);
+
+        if (success) TempData["SuccessMessage"] = message;
+        else TempData["ErrorMessage"] = message;
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RevokeBadge(int badgeId, CancellationToken ct)
+    {
+        var (success, message) = await _seasonBadgeService.SoftDeleteBadgeAsync(badgeId, User.Identity?.Name, ct);
+        if (success) TempData["SuccessMessage"] = message;
+        else TempData["ErrorMessage"] = message;
+
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpPost]

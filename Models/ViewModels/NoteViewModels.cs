@@ -6,6 +6,8 @@ namespace Nights.Models.ViewModels;
 public class NoteListViewModel
 {
     public List<Note> Notes { get; set; } = new();
+    public List<string> AvailableTags { get; set; } = new();
+    public string? ActiveTag { get; set; }
     public bool CanCreate { get; set; }
     public bool CanSeeHalfPrivate { get; set; }
     public bool IsAdmin { get; set; }
@@ -23,6 +25,9 @@ public class NoteCreateInputModel
     [Required(ErrorMessage = "Not içeriği boş bırakılamaz.")]
     public string Content { get; set; } = string.Empty;
 
+    [StringLength(250)]
+    public string? Tags { get; set; }
+
     public bool IsPinned { get; set; } = false;
     public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;
 }
@@ -37,6 +42,9 @@ public class NoteEditInputModel
 
     [Required(ErrorMessage = "Not içeriği boş bırakılamaz.")]
     public string Content { get; set; } = string.Empty;
+
+    [StringLength(250)]
+    public string? Tags { get; set; }
 
     public bool IsPinned { get; set; } = false;
     public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;

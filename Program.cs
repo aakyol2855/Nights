@@ -141,7 +141,8 @@ builder.Services.AddScoped<ITrashService, TrashService>();
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 builder.Services.AddHostedService<DivanTrashPurgeWorker>();
 
-// 3b. Docker On-Demand Demo Orkestrasyonu, 15 Dk Otomatik Uyku & YARP Reverse Proxy
+// 3b. Docker On-Demand Demo Orkestrasyonu, Tek Seferlik İzole Demo DB, 15 Dk Otomatik Uyku & YARP Reverse Proxy
+builder.Services.AddSingleton<IDemoDatabaseProvisioner, DemoDatabaseProvisioner>();
 builder.Services.AddSingleton<IDockerOrchestratorService, DockerOrchestratorService>();
 builder.Services.AddHostedService<DemoCleanupHostedService>();
 builder.Services.AddHttpForwarder();
@@ -152,6 +153,7 @@ builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
 builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
+builder.Services.AddScoped<ISeasonBadgeService, SeasonBadgeService>();
 builder.Services.AddScoped<IMubarezePvpService, MubarezePvpService>();
 
 builder.Services.AddDistributedMemoryCache();

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -8,19 +9,18 @@ using Nights.Services.Interfaces;
 namespace Nights.Services.Implementations;
 
 /// <summary>
-/// Özel Not Defteri Servisi.
-/// Performans & Mimari Kuralları:
-/// - AsNoTracking() tüm okuma sorgularında uygulanır.
-/// - Soft-Delete: Silinen notlar fiziksel olarak kaldırılmaz, IsDeleted = true yapılır.
-/// - In-Memory filtering iptal: Tüm WHERE, COUNT, TAKE ve SKIP sorguları SQL üzerinde çalışır.
-/// - IMemoryCache ile versiyon tabanlı önbellekleme kullanılır.
+/// Günlük (Varaklar) Servisi: Public/HalfPrivate görünürlük, normalize etiketleme,
+/// okuma süresi hesaplama, RSS feed kaynağı ve versiyonlu IMemoryCache.
 /// </summary>
-public class NoteService : INoteService
+public partial class NoteService : INoteService
 {
     private readonly ApplicationDbContext _context;
     private readonly IMemoryCache _cache;
     private readonly ILogger<NoteService> _logger;
     private const string NotesCacheTag = "cache_notes_version";
+
+    [GeneratedRegex(@"[^a-z0-9çğıöşü-]")]
+    private static partial Regex InvalidTagCharsRegex();
 
     public NoteService(
         ApplicationDbContext context,
@@ -32,15 +32,61 @@ public class NoteService : INoteService
         _logger = logger;
     }
 
+    /// <summary>
+    /// Kelime sayısına göre tahmini okuma süresini (dakika, en az 1 dk) hesaplar.
+    /// </summary>
+    public static int EstimateReadingMinutes(int wordCount)
+        => Math.Max(1, (int)Math.Ceiling(Math.Max(0, wordCount) / 200.0));
+
+    /// <summary>
+    /// Tek bir etiketi güvenli, küçük harfli ve URL dostu biçime normalize eder.
+    /// </summary>
+    public static string? NormalizeSingleTag(string? rawTag)
+    {
+        if (string.IsNullOrWhiteSpace(rawTag)) return null;
+        var clean = rawTag.Trim().TrimStart('#').ToLowerInvariant().Replace(' ', '-');
+        clean = InvalidTagCharsRegex().Replace(clean, string.Empty).Trim('-');
+        if (clean.Length < 2) return null;
+        return clean.Length > 32 ? clean[..32] : clean;
+    }
+
+    /// <summary>
+    /// Virgül veya boşlukla girilen etiket listesini normalize edip tekrarları kaldırır (en fazla 6 etiket).
+    /// </summary>
+    public static string NormalizeTags(string? rawTags)
+    {
+        if (string.IsNullOrWhiteSpace(rawTags)) return string.Empty;
+
+        var parts = rawTags.Split([',', ';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
+        var set = new List<string>();
+        foreach (var part in parts)
+        {
+            var norm = NormalizeSingleTag(part);
+            if (norm != null && !set.Contains(norm, StringComparer.Ordinal))
+            {
+                set.Add(norm);
+                if (set.Count >= 6) break;
+            }
+        }
+        return string.Join(",", set);
+    }
+
+    public static IReadOnlyList<string> ParseTags(string? normalizedTags)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedTags)) return Array.Empty<string>();
+        return normalizedTags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    }
+
     public async Task<(List<Note> notes, int totalCount, int totalPages)> GetNotesPagedAsync(
-        int page = 1, int pageSize = 15, bool includeHalfPrivate = false)
+        int page = 1, int pageSize = 15, bool includeHalfPrivate = false, string? tag = null)
     {
         if (page < 1) page = 1;
         if (pageSize < 1 || pageSize > 50) pageSize = 15;
 
+        var normTag = NormalizeSingleTag(tag);
         var cacheVersion = GetCacheVersion();
         var scope = includeHalfPrivate ? "all" : "public";
-        var cacheKey = $"notes_paged_{cacheVersion}_{scope}_{page}_{pageSize}";
+        var cacheKey = $"notes_paged_{cacheVersion}_{scope}_{normTag ?? "none"}_{page}_{pageSize}";
 
         return await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
@@ -53,6 +99,13 @@ public class NoteService : INoteService
             if (!includeHalfPrivate)
             {
                 query = query.Where(n => n.Visibility == NoteVisibility.Public);
+            }
+
+            if (normTag != null)
+            {
+                // Tam etiket eşleşmesi: ",tag," kontrolü ile kısmi alt-dize çakışmasını engeller
+                var wrapped = $",{normTag},";
+                query = query.Where(n => ("," + n.Tags + ",").Contains(wrapped));
             }
 
             var total = await query.CountAsync();
@@ -71,6 +124,52 @@ public class NoteService : INoteService
         });
     }
 
+    public async Task<List<string>> GetAvailableTagsAsync(bool includeHalfPrivate = false)
+    {
+        var cacheVersion = GetCacheVersion();
+        var scope = includeHalfPrivate ? "all" : "public";
+        var cacheKey = $"notes_tags_{cacheVersion}_{scope}";
+
+        return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15);
+
+            var query = _context.Notes
+                .AsNoTracking()
+                .Where(n => !n.IsDeleted && n.Tags != "");
+
+            if (!includeHalfPrivate)
+            {
+                query = query.Where(n => n.Visibility == NoteVisibility.Public);
+            }
+
+            var rawList = await query.Select(n => n.Tags).ToListAsync();
+            return rawList
+                .SelectMany(ParseTags)
+                .Distinct(StringComparer.Ordinal)
+                .OrderBy(t => t, StringComparer.Ordinal)
+                .Take(40)
+                .ToList();
+        }) ?? new List<string>();
+    }
+
+    public async Task<List<Note>> GetPublicNotesForRssAsync(int count = 25)
+    {
+        var cacheVersion = GetCacheVersion();
+        var cacheKey = $"notes_rss_public_{cacheVersion}_{count}";
+
+        return await _cache.GetOrCreateAsync(cacheKey, async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15);
+            return await _context.Notes
+                .AsNoTracking()
+                .Where(n => !n.IsDeleted && n.Visibility == NoteVisibility.Public)
+                .OrderByDescending(n => n.CreatedAt)
+                .Take(Math.Clamp(count, 1, 50))
+                .ToListAsync();
+        }) ?? new List<Note>();
+    }
+
     public async Task<Note?> GetByIdAsync(int id)
     {
         return await _context.Notes
@@ -78,7 +177,7 @@ public class NoteService : INoteService
     }
 
     public async Task<(bool success, string message, Note? note)> CreateNoteAsync(
-        string title, string content, bool isPinned, NoteVisibility visibility, string userId, string authorName, bool isAdmin)
+        string title, string content, bool isPinned, NoteVisibility visibility, string? tags, string userId, string authorName, bool isAdmin)
     {
         title = title?.Trim() ?? string.Empty;
         content = content?.Trim() ?? string.Empty;
@@ -90,8 +189,6 @@ public class NoteService : INoteService
             return (false, "Not içeriği boş bırakılamaz.", null);
 
         var words = CountWords(content);
-
-        // Kural: Admin sınırsız yazabilir. Diğer izinli kullanıcılar için 280 kelime sınırı.
         if (!isAdmin && words > 280)
         {
             _logger.LogWarning("[NoteService] Kelime sınırı aşıldı. UserId={UserId}, Words={Words}", userId, words);
@@ -99,6 +196,7 @@ public class NoteService : INoteService
         }
 
         var safeVisibility = Enum.IsDefined(visibility) ? visibility : NoteVisibility.HalfPrivate;
+        var normTags = NormalizeTags(tags);
 
         var note = new Note
         {
@@ -107,8 +205,9 @@ public class NoteService : INoteService
             UserId = userId,
             AuthorName = string.IsNullOrWhiteSpace(authorName) ? "Anonim" : authorName,
             IsAdminNote = isAdmin,
-            IsPinned = isAdmin && isPinned, // Yalnızca admin not sabitleyebilir
+            IsPinned = isAdmin && isPinned,
             Visibility = safeVisibility,
+            Tags = normTags,
             WordCount = words,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = null,
@@ -119,18 +218,17 @@ public class NoteService : INoteService
         await _context.SaveChangesAsync();
 
         InvalidateCache();
-        _logger.LogInformation("[NoteService] Yeni not oluşturuldu. NoteId={NoteId}, Visibility={Vis}, UserId={UserId}", note.Id, safeVisibility, userId);
+        _logger.LogInformation("[NoteService] Yeni not oluşturuldu. NoteId={NoteId}, Visibility={Vis}, Tags={Tags}", note.Id, safeVisibility, normTags);
         return (true, "Notunuz başarıyla kaydedildi.", note);
     }
 
     public async Task<(bool success, string message)> UpdateNoteAsync(
-        int id, string title, string content, bool isPinned, NoteVisibility visibility, string userId, bool isAdmin)
+        int id, string title, string content, bool isPinned, NoteVisibility visibility, string? tags, string userId, bool isAdmin)
     {
         var note = await _context.Notes.FirstOrDefaultAsync(n => n.Id == id && !n.IsDeleted);
         if (note == null)
             return (false, "Not bulunamadı.");
 
-        // Yetki: Not sahibi veya Admin güncelleyebilir
         if (!isAdmin && note.UserId != userId)
         {
             _logger.LogWarning("[NoteService] Yetkisiz düzenleme girişimi. NoteId={NoteId}, UserId={UserId}", id, userId);
@@ -147,8 +245,6 @@ public class NoteService : INoteService
             return (false, "Not içeriği boş bırakılamaz.");
 
         var words = CountWords(content);
-
-        // Admin olmayanlar için 280 kelime sınırı
         if (!isAdmin && words > 280)
         {
             return (false, $"İzin verilen kelime sınırını aştınız. Sizin için sınır 280 kelimedir (Girdiğiniz: {words} kelime).");
@@ -157,6 +253,7 @@ public class NoteService : INoteService
         note.Title = title;
         note.Content = content;
         note.WordCount = words;
+        note.Tags = NormalizeTags(tags);
         note.Visibility = Enum.IsDefined(visibility) ? visibility : note.Visibility;
         if (isAdmin)
         {
@@ -167,7 +264,7 @@ public class NoteService : INoteService
         await _context.SaveChangesAsync();
         InvalidateCache();
 
-        _logger.LogInformation("[NoteService] Not güncellendi. NoteId={NoteId}, Visibility={Vis}, UserId={UserId}", id, note.Visibility, userId);
+        _logger.LogInformation("[NoteService] Not güncellendi. NoteId={NoteId}, Visibility={Vis}", id, note.Visibility);
         return (true, "Not başarıyla güncellendi.");
     }
 
@@ -177,14 +274,12 @@ public class NoteService : INoteService
         if (note == null)
             return (false, "Not bulunamadı.");
 
-        // Yetki: Not sahibi veya Admin silebilir
         if (!isAdmin && note.UserId != userId)
         {
             _logger.LogWarning("[NoteService] Yetkisiz silme girişimi. NoteId={NoteId}, UserId={UserId}", id, userId);
             return (false, "Bu notu silme yetkiniz bulunmuyor.");
         }
 
-        // Soft-delete: Fiziksel silme yerine IsDeleted = true yap ve Çöp Kutusu izini kaydet
         note.IsDeleted = true;
         note.DeletedAtUtc = DateTime.UtcNow;
         note.DeletedBy = string.IsNullOrWhiteSpace(userId) ? "System" : userId;
@@ -193,7 +288,7 @@ public class NoteService : INoteService
         await _context.SaveChangesAsync();
         InvalidateCache();
 
-        _logger.LogInformation("[NoteService] Not soft-delete uygulandı. NoteId={NoteId}, UserId={UserId}", id, userId);
+        _logger.LogInformation("[NoteService] Not soft-delete uygulandı. NoteId={NoteId}", id);
         return (true, "Not silindi.");
     }
 
@@ -208,7 +303,7 @@ public class NoteService : INoteService
     public int CountWords(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return 0;
-        return text.Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
+        return text.Split([' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Length;
     }
 
     private int GetCacheVersion()

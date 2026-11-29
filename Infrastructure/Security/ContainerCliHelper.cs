@@ -24,6 +24,18 @@ public static partial class ContainerCliHelper
         "/usr/local/bin/docker"
     };
 
+    private static readonly HashSet<string> BlockedEnvKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "LD_PRELOAD", "LD_LIBRARY_PATH", "PATH", "HOME", "USER", "SHELL",
+        "DOCKER_HOST", "PODMAN_HOST", "CONTAINER_HOST",
+        "DOTNET_STARTUP_HOOKS", "COMPLUS_StartupHooks",
+        "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES",
+        "DBPASS", "NIGHTS_DBPASS", "DB_PASSWORD"
+    };
+
+    [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]{0,79}$")]
+    private static partial Regex ValidEnvKeyRegex();
+
     [GeneratedRegex(@"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$")]
     private static partial Regex ValidNetworkNameRegex();
 
@@ -90,6 +102,27 @@ public static partial class ContainerCliHelper
             return trimmed;
         }
         return fallback;
+    }
+
+    public static bool IsSafeEnvironmentVariable(string? key, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(key) || value == null)
+            return false;
+
+        if (!ValidEnvKeyRegex().IsMatch(key) || BlockedEnvKeys.Contains(key))
+            return false;
+
+        if (value.Length > 1024)
+            return false;
+
+        // Kontrol karakterleri (\0, \r, \n vb.) ve kabuk kaçış risklerini engelle
+        foreach (var ch in value)
+        {
+            if (ch == '\0' || ch == '\r' || ch == '\n' || char.IsControl(ch))
+                return false;
+        }
+
+        return true;
     }
 
     public static string SanitizeSensitiveOutput(string? raw, int maxLength = 500)

@@ -1,11 +1,16 @@
-@model IEnumerable<Nights.Models.Entities.Memory>
+@model Nights.Models.ViewModels.MemoryListViewModel
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = L["Memories_PageTitle"];
     var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
+    var groupedByYearMonth = Model.Memories
+        .GroupBy(m => new { (m.MemoryDate ?? m.CreatedAt).Year, (m.MemoryDate ?? m.CreatedAt).Month })
+        .OrderByDescending(g => g.Key.Year)
+        .ThenByDescending(g => g.Key.Month)
+        .ToList();
 }
 
-<div style="max-width: 1000px; margin: 1.5rem auto 3.5rem;">
+<div style="max-width: 1050px; margin: 1.5rem auto 3.5rem;">
     <!-- Başlık Bölümü -->
     <div style="text-align: center; margin-bottom: 2.5rem;">
         <span class="badge-ottoman">
@@ -14,12 +19,12 @@
         <h1 class="divan-page-title">
             @L["Memories_Heading"]
         </h1>
-        <p style="color: var(--text-muted); font-size: 1.05rem; max-width: 600px; margin: 0 auto;">
+        <p style="color: var(--text-muted); font-size: 1.05rem; max-width: 620px; margin: 0 auto;">
             @L["Memories_Subtitle"]
         </p>
     </div>
 
-    <!-- Hatıra Bırakma Kutusu (Divan Koyu Tezhip Cam) -->
+    <!-- Hatıra Bırakma Kutusu -->
     <div class="divan-corner-box ottoman-frame" style="padding: 2.25rem; margin-bottom: 3rem;">
         <span class="divan-corner c-tl"></span>
         <span class="divan-corner c-tr"></span>
@@ -34,10 +39,22 @@
         </p>
 
         <form id="memoryUploadForm">
-            <div class="form-group" style="margin-bottom: 1.25rem;">
+            <div class="form-group" style="margin-bottom: 1.15rem;">
                 <label for="memoryDescInput" class="form-label">@L["Memories_NoteLabel"]</label>
                 <input type="text" id="memoryDescInput" class="form-control" maxlength="280" required
                        placeholder="@L["Memories_NotePlaceholder"]" />
+            </div>
+
+            <div class="divan-form-row-2" style="margin-bottom: 1.15rem;">
+                <div class="form-group">
+                    <label for="memoryLocationInput" class="form-label">@L["Memories_LocationLabel"]</label>
+                    <input type="text" id="memoryLocationInput" class="form-control" maxlength="100"
+                           placeholder="@L["Memories_LocationPlaceholder"]" />
+                </div>
+                <div class="form-group">
+                    <label for="memoryDateInput" class="form-label">@L["Memories_DateLabel"]</label>
+                    <input type="date" id="memoryDateInput" class="form-control" />
+                </div>
             </div>
 
             <div class="form-group" style="margin-bottom: 1.5rem;">
@@ -64,11 +81,63 @@
         </div>
     </div>
 
-    <h2 style="font-family: var(--font-serif); font-size: 1.85rem; color: var(--text-white); margin-bottom: 1.75rem;">
-        @L["Memories_ApprovedHeading"] (@Model.Count())
-    </h2>
+    <!-- Üst Başlık & Görünüm Modu (Zaman Çizelgesi vs Defter/Izgara) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+        <h2 style="font-family: var(--font-serif); font-size: 1.85rem; color: var(--text-white); margin: 0;">
+            @L["Memories_ApprovedHeading"] (@Model.Memories.Count)
+        </h2>
 
-    @if (!Model.Any())
+        <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+            <button type="button" class="btn-divan-primary" data-memory-view="timeline" style="padding: 0.42rem 0.95rem; font-size: 0.84rem;">
+                🗓 @L["Memories_ViewTimeline"]
+            </button>
+            <button type="button" class="btn-ottoman-outline" data-memory-view="grid" style="padding: 0.42rem 0.95rem; font-size: 0.84rem;">
+                ▦ @L["Memories_ViewGrid"]
+            </button>
+        </div>
+    </div>
+
+    <!-- Tarih, Konum/Şehir & Anahtar Kelime Filtreleme Çubuğu -->
+    <form asp-action="Index" method="get" class="divan-corner-box" style="padding: 1rem 1.25rem; margin-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; align-items: end;">
+        <div>
+            <label class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterYear"]</label>
+            <select name="year" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;">
+                <option value="">@L["Memories_FilterAll"]</option>
+                @foreach (var y in Model.AvailableYears)
+                {
+                    <option value="@y" selected="@(Model.SelectedYear == y ? "selected" : null)">@y</option>
+                }
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterLocation"]</label>
+            <select name="location" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;">
+                <option value="">@L["Memories_FilterAll"]</option>
+                @foreach (var loc in Model.AvailableLocations)
+                {
+                    <option value="@loc" selected="@(string.Equals(Model.SelectedLocation, loc, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">📍 @loc</option>
+                }
+            </select>
+        </div>
+
+        <div>
+            <label class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterSearch"]</label>
+            <input type="text" name="q" value="@Model.SearchQuery" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;" placeholder="@L["Memories_FilterSearchPlaceholder"]" />
+        </div>
+
+        <div style="display: flex; gap: 0.45rem;">
+            <button type="submit" class="btn-divan-primary" style="flex: 1; justify-content: center; padding: 0.46rem 0.9rem; font-size: 0.84rem;">
+                🔍 @L["Memories_FilterBtn"]
+            </button>
+            @if (Model.SelectedYear.HasValue || !string.IsNullOrWhiteSpace(Model.SelectedLocation) || !string.IsNullOrWhiteSpace(Model.SearchQuery))
+            {
+                <a asp-action="Index" class="btn-ottoman-outline" style="padding: 0.46rem 0.75rem; font-size: 0.84rem;">✕</a>
+            }
+        </div>
+    </form>
+
+    @if (!Model.Memories.Any())
     {
         <div class="divan-corner-box ottoman-frame" style="text-align: center; padding: 3.5rem 1.5rem;">
             <span class="divan-corner c-tl"></span>
@@ -80,9 +149,49 @@
     }
     else
     {
-        <div class="memories-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
-            @foreach (var memory in Model)
+        <!-- 1. KRONOLOJİK ZAMAN ÇİZELGESİ (TIMELINE) GÖRÜNÜMÜ -->
+        <div id="memoriesTimelineView" style="position: relative; padding-left: 1.75rem; border-left: 2px solid var(--gold-border); display: flex; flex-direction: column; gap: 2rem;">
+            @foreach (var group in groupedByYearMonth)
             {
+                var groupDate = new DateTime(group.Key.Year, group.Key.Month, 1);
+                <div>
+                    <div style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; margin-left: -2.4rem; padding: 0.25rem 0.9rem; border-radius: 20px; background: var(--bg-surface); border: 1.5px solid var(--gold-bright); color: var(--gold-bright); font-family: var(--font-serif); font-weight: 700; font-size: 1rem;">
+                        <span>۞</span> @groupDate.ToString("MMMM yyyy", CultureInfo.CurrentUICulture)
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem;">
+                        @foreach (var memory in group)
+                        {
+                            var effectiveDate = memory.MemoryDate ?? memory.CreatedAt;
+                            <article class="divan-corner-box" style="padding: 1.15rem; display: flex; flex-direction: column; justify-content: space-between;">
+                                <span class="divan-corner c-tl"></span>
+                                <span class="divan-corner c-tr"></span>
+                                <span class="divan-corner c-bl"></span>
+                                <span class="divan-corner c-br"></span>
+
+                                <div style="width: 100%; height: 195px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 0.9rem;">
+                                    <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })"
+                                         alt="@L["Memories_GuestMemory"]" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                                </div>
+                                <div>
+                                    <p style="font-size: 0.93rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.7rem;">@memory.Description</p>
+                                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
+                                        <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : L["Memories_GuestMemory"].Value)</span>
+                                        <time>🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- 2. DİJİTAL DEFTER / IZGARA (GRID) GÖRÜNÜMÜ -->
+        <div id="memoriesGridView" class="memories-grid" style="display: none; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+            @foreach (var memory in Model.Memories)
+            {
+                var effectiveDate = memory.MemoryDate ?? memory.CreatedAt;
                 <div class="divan-corner-box" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <span class="divan-corner c-tl"></span>
                     <span class="divan-corner c-tr"></span>
@@ -90,14 +199,14 @@
                     <span class="divan-corner c-br"></span>
 
                     <div style="width: 100%; height: 200px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 1rem;">
-                        <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })" 
+                        <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })"
                              alt="@L["Memories_GuestMemory"]" style="width: 100%; height: 100%; object-fit: cover; transition: var(--transition-smooth);" loading="lazy" />
                     </div>
                     <div>
                         <p style="font-size: 0.92rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.75rem;">@memory.Description</p>
-                        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
-                            <span>@L["Memories_GuestMemory"]</span>
-                            <time>@memory.CreatedAt.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
+                            <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : L["Memories_GuestMemory"].Value)</span>
+                            <time>@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                         </div>
                     </div>
                 </div>

@@ -17,7 +17,7 @@ public interface IMemoryService
     Task<List<Memory>> GetRecentPendingAsync(int count);
 
     Task<Memory?> GetByIdAsync(int id);
-    Task AddPendingMemoryAsync(string description, IFormFile file, string ipAddress);
+    Task AddPendingMemoryAsync(string description, IFormFile file, string ipAddress, string? location = null, DateTime? memoryDate = null);
     Task<bool> ApproveAsync(int id);
     Task<bool> DeleteAsync(int id, string? deletedBy = null);
     Task<(int pendingCount, int approvedCount)> GetCountsAsync();

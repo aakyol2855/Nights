@@ -26,11 +26,57 @@ public class MemoriesController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int? year = null, string? location = null, string? q = null)
     {
         _logger.LogInformation("[MemoriesController] Anılar sayfası görüntülendi.");
-        var memories = await _memoryService.GetApprovedMemoriesAsync();
-        return View(memories);
+        var allApproved = await _memoryService.GetApprovedMemoriesAsync();
+
+        var availableYears = allApproved
+            .Select(m => (m.MemoryDate ?? m.CreatedAt).Year)
+            .Distinct()
+            .OrderByDescending(y => y)
+            .ToList();
+
+        var availableLocations = allApproved
+            .Where(m => !string.IsNullOrWhiteSpace(m.Location))
+            .Select(m => m.Location!.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(l => l, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var filtered = allApproved.AsEnumerable();
+        if (year.HasValue)
+        {
+            filtered = filtered.Where(m => (m.MemoryDate ?? m.CreatedAt).Year == year.Value);
+        }
+
+        var cleanLoc = location?.Trim();
+        if (!string.IsNullOrWhiteSpace(cleanLoc))
+        {
+            filtered = filtered.Where(m =>
+                !string.IsNullOrWhiteSpace(m.Location) &&
+                m.Location.Equals(cleanLoc, StringComparison.OrdinalIgnoreCase));
+        }
+
+        var cleanQ = q?.Trim();
+        if (!string.IsNullOrWhiteSpace(cleanQ))
+        {
+            filtered = filtered.Where(m =>
+                m.Description.Contains(cleanQ, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(m.Location) && m.Location.Contains(cleanQ, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        var vm = new MemoryListViewModel
+        {
+            Memories = filtered.OrderByDescending(m => m.MemoryDate ?? m.CreatedAt).ToList(),
+            AvailableYears = availableYears,
+            AvailableLocations = availableLocations,
+            SelectedYear = year,
+            SelectedLocation = cleanLoc,
+            SearchQuery = cleanQ
+        };
+
+        return View(vm);
     }
 
     [HttpPost]
@@ -65,7 +111,7 @@ public class MemoriesController : Controller
 
         try
         {
-            await _memoryService.AddPendingMemoryAsync(model.Description, model.File, ip);
+            await _memoryService.AddPendingMemoryAsync(model.Description, model.File, ip, model.Location, model.MemoryDate);
 
             _logger.LogInformation("[MemoriesController] Yeni anı gönderimi başarılı. IP: {Ip}", ip);
             return Json(new

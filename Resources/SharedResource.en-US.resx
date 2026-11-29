@@ -377,4 +377,29 @@
   <data name="Auth_NewPassword" xml:space="preserve"><value>New Password</value></data>
   <data name="Auth_ResetPasswordSubmit" xml:space="preserve"><value>Update Password</value></data>
   <data name="Auth_ResetPasswordSuccess" xml:space="preserve"><value>Your password has been updated! You can now sign in with your new password.</value></data>
+  <data name="Games_SeasonChampionsTitle" xml:space="preserve"><value>Season Champions Seals</value></data>
+  <data name="Mubareze_Mode_Scenarios" xml:space="preserve"><value>Historical Scenarios</value></data>
+  <data name="Mubareze_Scenario_StartBtn" xml:space="preserve"><value>Launch Scenario</value></data>
+  <data name="Mubareze_Scenario_Plevne_Title" xml:space="preserve"><value>Defense of Plevna</value></data>
+  <data name="Mubareze_Scenario_Plevne_Desc" xml:space="preserve"><value>Hold the Mountain Pass with 8 defensive cards against a 10-card enemy assault across 2 rounds!</value></data>
+  <data name="Mubareze_Scenario_Vienna_Title" xml:space="preserve"><value>Siege of Vienna</value></data>
+  <data name="Mubareze_Scenario_Vienna_Desc" xml:space="preserve"><value>Breach the ramparts in Misty Valley using heavy Ottoman artillery batteries (Shahi + Balyemez + Bombardiers)!</value></data>
+  <data name="Mubareze_Scenario_Mohacs_Title" xml:space="preserve"><value>Charge of Mohacs</value></data>
+  <data name="Mubareze_Scenario_Mohacs_Desc" xml:space="preserve"><value>Unleash cavalry and Akinci raiders on the Open Steppe with boosted critical strikes to claim victory!</value></data>
+  <data name="Notes_TagsLabel" xml:space="preserve"><value>Tags (comma-separated):</value></data>
+  <data name="Notes_TagsPlaceholder" xml:space="preserve"><value>e.g. #dotnet, #linux, #game-design, #history</value></data>
+  <data name="Notes_ReadingMinutes" xml:space="preserve"><value>min read</value></data>
+  <data name="Notes_RssLink" xml:space="preserve"><value>RSS Feed</value></data>
+  <data name="Notes_AllTags" xml:space="preserve"><value>All</value></data>
+  <data name="Memories_LocationLabel" xml:space="preserve"><value>City / Location (Optional):</value></data>
+  <data name="Memories_LocationPlaceholder" xml:space="preserve"><value>e.g. Istanbul, Strasbourg, Giresun</value></data>
+  <data name="Memories_DateLabel" xml:space="preserve"><value>Memory Date (Optional):</value></data>
+  <data name="Memories_ViewTimeline" xml:space="preserve"><value>Timeline</value></data>
+  <data name="Memories_ViewGrid" xml:space="preserve"><value>Digital Album</value></data>
+  <data name="Memories_FilterYear" xml:space="preserve"><value>Year / Period</value></data>
+  <data name="Memories_FilterLocation" xml:space="preserve"><value>City / Location</value></data>
+  <data name="Memories_FilterSearch" xml:space="preserve"><value>Keyword</value></data>
+  <data name="Memories_FilterSearchPlaceholder" xml:space="preserve"><value>Search note or location...</value></data>
+  <data name="Memories_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Memories_FilterBtn" xml:space="preserve"><value>Filter</value></data>
 </root>

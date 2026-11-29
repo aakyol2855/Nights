@@ -7,6 +7,8 @@ public class Memory : ISoftDeletable
     public string ImageFileName { get; set; } = string.Empty;
     public bool IsApproved { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? MemoryDate { get; set; }
+    public string? Location { get; set; }
     public string SubmitterIpHash { get; set; } = string.Empty;
 
     // Soft-Delete (Çöp Kutusu)

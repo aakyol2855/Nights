@@ -39,6 +39,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const isPinned = isPinnedInput ? isPinnedInput.checked : false;
             const visibilityInput = document.getElementById('noteVisibility');
             const visibility = visibilityInput ? visibilityInput.value : '1';
+            const tagsInput = document.getElementById('noteTags');
+            const tags = tagsInput ? tagsInput.value.trim() : '';
             const submitBtn = document.getElementById('noteSubmitBtn');
 
             if (!title) {
@@ -56,6 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('Content', content);
             formData.append('IsPinned', isPinned);
             formData.append('Visibility', visibility);
+            formData.append('Tags', tags);
             formData.append('__RequestVerificationToken', NightsApp.getToken());
 
             submitBtn.disabled = true;
@@ -91,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const editNoteContent = document.getElementById('editNoteContent');
     const editNoteIsPinned = document.getElementById('editNoteIsPinned');
     const editNoteVisibility = document.getElementById('editNoteVisibility');
+    const editNoteTags = document.getElementById('editNoteTags');
     const editWordCountDisplay = document.getElementById('editWordCountDisplay');
     const closeEditModalBtn = document.getElementById('closeEditModalBtn');
     const noteEditForm = document.getElementById('noteEditForm');
@@ -115,6 +119,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (editNoteVisibility) {
                 editNoteVisibility.value = button.dataset.visibility ?? '1';
             }
+            if (editNoteTags) {
+                editNoteTags.value = button.dataset.tags ?? '';
+            }
             if (editWordCountDisplay) {
                 editWordCountDisplay.textContent = countWords(button.dataset.content);
             }
@@ -137,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const content = editNoteContent.value.trim();
             const isPinned = editNoteIsPinned ? editNoteIsPinned.checked : false;
             const visibility = editNoteVisibility ? editNoteVisibility.value : '1';
+            const tags = editNoteTags ? editNoteTags.value.trim() : '';
 
             const formData = new FormData();
             formData.append('Id', id);
@@ -144,6 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('Content', content);
             formData.append('IsPinned', isPinned);
             formData.append('Visibility', visibility);
+            formData.append('Tags', tags);
             formData.append('__RequestVerificationToken', NightsApp.getToken());
 
             const saveBtn = document.getElementById('saveEditNoteBtn');

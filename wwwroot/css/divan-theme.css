@@ -531,9 +531,27 @@ input, textarea, select {
     max-width: 650px;
 }
 .divan-calligraphy {
-    height: 32px;
-    margin-bottom: 0.85rem;
-    filter: drop-shadow(0 0 8px rgba(197, 160, 89, 0.4));
+    display: block;
+    height: 68px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    margin-bottom: 1.15rem;
+    /* Karanlık modda siyah hattı sıcak Osmanlı altın/fildişi tonuna çevirir */
+    filter: brightness(0) invert(1) sepia(0.38) saturate(2.2) hue-rotate(8deg) brightness(1.04) drop-shadow(0 2px 12px rgba(247, 214, 136, 0.48));
+    transition: filter 0.25s ease, transform 0.25s ease;
+}
+
+[data-theme="light"] .divan-calligraphy {
+    /* Aydınlık modda koyu mürekkep kontrastıyla net görünür */
+    filter: brightness(0) saturate(100%) opacity(0.88) drop-shadow(0 1px 5px rgba(139, 105, 42, 0.25));
+}
+
+@media (max-width: 768px) {
+    .divan-calligraphy {
+        height: 52px;
+        margin-bottom: 0.9rem;
+    }
 }
 .divan-hero-title {
     font-family: var(--font-serif);
