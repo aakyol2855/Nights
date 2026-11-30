@@ -185,6 +185,20 @@
                     </a>
                 </li>
 
+                @if (isAuthenticated)
+                {
+                    <li>
+                        <a asp-area="" asp-controller="Tasniflow" asp-action="Index"
+                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Tasniflow" ? "active" : "")">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 11l3 3L22 4"></path>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                            </svg>
+                            <span>@L["Nav_Tasniflow"]</span>
+                        </a>
+                    </li>
+                }
+
                 @if (isAdmin)
                 {
                     <li>
@@ -282,6 +296,9 @@
                                         <span>@L["Nav_PendingMemories"]</span>
                                     </a>
                                 }
+                                <a asp-area="" asp-controller="Tasniflow" asp-action="Index" class="user-dropdown-item">
+                                    <span>@L["Nav_MyTasniflow"]</span>
+                                </a>
                                 <a asp-area="" asp-controller="Notes" asp-action="Index" class="user-dropdown-item">
                                     <span>@L["Nav_MyNotes"]</span>
                                 </a>

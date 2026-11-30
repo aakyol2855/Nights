@@ -1,6 +1,7 @@
 /**
  * Nights - Anılar Modülü (Memories Module)
- * Dosya yükleme, Konum/Tarih metadata, Zaman Çizelgesi / Izgara görünüm geçişi
+ * Dosya yükleme pop-up modalı, Konum/Tarih metadata, Zaman Çizelgesi / Izgara görünüm geçişi,
+ * ve Tıklanabilir Büyük Görsel (Lightbox) İnceleme Sistemi
  */
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Zaman Çizelgesi (Timeline) <-> Izgara (Grid) Görünüm Geçişi
@@ -30,12 +31,158 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 2. Yeni Anı Yükleme Formu (Turnstile + Konum + Tarih)
+    // 2. Hatıra Yükleme Modalı Yönetimi
+    const uploadModal = document.getElementById('memoryUploadModal');
+    const openMemoryModalBtn = document.getElementById('openMemoryModalBtn');
+    const openMemoryModalFromEmptyBtn = document.getElementById('openMemoryModalFromEmptyBtn');
+    const closeMemoryModalBtn = document.getElementById('closeMemoryModalBtn');
+    const cancelMemoryModalBtn = document.getElementById('cancelMemoryModalBtn');
+    const memoryDescInput = document.getElementById('memoryDescInput');
+
+    const openMemoryModal = () => {
+        if (!uploadModal) return;
+        uploadModal.classList.add('active');
+        uploadModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        if (memoryDescInput) {
+            setTimeout(() => memoryDescInput.focus(), 150);
+        }
+
+        // Turnstile container kontrolü ve sıfırlama/render
+        if (window.turnstile) {
+            try {
+                const turnstileWidget = document.getElementById('memoryTurnstileWidget');
+                if (turnstileWidget && turnstileWidget.children.length === 0 && typeof window.turnstile.render === 'function') {
+                    window.turnstile.render('#memoryTurnstileWidget', {
+                        sitekey: turnstileWidget.dataset.sitekey,
+                        theme: 'dark'
+                    });
+                } else if (typeof window.turnstile.reset === 'function') {
+                    window.turnstile.reset();
+                }
+            } catch {
+                /* ignore */
+            }
+        }
+    };
+
+    const closeMemoryModal = () => {
+        if (!uploadModal) return;
+        uploadModal.classList.remove('active');
+        uploadModal.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+
+    if (openMemoryModalBtn) {
+        openMemoryModalBtn.addEventListener('click', openMemoryModal);
+    }
+    if (openMemoryModalFromEmptyBtn) {
+        openMemoryModalFromEmptyBtn.addEventListener('click', openMemoryModal);
+    }
+    if (closeMemoryModalBtn) {
+        closeMemoryModalBtn.addEventListener('click', closeMemoryModal);
+    }
+    if (cancelMemoryModalBtn) {
+        cancelMemoryModalBtn.addEventListener('click', closeMemoryModal);
+    }
+    if (uploadModal) {
+        uploadModal.addEventListener('click', (e) => {
+            if (e.target === uploadModal) {
+                closeMemoryModal();
+            }
+        });
+    }
+
+    // URL hash kontrolü (#add veya #new varsa modalı aç)
+    if (window.location.hash === '#add' || window.location.hash === '#new') {
+        openMemoryModal();
+    }
+
+    // 3. Hatıra Görseli Büyüteç (Lightbox) Yönetimi
+    const lightboxModal = document.getElementById('memoryLightboxModal');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxDesc = document.getElementById('lightboxDesc');
+    const lightboxLocation = document.getElementById('lightboxLocation');
+    const lightboxDate = document.getElementById('lightboxDate');
+    const closeLightboxBtn = document.getElementById('closeLightboxBtn');
+
+    const openLightbox = (triggerEl) => {
+        if (!lightboxModal || !triggerEl) return;
+
+        const fullSrc = triggerEl.dataset.fullSrc || '';
+        const desc = triggerEl.dataset.desc || '';
+        const location = triggerEl.dataset.location || '';
+        const date = triggerEl.dataset.date || '';
+
+        if (lightboxImg) {
+            lightboxImg.src = fullSrc;
+            lightboxImg.alt = desc || 'Misafir Anısı';
+        }
+        if (lightboxDesc) {
+            lightboxDesc.textContent = desc;
+        }
+        if (lightboxLocation) {
+            if (location) {
+                lightboxLocation.textContent = '📍 ' + location;
+                lightboxLocation.style.display = 'inline-flex';
+            } else {
+                lightboxLocation.style.display = 'none';
+            }
+        }
+        if (lightboxDate) {
+            lightboxDate.textContent = '🗓 ' + date;
+        }
+
+        lightboxModal.classList.add('active');
+        lightboxModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    };
+
+    const closeLightbox = () => {
+        if (!lightboxModal) return;
+        lightboxModal.classList.remove('active');
+        lightboxModal.style.display = 'none';
+        document.body.style.overflow = '';
+        if (lightboxImg) {
+            lightboxImg.src = '';
+        }
+    };
+
+    document.querySelectorAll('[data-lightbox-trigger]').forEach((trigger) => {
+        trigger.addEventListener('click', (e) => {
+            e.preventDefault();
+            openLightbox(trigger);
+        });
+    });
+
+    if (closeLightboxBtn) {
+        closeLightboxBtn.addEventListener('click', closeLightbox);
+    }
+    if (lightboxModal) {
+        lightboxModal.addEventListener('click', (e) => {
+            if (e.target === lightboxModal) {
+                closeLightbox();
+            }
+        });
+    }
+
+    // Ortak ESC Tuşu Dinleyicisi
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (lightboxModal && lightboxModal.classList.contains('active')) {
+                closeLightbox();
+            } else if (uploadModal && uploadModal.classList.contains('active')) {
+                closeMemoryModal();
+            }
+        }
+    });
+
+    // 4. Yeni Anı Yükleme Formu Gönderimi (AJAX + Turnstile)
     const memoryForm = document.getElementById('memoryUploadForm');
     if (!memoryForm) return;
 
     const fileInput = document.getElementById('memoryFileInput');
-    const descInput = document.getElementById('memoryDescInput');
     const locationInput = document.getElementById('memoryLocationInput');
     const dateInput = document.getElementById('memoryDateInput');
     const submitBtn = document.getElementById('memorySubmitBtn');
@@ -54,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const desc = descInput.value.trim();
+        const desc = memoryDescInput ? memoryDescInput.value.trim() : '';
         if (desc.length < 3) {
             NightsApp.notify('Lütfen anınız için en az 3 karakterlik bir açıklama yazınız.', true);
             return;
@@ -97,6 +244,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.turnstile) {
                     try { window.turnstile.reset(); } catch { /* ignore */ }
                 }
+                closeMemoryModal();
+                setTimeout(() => window.location.reload(), 1200);
             } else {
                 NightsApp.notify(data.message || 'Yükleme sırasında hata oluştu.', true);
             }

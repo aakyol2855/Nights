@@ -8,7 +8,57 @@ document.addEventListener('DOMContentLoaded', () => {
         return text.trim().split(/\s+/).length;
     };
 
-    // 1. Yeni Not Formu Kelime Sayacı
+    // 1. Yeni Not Modalı Yönetimi
+    const createModal = document.getElementById('noteCreateModal');
+    const openCreateNoteModalBtn = document.getElementById('openCreateNoteModalBtn');
+    const openCreateNoteFromEmptyBtn = document.getElementById('openCreateNoteFromEmptyBtn');
+    const closeCreateModalBtn = document.getElementById('closeCreateModalBtn');
+    const cancelCreateModalBtn = document.getElementById('cancelCreateModalBtn');
+    const noteTitleInput = document.getElementById('noteTitle');
+
+    const openCreateModal = () => {
+        if (!createModal) return;
+        createModal.classList.add('active');
+        createModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+        if (noteTitleInput) {
+            setTimeout(() => noteTitleInput.focus(), 150);
+        }
+    };
+
+    const closeCreateModal = () => {
+        if (!createModal) return;
+        createModal.classList.remove('active');
+        createModal.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+
+    if (openCreateNoteModalBtn) {
+        openCreateNoteModalBtn.addEventListener('click', openCreateModal);
+    }
+    if (openCreateNoteFromEmptyBtn) {
+        openCreateNoteFromEmptyBtn.addEventListener('click', openCreateModal);
+    }
+    if (closeCreateModalBtn) {
+        closeCreateModalBtn.addEventListener('click', closeCreateModal);
+    }
+    if (cancelCreateModalBtn) {
+        cancelCreateModalBtn.addEventListener('click', closeCreateModal);
+    }
+    if (createModal) {
+        createModal.addEventListener('click', (e) => {
+            if (e.target === createModal) {
+                closeCreateModal();
+            }
+        });
+    }
+
+    // URL hash kontrolü (#new veya #add varsa otomatik aç)
+    if (window.location.hash === '#new' || window.location.hash === '#add') {
+        openCreateModal();
+    }
+
+    // 2. Yeni Not Formu Kelime Sayacı
     const noteContent = document.getElementById('noteContent');
     const wordCountDisplay = document.getElementById('wordCountDisplay');
     const wordCountBadge = document.getElementById('wordCountBadge');
@@ -27,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 2. Yeni Not Kaydetme (AJAX)
+    // 3. Yeni Not Kaydetme (AJAX)
     const noteCreateForm = document.getElementById('noteCreateForm');
     if (noteCreateForm) {
         noteCreateForm.addEventListener('submit', async (e) => {
@@ -73,7 +123,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const result = await response.json();
                 if (result.success) {
                     NightsApp.notify(result.message, false);
-                    setTimeout(() => window.location.reload(), 800);
+                    closeCreateModal();
+                    setTimeout(() => window.location.reload(), 700);
                 } else {
                     NightsApp.notify(result.message || 'Kayıt başarısız.', true);
                     submitBtn.disabled = false;
@@ -87,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 3. Not Düzenleme Modalı
+    // 4. Not Düzenleme Modalı
     const editModal = document.getElementById('noteEditModal');
     const editNoteId = document.getElementById('editNoteId');
     const editNoteTitle = document.getElementById('editNoteTitle');
@@ -97,7 +148,48 @@ document.addEventListener('DOMContentLoaded', () => {
     const editNoteTags = document.getElementById('editNoteTags');
     const editWordCountDisplay = document.getElementById('editWordCountDisplay');
     const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+    const closeEditModalTopBtn = document.getElementById('closeEditModalTopBtn');
     const noteEditForm = document.getElementById('noteEditForm');
+
+    const openEditModal = () => {
+        if (!editModal) return;
+        editModal.classList.add('active');
+        editModal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    };
+
+    const closeEditModal = () => {
+        if (!editModal) return;
+        editModal.classList.remove('active');
+        editModal.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+
+    if (closeEditModalBtn) {
+        closeEditModalBtn.addEventListener('click', closeEditModal);
+    }
+    if (closeEditModalTopBtn) {
+        closeEditModalTopBtn.addEventListener('click', closeEditModal);
+    }
+    if (editModal) {
+        editModal.addEventListener('click', (e) => {
+            if (e.target === editModal) {
+                closeEditModal();
+            }
+        });
+    }
+
+    // ESC Tuşu ile Açık Modalları Kapatma
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (createModal && createModal.classList.contains('active')) {
+                closeCreateModal();
+            }
+            if (editModal && editModal.classList.contains('active')) {
+                closeEditModal();
+            }
+        }
+    });
 
     if (editNoteContent && editWordCountDisplay) {
         editNoteContent.addEventListener('input', () => {
@@ -125,15 +217,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (editWordCountDisplay) {
                 editWordCountDisplay.textContent = countWords(button.dataset.content);
             }
-            if (editModal) editModal.style.display = 'flex';
+            openEditModal();
         });
     });
-
-    if (closeEditModalBtn && editModal) {
-        closeEditModalBtn.addEventListener('click', () => {
-            editModal.style.display = 'none';
-        });
-    }
 
     if (noteEditForm) {
         noteEditForm.addEventListener('submit', async (e) => {

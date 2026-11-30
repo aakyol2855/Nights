@@ -11,68 +11,25 @@
 }
 
 <div style="max-width: 1050px; margin: 1.5rem auto 3.5rem;">
-    <!-- Başlık Bölümü -->
-    <div style="text-align: center; margin-bottom: 2.5rem;">
-        <span class="badge-ottoman">
-            <span>۞</span> @L["Memories_Badge"] <span>۞</span>
-        </span>
-        <h1 class="divan-page-title">
-            @L["Memories_Heading"]
-        </h1>
-        <p style="color: var(--text-muted); font-size: 1.05rem; max-width: 620px; margin: 0 auto;">
-            @L["Memories_Subtitle"]
-        </p>
-    </div>
+    <!-- Başlık ve Üst Çerçeve -->
+    <div class="divan-page-header-container">
+        <div class="divan-page-header-center">
+            <span class="badge-ottoman">
+                <span>۞</span> @L["Memories_Badge"] <span>۞</span>
+            </span>
+            <h1 class="divan-page-title" style="margin-top: 0.4rem; margin-bottom: 0.5rem;">
+                @L["Memories_Heading"]
+            </h1>
+            <p style="color: var(--text-muted); font-size: 1.05rem; max-width: 620px; margin: 0 auto;">
+                @L["Memories_Subtitle"]
+            </p>
+        </div>
 
-    <!-- Hatıra Bırakma Kutusu -->
-    <div class="divan-corner-box ottoman-frame" style="padding: 2.25rem; margin-bottom: 3rem;">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span class="divan-corner c-bl"></span>
-        <span class="divan-corner c-br"></span>
-
-        <h3 style="font-family: var(--font-serif); color: var(--gold-bright); margin-bottom: 0.4rem; font-size: 1.45rem;">
-            @L["Memories_FormTitle"]
-        </h3>
-        <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.5rem;">
-            @L["Memories_FormDesc"]
-        </p>
-
-        <form id="memoryUploadForm">
-            <div class="form-group" style="margin-bottom: 1.15rem;">
-                <label for="memoryDescInput" class="form-label">@L["Memories_NoteLabel"]</label>
-                <input type="text" id="memoryDescInput" class="form-control" maxlength="280" required
-                       placeholder="@L["Memories_NotePlaceholder"]" />
-            </div>
-
-            <div class="divan-form-row-2" style="margin-bottom: 1.15rem;">
-                <div class="form-group">
-                    <label for="memoryLocationInput" class="form-label">@L["Memories_LocationLabel"]</label>
-                    <input type="text" id="memoryLocationInput" class="form-control" maxlength="100"
-                           placeholder="@L["Memories_LocationPlaceholder"]" />
-                </div>
-                <div class="form-group">
-                    <label for="memoryDateInput" class="form-label">@L["Memories_DateLabel"]</label>
-                    <input type="date" id="memoryDateInput" class="form-control" />
-                </div>
-            </div>
-
-            <div class="form-group" style="margin-bottom: 1.5rem;">
-                <label for="memoryFileInput" class="form-label">@L["Memories_PhotoLabel"]</label>
-                <input type="file" id="memoryFileInput" class="form-control" accept="image/jpeg,image/png,image/webp" required />
-            </div>
-
-            <!-- Cloudflare Turnstile Bot Koruması -->
-            <div style="margin: 1.25rem 0;">
-                <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end;">
-                <button type="submit" id="memorySubmitBtn" class="btn-divan-primary" style="cursor: pointer;">
-                    <span>@L["Memories_SubmitBtn"]</span>
-                </button>
-            </div>
-        </form>
+        <div class="divan-page-header-action">
+            <button type="button" id="openMemoryModalBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 14px rgba(197, 160, 89, 0.25);">
+                <span>✦ @L["Memories_FormTitle"]</span>
+            </button>
+        </div>
     </div>
 
     <div class="ottoman-divider">
@@ -144,7 +101,10 @@
             <span class="divan-corner c-tr"></span>
             <span class="divan-corner c-bl"></span>
             <span class="divan-corner c-br"></span>
-            <p style="color: var(--text-muted); font-size: 0.95rem;">@L["Memories_Empty"]</p>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">@L["Memories_Empty"]</p>
+            <button type="button" id="openMemoryModalFromEmptyBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer;">
+                <span>✦ @L["Memories_FormTitle"]</span>
+            </button>
         </div>
     }
     else
@@ -163,15 +123,29 @@
                         @foreach (var memory in group)
                         {
                             var effectiveDate = memory.MemoryDate ?? memory.CreatedAt;
+                            var imgUrl = Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" });
                             <article class="divan-corner-box" style="padding: 1.15rem; display: flex; flex-direction: column; justify-content: space-between;">
                                 <span class="divan-corner c-tl"></span>
                                 <span class="divan-corner c-tr"></span>
                                 <span class="divan-corner c-bl"></span>
                                 <span class="divan-corner c-br"></span>
 
-                                <div style="width: 100%; height: 195px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 0.9rem;">
-                                    <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })"
-                                         alt="@L["Memories_GuestMemory"]" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                                <div class="memory-thumb-wrapper"
+                                     data-lightbox-trigger
+                                     data-full-src="@imgUrl"
+                                     data-desc="@memory.Description"
+                                     data-location="@(!string.IsNullOrWhiteSpace(memory.Location) ? memory.Location : "")"
+                                     data-date="@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)"
+                                     title="@L["Memories_ViewLarge"]">
+                                    <img src="@imgUrl"
+                                         alt="@L["Memories_GuestMemory"]"
+                                         class="memory-thumb-img"
+                                         loading="lazy" />
+                                    <div class="memory-thumb-overlay">
+                                        <span class="memory-thumb-badge">
+                                            🔍 @L["Memories_ViewLarge"]
+                                        </span>
+                                    </div>
                                 </div>
                                 <div>
                                     <p style="font-size: 0.93rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.7rem;">@memory.Description</p>
@@ -192,27 +166,132 @@
             @foreach (var memory in Model.Memories)
             {
                 var effectiveDate = memory.MemoryDate ?? memory.CreatedAt;
+                var imgUrl = Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" });
                 <div class="divan-corner-box" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <span class="divan-corner c-tl"></span>
                     <span class="divan-corner c-tr"></span>
                     <span class="divan-corner c-bl"></span>
                     <span class="divan-corner c-br"></span>
 
-                    <div style="width: 100%; height: 200px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 1rem;">
-                        <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })"
-                             alt="@L["Memories_GuestMemory"]" style="width: 100%; height: 100%; object-fit: cover; transition: var(--transition-smooth);" loading="lazy" />
+                    <div class="memory-thumb-wrapper"
+                         data-lightbox-trigger
+                         data-full-src="@imgUrl"
+                         data-desc="@memory.Description"
+                         data-location="@(!string.IsNullOrWhiteSpace(memory.Location) ? memory.Location : "")"
+                         data-date="@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)"
+                         title="@L["Memories_ViewLarge"]">
+                        <img src="@imgUrl"
+                             alt="@L["Memories_GuestMemory"]"
+                             class="memory-thumb-img"
+                             loading="lazy" />
+                        <div class="memory-thumb-overlay">
+                            <span class="memory-thumb-badge">
+                                🔍 @L["Memories_ViewLarge"]
+                            </span>
+                        </div>
                     </div>
                     <div>
                         <p style="font-size: 0.92rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.75rem;">@memory.Description</p>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
                             <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : L["Memories_GuestMemory"].Value)</span>
-                            <time>@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                            <time>🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                         </div>
                     </div>
                 </div>
             }
         </div>
     }
+</div>
+
+<!-- Hatıra Bırakma Modalı -->
+<div id="memoryUploadModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle">
+    <div class="divan-corner-box ottoman-frame" style="max-width: 660px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 2rem;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
+            <div>
+                <h3 id="memoryModalTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.45rem;">
+                    @L["Memories_FormTitle"]
+                </h3>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0.35rem 0 0;">
+                    @L["Memories_FormDesc"]
+                </p>
+            </div>
+            <button type="button" id="closeMemoryModalBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 1.15rem; line-height: 1; cursor: pointer;" aria-label="@L["Memories_CloseLightbox"]">✕</button>
+        </div>
+
+        <form id="memoryUploadForm">
+            <div class="form-group" style="margin-bottom: 1.15rem;">
+                <label for="memoryDescInput" class="form-label">@L["Memories_NoteLabel"]</label>
+                <input type="text" id="memoryDescInput" class="form-control" maxlength="280" required
+                       placeholder="@L["Memories_NotePlaceholder"]" />
+            </div>
+
+            <div class="divan-form-row-2" style="margin-bottom: 1.15rem;">
+                <div class="form-group">
+                    <label for="memoryLocationInput" class="form-label">@L["Memories_LocationLabel"]</label>
+                    <input type="text" id="memoryLocationInput" class="form-control" maxlength="100"
+                           placeholder="@L["Memories_LocationPlaceholder"]" />
+                </div>
+                <div class="form-group">
+                    <label for="memoryDateInput" class="form-label">@L["Memories_DateLabel"]</label>
+                    <input type="date" id="memoryDateInput" class="form-control" />
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.25rem;">
+                <label for="memoryFileInput" class="form-label">@L["Memories_PhotoLabel"]</label>
+                <input type="file" id="memoryFileInput" class="form-control" accept="image/jpeg,image/png,image/webp" required />
+            </div>
+
+            <!-- Cloudflare Turnstile Bot Koruması -->
+            <div style="margin: 1.25rem 0;" id="memoryTurnstileWrapper">
+                <div class="cf-turnstile" id="memoryTurnstileWidget" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" id="cancelMemoryModalBtn" class="btn-ottoman-outline" style="cursor: pointer;">@L["Notes_Cancel"]</button>
+                <button type="submit" id="memorySubmitBtn" class="btn-divan-primary" style="cursor: pointer;">
+                    <span>@L["Memories_SubmitBtn"]</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Hatıra Görseli Büyüteç / Lightbox Modalı -->
+<div id="memoryLightboxModal" class="memory-lightbox-modal" role="dialog" aria-modal="true" aria-labelledby="lightboxDesc">
+    <div class="divan-corner-box memory-lightbox-dialog ottoman-frame">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <!-- Lightbox Üst Bar -->
+        <div class="memory-lightbox-header">
+            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                <span class="badge-ottoman" style="font-size: 0.78rem;">
+                    <span>۞</span> @L["Memories_Badge"] <span>۞</span>
+                </span>
+                <span id="lightboxLocation" class="badge-ottoman" style="font-size: 0.78rem; display: none;"></span>
+                <span id="lightboxDate" class="badge-ottoman" style="font-size: 0.78rem;"></span>
+            </div>
+            <button type="button" id="closeLightboxBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 1.15rem; line-height: 1; cursor: pointer;" aria-label="@L["Memories_CloseLightbox"]">✕</button>
+        </div>
+
+        <!-- Lightbox Görsel Alanı -->
+        <div class="memory-lightbox-media">
+            <img id="lightboxImg" class="memory-lightbox-img" src="" alt="@L["Memories_GuestMemory"]" />
+        </div>
+
+        <!-- Lightbox Açıklama Alanı -->
+        <div class="memory-lightbox-caption">
+            <p id="lightboxDesc" style="color: var(--text-white); font-size: 1.05rem; line-height: 1.6; margin: 0; font-family: var(--font-serif);"></p>
+        </div>
+    </div>
 </div>
 
 @section Scripts {

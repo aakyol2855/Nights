@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Nights.Data;
 using Nights.Models.Entities;
@@ -5,16 +7,26 @@ using Nights.Services.Interfaces;
 
 namespace Nights.Services.Implementations;
 
-public sealed class AuditLogService : IAuditLogService
+public sealed partial class AuditLogService : IAuditLogService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<AuditLogService> _logger;
 
+    [GeneratedRegex(@"(?i)(password|parola|sifre|turnstiletoken|token|secret|secret_key|api_key|auth_token|cookie)\s*[:=]\s*([^\s,;]+)")]
+    private static partial Regex SensitiveParamRegex();
+
+    [GeneratedRegex(@"(?i)bearer\s+([a-zA-Z0-9_\-\.]+)")]
+    private static partial Regex BearerTokenRegex();
+
     private static readonly List<string> DefaultCategories =
     [
+        "MemorySubmitted",
         "MemoryApproved",
         "MemoryRejected",
+        "NoteCreated",
+        "NoteUpdated",
+        "NoteDeleted",
         "ItemSoftDeleted",
         "ItemRestored",
         "ItemHardDeleted",
@@ -22,7 +34,15 @@ public sealed class AuditLogService : IAuditLogService
         "DemoStopped",
         "AdminLoginSuccess",
         "AdminLoginFailed",
-        "MaintenanceExecuted"
+        "UserRegistered",
+        "UserLoginSuccess",
+        "UserLoginFailed",
+        "UserLogout",
+        "PasswordResetRequested",
+        "PasswordResetCompleted",
+        "PermissionsUpdated",
+        "MaintenanceExecuted",
+        "SecurityWarning"
     ];
 
     public AuditLogService(
@@ -49,19 +69,9 @@ public sealed class AuditLogService : IAuditLogService
         try
         {
             var httpContext = _httpContextAccessor.HttpContext;
-            var resolvedUser = string.IsNullOrWhiteSpace(username)
-                ? (httpContext?.User?.Identity?.Name ?? "System")
-                : username.Trim();
-
-            var resolvedIp = string.IsNullOrWhiteSpace(ipAddress)
-                ? (httpContext?.Connection?.RemoteIpAddress?.ToString() ?? "127.0.0.1")
-                : ipAddress.Trim();
-
-            var safeSummary = (summary ?? string.Empty).Trim();
-            if (safeSummary.Length > 1000)
-            {
-                safeSummary = safeSummary[..1000];
-            }
+            var resolvedUser = ResolveUser(httpContext, username);
+            var resolvedIp = ResolveClientIp(httpContext, ipAddress);
+            var safeSummary = SanitizeSummary(summary);
 
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -146,6 +156,18 @@ public sealed class AuditLogService : IAuditLogService
             .Take(pageSize)
             .ToListAsync(ct);
 
+        // Dinamik ve varsayılan kategorileri birleştir
+        var dbCategories = await db.SystemAuditLogs
+            .AsNoTracking()
+            .Select(x => x.Category)
+            .Distinct()
+            .ToListAsync(ct);
+
+        var mergedCategories = DefaultCategories
+            .Union(dbCategories, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(c => c, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         return new AuditLogPagedResultDto
         {
             Items = items,
@@ -153,7 +175,7 @@ public sealed class AuditLogService : IAuditLogService
             Page = page,
             PageSize = pageSize,
             TotalPages = totalPages,
-            AvailableCategories = DefaultCategories
+            AvailableCategories = mergedCategories
         };
     }
 
@@ -171,9 +193,89 @@ public sealed class AuditLogService : IAuditLogService
 
         if (deleted > 0)
         {
-            _logger.LogInformation("[AuditLogService] {Count} adet {Days} günden eski denetim kaydı budandı.", deleted, safeDays);
+            _logger.LogInformation("[AuditLogService] {Count} adet {Days} günden eski denetim kaydı budandı (FIFO Güvenlik Kamerası Temizliği).", deleted, safeDays);
         }
 
         return deleted;
+    }
+
+    private static string ResolveUser(HttpContext? httpContext, string? explicitUsername)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitUsername))
+        {
+            return explicitUsername.Trim();
+        }
+
+        if (httpContext?.User?.Identity?.IsAuthenticated == true)
+        {
+            var name = httpContext.User.Identity.Name?.Trim() ?? "Kullanıcı";
+            var role = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value?.Trim();
+            return !string.IsNullOrWhiteSpace(role)
+                ? $"{name} [{role}]"
+                : name;
+        }
+
+        if (httpContext != null)
+        {
+            return "Anonim";
+        }
+
+        return "System";
+    }
+
+    private static string ResolveClientIp(HttpContext? httpContext, string? explicitIp)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitIp))
+        {
+            return explicitIp.Trim();
+        }
+
+        if (httpContext == null)
+        {
+            return "127.0.0.1";
+        }
+
+        // 1. Cloudflare CF-Connecting-IP başlığı
+        if (httpContext.Request.Headers.TryGetValue("CF-Connecting-IP", out var cfIp) &&
+            !string.IsNullOrWhiteSpace(cfIp))
+        {
+            var raw = cfIp.ToString().Trim();
+            if (IPAddress.TryParse(raw, out _))
+            {
+                return raw;
+            }
+        }
+
+        // 2. X-Forwarded-For başlığı (ilk istemci adresi)
+        if (httpContext.Request.Headers.TryGetValue("X-Forwarded-For", out var fwdIp) &&
+            !string.IsNullOrWhiteSpace(fwdIp))
+        {
+            var first = fwdIp.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(first) && IPAddress.TryParse(first, out _))
+            {
+                return first;
+            }
+        }
+
+        // 3. RemoteIpAddress (ForwardedHeadersMiddleware tarafından çözülen IP)
+        var remote = httpContext.Connection.RemoteIpAddress?.ToString();
+        if (!string.IsNullOrWhiteSpace(remote))
+        {
+            return remote.Trim();
+        }
+
+        return "127.0.0.1";
+    }
+
+    private static string SanitizeSummary(string? summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary)) return string.Empty;
+
+        // Parola, token, cookie gibi hassas verilerin loga sızmasını regex ile engelle
+        var sanitized = SensitiveParamRegex().Replace(summary, "$1=[REDACTED]");
+        sanitized = BearerTokenRegex().Replace(sanitized, "Bearer [REDACTED]");
+        sanitized = sanitized.Trim();
+
+        return sanitized.Length > 1000 ? sanitized[..1000] : sanitized;
     }
 }

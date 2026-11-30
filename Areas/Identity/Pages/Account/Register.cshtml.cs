@@ -15,6 +15,7 @@ public class RegisterModel : PageModel
     private readonly UserManager<IdentityUser> _userManager;
     private readonly IUserStore<IdentityUser> _userStore;
     private readonly ITurnstileService _turnstileService;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<RegisterModel> _logger;
 
     public RegisterModel(
@@ -22,12 +23,14 @@ public class RegisterModel : PageModel
         IUserStore<IdentityUser> userStore,
         SignInManager<IdentityUser> signInManager,
         ITurnstileService turnstileService,
+        IAuditLogService auditLogService,
         ILogger<RegisterModel> logger)
     {
         _userManager = userManager;
         _userStore = userStore;
         _signInManager = signInManager;
         _turnstileService = turnstileService;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -80,7 +83,15 @@ public class RegisterModel : PageModel
         // 1. Honeypot Bot Koruması
         if (!string.IsNullOrWhiteSpace(Input.WebsiteUrl))
         {
-            _logger.LogWarning("[Auth-Security] Kayıt ekranında Honeypot bot girişimi engellendi. IP: {Ip}", HttpContext.Connection.RemoteIpAddress);
+            var remote = HttpContext.Connection.RemoteIpAddress?.ToString();
+            _logger.LogWarning("[Auth-Security] Kayıt ekranında Honeypot bot girişimi engellendi. IP: {Ip}", remote);
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: "Kayıt formunda bot tuzağı (Honeypot) tetiklendi, istek engellendi.",
+                targetEntityType: "User",
+                logLevel: "Warning",
+                ipAddress: remote,
+                component: "RegisterPage");
             ModelState.AddModelError(string.Empty, "Güvenlik doğrulaması başarısız oldu.");
             return Page();
         }
@@ -92,6 +103,13 @@ public class RegisterModel : PageModel
         if (!isTurnstileValid)
         {
             _logger.LogWarning("[Auth-Security] Kayıt ekranında Turnstile doğrulaması başarısız oldu. IP: {Ip}", remoteIp);
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: "Kayıt ekranında Cloudflare Turnstile bot doğrulaması başarısız oldu.",
+                targetEntityType: "User",
+                logLevel: "Warning",
+                ipAddress: remoteIp,
+                component: "RegisterPage");
             ModelState.AddModelError(string.Empty, "Güvenlik doğrulaması (Turnstile) başarısız oldu veya süresi doldu. Lütfen tekrar deneyin.");
             return Page();
         }
@@ -112,6 +130,15 @@ public class RegisterModel : PageModel
             if (result.Succeeded)
             {
                 _logger.LogInformation("[Auth-Security] Yeni kullanıcı hesabı oluşturuldu: {Email}, IP: {Ip}", normalizedEmail, remoteIp);
+                await _auditLogService.LogAsync(
+                    category: "UserRegistered",
+                    summary: $"Yeni kullanıcı hesabı başarıyla kaydedildi: {normalizedEmail}",
+                    targetEntityType: "User",
+                    targetEntityId: user.Id,
+                    logLevel: "Information",
+                    username: normalizedEmail,
+                    ipAddress: remoteIp,
+                    component: "RegisterPage");
                 await _signInManager.SignInAsync(user, isPersistent: false);
                 return LocalRedirect(returnUrl);
             }

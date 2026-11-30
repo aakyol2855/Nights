@@ -15,11 +15,13 @@ namespace Nights.Controllers;
 public class NotesController : Controller
 {
     private readonly INoteService _noteService;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<NotesController> _logger;
 
-    public NotesController(INoteService noteService, ILogger<NotesController> logger)
+    public NotesController(INoteService noteService, IAuditLogService auditLogService, ILogger<NotesController> logger)
     {
         _noteService = noteService;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -141,6 +143,12 @@ public class NotesController : Controller
         if (!DivanPermissions.HasJournalAccess(User))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not oluşturma denemesi. User={User}", User.Identity?.Name);
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: "Yetkisiz not oluşturma denemesi engellendi.",
+                targetEntityType: "Note",
+                logLevel: "Warning",
+                component: "NotesController");
             return Json(new { success = false, message = "Not ekleme yetkiniz bulunmuyor." });
         }
 
@@ -171,6 +179,13 @@ public class NotesController : Controller
         if (!DivanPermissions.HasJournalAccess(User))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not düzenleme denemesi. User={User}", User.Identity?.Name);
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: $"Yetkisiz not düzenleme denemesi engellendi. Not #{model.Id}",
+                targetEntityType: "Note",
+                targetEntityId: model.Id.ToString(),
+                logLevel: "Warning",
+                component: "NotesController");
             return Json(new { success = false, message = "Yetkiniz bulunmuyor." });
         }
 
@@ -195,6 +210,13 @@ public class NotesController : Controller
         if (!DivanPermissions.HasJournalAccess(User))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not silme denemesi. User={User}", User.Identity?.Name);
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: $"Yetkisiz not silme denemesi engellendi. Not #{id}",
+                targetEntityType: "Note",
+                targetEntityId: id.ToString(),
+                logLevel: "Warning",
+                component: "NotesController");
             return Json(new { success = false, message = "Yetkiniz bulunmuyor." });
         }
 

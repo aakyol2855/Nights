@@ -124,15 +124,26 @@
                 </div>
             </div>
 
-            <button type="button"
-                    class="btn-divan-primary"
-                    data-maintenance-action
-                    data-action-url="@Url.Action("PurgeCache", "AdminMaintenance", new { area = "Admin" })"
-                    data-confirm-title="Önbelleği (MemoryCache) Sıfırla"
-                    data-confirm-body="Tüm bellek içi önbellek anahtarları (anılar, projeler, notlar, site ayarları, sağlık metrikleri) sıfırlanacaktır. Devam edilsin mi?"
-                    style="width: 100%; font-size: 0.85rem;">
-                ⚡ Tüm Önbelleği Sıfırla (Cache Purge)
-            </button>
+            <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                <button type="button"
+                        class="btn-divan-primary"
+                        data-maintenance-action
+                        data-action-url="@Url.Action("PurgeCache", "AdminMaintenance", new { area = "Admin" })"
+                        data-confirm-title="Önbelleği (MemoryCache) Sıfırla"
+                        data-confirm-body="Tüm bellek içi önbellek anahtarları (anılar, projeler, notlar, site ayarları, sağlık metrikleri) sıfırlanacaktır. Devam edilsin mi?"
+                        style="width: 100%; font-size: 0.85rem;">
+                    ⚡ Tüm Önbelleği Sıfırla (Cache Purge)
+                </button>
+                <button type="button"
+                        class="btn-ottoman-outline"
+                        data-maintenance-action
+                        data-action-url="@Url.Action("CleanAuditLogs", "AdminMaintenance", new { area = "Admin" })"
+                        data-confirm-title="30+ Günlük Sistem Günlüğü Temizliği"
+                        data-confirm-body="30 günden eski tüm sistem günlüğü kayıtları (FIFO / Güvenlik Kamerası saklama süresi) temizlenecektir. Devam edilsin mi?"
+                        style="width: 100%; font-size: 0.84rem;">
+                    🧹 30+ Günlük Logları Budan (Audit Log Purge)
+                </button>
+            </div>
         </div>
     </div>
 

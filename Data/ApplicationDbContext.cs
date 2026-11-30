@@ -23,6 +23,9 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<MubarezeMatch> MubarezeMatches => Set<MubarezeMatch>();
     public DbSet<MubarezeMatchMove> MubarezeMatchMoves => Set<MubarezeMatchMove>();
     public DbSet<SeasonBadge> SeasonBadges => Set<SeasonBadge>();
+    public DbSet<TasniflowList> TasniflowLists => Set<TasniflowList>();
+    public DbSet<TasniflowTask> TasniflowTasks => Set<TasniflowTask>();
+    public DbSet<TasniflowUserProfile> TasniflowUserProfiles => Set<TasniflowUserProfile>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

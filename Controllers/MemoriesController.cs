@@ -11,17 +11,20 @@ public class MemoriesController : Controller
     private readonly IMemoryService _memoryService;
     private readonly IImageService _imageService;
     private readonly ITurnstileService _turnstileService;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<MemoriesController> _logger;
 
     public MemoriesController(
         IMemoryService memoryService,
         IImageService imageService,
         ITurnstileService turnstileService,
+        IAuditLogService auditLogService,
         ILogger<MemoriesController> logger)
     {
         _memoryService = memoryService;
         _imageService = imageService;
         _turnstileService = turnstileService;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -101,6 +104,13 @@ public class MemoriesController : Controller
         if (!isTurnstileValid)
         {
             _logger.LogWarning("[MemoriesController] Turnstile bot doğrulaması başarısız oldu. IP: {Ip}", ip);
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: "Hatıra gönderiminde bot koruması (Turnstile) başarısız oldu veya token geçersiz.",
+                targetEntityType: "Memory",
+                logLevel: "Warning",
+                ipAddress: ip,
+                component: "MemoriesController");
             return Json(new { success = false, message = "Güvenlik doğrulaması (Turnstile) başarısız oldu veya süresi doldu." });
         }
 

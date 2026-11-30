@@ -66,4 +66,19 @@ public class AdminMaintenanceController : Controller
             message = "Tüm IMemoryCache önbellek anahtarları başarıyla sıfırlandı."
         });
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CleanAuditLogs(CancellationToken ct = default)
+    {
+        var performedBy = User.Identity?.Name ?? "Admin";
+        var cleaned = await _maintenanceService.PurgeExpiredAuditLogsAsync(performedBy, ct);
+        return Json(new
+        {
+            success = true,
+            message = cleaned > 0
+                ? $"{cleaned} adet 30 günden eski denetim kaydı başarıyla budandı."
+                : "30 günden eski budanacak denetim kaydı bulunamadı."
+        });
+    }
 }

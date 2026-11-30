@@ -16,6 +16,7 @@ public partial class NoteService : INoteService
 {
     private readonly ApplicationDbContext _context;
     private readonly IMemoryCache _cache;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<NoteService> _logger;
     private const string NotesCacheTag = "cache_notes_version";
 
@@ -25,10 +26,12 @@ public partial class NoteService : INoteService
     public NoteService(
         ApplicationDbContext context,
         IMemoryCache cache,
+        IAuditLogService auditLogService,
         ILogger<NoteService> logger)
     {
         _context = context;
         _cache = cache;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -218,6 +221,16 @@ public partial class NoteService : INoteService
         await _context.SaveChangesAsync();
 
         InvalidateCache();
+
+        await _auditLogService.LogAsync(
+            category: "NoteCreated",
+            summary: $"Yeni varak (not) oluşturuldu: '{note.Title}' (#{note.Id}). Görünürlük: {safeVisibility}, Kelime: {words}.",
+            targetEntityType: "Note",
+            targetEntityId: note.Id.ToString(),
+            logLevel: "Information",
+            username: authorName,
+            component: "NoteService");
+
         _logger.LogInformation("[NoteService] Yeni not oluşturuldu. NoteId={NoteId}, Visibility={Vis}, Tags={Tags}", note.Id, safeVisibility, normTags);
         return (true, "Notunuz başarıyla kaydedildi.", note);
     }
@@ -264,6 +277,14 @@ public partial class NoteService : INoteService
         await _context.SaveChangesAsync();
         InvalidateCache();
 
+        await _auditLogService.LogAsync(
+            category: "NoteUpdated",
+            summary: $"Varak (not) güncellendi: '{note.Title}' (#{note.Id}). Görünürlük: {note.Visibility}, Kelime: {words}.",
+            targetEntityType: "Note",
+            targetEntityId: note.Id.ToString(),
+            logLevel: "Information",
+            component: "NoteService");
+
         _logger.LogInformation("[NoteService] Not güncellendi. NoteId={NoteId}, Visibility={Vis}", id, note.Visibility);
         return (true, "Not başarıyla güncellendi.");
     }
@@ -287,6 +308,15 @@ public partial class NoteService : INoteService
 
         await _context.SaveChangesAsync();
         InvalidateCache();
+
+        await _auditLogService.LogAsync(
+            category: "ItemSoftDeleted",
+            summary: $"Varak (not) silindi (çöp kutusuna taşındı): '{note.Title}' (#{note.Id}).",
+            targetEntityType: "Note",
+            targetEntityId: note.Id.ToString(),
+            logLevel: "Warning",
+            username: note.DeletedBy,
+            component: "NoteService");
 
         _logger.LogInformation("[NoteService] Not soft-delete uygulandı. NoteId={NoteId}", id);
         return (true, "Not silindi.");

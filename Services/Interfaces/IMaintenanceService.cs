@@ -51,4 +51,5 @@ public interface IMaintenanceService
     Task<(int DeletedCount, long FreedBytes)> CleanOrphanFilesAsync(string performedBy, CancellationToken ct = default);
     Task<int> CleanOrphanContainersAsync(string performedBy, CancellationToken ct = default);
     Task PurgeMemoryCacheAsync(string performedBy, CancellationToken ct = default);
+    Task<int> PurgeExpiredAuditLogsAsync(string performedBy, CancellationToken ct = default);
 }

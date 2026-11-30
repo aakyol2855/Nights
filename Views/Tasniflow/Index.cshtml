@@ -1,0 +1,352 @@
+@using System.Text.Json
+@model Nights.Models.ViewModels.TasniflowWorkspaceViewModel
+@{
+    ViewData["Title"] = L["Tasniflow_PageTitle"];
+    var jsonOptions = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+    var initialJson = JsonSerializer.Serialize(Model, jsonOptions);
+}
+
+<link rel="stylesheet" href="~/css/tasniflow.css" asp-append-version="true" />
+
+<div class="tf-page-shell" id="tasniflowApp" data-culture="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+    <div class="tf-workspace-grid">
+
+        <!-- 1. SOL KENAR ÇUBUĞU: PROFİL, ARAMA & LİSTELER -->
+        <aside class="divan-corner-box tf-panel tf-sidebar-left">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div class="tf-profile-card">
+                <div class="tf-avatar" id="tfMainAvatar" title="@L["Tasniflow_AvatarModalTitle"]">
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarUrl))
+                    {
+                        <img src="@Model.AvatarUrl" alt="@Model.DisplayName" />
+                    }
+                    else
+                    {
+                        <span>@Model.Initials</span>
+                    }
+                </div>
+                <div class="tf-profile-info">
+                    <div class="tf-profile-name-row">
+                        <span class="tf-username" id="tfUsernameDisplay">@Model.DisplayName</span>
+                        <button type="button" class="tf-icon-btn" id="tfOpenSettingsBtn" title="@L["Tasniflow_SettingsTitle"]">⚙️</button>
+                    </div>
+                    <div class="tf-progress-mini">
+                        <div class="tf-progress-meta">
+                            <span id="tfCompletionLabel">%@Model.Stats.CompletionRate</span>
+                            <span id="tfCompletionFraction">@Model.Stats.CompletedTasks / @Model.Stats.TotalTasks</span>
+                        </div>
+                        <div class="tf-progress-track">
+                            <div class="tf-progress-fill" id="tfCompletionBar" style="width: @(Model.Stats.CompletionRate)%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Görev Arama -->
+            <div class="tf-search-box">
+                <span class="tf-search-icon">🔍</span>
+                <input type="search" id="tfSearchInput" class="tf-search-input" placeholder="@L["Tasniflow_SearchPlaceholder"]" autocomplete="off" />
+            </div>
+
+            <!-- Sabit Görünümler -->
+            <ul class="tf-list-ul" id="tfStaticLists">
+                <li class="tf-list-item active" data-static-key="all">
+                    <button type="button" class="tf-list-btn" data-select-list="all">
+                        <span class="tf-list-btn-label">📋 <span>@L["Tasniflow_AllTasks"]</span></span>
+                        <span class="tf-count-pill" id="tfCountAll">0</span>
+                    </button>
+                </li>
+                <li class="tf-list-item" data-static-key="important">
+                    <button type="button" class="tf-list-btn" data-select-list="important">
+                        <span class="tf-list-btn-label">⭐ <span>@L["Tasniflow_ImportantFilter"]</span></span>
+                        <span class="tf-count-pill" id="tfCountImportant">0</span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tf-nav-section-label">@L["Tasniflow_ListsHeading"]</div>
+
+            <!-- Kullanıcının Sürükle-Bırak Sıralanabilir Listeleri -->
+            <ul class="tf-list-ul tf-custom-lists-scroll" id="tfCustomListsContainer"></ul>
+
+            <!-- Hızlı Liste Önerileri -->
+            <div class="tf-suggestions-wrap" id="tfSuggestionsContainer"></div>
+
+            <!-- Yeni Liste Oluşturma -->
+            <form class="tf-new-list-form" id="tfNewListForm">
+                <input type="text" id="tfNewListNameInput" class="tf-new-list-input" maxlength="50" placeholder="@L["Tasniflow_NewListPlaceholder"]" />
+                <button type="submit" class="tf-new-list-submit" title="Ekle">+</button>
+            </form>
+        </aside>
+
+        <!-- 2. ORTA ANA ÇALIŞMA ALANI: GÜNLÜK GÖREVLER & ANA GÖREV LİSTESİ -->
+        <section class="divan-corner-box tf-panel tf-main-workspace">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <header class="tf-main-header">
+                <div>
+                    <span class="badge-ottoman" style="font-size: 0.7rem; padding: 0.15rem 0.55rem;">
+                        <span>۞</span> @L["Tasniflow_Badge"]
+                    </span>
+                    <h1 class="tf-active-list-title" id="tfCurrentViewTitle">@L["Tasniflow_AllTasks"]</h1>
+                    <p class="tf-today-date" id="tfTodayFormatted"></p>
+                </div>
+
+                <div class="tf-header-right">
+                    <div class="tf-stats-pills">
+                        <span class="tf-stat-pill">⏳ <strong id="tfStatPending">0</strong></span>
+                        <span class="tf-stat-pill">▶️ <strong id="tfStatOngoing">0</strong></span>
+                        <span class="tf-stat-pill">✅ <strong id="tfStatCompleted">0</strong></span>
+                    </div>
+                    <button type="button" class="btn-divan-primary" id="tfShowAddTaskBtn" style="padding: 0.55rem 1.15rem; font-size: 0.88rem; cursor: pointer;">
+                        <span>@L["Tasniflow_AddTaskBtn"]</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Günlük Görevler (Daily Tasks) -->
+            <div class="tf-section-block">
+                <div class="tf-section-header">
+                    <h2 class="tf-section-title">
+                        <span>🔄</span>
+                        <span>@L["Tasniflow_DailyTasksHeading"]</span>
+                        <span class="tf-count-pill" id="tfDailyCountBadge">0</span>
+                    </h2>
+                </div>
+                <div class="tf-daily-strip" id="tfDailyTasksContainer"></div>
+            </div>
+
+            <!-- Ana Görev Listesi -->
+            <div class="tf-section-block" style="margin-bottom: 0;">
+                <div class="tf-section-header">
+                    <h2 class="tf-section-title">
+                        <span>📌</span>
+                        <span>@L["Tasniflow_MainTasksHeading"]</span>
+                        <span class="tf-count-pill" id="tfMainCountBadge">0</span>
+                    </h2>
+                </div>
+                <div class="tf-tasks-list" id="tfMainTasksContainer"></div>
+            </div>
+        </section>
+
+        <!-- 3. SAĞ KENAR ÇUBUĞU: DEVAM EDEN & BİTEN GÖREVLER -->
+        <aside class="divan-corner-box tf-panel tf-sidebar-right">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div class="tf-side-group">
+                <h3 class="tf-side-title">
+                    <span>⚡ @L["Tasniflow_OngoingHeading"]</span>
+                    <span class="tf-count-pill" id="tfOngoingSideCount">0</span>
+                </h3>
+                <ul class="tf-side-list" id="tfOngoingTasksList"></ul>
+            </div>
+
+            <div class="tf-side-group">
+                <h3 class="tf-side-title">
+                    <span>✅ @L["Tasniflow_CompletedHeading"]</span>
+                    <span class="tf-count-pill" id="tfCompletedSideCount">0</span>
+                </h3>
+                <ul class="tf-side-list" id="tfCompletedTasksList"></ul>
+            </div>
+        </aside>
+
+    </div>
+</div>
+
+<!-- Hızlı Görev Ekleme FAB Butonu -->
+<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]">+</button>
+
+<!-- MODAL 1: GÖREV EKLE / DÜZENLE -->
+<div id="tfTaskModal" class="tf-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="divan-corner-box ottoman-frame tf-modal-box">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div class="tf-modal-header">
+            <h3 class="tf-modal-title" id="tfTaskModalTitle"
+                data-title-add="@L["Tasniflow_ModalAddTitle"]"
+                data-title-edit="@L["Tasniflow_ModalEditTitle"]">
+                @L["Tasniflow_ModalAddTitle"]
+            </h3>
+            <button type="button" class="tf-close-btn" data-close-modal="tfTaskModal">&times;</button>
+        </div>
+
+        <p id="tfTaskModalMsg" class="tf-form-msg"></p>
+
+        <form id="tfTaskForm">
+            <input type="hidden" id="tfTaskId" value="" />
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfTaskTitle" class="form-label">@L["Tasniflow_TaskNameLabel"]</label>
+                <input type="text" id="tfTaskTitle" class="form-control" maxlength="200" required />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfTaskContent" class="form-label">@L["Tasniflow_TaskContentLabel"]</label>
+                <textarea id="tfTaskContent" class="form-control" rows="3" maxlength="2000"></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfTaskListSelect" class="form-label">@L["Tasniflow_TaskListLabel"]</label>
+                <select id="tfTaskListSelect" class="form-control" data-no-list-label="@L["Tasniflow_NoListOption"]"></select>
+            </div>
+
+            <div class="tf-check-row">
+                <label class="tf-check-card">
+                    <input type="checkbox" id="tfTaskImportant" class="tf-checkbox" style="margin-top: 0;" />
+                    <span>@L["Tasniflow_ImportantCheck"]</span>
+                </label>
+                <label class="tf-check-card">
+                    <input type="checkbox" id="tfTaskDaily" class="tf-checkbox" style="margin-top: 0;" />
+                    <span>@L["Tasniflow_DailyCheck"]</span>
+                </label>
+            </div>
+
+            <div id="tfDailyDurationGroup" class="form-group" style="margin-bottom: 1rem; display: none;">
+                <label for="tfTaskDuration" class="form-label">@L["Tasniflow_DurationLabel"]</label>
+                <input type="number" id="tfTaskDuration" class="form-control" min="0" max="1440" placeholder="Örn: 60" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.35rem;">
+                <label for="tfTaskDueDate" class="form-label">@L["Tasniflow_DueDateLabel"]</label>
+                <input type="datetime-local" id="tfTaskDueDate" class="form-control" />
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                <button type="button" class="btn-ottoman-outline" data-close-modal="tfTaskModal">@L["Tasniflow_CancelBtn"]</button>
+                <button type="submit" id="tfSaveTaskSubmitBtn" class="btn-divan-primary" style="cursor: pointer;">@L["Tasniflow_SaveTaskBtn"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 2: KULLANICI & PROFİL AYARLARI -->
+<div id="tfSettingsModal" class="tf-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="divan-corner-box ottoman-frame tf-modal-box" style="max-width: 460px;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div class="tf-modal-header">
+            <h3 class="tf-modal-title">@L["Tasniflow_SettingsTitle"]</h3>
+            <button type="button" class="tf-close-btn" data-close-modal="tfSettingsModal">&times;</button>
+        </div>
+
+        <p id="tfSettingsMsg" class="tf-form-msg"></p>
+
+        <form id="tfSettingsForm">
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfSettingsDisplayName" class="form-label">@L["Tasniflow_DisplayNameLabel"]</label>
+                <input type="text" id="tfSettingsDisplayName" class="form-control" maxlength="80" required value="@Model.DisplayName" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfSettingsEmail" class="form-label">@L["Tasniflow_EmailLabel"]</label>
+                <input type="email" id="tfSettingsEmail" class="form-control" value="@Model.Email" readonly style="opacity: 0.75;" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfCurrentPassword" class="form-label">@L["Tasniflow_CurrentPasswordLabel"]</label>
+                <div class="tf-pwd-wrap">
+                    <input type="password" id="tfCurrentPassword" class="form-control" autocomplete="current-password" />
+                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfCurrentPassword">👁️</button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="tfNewPassword" class="form-label">@L["Tasniflow_NewPasswordLabel"]</label>
+                <div class="tf-pwd-wrap">
+                    <input type="password" id="tfNewPassword" class="form-control" autocomplete="new-password" />
+                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfNewPassword">👁️</button>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.3rem;">
+                <button type="button" id="tfOpenAvatarModalBtn" class="btn-ottoman-outline" style="width: 100%; justify-content: center; cursor: pointer;">
+                    @L["Tasniflow_UpdateAvatarBtn"]
+                </button>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                <button type="button" class="btn-ottoman-outline" data-close-modal="tfSettingsModal">@L["Tasniflow_CancelBtn"]</button>
+                <button type="submit" id="tfSaveSettingsBtn" class="btn-divan-primary" style="cursor: pointer;">@L["Tasniflow_SaveBtn"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 3: PROFİL RESMİ GÜNCELLEME -->
+<div id="tfAvatarModal" class="tf-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="divan-corner-box ottoman-frame tf-modal-box" style="max-width: 480px;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div class="tf-modal-header">
+            <h3 class="tf-modal-title">@L["Tasniflow_AvatarModalTitle"]</h3>
+            <button type="button" class="tf-close-btn" data-close-modal="tfAvatarModal">&times;</button>
+        </div>
+
+        <div class="tf-avatar-preview-box">
+            <div class="tf-avatar-large" id="tfAvatarModalPreview">
+                @if (!string.IsNullOrWhiteSpace(Model.AvatarUrl))
+                {
+                    <img src="@Model.AvatarUrl" alt="@Model.DisplayName" />
+                }
+                else
+                {
+                    <span>@Model.Initials</span>
+                }
+            </div>
+            <span style="font-size: 0.78rem; color: var(--text-dim);">JPEG, PNG, GIF, WebP (Maks. 5MB)</span>
+        </div>
+
+        <p id="tfAvatarMsg" class="tf-form-msg"></p>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+            <label class="tf-file-drop-label">
+                <input type="file" id="tfAvatarFileInput" accept="image/jpeg,image/png,image/gif,image/webp" style="display: none;" />
+                <span>@L["Tasniflow_ChooseFileBtn"]</span>
+            </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.3rem;">
+            <label for="tfAvatarUrlInput" class="form-label">@L["Tasniflow_AvatarUrlLabel"]</label>
+            <input type="url" id="tfAvatarUrlInput" class="form-control" placeholder="https://..." />
+        </div>
+
+        <div style="display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" id="tfRemoveAvatarBtn" class="btn-ottoman-outline" style="border-color: var(--danger-rose); color: var(--danger-rose); cursor: pointer;">
+                @L["Tasniflow_RemoveAvatarBtn"]
+            </button>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn-ottoman-outline" data-close-modal="tfAvatarModal">@L["Tasniflow_CancelBtn"]</button>
+                <button type="button" id="tfSaveAvatarBtn" class="btn-divan-primary" style="cursor: pointer;">@L["Tasniflow_SaveBtn"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="tasniflow-initial-data" type="application/json">@Html.Raw(initialJson)</script>
+
+@section Scripts {
+    <script src="~/lib/sortablejs/Sortable.min.js" asp-append-version="true"></script>
+    <script src="~/js/tasniflow.js" asp-append-version="true"></script>
+}

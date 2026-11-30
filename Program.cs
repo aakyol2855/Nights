@@ -131,6 +131,7 @@ builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IMemoryService, MemoryService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<INoteService, NoteService>();
+builder.Services.AddScoped<ITasniflowService, TasniflowService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ISettingService, SettingService>();

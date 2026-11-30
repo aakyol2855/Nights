@@ -5,15 +5,30 @@
 }
 
 <div class="divan-container" style="padding: 2rem 1rem 4rem;">
-    <div style="margin-bottom: 1.5rem;">
-        <span class="badge-ottoman" style="margin-bottom: 0.45rem;">✦ Denetim &amp; Güvenlik İzleri</span>
-        <h2 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0;">
-            Sistem Günlüğü
-        </h2>
-        <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0.35rem 0 0;">
-            Toplam <strong>@Model.TotalCount</strong> kayıt bulundu. 60 günden eski kayıtlar donanım tasarrufu için otomatik budanır.
-        </p>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <span class="badge-ottoman" style="margin-bottom: 0.45rem;">✦ Denetim &amp; Güvenlik İzleri</span>
+            <h2 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0;">
+                Sistem Günlüğü
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0.35rem 0 0;">
+                Toplam <strong>@Model.TotalCount</strong> kayıt bulundu. 30 günden eski kayıtlar donanım tasarrufu için otomatik budanır (FIFO / Güvenlik Kamerası saklama döngüsü).
+            </p>
+        </div>
+
+        <button type="button"
+                class="btn-ottoman-outline"
+                data-maintenance-action
+                data-action-url="@Url.Action("PurgeExpired", "AdminAuditLogs", new { area = "Admin" })"
+                data-confirm-title="30+ Günlük Eski Logları Budan"
+                data-confirm-body="30 günden eski tüm sistem ve güvenlik denetim kayıtları kalıcı olarak silinecektir. Devam etmek istiyor musunuz?"
+                style="font-size: 0.84rem; cursor: pointer;">
+            🧹 30+ Günlük Logları Budan
+        </button>
     </div>
+
+    <!-- Canlı İşlem Bildirimi -->
+    <div id="adminActionBanner" style="display: none; margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: var(--radius-sm); font-size: 0.9rem;"></div>
 
     <!-- Filtre Formu -->
     <div class="divan-corner-box" style="padding: 1.25rem; margin-bottom: 1.5rem;">
@@ -161,5 +176,31 @@
                 </div>
             }
         }
+    </div>
+</div>
+
+<!-- Merkezi Onay Modalı -->
+<div id="divanConfirmModal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(4, 8, 15, 0.78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 1rem;">
+    <div class="divan-corner-box ottoman-frame" style="max-width: 480px; width: 100%; padding: 1.75rem; background: var(--bg-surface);">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <h3 id="divanConfirmTitle" style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.25rem; margin: 0 0 0.65rem;">
+            İşlem Onayı
+        </h3>
+        <p id="divanConfirmBody" style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1.5rem;">
+            Bu işlemi gerçekleştirmek istediğinize emin misiniz?
+        </p>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+            <button type="button" id="divanConfirmCancel" class="btn-ottoman-outline" style="font-size: 0.85rem; padding: 0.45rem 1rem;">
+                Vazgeç
+            </button>
+            <button type="button" id="divanConfirmAccept" class="btn-divan-primary" style="font-size: 0.85rem; padding: 0.45rem 1.15rem;">
+                Onayla
+            </button>
+        </div>
     </div>
 </div>

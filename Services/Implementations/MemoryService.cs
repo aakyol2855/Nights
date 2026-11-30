@@ -21,6 +21,7 @@ public class MemoryService : IMemoryService
     private readonly ApplicationDbContext _context;
     private readonly IImageService _imageService;
     private readonly IMemoryCache _cache;
+    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<MemoryService> _logger;
     private const string ApprovedMemoriesCacheKey = "cache_approved_memories";
 
@@ -28,11 +29,13 @@ public class MemoryService : IMemoryService
         ApplicationDbContext context,
         IImageService imageService,
         IMemoryCache cache,
+        IAuditLogService auditLogService,
         ILogger<MemoryService> logger)
     {
         _context = context;
         _imageService = imageService;
         _cache = cache;
+        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -125,6 +128,15 @@ public class MemoryService : IMemoryService
 
         _context.Memories.Add(memory);
         await _context.SaveChangesAsync();
+
+        await _auditLogService.LogAsync(
+            category: "MemorySubmitted",
+            summary: $"Yeni anı gönderildi (onay bekliyor): #{memory.Id}. Dosya: {safeFileName}, Konum: {cleanLocation ?? "Belirtilmedi"}.",
+            targetEntityType: "Memory",
+            targetEntityId: memory.Id.ToString(),
+            logLevel: "Information",
+            ipAddress: ipAddress,
+            component: "MemoryService");
 
         _logger.LogInformation("[MemoryService] Yeni anı beklemeye alındı. FileName={FileName}", safeFileName);
     }

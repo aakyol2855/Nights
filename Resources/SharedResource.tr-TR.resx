@@ -402,4 +402,45 @@
   <data name="Memories_FilterSearchPlaceholder" xml:space="preserve"><value>Açıklama veya konum ara...</value></data>
   <data name="Memories_FilterAll" xml:space="preserve"><value>Tümü</value></data>
   <data name="Memories_FilterBtn" xml:space="preserve"><value>Süz</value></data>
+  <data name="Memories_ViewLarge" xml:space="preserve"><value>Büyük Boyutta İncele</value></data>
+  <data name="Memories_AddButton" xml:space="preserve"><value>✦ Bir Hatıra Bırak</value></data>
+  <data name="Notes_AddButton" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
+  <data name="Memories_CloseLightbox" xml:space="preserve"><value>Kapat</value></data>
+  <data name="Nav_Tasniflow" xml:space="preserve"><value>Tasniflow</value></data>
+  <data name="Nav_MyTasniflow" xml:space="preserve"><value>📋 Tasniflow Görevlerim</value></data>
+  <data name="Tasniflow_PageTitle" xml:space="preserve"><value>Tasniflow — Görev &amp; Zaman Yönetimi</value></data>
+  <data name="Tasniflow_Badge" xml:space="preserve"><value>TASNİFLOW ÇALIŞMA ALANI</value></data>
+  <data name="Tasniflow_SearchPlaceholder" xml:space="preserve"><value>Görevlerde ara...</value></data>
+  <data name="Tasniflow_AllTasks" xml:space="preserve"><value>Tüm Görevler</value></data>
+  <data name="Tasniflow_ImportantFilter" xml:space="preserve"><value>Önemli Görevler</value></data>
+  <data name="Tasniflow_ListsHeading" xml:space="preserve"><value>Listelerim</value></data>
+  <data name="Tasniflow_NewListPlaceholder" xml:space="preserve"><value>Yeni liste oluştur...</value></data>
+  <data name="Tasniflow_DailyTasksHeading" xml:space="preserve"><value>Günlük Görevler</value></data>
+  <data name="Tasniflow_MainTasksHeading" xml:space="preserve"><value>Görev Listesi</value></data>
+  <data name="Tasniflow_OngoingHeading" xml:space="preserve"><value>Devam Eden Görevler</value></data>
+  <data name="Tasniflow_CompletedHeading" xml:space="preserve"><value>Biten Görevler</value></data>
+  <data name="Tasniflow_AddTaskBtn" xml:space="preserve"><value>+ Yeni Görev</value></data>
+  <data name="Tasniflow_ModalAddTitle" xml:space="preserve"><value>Yeni Görev Ekle</value></data>
+  <data name="Tasniflow_ModalEditTitle" xml:space="preserve"><value>Görevi Düzenle</value></data>
+  <data name="Tasniflow_TaskNameLabel" xml:space="preserve"><value>Görev Adı</value></data>
+  <data name="Tasniflow_TaskContentLabel" xml:space="preserve"><value>İçerik / Açıklama</value></data>
+  <data name="Tasniflow_TaskListLabel" xml:space="preserve"><value>Liste</value></data>
+  <data name="Tasniflow_NoListOption" xml:space="preserve"><value>Genel (Liste Yok)</value></data>
+  <data name="Tasniflow_ImportantCheck" xml:space="preserve"><value>⭐ Önemli</value></data>
+  <data name="Tasniflow_DailyCheck" xml:space="preserve"><value>🔄 Günlük Görev (Daily Task)</value></data>
+  <data name="Tasniflow_DurationLabel" xml:space="preserve"><value>Hedef Süre (dakika)</value></data>
+  <data name="Tasniflow_DueDateLabel" xml:space="preserve"><value>Bitiş Tarihi (İsteğe Bağlı)</value></data>
+  <data name="Tasniflow_SaveTaskBtn" xml:space="preserve"><value>Görevi Kaydet</value></data>
+  <data name="Tasniflow_SettingsTitle" xml:space="preserve"><value>Kullanıcı &amp; Profil Ayarları</value></data>
+  <data name="Tasniflow_DisplayNameLabel" xml:space="preserve"><value>Görünen Ad</value></data>
+  <data name="Tasniflow_EmailLabel" xml:space="preserve"><value>E-Posta</value></data>
+  <data name="Tasniflow_CurrentPasswordLabel" xml:space="preserve"><value>Mevcut Şifre (Şifre değişimi için)</value></data>
+  <data name="Tasniflow_NewPasswordLabel" xml:space="preserve"><value>Yeni Şifre</value></data>
+  <data name="Tasniflow_AvatarModalTitle" xml:space="preserve"><value>Profil Resmi Güncelle</value></data>
+  <data name="Tasniflow_UpdateAvatarBtn" xml:space="preserve"><value>📷 Profil Resmini Güncelle</value></data>
+  <data name="Tasniflow_ChooseFileBtn" xml:space="preserve"><value>📁 Bilgisayarımdan Seç</value></data>
+  <data name="Tasniflow_AvatarUrlLabel" xml:space="preserve"><value>Veya HTTPS Resim URL'si:</value></data>
+  <data name="Tasniflow_RemoveAvatarBtn" xml:space="preserve"><value>Resmi Kaldır</value></data>
+  <data name="Tasniflow_CancelBtn" xml:space="preserve"><value>İptal</value></data>
+  <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Kaydet</value></data>
 </root>

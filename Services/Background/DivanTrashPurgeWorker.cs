@@ -6,7 +6,7 @@ namespace Nights.Services.Background;
 /// Eski Debian ev sunucusu için düşük maliyetli arka plan temizlik işçisi.
 /// 12 saatte bir çalışarak:
 /// 1) Saklama süresi (varsayılan 30 gün) dolan soft-delete kayıtlarını ve diskteki görsellerini temizler.
-/// 2) 60 günden eski sistem denetim kayıtlarını budayarak veritabanı şişmesini önler.
+/// 2) 30 günden eski sistem denetim kayıtlarını budayarak (FIFO güvenlik kamerası döngüsü) veritabanı şişmesini önler.
 /// </summary>
 public sealed class DivanTrashPurgeWorker : BackgroundService
 {

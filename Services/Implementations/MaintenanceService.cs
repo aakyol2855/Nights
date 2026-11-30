@@ -13,6 +13,7 @@ public sealed class MaintenanceService : IMaintenanceService
     private readonly IMemoryCache _cache;
     private readonly IDockerOrchestratorService _orchestrator;
     private readonly IAuditLogService _auditLogService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<MaintenanceService> _logger;
 
     private readonly string _uploadsBase;
@@ -34,6 +35,7 @@ public sealed class MaintenanceService : IMaintenanceService
         _cache = cache;
         _orchestrator = orchestrator;
         _auditLogService = auditLogService;
+        _configuration = configuration;
         _logger = logger;
 
         _uploadsBase = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "Storage", "uploads"));
@@ -137,6 +139,24 @@ public sealed class MaintenanceService : IMaintenanceService
             username: performedBy,
             component: "MaintenanceService",
             ct: ct);
+    }
+
+    public async Task<int> PurgeExpiredAuditLogsAsync(string performedBy, CancellationToken ct = default)
+    {
+        var retentionDays = _configuration.GetValue<int?>("Maintenance:AuditLogRetentionDays") ?? 30;
+        var purged = await _auditLogService.PurgeOlderThanDaysAsync(retentionDays, ct);
+        if (purged > 0)
+        {
+            await _auditLogService.LogAsync(
+                category: "MaintenanceExecuted",
+                summary: $"Manuel denetim günlüğü temizliği çalıştırıldı: {purged} adet {retentionDays} günden eski log budandı.",
+                targetEntityType: "SystemAuditLog",
+                logLevel: "Information",
+                username: performedBy,
+                component: "MaintenanceService",
+                ct: ct);
+        }
+        return purged;
     }
 
     private async Task<List<OrphanFileItemDto>> ScanOrphanFilesAsync(CancellationToken ct)

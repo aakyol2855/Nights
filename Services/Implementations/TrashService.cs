@@ -31,7 +31,7 @@ public sealed class TrashService : ITrashService
         _logger = logger;
 
         RetentionDays = Math.Clamp(configuration.GetValue<int?>("Maintenance:TrashRetentionDays") ?? 30, 1, 365);
-        AuditLogRetentionDays = Math.Clamp(configuration.GetValue<int?>("Maintenance:AuditLogRetentionDays") ?? 60, 7, 365);
+        AuditLogRetentionDays = Math.Clamp(configuration.GetValue<int?>("Maintenance:AuditLogRetentionDays") ?? 30, 7, 365);
     }
 
     public async Task<TrashBinOverviewDto> GetTrashOverviewAsync(string? entityTypeFilter = null, CancellationToken ct = default)
