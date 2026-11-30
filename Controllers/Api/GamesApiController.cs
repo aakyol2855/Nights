@@ -17,6 +17,20 @@ public class GamesApiController : ControllerBase
         _registry = registry;
     }
 
+    [HttpGet]
+    public IActionResult GetGames()
+    {
+        var games = _registry.GetActiveGames().Select(g => new
+        {
+            g.Slug,
+            g.Title,
+            g.Category,
+            g.DefaultTop1Points
+        });
+
+        return Ok(new { success = true, games });
+    }
+
     [HttpGet("{slug}/leaderboard")]
     public async Task<IActionResult> GetLeaderboard(
         string slug,

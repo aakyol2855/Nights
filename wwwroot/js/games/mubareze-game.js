@@ -644,7 +644,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const img = document.createElement('img');
         img.src = `${IMG_BASE}${card.img}`;
         img.alt = cardName(card);
-        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.loading = isHand ? 'eager' : 'lazy';
         img.addEventListener('error', () => {
             img.remove();
             const fb = document.createElement('span');
@@ -2279,8 +2280,31 @@ document.addEventListener('DOMContentLoaded', () => {
         showSetupScreen(playMode === 'pvp' ? 'pvp' : 'ai');
     });
 
+    // Kurulum ekranı açıkken tüm kart ve savaş alanı görsellerini arka planda önceden yükle (sıfır gecikme)
+    const preloadCardAssets = () => {
+        const urls = [
+            `${IMG_BASE}battlefield-bg.jpg`,
+            `${IMG_BASE}card-back.webp`,
+            ...CARD_TEMPLATES.map((c) => `${IMG_BASE}${c.img}`)
+        ];
+        const uniqueUrls = [...new Set(urls)];
+        const startPreload = () => {
+            uniqueUrls.forEach((src) => {
+                const img = new Image();
+                img.decoding = 'async';
+                img.src = src;
+            });
+        };
+        if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(startPreload, { timeout: 1200 });
+        } else {
+            setTimeout(startPreload, 250);
+        }
+    };
+
     // Başlangıç: Otomatik yardım veya rastgele maç yerine şık Kurulum & Lobi Ekranını aç
     showSetupScreen('ai');
+    preloadCardAssets();
     if (window.DivanGameSDK && typeof window.DivanGameSDK.loadLeaderboard === 'function') {
         window.DivanGameSDK.loadLeaderboard(currentDiffKey);
     }

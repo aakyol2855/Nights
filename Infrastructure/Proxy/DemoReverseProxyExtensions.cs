@@ -33,9 +33,11 @@ public static partial class DemoReverseProxyExtensions
         {
             var path = context.Request.Path.Value ?? string.Empty;
 
-            // Zaten /live-demo/ veya /api/demos/ altındaysa dokunma
+            // Zaten /live-demo/ veya DİVAN'ın kendi /api/* uç noktalarındaysa dokunma
             if (!path.StartsWith("/live-demo", StringComparison.OrdinalIgnoreCase) &&
-                !path.StartsWith("/api/demos", StringComparison.OrdinalIgnoreCase))
+                !path.StartsWith("/api/demos", StringComparison.OrdinalIgnoreCase) &&
+                !path.StartsWith("/api/games", StringComparison.OrdinalIgnoreCase) &&
+                !path.StartsWith("/api/health-stats", StringComparison.OrdinalIgnoreCase))
             {
                 var referer = context.Request.Headers.Referer.ToString();
                 if (!path.StartsWith("//", StringComparison.Ordinal) &&

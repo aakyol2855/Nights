@@ -329,12 +329,24 @@ else
 
 app.UseResponseCompression();
 
-// Statik Dosyalar (CSS, JS) ve 7 günlük tarayıcı önbelleği
+// Statik Dosyalar: Görseller/Fontlar için 30 gün immutable, CSS/JS için 7 gün tarayıcı önbelleği
 app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx =>
     {
-        ctx.Context.Response.Headers.Append("Cache-Control", "public,max-age=604800");
+        var ext = Path.GetExtension(ctx.File.Name);
+        var isLongLivedMedia =
+            ext.Equals(".webp", StringComparison.OrdinalIgnoreCase) ||
+            ext.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+            ext.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+            ext.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+            ext.Equals(".svg", StringComparison.OrdinalIgnoreCase) ||
+            ext.Equals(".ico", StringComparison.OrdinalIgnoreCase) ||
+            ext.Equals(".woff2", StringComparison.OrdinalIgnoreCase);
+
+        ctx.Context.Response.Headers.CacheControl = isLongLivedMedia
+            ? "public, max-age=2592000, immutable"
+            : "public, max-age=604800";
     }
 });
 
@@ -352,6 +364,9 @@ app.MapGet("/Identity/Home/{*path}", () => Results.Redirect("/"));
 
 // 10b. YARP Dinamik Canlı Demo Reverse Proxy (/live-demo/{slug}/)
 app.MapLiveDemoProxy();
+
+// Attribute-routed API Controller'ları (/api/games, /api/demos, /api/health-stats)
+app.MapControllers();
 
 // 11. Gizli Admin Rotası (/yonetim-x9k2m)
 app.MapAreaControllerRoute(

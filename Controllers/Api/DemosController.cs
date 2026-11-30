@@ -99,6 +99,30 @@ public class DemosController : ControllerBase
         });
     }
 
+    [HttpGet]
+    [HttpGet("status")]
+    public IActionResult StatusSummary()
+    {
+        var active = _orchestrator.GetCurrentActiveSession();
+        if (active == null)
+        {
+            return Ok(new { hasActiveDemo = false, remainingSeconds = 0 });
+        }
+
+        var elapsed = DateTime.UtcNow - active.LastActivityUtc;
+        var remainingSeconds = Math.Max(0, (int)(_orchestrator.IdleTimeout - elapsed).TotalSeconds);
+
+        return Ok(new
+        {
+            hasActiveDemo = true,
+            activeProjectId = active.ProjectId,
+            activeProjectTitle = active.ProjectTitle,
+            slug = active.Slug,
+            demoUrl = $"/live-demo/{active.Slug}/",
+            remainingSeconds
+        });
+    }
+
     [HttpGet("status/{projectId:int}")]
     public IActionResult Status(int projectId)
     {
