@@ -16,12 +16,14 @@ public class NotesController : Controller
 {
     private readonly INoteService _noteService;
     private readonly IAuditLogService _auditLogService;
+    private readonly ISeoService _seoService;
     private readonly ILogger<NotesController> _logger;
 
-    public NotesController(INoteService noteService, IAuditLogService auditLogService, ILogger<NotesController> logger)
+    public NotesController(INoteService noteService, IAuditLogService auditLogService, ISeoService seoService, ILogger<NotesController> logger)
     {
         _noteService = noteService;
         _auditLogService = auditLogService;
+        _seoService = seoService;
         _logger = logger;
     }
 
@@ -98,7 +100,7 @@ public class NotesController : Controller
     {
         // RSS akışında YALNIZCA Public ve silinmemiş notlar yayınlanır
         var publicNotes = await _noteService.GetPublicNotesForRssAsync(25);
-        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        var baseUrl = _seoService.GetCanonicalBaseUrl(Request);
 
         var channel = new XElement("channel",
             new XElement("title", "DİVAN — Varaklar (Public Journal)"),

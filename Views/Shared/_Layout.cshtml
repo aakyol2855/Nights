@@ -1,5 +1,6 @@
 @inject Nights.Services.Interfaces.ISettingService SettingService
 @inject Nights.Services.Interfaces.ISeoService SeoService
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
 @{
     var settings = await SettingService.GetSettingsAsync();
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
@@ -12,6 +13,20 @@
     var canonicalBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var canonicalPath = Context.Request.Path.HasValue ? Context.Request.Path.Value : "/";
     var canonicalUrl = $"{canonicalBase}{canonicalPath}";
+    var isHomeIndex = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase)
+                   && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
+
+    string EnsureHttpsUrl(string? rawUrl, string fallbackPath)
+    {
+        var candidate = string.IsNullOrWhiteSpace(rawUrl) ? fallbackPath : rawUrl.Trim();
+        if (candidate.StartsWith("http://aakyol.com.tr", StringComparison.OrdinalIgnoreCase))
+            return "https://aakyol.com.tr" + candidate["http://aakyol.com.tr".Length..];
+        if (!HostEnv.IsDevelopment() && candidate.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            return "https://" + candidate["http://".Length..];
+        if (candidate.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || candidate.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            return candidate;
+        return $"{canonicalBase}{(candidate.StartsWith('/') ? candidate : "/" + candidate)}";
+    }
 }
 <!DOCTYPE html>
 <html lang="@(isEnglish ? "en" : "tr")" data-theme="dark">
@@ -27,8 +42,7 @@
         var ogTitle = ViewData["OgTitle"] as string ?? $"{ViewData["Title"]} - {settings.LogoText}";
         var ogDesc = ViewData["OgDescription"] as string ?? settings.QuoteText;
         var ogType = ViewData["OgType"] as string ?? "website";
-        var ogImgPath = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/divan-hero-bg.jpg";
-        var ogImage = ogImgPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? ogImgPath : $"{canonicalBase}{ogImgPath}";
+        var ogImage = EnsureHttpsUrl(settings.DarkBackgroundImageUrl, "/images/divan-hero-bg.jpg");
         <link rel="canonical" href="@canonicalUrl" />
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="description" content="@ogDesc" />
@@ -125,7 +139,14 @@
                     <img src="~/images/tugra.png" alt="Tuğra" />
                 }
                 <div class="divan-brand-text">
-                    <h1>@settings.LogoText</h1>
+                    @if (isHomeIndex)
+                    {
+                        <h1>@settings.LogoText</h1>
+                    }
+                    else
+                    {
+                        <span class="divan-brand-heading">@settings.LogoText</span>
+                    }
                     <span>@settings.LogoSubText</span>
                 </div>
             </a>
@@ -360,31 +381,52 @@
 
     <div id="app-toast"></div>
 
-    <!-- Footer -->
-    <footer class="divan-footer">
-        <div class="divan-footer-inner">
-            <div>
-                @L["Footer_Tagline"]
+    <!-- Kategorize 3 Sütunlu Alt Bilgi (Footer) -->
+    <footer class="divan-footer" aria-label="Alt Bilgi">
+        <div class="divan-footer-grid">
+            <!-- 1. Sütun: DİVAN Marka & Kısa Özet -->
+            <div class="divan-footer-col">
+                <div class="divan-footer-brand">@settings.LogoText</div>
+                <p class="divan-footer-desc">
+                    Abdulvahab (Vahap) Akyol'un teknik projelerini, canlı demo laboratuvarını, okuma notlarını ve strateji oyunlarını bir araya getiren kişisel dijital arşivi.
+                </p>
+                <div class="divan-footer-copy">@L["Footer_Tagline"]</div>
             </div>
-            <div class="divan-socials">
-                @if (!string.IsNullOrWhiteSpace(settings.GithubUrl))
-                {
-                    <a href="@settings.GithubUrl" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-                        </svg>
-                    </a>
-                }
-                @if (!string.IsNullOrWhiteSpace(settings.LinkedinUrl))
-                {
-                    <a href="@settings.LinkedinUrl" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-                            <rect x="2" y="9" width="4" height="12"></rect>
-                            <circle cx="4" cy="4" r="2"></circle>
-                        </svg>
-                    </a>
-                }
+
+            <!-- 2. Sütun: Site İçi Bölümler -->
+            <div class="divan-footer-col">
+                <h3 class="divan-footer-heading">Site İçi Bölümler</h3>
+                <ul class="divan-footer-links">
+                    <li><a asp-area="" asp-controller="Home" asp-action="Index">@L["Nav_Home"]</a></li>
+                    <li><a asp-area="" asp-controller="Projects" asp-action="Index">Projeler (İmalathane)</a></li>
+                    <li><a asp-area="" asp-controller="Oyunhane" asp-action="Index">Oyunhane &amp; Mübareze</a></li>
+                    <li><a href="/Oyunhane/GunlukBulmaca">Günlük Bulmaca</a></li>
+                    <li><a href="/yazilar">Notlar &amp; Yazılar</a></li>
+                    <li><a href="/DilKartlari">Dil Kartları</a></li>
+                    <li><a asp-area="" asp-controller="Memories" asp-action="Index">Anılar &amp; Hatıra Defteri</a></li>
+                    <li><a asp-area="" asp-controller="Notes" asp-action="Index">Günlük &amp; Not Defteri</a></li>
+                </ul>
+            </div>
+
+            <!-- 3. Sütun: İletişim & Sosyal Ağlar -->
+            <div class="divan-footer-col">
+                <h3 class="divan-footer-heading">İletişim &amp; Sosyal Ağlar</h3>
+                <ul class="divan-footer-links">
+                    @if (!string.IsNullOrWhiteSpace(settings.GithubUrl))
+                    {
+                        <li><a href="@settings.GithubUrl" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(settings.LinkedinUrl))
+                    {
+                        <li><a href="@settings.LinkedinUrl" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(settings.ContactEmail))
+                    {
+                        <li><a href="mailto:@settings.ContactEmail">E-posta / İletişim</a></li>
+                    }
+                    <li><a href="/Journal/Rss" target="_blank" rel="noopener">RSS Akışı</a></li>
+                    <li><a href="/llms.txt" target="_blank" rel="noopener">llms.txt (AI Özet)</a></li>
+                </ul>
             </div>
         </div>
     </footer>

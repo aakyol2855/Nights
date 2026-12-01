@@ -19,6 +19,7 @@ public sealed class SeoService : ISeoService
     private readonly IGameRegistryService _gameRegistry;
     private readonly IMemoryCache _cache;
     private readonly IConfiguration _configuration;
+    private readonly IHostEnvironment _env;
 
     public SeoService(
         IProjectService projectService,
@@ -27,7 +28,8 @@ public sealed class SeoService : ISeoService
         IArticleNoteService articleNoteService,
         IGameRegistryService gameRegistry,
         IMemoryCache cache,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment env)
     {
         _projectService = projectService;
         _noteService = noteService;
@@ -36,24 +38,37 @@ public sealed class SeoService : ISeoService
         _gameRegistry = gameRegistry;
         _cache = cache;
         _configuration = configuration;
+        _env = env;
     }
 
     public string GetCanonicalBaseUrl(HttpRequest? request = null)
     {
         var configured = _configuration["Seo:BaseUrl"];
+        string resolved;
+
         if (!string.IsNullOrWhiteSpace(configured))
         {
-            return configured.Trim().TrimEnd('/');
+            resolved = configured.Trim().TrimEnd('/');
         }
-
-        if (request != null && request.Host.HasValue &&
+        else if (request != null && request.Host.HasValue &&
             !request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) &&
             !request.Host.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))
         {
-            return $"{request.Scheme}://{request.Host}".TrimEnd('/');
+            var scheme = !_env.IsDevelopment() ? "https" : request.Scheme;
+            resolved = $"{scheme}://{request.Host}".TrimEnd('/');
+        }
+        else
+        {
+            resolved = DefaultProductionBaseUrl;
         }
 
-        return DefaultProductionBaseUrl;
+        // Üretim ortamında canonical, OG ve JSON-LD URL'leri kesinlikle https:// şemasıyla üretilir
+        if (!_env.IsDevelopment() && resolved.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            resolved = "https://" + resolved["http://".Length..];
+        }
+
+        return resolved;
     }
 
     public string BuildRobotsTxt(string baseUrl)

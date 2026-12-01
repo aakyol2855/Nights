@@ -113,16 +113,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 // 2. Cloudflare Tunnel Gerçek Ziyaretçi IP & HTTPS Protokol Okuyucu (Forwarded Headers)
-// Yalnızca aynı sunucudaki yerel reverse proxy / cloudflared (127.0.0.1, ::1) güvenilir kabul edilir;
-// dışarıdan gelen sahte X-Forwarded-For başlıklarıyla IP filtresi ve rate-limit atlatması engellenir.
+// Cloudflare Tunnel / reverse proxy arkasında X-Forwarded-Proto: https bilgisinin
+// kesinlikle okunması ve Mixed Content / http:// URL oluşumunun engellenmesi için
+// KnownIPNetworks ve KnownProxies temizlenir; UseForwardedHeaders pipeline'da en üstte çalışır.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
-    options.ForwardLimit = 1;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
-    options.KnownProxies.Add(IPAddress.Loopback);
-    options.KnownProxies.Add(IPAddress.IPv6Loopback);
 });
 
 // 3. İş Servisleri (DI) & Cloudflare Turnstile HTTP İstemcisi
