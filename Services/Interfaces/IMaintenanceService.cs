@@ -8,6 +8,15 @@ public sealed class OrphanFileItemDto
     public DateTime LastWriteUtc { get; init; }
 }
 
+public sealed class DemoContainerInfoDto
+{
+    public string Name { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public bool IsRunning { get; init; }
+    public string CpuPercent { get; init; } = "-";
+    public string MemUsage { get; init; } = "-";
+}
+
 public sealed class PodmanHealthDiagnosticsDto
 {
     public string CliPath { get; init; } = string.Empty;
@@ -16,6 +25,7 @@ public sealed class PodmanHealthDiagnosticsDto
     public string SharedNetworkName { get; init; } = "divan_demo_net";
     public bool IsSharedNetworkPresent { get; init; }
     public List<string> OrphanContainers { get; init; } = new();
+    public List<DemoContainerInfoDto> DemoContainers { get; init; } = new();
     public string? ActiveDemoName { get; init; }
     public double DiskUsagePercent { get; init; }
     public string DiskFreeFormatted { get; init; } = string.Empty;
@@ -52,4 +62,5 @@ public interface IMaintenanceService
     Task<int> CleanOrphanContainersAsync(string performedBy, CancellationToken ct = default);
     Task PurgeMemoryCacheAsync(string performedBy, CancellationToken ct = default);
     Task<int> PurgeExpiredAuditLogsAsync(string performedBy, CancellationToken ct = default);
+    Task<(bool Success, string Message)> ControlDemoContainerAsync(string containerName, string actionType, string performedBy, CancellationToken ct = default);
 }

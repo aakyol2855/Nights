@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Nights.Data;
@@ -6,8 +7,10 @@ using Nights.Services.Interfaces;
 
 namespace Nights.Services.Implementations;
 
-public sealed class MaintenanceService : IMaintenanceService
+public sealed partial class MaintenanceService : IMaintenanceService
 {
+    [GeneratedRegex(@"^divan-demo-[a-zA-Z0-9._-]{1,50}$")]
+    private static partial Regex SafeDemoContainerNameRegex();
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _env;
     private readonly IMemoryCache _cache;
@@ -251,11 +254,13 @@ public sealed class MaintenanceService : IMaintenanceService
 
         var isNetPresent = false;
         var orphanContainers = new List<string>();
+        var demoContainers = new List<DemoContainerInfoDto>();
         if (isAvailable)
         {
             var (netCode, _, _) = await RunCliAsync(new[] { "network", "inspect", _sharedNetworkName }, TimeSpan.FromSeconds(5), ct);
             isNetPresent = netCode == 0;
             orphanContainers = await GetOrphanDemoContainersAsync(ct);
+            demoContainers = await GetDemoContainersWithStatsAsync(ct);
         }
 
         var (diskPercent, diskFree, diskTotal) = GetDiskMetrics();
@@ -269,11 +274,114 @@ public sealed class MaintenanceService : IMaintenanceService
             SharedNetworkName = _sharedNetworkName,
             IsSharedNetworkPresent = isNetPresent,
             OrphanContainers = orphanContainers,
+            DemoContainers = demoContainers,
             ActiveDemoName = active?.ContainerName,
             DiskUsagePercent = diskPercent,
             DiskFreeFormatted = diskFree,
             DiskTotalFormatted = diskTotal
         };
+    }
+
+    public async Task<(bool Success, string Message)> ControlDemoContainerAsync(string containerName, string actionType, string performedBy, CancellationToken ct = default)
+    {
+        var cleanName = (containerName ?? string.Empty).Trim();
+        if (!SafeDemoContainerNameRegex().IsMatch(cleanName))
+            return (false, "Geçersiz veya yetkisiz konteyner adı (yalnızca divan-demo-* yönetilebilir).");
+
+        var act = (actionType ?? string.Empty).Trim().ToLowerInvariant();
+        string[] cliArgs;
+        string actionTr;
+
+        switch (act)
+        {
+            case "start":
+                cliArgs = ["start", cleanName];
+                actionTr = "başlatıldı";
+                break;
+            case "stop":
+                cliArgs = ["stop", "-t", "5", cleanName];
+                actionTr = "durduruldu";
+                break;
+            case "remove":
+                cliArgs = ["rm", "-f", cleanName];
+                actionTr = "kalıcı olarak silindi";
+                break;
+            default:
+                return (false, "Geçersiz konteyner işlemi.");
+        }
+
+        var (exitCode, _, stderr) = await RunCliAsync(cliArgs, TimeSpan.FromSeconds(20), ct);
+        if (exitCode != 0)
+        {
+            var errMsg = string.IsNullOrWhiteSpace(stderr) ? "Konteyner komutu başarısız oldu." : ContainerCliHelper.SanitizeSensitiveOutput(stderr.Trim());
+            return (false, $"'{cleanName}' işlemi başarısız: {errMsg}");
+        }
+
+        await _auditLogService.LogAsync(
+            category: "MaintenanceExecuted",
+            summary: $"Demo konteyner yönetimi: '{cleanName}' {actionTr}.",
+            targetEntityType: "Container",
+            targetEntityId: cleanName,
+            logLevel: act == "remove" ? "Warning" : "Information",
+            username: performedBy,
+            component: "MaintenanceService",
+            ct: ct);
+
+        return (true, $"'{cleanName}' konteyneri başarıyla {actionTr}.");
+    }
+
+    private async Task<List<DemoContainerInfoDto>> GetDemoContainersWithStatsAsync(CancellationToken ct)
+    {
+        var (code, stdout, _) = await RunCliAsync(
+            new[] { "ps", "-a", "--filter", "name=divan-demo-", "--format", "{{.Names}}|{{.Status}}|{{.State}}" },
+            TimeSpan.FromSeconds(8),
+            ct);
+
+        if (code != 0 || string.IsNullOrWhiteSpace(stdout))
+            return new List<DemoContainerInfoDto>();
+
+        var statsMap = new Dictionary<string, (string Cpu, string Mem)>(StringComparer.OrdinalIgnoreCase);
+        var (stCode, stOut, _) = await RunCliAsync(
+            new[] { "stats", "--no-stream", "--format", "{{.Name}}|{{.CPUPerc}}|{{.MemUsage}}" },
+            TimeSpan.FromSeconds(6),
+            ct);
+
+        if (stCode == 0 && !string.IsNullOrWhiteSpace(stOut))
+        {
+            foreach (var line in stOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                var parts = line.Split('|');
+                if (parts.Length >= 3)
+                {
+                    statsMap[parts[0].Trim()] = (parts[1].Trim(), parts[2].Trim());
+                }
+            }
+        }
+
+        var result = new List<DemoContainerInfoDto>();
+        foreach (var line in stdout.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = line.Split('|');
+            if (parts.Length < 2) continue;
+
+            var name = parts[0].Trim();
+            var status = parts[1].Trim();
+            var state = parts.Length >= 3 ? parts[2].Trim() : status;
+            var isRunning = state.Equals("running", StringComparison.OrdinalIgnoreCase) ||
+                            status.StartsWith("Up ", StringComparison.OrdinalIgnoreCase);
+
+            statsMap.TryGetValue(name, out var st);
+            result.Add(new DemoContainerInfoDto
+            {
+                Name = name,
+                Status = status,
+                IsRunning = isRunning,
+                CpuPercent = isRunning && !string.IsNullOrWhiteSpace(st.Cpu) ? st.Cpu : "-",
+                MemUsage = isRunning && !string.IsNullOrWhiteSpace(st.Mem) ? st.Mem : "-"
+            });
+        }
+
+        return result.OrderByDescending(c => c.IsRunning).ThenBy(c => c.Name).ToList();
     }
 
     private async Task<List<string>> GetOrphanDemoContainersAsync(CancellationToken ct)

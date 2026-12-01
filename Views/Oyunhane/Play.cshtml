@@ -203,7 +203,7 @@
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
 
-        <span style="font-size: 2.5rem; color: var(--gold-bright); display: block; margin-bottom: 0.35rem;">♛</span>
+        <span id="victoryModalIcon" style="font-size: 2.5rem; color: var(--gold-bright); display: block; margin-bottom: 0.35rem;">♛</span>
         <h2 id="victoryModalTitle" style="font-size: 1.85rem; color: var(--text-white); margin-bottom: 0.35rem;">@L["Games_VictoryTitle"]</h2>
         <p id="victorySummaryText" style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 1.15rem;"></p>
 
@@ -246,6 +246,9 @@
             <button type="button" id="playAgainModalBtn" class="btn-ottoman-outline">
                 @L["Games_PlayAgain"]
             </button>
+            <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline" style="text-decoration: none;">
+                ← Oyunhaneye Dön
+            </a>
         </div>
     </div>
 </div>

@@ -26,6 +26,9 @@
         const lbTabsWrap = document.getElementById('leaderboardDiffTabs');
 
         const modal = document.getElementById('gameVictoryModal');
+        const modalIcon = document.getElementById('victoryModalIcon');
+        const modalTitle = document.getElementById('victoryModalTitle');
+        const defaultModalTitle = modalTitle ? modalTitle.textContent : 'Tebrikler!';
         const summaryText = document.getElementById('victorySummaryText');
         const modalScore = document.getElementById('modalFinalScore');
         const modalTime = document.getElementById('modalFinalTime');
@@ -244,8 +247,10 @@
                 onPlayAgainCallback = opts.onPlayAgain || null;
                 scoreSubmittedForRound = false;
 
+                if (modalIcon) modalIcon.textContent = opts.icon || '♛';
+                if (modalTitle) modalTitle.textContent = opts.title || defaultModalTitle;
                 if (summaryText) {
-                    summaryText.textContent = `${opts.difficultyLabel || opts.difficulty} seviyesini başarıyla tamamladınız.`;
+                    summaryText.textContent = opts.customSummary || `${opts.difficultyLabel || opts.difficulty} seviyesini başarıyla tamamladınız.`;
                 }
                 if (modalScore) modalScore.textContent = String(opts.previewScore || 0);
                 if (modalTime) modalTime.textContent = formatDuration(opts.durationSeconds);
@@ -268,6 +273,28 @@
                 } else if (guestInput) {
                     setTimeout(() => guestInput.focus(), 80);
                 }
+            },
+            openResultModal: (opts) => {
+                pendingSubmission = null;
+                onPlayAgainCallback = opts.onPlayAgain || null;
+                scoreSubmittedForRound = true;
+
+                if (modalIcon) modalIcon.textContent = opts.icon || '⚖';
+                if (modalTitle) modalTitle.textContent = opts.title || 'Oyun Bitti';
+                if (summaryText) summaryText.textContent = opts.summary || '';
+                if (modalScore) modalScore.textContent = String(opts.score || 0);
+                if (modalTime) modalTime.textContent = formatDuration(opts.durationSeconds || 0);
+                if (modalMistakes) modalMistakes.textContent = String(opts.mistakes || 0);
+
+                if (feedbackBox) {
+                    feedbackBox.style.display = 'none';
+                    feedbackBox.textContent = '';
+                }
+                if (submitBtn) {
+                    submitBtn.style.display = 'none';
+                }
+
+                if (modal) modal.classList.add('show');
             }
         };
     });

@@ -12,11 +12,38 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
     private readonly IAuditLogService _auditLogService;
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
+    private static readonly PuzzleCardTemplateDto[] CardCatalog =
+    [
+        new() { Key = "mehter_takimi", Name = "Mehter Takımı", Img = "mehter-takimi.webp", Power = 0, Effect = "horn_double", Description = "Yalnızca kendisinden SONRA oynanan kartların temel gücünü 2 katına çıkarır." },
+        new() { Key = "akinci_beyi", Name = "Akıncı Beyi", Img = "akinci-beyi.webp", Power = 5, Effect = "spy_boost", Description = "Güç: 5 | Kendisinden hemen SONRA oynanan ilk karta +6 takviye verir." },
+        new() { Key = "ulak", Name = "Ulak", Img = "ulak.webp", Power = 4, Effect = "spy_boost", Description = "Güç: 4 | Kendisinden hemen SONRA oynanan ilk karta +6 takviye verir." },
+        new() { Key = "delibasi_suvarisi", Name = "Delibaşı Süvarisi", Img = "delibasi-suvarisi.webp", Power = 9, Effect = "crit_bonus", Description = "Güç: 9 | 3. (son) hamlede oynanırsa +6 kritik bitirici bonus kazanır." },
+        new() { Key = "sahi_topu", Name = "Şahi Topu", Img = "sahi-topu.webp", Power = 10, Effect = "crit_bonus", Description = "Güç: 10 | 3. (son) hamlede oynanırsa +6 kritik bitirici bonus kazanır." },
+        new() { Key = "has_oda_muhafizi", Name = "Has Oda Muhafızı", Img = "has-oda-muhafizi.webp", Power = 8, Effect = "crit_bonus", Description = "Güç: 8 | 3. (son) hamlede oynanırsa +6 kritik bitirici bonus kazanır." },
+        new() { Key = "yeniceri_ortasi", Name = "Yeniçeri Ortası", Img = "yeniceri-ortasi.webp", Power = 7, Effect = "none", Description = "Güç: 7 | Standart seçkin piyade birliği." },
+        new() { Key = "balyemez_topu", Name = "Balyemez Topu", Img = "balyemez-topu.webp", Power = 8, Effect = "none", Description = "Güç: 8 | Standart ağır kuşatma topu." },
+        new() { Key = "timarli_sipahi", Name = "Tımarlı Sipahi", Img = "timarli-sipahi.webp", Power = 6, Effect = "none", Description = "Güç: 6 | Standart süvari birliği." },
+        new() { Key = "sekban_bolugu", Name = "Sekban Bölüğü", Img = "sekban-bolugu.webp", Power = 5, Effect = "none", Description = "Güç: 5 | Standart tüfekli piyade." },
+        new() { Key = "yaya_kemankes", Name = "Yaya Kemankeş", Img = "yaya-kemankes.webp", Power = 4, Effect = "none", Description = "Güç: 4 | Standart okçu birliği." }
+    ];
+
+    private static readonly string[] AutoTitles =
+    [
+        "Plevne Tabyası: Tek Turda Mat",
+        "Mohaç Ovası: Kusursuz Sıralama",
+        "Belgrad Kuşatması: Son Salvo",
+        "Preveze Manevrası: 3 Hamlede Zafer",
+        "Niş Geçidi: Taktik Üstünlük",
+        "Estergon Kalesi: Altın Hamle"
+    ];
+
     public DailyPuzzleService(ApplicationDbContext context, IAuditLogService auditLogService)
     {
         _context = context;
         _auditLogService = auditLogService;
     }
+
+    public IReadOnlyList<PuzzleCardTemplateDto> GetCardCatalog() => CardCatalog;
 
     public async Task<DailyPuzzleViewDto?> GetTodayPuzzleAsync(CancellationToken ct = default)
     {
@@ -27,15 +54,7 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
 
         if (puzzle == null)
         {
-            var pool = await _context.DailyPuzzles
-                .AsNoTracking()
-                .Where(p => p.IsActive)
-                .OrderBy(p => p.Id)
-                .ToListAsync(ct);
-
-            if (pool.Count == 0) return null;
-            var seed = todayUtc.DayOfYear + todayUtc.Year * 366;
-            puzzle = pool[Math.Abs(seed) % pool.Count];
+            puzzle = await GenerateAndPersistAutoDailyPuzzleAsync(todayUtc, ct);
         }
 
         var cards = DeserializeCards(puzzle.CardsJson);
@@ -49,10 +68,148 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
             Title = puzzle.Title,
             Description = puzzle.Description,
             EnemyPower = puzzle.EnemyPower,
+            MaxSelectableCards = Math.Min(3, cards.Count),
             Cards = cards,
             Hint = puzzle.Hint,
             TodaySolveCount = solveCount
         };
+    }
+
+    /// <summary>
+    /// Kartları oynanma sırasına (index 0 -> 1 -> 2) göre adım adım hesaplar:
+    /// - horn_double: Yalnızca kendisinden SONRA oynanan kartların gücünü 2x yapar (öncekileri etkilemez).
+    /// - spy_boost: Kendi gücünü ekler ve hemen SONRA oynanan ilk karta +6 takviye verir.
+    /// - crit_bonus: Yalnızca 3. (son) hamlede (step == 2) oynanırsa +6 kritik bitirici bonus verir.
+    /// </summary>
+    public static int SimulatePlayOrder(IReadOnlyList<PuzzleCardDto> cards, IReadOnlyList<int> playedCardIds)
+    {
+        int totalPower = 0;
+        bool hornActive = false;
+        int nextCardBonus = 0;
+
+        for (int step = 0; step < playedCardIds.Count; step++)
+        {
+            var cid = playedCardIds[step];
+            var card = cards.FirstOrDefault(c => c.Id == cid);
+            if (card == null) continue;
+
+            if (string.Equals(card.Effect, "horn_double", StringComparison.OrdinalIgnoreCase))
+            {
+                // Önceki kartları KESİNLİKLE etkilemez; yalnızca bundan sonra oynananları 2x yapar
+                hornActive = true;
+                nextCardBonus = 0;
+                continue;
+            }
+
+            int basePower = card.Power + nextCardBonus;
+            nextCardBonus = 0;
+
+            if (string.Equals(card.Effect, "crit_bonus", StringComparison.OrdinalIgnoreCase) && step == 2)
+            {
+                basePower += 6;
+            }
+
+            int stepPower = hornActive ? basePower * 2 : basePower;
+            totalPower += stepPower;
+
+            if (string.Equals(card.Effect, "spy_boost", StringComparison.OrdinalIgnoreCase))
+            {
+                nextCardBonus = 6;
+            }
+        }
+
+        return totalPower;
+    }
+
+    private static (int[] BestOrder, int MaxPower) FindOptimal3CardSolution(IReadOnlyList<PuzzleCardDto> cards)
+    {
+        int pickCount = Math.Min(3, cards.Count);
+        int maxPower = -1;
+        int[] bestOrder = Array.Empty<int>();
+
+        if (pickCount == 3)
+        {
+            for (int i = 0; i < cards.Count; i++)
+            {
+                for (int j = 0; j < cards.Count; j++)
+                {
+                    if (j == i) continue;
+                    for (int k = 0; k < cards.Count; k++)
+                    {
+                        if (k == i || k == j) continue;
+                        var seq = new[] { cards[i].Id, cards[j].Id, cards[k].Id };
+                        var p = SimulatePlayOrder(cards, seq);
+                        if (p > maxPower)
+                        {
+                            maxPower = p;
+                            bestOrder = seq;
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            bestOrder = cards.Select(c => c.Id).ToArray();
+            maxPower = SimulatePlayOrder(cards, bestOrder);
+        }
+
+        return (bestOrder, Math.Max(1, maxPower));
+    }
+
+    private async Task<DailyPuzzle> GenerateAndPersistAutoDailyPuzzleAsync(DateTime todayUtc, CancellationToken ct)
+    {
+        var rng = new Random(todayUtc.Year * 1000 + todayUtc.DayOfYear);
+
+        var horn = CardCatalog.First(c => c.Effect == "horn_double");
+        var spies = CardCatalog.Where(c => c.Effect == "spy_boost").ToArray();
+        var finishers = CardCatalog.Where(c => c.Effect == "crit_bonus").ToArray();
+        var decoys = CardCatalog.Where(c => c.Effect == "none").ToArray();
+
+        var chosenTemplates = new List<PuzzleCardTemplateDto>
+        {
+            horn,
+            spies[rng.Next(spies.Length)],
+            finishers[rng.Next(finishers.Length)],
+            decoys[rng.Next(decoys.Length)]
+        };
+
+        // Görüntüleme sırasını deterministik olarak karıştır
+        for (int i = chosenTemplates.Count - 1; i > 0; i--)
+        {
+            int swap = rng.Next(i + 1);
+            (chosenTemplates[i], chosenTemplates[swap]) = (chosenTemplates[swap], chosenTemplates[i]);
+        }
+
+        var cards = chosenTemplates.Select((tpl, index) => new PuzzleCardDto
+        {
+            Id = index + 1,
+            Name = tpl.Name,
+            Img = tpl.Img,
+            Power = tpl.Power,
+            Effect = tpl.Effect,
+            Description = tpl.Description
+        }).ToList();
+
+        var (bestOrder, optimalPower) = FindOptimal3CardSolution(cards);
+        var title = AutoTitles[rng.Next(AutoTitles.Length)];
+
+        var puzzle = new DailyPuzzle
+        {
+            Title = title,
+            Description = $"Elindeki 4 karttan yalnızca 3'ünü seçip doğru sırayla oynayarak {optimalPower} hedef gücüne ulaş!",
+            PuzzleDate = todayUtc,
+            EnemyPower = optimalPower,
+            CardsJson = JsonSerializer.Serialize(cards),
+            SolutionOrderCsv = string.Join(",", bestOrder),
+            Hint = "Mehter Takımı yalnızca kendisinden SONRA oynananları 2x yapar; Casus bir sonraki karta +6 verir; Kritik kart 3. hamlede +6 kazanır.",
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        _context.DailyPuzzles.Add(puzzle);
+        await _context.SaveChangesAsync(ct);
+        return puzzle;
     }
 
     public async Task<(bool Success, bool IsSolved, string Message, int FinalPower)> SubmitSolutionAsync(
@@ -62,51 +219,18 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         if (puzzle == null)
             return (false, false, "Bulmaca bulunamadı.", 0);
 
-        if (playedCardIds == null || playedCardIds.Length == 0)
-            return (false, false, "Lütfen kartları sırayla oynayın.", 0);
-
         var cards = DeserializeCards(puzzle.CardsJson);
-        var expectedOrder = puzzle.SolutionOrderCsv
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(s => int.TryParse(s, out var v) ? v : -1)
-            .Where(v => v > 0)
-            .ToArray();
+        var requiredPicks = Math.Min(3, cards.Count);
 
-        // Oynanan kart sırasına göre gerçek gücü simüle et (horn_double aktifleştiğinde sonraki kartları 2x yapar, crit_bonus +4 verir vb.)
-        int totalPower = 0;
-        bool hornActive = false;
-        foreach (var cid in playedCardIds)
-        {
-            var card = cards.FirstOrDefault(c => c.Id == cid);
-            if (card == null) continue;
+        if (playedCardIds == null || playedCardIds.Length != requiredPicks || playedCardIds.Distinct().Count() != requiredPicks)
+            return (false, false, $"Lütfen elindeki kartlardan tam {requiredPicks} farklı kart seçerek sırayla oyna.", 0);
 
-            if (string.Equals(card.Effect, "horn_double", StringComparison.OrdinalIgnoreCase))
-            {
-                totalPower = totalPower * 2;
-                hornActive = true;
-            }
-            else if (string.Equals(card.Effect, "crit_bonus", StringComparison.OrdinalIgnoreCase))
-            {
-                var p = card.Power + 4;
-                totalPower += hornActive ? p * 2 : p;
-            }
-            else if (string.Equals(card.Effect, "spy_boost", StringComparison.OrdinalIgnoreCase))
-            {
-                var p = card.Power + 6;
-                totalPower += hornActive ? p * 2 : p;
-            }
-            else
-            {
-                totalPower += hornActive ? card.Power * 2 : card.Power;
-            }
-        }
-
-        var exactOrderMatch = expectedOrder.Length == playedCardIds.Length && expectedOrder.SequenceEqual(playedCardIds);
-        var isSolved = exactOrderMatch || totalPower >= puzzle.EnemyPower;
+        var totalPower = SimulatePlayOrder(cards, playedCardIds);
+        var isSolved = totalPower >= puzzle.EnemyPower;
 
         if (!isSolved)
         {
-            return (true, false, $"Toplam gücün {totalPower} oldu, ancak rakibi ({puzzle.EnemyPower}) geçmek için sıralamayı değiştirmen gerekiyor! Tekrar dene.", totalPower);
+            return (true, false, $"Toplam gücün {totalPower} oldu, hedef güç ({puzzle.EnemyPower}) için kart seçimini veya sırasını değiştirmelisin! Tekrar dene.", totalPower);
         }
 
         var safeMs = Math.Clamp(elapsedMs, 500, 3_600_000);
@@ -125,7 +249,7 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         await _context.SaveChangesAsync(ct);
 
         var sec = Math.Round(safeMs / 1000.0, 1);
-        return (true, true, $"Tebrikler! {totalPower} güçle rakibi ({puzzle.EnemyPower}) {sec:0.0} saniyede mat ettin!", totalPower);
+        return (true, true, $"Tebrikler! {totalPower} güçle hedefi ({puzzle.EnemyPower}) {sec:0.0} saniyede mat ettin!", totalPower);
     }
 
     public async Task<List<PuzzleLeaderboardEntryDto>> GetFastestSolversAsync(int top = 10, CancellationToken ct = default)
@@ -178,27 +302,50 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
     }
 
     public Task<List<DailyPuzzle>> GetAllForAdminAsync(CancellationToken ct = default)
-        => _context.DailyPuzzles.AsNoTracking().OrderByDescending(p => p.CreatedAtUtc).ToListAsync(ct);
+        => _context.DailyPuzzles.AsNoTracking().OrderByDescending(p => p.PuzzleDate ?? p.CreatedAtUtc).ToListAsync(ct);
 
-    public async Task<(bool Success, string Message)> CreatePuzzleAsync(
-        string title, string description, DateTime? puzzleDate, int enemyPower,
-        string cardsJson, string solutionOrderCsv, string? hint, string performedBy, CancellationToken ct = default)
+    public async Task<(bool Success, string Message)> CreatePuzzleFromCardKeysAsync(
+        string title, string description, DateTime? puzzleDate, int? customEnemyPower,
+        string[] selectedCardKeys, string? hint, string performedBy, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(cardsJson))
-            return (false, "Başlık ve kart tanımları zorunludur.");
+        if (string.IsNullOrWhiteSpace(title))
+            return (false, "Bulmaca başlığı zorunludur.");
 
-        var cards = DeserializeCards(cardsJson);
-        if (cards.Count < 2)
-            return (false, "En az 2 geçerli kart JSON formatında girilmelidir.");
+        var templates = (selectedCardKeys ?? Array.Empty<string>())
+            .Select(k => CardCatalog.FirstOrDefault(c => c.Key.Equals(k?.Trim(), StringComparison.OrdinalIgnoreCase)))
+            .Where(t => t != null)
+            .Cast<PuzzleCardTemplateDto>()
+            .Take(4)
+            .ToList();
+
+        if (templates.Count < 3)
+            return (false, "En az 3 (önerilen: 4) geçerli kart seçmelisiniz.");
+
+        var cards = templates.Select((tpl, idx) => new PuzzleCardDto
+        {
+            Id = idx + 1,
+            Name = tpl.Name,
+            Img = tpl.Img,
+            Power = tpl.Power,
+            Effect = tpl.Effect,
+            Description = tpl.Description
+        }).ToList();
+
+        var (bestOrder, optimalPower) = FindOptimal3CardSolution(cards);
+        var enemyPower = customEnemyPower.HasValue && customEnemyPower.Value > 0
+            ? Math.Clamp(customEnemyPower.Value, 5, optimalPower)
+            : optimalPower;
 
         var puzzle = new DailyPuzzle
         {
             Title = title.Trim()[..Math.Min(title.Trim().Length, 150)],
-            Description = (description ?? string.Empty).Trim()[..Math.Min((description ?? string.Empty).Trim().Length, 500)],
+            Description = string.IsNullOrWhiteSpace(description)
+                ? $"Elindeki {cards.Count} karttan 3'ünü doğru sırayla oynayarak {enemyPower} hedef gücüne ulaş!"
+                : description.Trim()[..Math.Min(description.Trim().Length, 500)],
             PuzzleDate = puzzleDate.HasValue ? DateTime.SpecifyKind(puzzleDate.Value.Date, DateTimeKind.Utc) : null,
-            EnemyPower = Math.Clamp(enemyPower, 5, 500),
+            EnemyPower = enemyPower,
             CardsJson = JsonSerializer.Serialize(cards),
-            SolutionOrderCsv = string.IsNullOrWhiteSpace(solutionOrderCsv) ? "1,2,3" : solutionOrderCsv.Trim()[..Math.Min(solutionOrderCsv.Trim().Length, 40)],
+            SolutionOrderCsv = string.Join(",", bestOrder),
             Hint = string.IsNullOrWhiteSpace(hint) ? null : hint.Trim()[..Math.Min(hint.Trim().Length, 300)],
             IsActive = true,
             CreatedAtUtc = DateTime.UtcNow
@@ -207,8 +354,8 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         _context.DailyPuzzles.Add(puzzle);
         await _context.SaveChangesAsync(ct);
 
-        await _auditLogService.LogAsync("DailyPuzzleCreated", $"Yeni günlük bulmaca eklendi: '{puzzle.Title}'.", "DailyPuzzle", puzzle.Id.ToString(), "Information", performedBy, component: "DailyPuzzleService", ct: ct);
-        return (true, "Günlük bulmaca başarıyla eklendi.");
+        await _auditLogService.LogAsync("DailyPuzzleCreated", $"Özel günlük bulmaca eklendi: '{puzzle.Title}' (Hedef: {enemyPower}, Çözüm: {puzzle.SolutionOrderCsv}).", "DailyPuzzle", puzzle.Id.ToString(), "Information", performedBy, component: "DailyPuzzleService", ct: ct);
+        return (true, $"Bulmaca kaydedildi! Hesaplanan en yüksek 3-kart gücü: {optimalPower} (Çözüm sırası: {puzzle.SolutionOrderCsv}).");
     }
 
     public async Task<(bool Success, string Message)> ToggleActiveAsync(int id, string performedBy, CancellationToken ct = default)

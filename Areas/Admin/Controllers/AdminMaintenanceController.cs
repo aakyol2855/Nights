@@ -81,4 +81,14 @@ public class AdminMaintenanceController : Controller
                 : "30 günden eski budanacak denetim kaydı bulunamadı."
         });
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ControlContainer(string containerName, string actionType, CancellationToken ct = default)
+    {
+        var performedBy = User.Identity?.Name ?? "Admin";
+        var (ok, msg) = await _maintenanceService.ControlDemoContainerAsync(containerName, actionType, performedBy, ct);
+        TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
+        return RedirectToAction(nameof(Index));
+    }
 }

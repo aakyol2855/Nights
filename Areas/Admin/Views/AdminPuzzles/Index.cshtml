@@ -1,7 +1,8 @@
 @model List<Nights.Models.Entities.DailyPuzzle>
 @{
     ViewData["Title"] = "Mübareze Günlük Bulmacalar";
-    var sampleCardsJson = "[{\"id\":1,\"name\":\"Yeniçeri Ortası\",\"img\":\"yeniceri-ortasi.webp\",\"power\":7,\"effect\":\"none\",\"description\":\"Güç: 7\"},{\"id\":2,\"name\":\"Mehter Takımı\",\"img\":\"mehter-takimi.webp\",\"power\":0,\"effect\":\"horn_double\",\"description\":\"Sonraki kartları 2x yapar\"},{\"id\":3,\"name\":\"Şahi Topu\",\"img\":\"sahi-topu.webp\",\"power\":10,\"effect\":\"none\",\"description\":\"Güç: 10\"}]";
+    var catalog = ViewBag.CardCatalog as IReadOnlyList<Nights.Services.Interfaces.PuzzleCardTemplateDto>
+                  ?? Array.Empty<Nights.Services.Interfaces.PuzzleCardTemplateDto>();
 }
 
 @if (TempData["AdminSuccess"] != null)
@@ -13,21 +14,44 @@
     <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(231,76,60,0.14); border: 1px solid #ef4444; color: #fca5a5;">@TempData["AdminError"]</div>
 }
 
-<!-- Yeni Günlük Bulmaca Formu -->
+<!-- Otomatik Üretim Bilgi Notu -->
+<div class="divan-corner-box" style="padding: 1rem 1.35rem; margin-bottom: 1.25rem; font-size: 0.88rem; color: #cbd5e1;">
+    ✨ <strong>Otomatik Günlük Bulmaca Aktif:</strong> Belirli bir tarih için aşağıdan özel bulmaca tanımlamazsanız sistem her gün otomatik olarak 4 kartlık (3 seçimli) ve matematiksel olarak tek en iyi sıralamalı yeni bir bulmaca üretir.
+</div>
+
+<!-- Form Tabanlı Özel Bulmaca Ekleme (Sıfır Manuel JSON) -->
 <div class="divan-corner-box" style="padding: 1.5rem; margin-bottom: 1.75rem;">
-    <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0 0 0.85rem;">🧩 Yeni Günlük Bulmaca Tanımla</h2>
-    <form asp-action="Create" method="post" style="display: flex; flex-direction: column; gap: 0.75rem;">
-        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.65rem;">
-            <input type="text" name="title" class="form-control" placeholder="Bulmaca Başlığı" maxlength="150" required />
-            <input type="number" name="enemyPower" class="form-control" placeholder="Hedef Güç" value="26" min="5" max="500" required />
-            <input type="text" name="solutionOrderCsv" class="form-control" placeholder="Doğru Sıra (2,3,1)" value="2,3,1" required />
-            <input type="date" name="puzzleDate" class="form-control" title="Boş bırakılırsa havuzdan otomatik döner" />
+    <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0 0 0.9rem;">🧩 Özel Günlük Bulmaca Ekle (Opsiyonel)</h2>
+    <form asp-action="Create" method="post" style="display: flex; flex-direction: column; gap: 0.8rem;">
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.65rem;">
+            <input type="text" name="title" class="form-control" placeholder="Bulmaca Başlığı (örn: Estergon Kalesi)" maxlength="150" required />
+            <input type="date" name="puzzleDate" class="form-control" title="Hangi gün gösterilsin?" />
+            <input type="number" name="enemyPower" class="form-control" placeholder="Hedef Güç (Boş = Otomatik)" min="5" max="500" />
         </div>
-        <input type="text" name="description" class="form-control" placeholder="Senaryo açıklaması..." maxlength="500" required />
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.65rem;">
+            @for (int slot = 1; slot <= 4; slot++)
+            {
+                <div>
+                    <label style="display: block; font-size: 0.76rem; color: #94a3b8; margin-bottom: 0.25rem;">@slot. Kart Seçimi</label>
+                    <select name="card@(slot)" class="form-control" required>
+                        @foreach (var tpl in catalog)
+                        {
+                            var isDefault = (slot == 1 && tpl.Key == "mehter_takimi") ||
+                                            (slot == 2 && tpl.Key == "akinci_beyi") ||
+                                            (slot == 3 && tpl.Key == "delibasi_suvarisi") ||
+                                            (slot == 4 && tpl.Key == "sekban_bolugu");
+                            <option value="@tpl.Key" selected="@(isDefault ? "selected" : null)">@tpl.Name (Güç: @tpl.Power • @tpl.Effect)</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+
+        <input type="text" name="description" class="form-control" placeholder="Açıklama (Boş bırakılırsa otomatik üretilir)" maxlength="500" />
         <input type="text" name="hint" class="form-control" placeholder="İpucu (Opsiyonel)" maxlength="300" />
-        <label style="font-size: 0.82rem; color: #94a3b8;">Kartlar JSON (<code>effect</code>: none | horn_double | crit_bonus | spy_boost):</label>
-        <textarea name="cardsJson" class="form-control" rows="4" style="font-family: monospace; font-size: 0.8rem;" required>@sampleCardsJson</textarea>
-        <button type="submit" class="btn-divan-primary" style="align-self: flex-end; padding: 0.5rem 1.25rem; cursor: pointer;">Bulmacayı Kaydet</button>
+
+        <button type="submit" class="btn-divan-primary" style="align-self: flex-end; padding: 0.5rem 1.25rem; cursor: pointer;">Özel Bulmacayı Kaydet</button>
     </form>
 </div>
 
@@ -39,8 +63,8 @@
             <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
                 <th style="padding: 0.55rem;">Başlık</th>
                 <th style="padding: 0.55rem;">Hedef Güç</th>
-                <th style="padding: 0.55rem;">Çözüm Sırası</th>
-                <th style="padding: 0.55rem;">Sabit Tarih</th>
+                <th style="padding: 0.55rem;">Optimal Sıra</th>
+                <th style="padding: 0.55rem;">Tarih</th>
                 <th style="padding: 0.55rem;">Durum</th>
                 <th style="padding: 0.55rem; text-align: right;">İşlem</th>
             </tr>
@@ -52,7 +76,7 @@
                     <td style="padding: 0.55rem; font-weight: 600; color: #f8fafc;">@p.Title</td>
                     <td style="padding: 0.55rem;">⚔ @p.EnemyPower</td>
                     <td style="padding: 0.55rem; font-family: monospace;">@p.SolutionOrderCsv</td>
-                    <td style="padding: 0.55rem; color: #94a3b8;">@(p.PuzzleDate?.ToString("dd.MM.yyyy") ?? "Otomatik Havuz")</td>
+                    <td style="padding: 0.55rem; color: #94a3b8;">@(p.PuzzleDate?.ToString("dd.MM.yyyy") ?? "Havuz")</td>
                     <td style="padding: 0.55rem; color: @(p.IsActive ? "#4ade80" : "#94a3b8");">@(p.IsActive ? "Aktif" : "Pasif")</td>
                     <td style="padding: 0.55rem; text-align: right; white-space: nowrap;">
                         <form asp-action="Toggle" method="post" style="display: inline; margin-right: 0.3rem;">

@@ -1,5 +1,5 @@
 /**
- * DİVAN - Mübareze Günlük Zeka Bulmacası (3 Kartla Tek Turda Mat)
+ * DİVAN - Mübareze Günlük Zeka Bulmacası (4 Karttan 3 Seçim • Sıralı Hesaplama Motoru)
  */
 document.addEventListener('DOMContentLoaded', () => {
     const dataEl = document.getElementById('dailyPuzzleData');
@@ -13,9 +13,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!puzzle || !Array.isArray(puzzle.Cards)) return;
 
+    const maxPicks = Math.min(3, puzzle.MaxSelectableCards || puzzle.Cards.length);
     const timerEl = document.getElementById('dpTimer');
     const seqEl = document.getElementById('dpSequenceDisplay');
     const livePowerEl = document.getElementById('dpLivePower');
+    const pickCountEl = document.getElementById('dpPickCount');
     const resetBtn = document.getElementById('dpResetBtn');
     const feedbackEl = document.getElementById('dpFeedbackBox');
     const cardButtons = document.querySelectorAll('[data-dp-card-id]');
@@ -31,26 +33,38 @@ document.addEventListener('DOMContentLoaded', () => {
         if (timerEl) timerEl.textContent = `⏱ ${sec}s`;
     }, 100);
 
+    // Sunucu ile birebir aynı sıralı hesaplama motoru (index 0 -> 1 -> 2)
     const simulateLivePower = () => {
-        let total = 0;
-        let horn = false;
-        playedIds.forEach((cid) => {
+        let totalPower = 0;
+        let hornActive = false;
+        let nextCardBonus = 0;
+
+        for (let step = 0; step < playedIds.length; step++) {
+            const cid = playedIds[step];
             const card = puzzle.Cards.find((c) => c.Id === cid);
-            if (!card) return;
+            if (!card) continue;
+
             if (card.Effect === 'horn_double') {
-                total *= 2;
-                horn = true;
-            } else if (card.Effect === 'crit_bonus') {
-                const p = card.Power + 4;
-                total += horn ? p * 2 : p;
-            } else if (card.Effect === 'spy_boost') {
-                const p = card.Power + 6;
-                total += horn ? p * 2 : p;
-            } else {
-                total += horn ? card.Power * 2 : card.Power;
+                // Yalnızca kendisinden SONRA oynanan kartları 2x yapar; öncekileri etkilemez!
+                hornActive = true;
+                nextCardBonus = 0;
+                continue;
             }
-        });
-        return total;
+
+            let basePower = (card.Power || 0) + nextCardBonus;
+            nextCardBonus = 0;
+
+            if (card.Effect === 'crit_bonus' && step === 2) {
+                basePower += 6;
+            }
+
+            totalPower += hornActive ? basePower * 2 : basePower;
+
+            if (card.Effect === 'spy_boost') {
+                nextCardBonus = 6;
+            }
+        }
+        return totalPower;
     };
 
     const showFeedback = (msg, isOk) => {
@@ -69,6 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         startTime = Date.now();
         if (seqEl) seqEl.textContent = 'Henüz kart seçilmedi';
         if (livePowerEl) livePowerEl.textContent = '0';
+        if (pickCountEl) pickCountEl.textContent = `0 / ${maxPicks}`;
         if (feedbackEl) feedbackEl.style.display = 'none';
         cardButtons.forEach((btn) => {
             btn.disabled = false;
@@ -101,7 +116,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 showFeedback(`🏆 ${res.message}`, true);
                 NightsApp.notify(res.message, false);
             } else {
-                showFeedback(`✕ ${res.message || 'Sıralama yetersiz! Tekrar dene.'}`, false);
+                showFeedback(`✕ ${res.message || 'Kart seçimi veya sıralaması yetersiz! Tekrar dene.'}`, false);
                 submitting = false;
             }
         } catch {
@@ -112,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     cardButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-            if (solved || submitting) return;
+            if (solved || submitting || playedIds.length >= maxPicks) return;
             const cid = parseInt(btn.dataset.dpCardId || '0', 10);
             if (!cid || playedIds.includes(cid)) return;
 
@@ -120,14 +135,16 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.disabled = true;
             btn.style.opacity = '0.45';
 
-            const names = playedIds.map((id) => {
+            const names = playedIds.map((id, idx) => {
                 const c = puzzle.Cards.find((x) => x.Id === id);
-                return c ? c.Name : `#${id}`;
+                return `${idx + 1}. ${c ? c.Name : '#' + id}`;
             });
             if (seqEl) seqEl.textContent = names.join(' → ');
             if (livePowerEl) livePowerEl.textContent = String(simulateLivePower());
+            if (pickCountEl) pickCountEl.textContent = `${playedIds.length} / ${maxPicks}`;
 
-            if (playedIds.length === puzzle.Cards.length) {
+            if (playedIds.length === maxPicks) {
+                cardButtons.forEach((b) => { b.disabled = true; });
                 submitSolution();
             }
         });

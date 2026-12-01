@@ -19,6 +19,7 @@ public class AdminPuzzlesController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct = default)
     {
+        ViewBag.CardCatalog = _puzzleService.GetCardCatalog();
         var puzzles = await _puzzleService.GetAllForAdminAsync(ct);
         return View(puzzles);
     }
@@ -26,11 +27,12 @@ public class AdminPuzzlesController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
-        string title, string description, DateTime? puzzleDate, int enemyPower,
-        string cardsJson, string solutionOrderCsv, string? hint, CancellationToken ct = default)
+        string title, string description, DateTime? puzzleDate, int? enemyPower,
+        string card1, string card2, string card3, string card4, string? hint, CancellationToken ct = default)
     {
-        var (ok, msg) = await _puzzleService.CreatePuzzleAsync(
-            title, description, puzzleDate, enemyPower, cardsJson, solutionOrderCsv, hint, User.Identity?.Name ?? "Admin", ct);
+        var keys = new[] { card1, card2, card3, card4 };
+        var (ok, msg) = await _puzzleService.CreatePuzzleFromCardKeysAsync(
+            title, description, puzzleDate, enemyPower, keys, hint, User.Identity?.Name ?? "Admin", ct);
         TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
         return RedirectToAction(nameof(Index));
     }

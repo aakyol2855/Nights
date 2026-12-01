@@ -330,12 +330,18 @@ document.addEventListener('DOMContentLoaded', () => {
         cellElements.push(cell);
     }
 
-    const computePreviewScore = () => {
+    const MAX_MISTAKES = 3;
+    const FLAWLESS_BONUS = { easy: 150, medium: 300, hard: 500, impossible: 750 };
+
+    const getFlawlessBonus = () => (mistakes === 0 ? (FLAWLESS_BONUS[currentDiffKey] || 150) : 0);
+
+    const computePreviewScore = (includeFlawlessBonus = false) => {
         const cfg = DIFF_CONFIG[currentDiffKey] || DIFF_CONFIG.easy;
         const basePoints = Math.round(1000 * cfg.multiplier);
         const timeBonus = Math.max(0, Math.round((cfg.targetSec - elapsedSeconds) * 1.5 * cfg.multiplier));
         const penalty = mistakes * 50;
-        return Math.max(100, basePoints + timeBonus - penalty);
+        const bonus = includeFlawlessBonus ? getFlawlessBonus() : 0;
+        return Math.max(100, basePoints + timeBonus - penalty + bonus);
     };
 
     const formatClock = (sec) => {
@@ -345,8 +351,11 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const updateHud = () => {
-        if (hudScoreEl) hudScoreEl.textContent = String(computePreviewScore());
-        if (hudMistakesEl) hudMistakesEl.textContent = String(mistakes);
+        if (hudScoreEl) hudScoreEl.textContent = String(computePreviewScore(false));
+        if (hudMistakesEl) {
+            hudMistakesEl.textContent = `${mistakes} / ${MAX_MISTAKES}`;
+            hudMistakesEl.style.color = mistakes >= 2 ? 'var(--danger-rose)' : '';
+        }
         if (hudTimerEl) hudTimerEl.textContent = formatClock(elapsedSeconds);
     };
 
@@ -472,17 +481,40 @@ document.addEventListener('DOMContentLoaded', () => {
         if (timerId) clearInterval(timerId);
         renderBoard();
 
-        // Sunucu anti-cheat minimum süresinin altında bitmişse (test/hızlı çözüm) gerçek süreyi koru,
-        // SDK üzerinden zafer modalını aç
         const cfg = DIFF_CONFIG[currentDiffKey] || DIFF_CONFIG.easy;
+        const flawlessBonus = getFlawlessBonus();
+        const finalPreview = computePreviewScore(true);
+        const customSummary = flawlessBonus > 0
+            ? `${cfg.label} seviyesini 0 hata ile tamamladınız! ✦ Kusursuz Çözüm Bonusu: +${flawlessBonus} Puan`
+            : `${cfg.label} seviyesini başarıyla tamamladınız.`;
+
         if (window.DivanGameSDK && typeof window.DivanGameSDK.openVictoryModal === 'function') {
             window.DivanGameSDK.openVictoryModal({
                 difficulty: currentDiffKey,
                 difficultyLabel: cfg.label,
+                customSummary,
                 durationSeconds: Math.max(1, elapsedSeconds),
                 mistakes,
                 completedCells: 81,
-                previewScore: computePreviewScore(),
+                previewScore: finalPreview,
+                onPlayAgain: () => startNewGame(currentDiffKey)
+            });
+        }
+    };
+
+    const onLoseByMistakes = () => {
+        isGameOver = true;
+        if (timerId) clearInterval(timerId);
+        renderBoard();
+
+        if (window.DivanGameSDK && typeof window.DivanGameSDK.openResultModal === 'function') {
+            window.DivanGameSDK.openResultModal({
+                icon: '✕',
+                title: '3 Hata Hakkınız Doldu — Oyun Bitti',
+                summary: '3 kez hatalı rakam girdiğiniz için tahta kilitlendi. Yeni bir tahta ile tekrar deneyebilir veya Oyunhane\'ye dönebilirsiniz.',
+                score: 0,
+                durationSeconds: elapsedSeconds,
+                mistakes,
                 onPlayAgain: () => startNewGame(currentDiffKey)
             });
         }
@@ -510,6 +542,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (digit !== solutionGrid[selectedIdx]) {
             mistakes++;
             errorCellIndex = selectedIdx;
+            if (mistakes >= MAX_MISTAKES) {
+                onLoseByMistakes();
+                return;
+            }
             setTimeout(() => {
                 if (errorCellIndex === selectedIdx) {
                     errorCellIndex = -1;

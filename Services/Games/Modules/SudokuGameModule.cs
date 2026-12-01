@@ -58,6 +58,9 @@ public sealed class SudokuGameModule : IGameModule
         if (submission.DurationSeconds < minSeconds || submission.DurationSeconds > 14400)
             return false;
 
+        if (submission.Mistakes >= 3)
+            return false;
+
         return true;
     }
 
@@ -75,10 +78,21 @@ public sealed class SudokuGameModule : IGameModule
             _ => 360
         };
 
+        var flawlessBonus = submission.Mistakes == 0
+            ? diff.Key switch
+            {
+                "easy" => 150,
+                "medium" => 300,
+                "hard" => 500,
+                "impossible" => 750,
+                _ => 150
+            }
+            : 0;
+
         var basePoints = (int)Math.Round(1000 * diff.Multiplier);
         var timeBonus = Math.Max(0, (int)Math.Round((targetSeconds - submission.DurationSeconds) * 1.5 * diff.Multiplier));
         var mistakePenalty = submission.Mistakes * 50;
 
-        return Math.Max(100, basePoints + timeBonus - mistakePenalty);
+        return Math.Max(100, basePoints + timeBonus - mistakePenalty + flawlessBonus);
     }
 }

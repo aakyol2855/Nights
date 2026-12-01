@@ -24,6 +24,14 @@
     </div>
 
     <!-- Canlı İşlem Bildirimi -->
+    @if (TempData["AdminSuccess"] != null)
+    {
+        <div style="margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: var(--radius-sm); font-size: 0.9rem; background: rgba(46,204,113,0.14); border: 1px solid #2ecc71; color: #7bffb5;">@TempData["AdminSuccess"]</div>
+    }
+    @if (TempData["AdminError"] != null)
+    {
+        <div style="margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: var(--radius-sm); font-size: 0.9rem; background: rgba(231,76,60,0.14); border: 1px solid #ef4444; color: #fca5a5;">@TempData["AdminError"]</div>
+    }
     <div id="adminActionBanner" style="display: none; margin-bottom: 1.25rem; padding: 0.85rem 1.15rem; border-radius: var(--radius-sm); font-size: 0.9rem;"></div>
 
     <!-- Üst 2 Kart: Podman Sağlığı & Önbellek / Veritabanı Özeti -->
@@ -145,6 +153,80 @@
                 </button>
             </div>
         </div>
+    </div>
+
+    <!-- 2.5 CANLI DEMO KONTEYNER YÖNETİMİ (divan-demo-*) -->
+    <div class="divan-corner-box" style="padding: 1.5rem; margin-bottom: 1.5rem; overflow-x: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+                <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.3rem; margin: 0;">
+                    🐳 Canlı Demo Konteyner Yönetimi (<code>divan-demo-*</code>)
+                </h3>
+                <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0.25rem 0 0;">
+                    Podman üzerinde çalışan veya durdurulmuş demo konteynerlerini tek tıkla başlatabilir, durdurabilir veya silebilirsiniz.
+                </p>
+            </div>
+            <span class="badge-ottoman" style="font-size: 0.78rem;">Toplam: @podman.DemoContainers.Count konteyner</span>
+        </div>
+
+        @if (!podman.DemoContainers.Any())
+        {
+            <div style="padding: 1.25rem; text-align: center; color: var(--text-muted); font-size: 0.88rem; background: rgba(0,0,0,0.2); border-radius: 6px;">
+                Şu anda Podman üzerinde kayıtlı bir <code>divan-demo-*</code> konteyneri bulunmuyor.
+            </div>
+        }
+        else
+        {
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 680px;">
+                <thead>
+                    <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
+                        <th style="padding: 0.6rem;">Konteyner Adı</th>
+                        <th style="padding: 0.6rem;">Durum</th>
+                        <th style="padding: 0.6rem;">CPU</th>
+                        <th style="padding: 0.6rem;">RAM</th>
+                        <th style="padding: 0.6rem; text-align: right;">Kontroller</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in podman.DemoContainers)
+                    {
+                        <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
+                            <td style="padding: 0.6rem; font-family: monospace; color: #f8fafc; font-weight: 600;">@c.Name</td>
+                            <td style="padding: 0.6rem;">
+                                <span style="padding: 0.2rem 0.55rem; border-radius: 12px; font-size: 0.75rem; font-weight: 600; background: @(c.IsRunning ? "rgba(46,204,113,0.16)" : "rgba(148,163,184,0.16)"); color: @(c.IsRunning ? "#4ade80" : "#94a3b8");">
+                                    @(c.IsRunning ? "Running" : "Exited") • @c.Status
+                                </span>
+                            </td>
+                            <td style="padding: 0.6rem; font-family: monospace; color: #cbd5e1;">@c.CpuPercent</td>
+                            <td style="padding: 0.6rem; font-family: monospace; color: #cbd5e1;">@c.MemUsage</td>
+                            <td style="padding: 0.6rem; text-align: right; white-space: nowrap;">
+                                @if (!c.IsRunning)
+                                {
+                                    <form asp-action="ControlContainer" method="post" style="display: inline; margin-right: 0.3rem;">
+                                        <input type="hidden" name="containerName" value="@c.Name" />
+                                        <input type="hidden" name="actionType" value="start" />
+                                        <button type="submit" class="btn-divan-primary" style="min-height: 28px; padding: 0.2rem 0.65rem; font-size: 0.76rem; cursor: pointer;">▶ Başlat</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="ControlContainer" method="post" style="display: inline; margin-right: 0.3rem;">
+                                        <input type="hidden" name="containerName" value="@c.Name" />
+                                        <input type="hidden" name="actionType" value="stop" />
+                                        <button type="submit" class="btn-ottoman-outline" data-confirm="'@c.Name' konteyneri durdurulsun mu?" style="min-height: 28px; padding: 0.2rem 0.65rem; font-size: 0.76rem; cursor: pointer;">⏹ Durdur</button>
+                                    </form>
+                                }
+                                <form asp-action="ControlContainer" method="post" style="display: inline;">
+                                    <input type="hidden" name="containerName" value="@c.Name" />
+                                    <input type="hidden" name="actionType" value="remove" />
+                                    <button type="submit" class="btn-ottoman-outline" data-confirm="'@c.Name' konteyneri kalıcı olarak silinsin mi?" style="min-height: 28px; padding: 0.2rem 0.65rem; font-size: 0.76rem; border-color: #ef4444; color: #f87171 !important; cursor: pointer;">🗑 Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </div>
 
     <!-- 3. Yetim Dosya Tarayıcı & Temizleyici -->

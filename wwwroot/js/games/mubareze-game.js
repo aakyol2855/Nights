@@ -1861,16 +1861,18 @@ document.addEventListener('DOMContentLoaded', () => {
         stopTurnTimer();
         clearPendingTimeouts();
 
-        if (state.ai.gems <= 0 && state.player.gems > 0) state.winner = 'player';
-        else if (state.player.gems <= 0 && state.ai.gems > 0) state.winner = 'ai';
+        if (state.ai.gems < state.player.gems) state.winner = 'player';
+        else if (state.player.gems < state.ai.gems) state.winner = 'ai';
         else state.winner = 'draw';
 
         renderAiGame();
 
+        const duration = Math.max(15, state.elapsedSeconds);
+        const powerSum = Math.min(600, Math.max(0, state.totalPlayerMatchPower));
+        const restartMatch = () => activeScenario ? startScenarioMatch(activeScenario) : startNewAiMatch(currentDiffKey);
+
         if (state.winner === 'player') {
             const diffCfg = DIFF_CONFIG[currentDiffKey] || DIFF_CONFIG.apprentice;
-            const duration = Math.max(15, state.elapsedSeconds);
-            const powerSum = Math.min(600, Math.max(10, state.totalPlayerMatchPower));
             const flawless = state.roundsLost === 0 ? 350 : 0;
             const scenarioMult = activeScenario ? activeScenario.bonusMultiplier : 1.0;
             const previewScore = Math.max(200, Math.round(
@@ -1888,7 +1890,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         mistakes: Math.min(1, state.roundsLost),
                         completedCells: powerSum,
                         previewScore,
-                        onPlayAgain: () => activeScenario ? startScenarioMatch(activeScenario) : startNewAiMatch(currentDiffKey)
+                        onPlayAgain: restartMatch
+                    });
+                }
+            }, 900);
+        } else {
+            const isDraw = state.winner === 'draw';
+            scheduleTimeout(() => {
+                if (window.DivanGameSDK && typeof window.DivanGameSDK.openResultModal === 'function') {
+                    window.DivanGameSDK.openResultModal({
+                        icon: isDraw ? '⚖' : '✕',
+                        title: isDraw ? 'Maç Berabere Bitti' : t('Mubareze_MatchLost', 'Mağlubiyet'),
+                        summary: isDraw
+                            ? '3 turun sonunda iki taraf da eşit kaldı. Yeni bir mübareze başlatabilir veya Oyunhane\'ye dönebilirsiniz.'
+                            : 'Rakip ordu üstünlük sağladı. Yeni bir taktikle tekrar deneyebilir veya Oyunhane\'ye dönebilirsiniz.',
+                        score: powerSum,
+                        durationSeconds: duration,
+                        mistakes: state.roundsLost,
+                        onPlayAgain: restartMatch
                     });
                 }
             }, 900);
@@ -1925,7 +1944,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderAiGame();
 
-        if (state.player.gems <= 0 || state.ai.gems <= 0) {
+        if (state.player.gems <= 0 || state.ai.gems <= 0 || state.round >= 3) {
             finalizeAiMatch();
             return;
         }
