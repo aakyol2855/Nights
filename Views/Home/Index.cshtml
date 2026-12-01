@@ -2,8 +2,9 @@
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = L["Home_Title"];
-    ViewData["OgTitle"] = "DİVAN (Nights) — Abdulvahab Akyol | Full-Stack .NET & Dijital Arşiv";
-    ViewData["OgDescription"] = "Abdulvahab Akyol'un kişisel dijital arşivi, canlı proje laboratuvarı, teknik varakları ve Mübareze strateji oyunu.";
+    ViewData["FullTitle"] = "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv";
+    ViewData["OgTitle"] = "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv";
+    ViewData["OgDescription"] = "Abdulvahab (Vahap) Akyol'un kişisel dijital arşivi, canlı proje laboratuvarı, okuma köşesi, dil kartları ve Mübareze strateji oyunu.";
     var settings = await SettingService.GetSettingsAsync();
     var recentNotes = ViewBag.RecentNotes as List<Nights.Models.Entities.Note> ?? new();
     var latestNote = recentNotes.FirstOrDefault();
@@ -44,7 +45,7 @@
         <div class="divan-hero-content" style="grid-template-columns: 1fr; max-width: 850px;">
             <!-- Sol / Merkez Metin ve Aksiyon -->
             <div class="divan-hero-left" style="max-width: 760px;">
-                <img src="~/images/besmele.png" alt="Besmele-i Şerif" class="divan-calligraphy" />
+                <img src="~/images/besmele.webp" alt="Besmele-i Şerif Hat Yazısı" class="divan-calligraphy" decoding="async" />
                 <h2 class="divan-hero-title">
                     @L["Home_HeroLine1"]<br />@L["Home_HeroLine2"]
                 </h2>
@@ -67,20 +68,6 @@
         </div>
     </section>
 
-    <!-- 1.2 HAKKIMDA / KISA BİYOGRAFİ KARTI -->
-    <section aria-label="Hakkımda" class="divan-bio-section">
-        <div class="divan-corner-box divan-bio-card">
-            <div class="divan-bio-badge">✦ HAKKIMDA</div>
-            <div class="divan-bio-body">
-                <h2 class="divan-bio-name">Abdulvahab (Vahap) Akyol</h2>
-                <p class="divan-bio-text">
-                    Full-Stack yazılım geliştiriciyim; ağırlıklı olarak <strong>.NET / ASP.NET Core</strong>, kurumsal yazılım mimarileri ve izole canlı proje laboratuvarları üzerine çalışıyorum.
-                    <strong>DİVAN</strong>'ı hem geliştirdiğim teknik projeleri ve demoları sergilediğim hem de yazılım, tarih, yabancı dil kartları ve kişisel notlarımı bir araya getirdiğim sade bir dijital arşiv olarak kurguladım.
-                </p>
-            </div>
-        </div>
-    </section>
-
     <!-- 1.5 GÜNÜN DİNAMİK VİTRİNİ (Günün Mübareze Kartı • Günün Notu • Günün Dil Kalıbı) -->
     @{
         var dailyPuzzle = ViewBag.DailyPuzzle as Nights.Services.Interfaces.DailyPuzzleViewDto;
@@ -97,8 +84,8 @@
                     @if (dailyCard != null)
                     {
                         <div style="display: flex; gap: 0.9rem; align-items: center; margin-top: 0.4rem;">
-                            <img src="~/images/games/mubareze/@dailyCard.Img" alt="@dailyCard.Name"
-                                 style="width: 74px; height: 96px; object-fit: cover; border-radius: 6px; border: 1px solid var(--gold-border); flex-shrink: 0;" loading="lazy" />
+                            <img src="~/images/games/mubareze/@dailyCard.Img" alt="@dailyCard.Name — Mübareze Strateji Kartı"
+                                 style="width: 74px; height: 96px; object-fit: cover; border-radius: 6px; border: 1px solid var(--gold-border); flex-shrink: 0;" loading="lazy" decoding="async" />
                             <div>
                                 <h2 style="font-family: var(--font-serif); font-size: 1.2rem; color: var(--text-white); margin: 0 0 0.3rem;">@dailyCard.Name</h2>
                                 <p style="font-size: 0.84rem; color: var(--text-muted); margin: 0; line-height: 1.45;">@dailyCard.Description</p>

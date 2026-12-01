@@ -1691,42 +1691,7 @@ table tbody tr:hover td {
     font-style: italic;
 }
 
-/* 15. ANA SAYFA KISA BİYOGRAFİ KARTI & 3 SÜTUNLU KATEGORİZE FOOTER */
-.divan-bio-section {
-    margin: 1.75rem 0 0;
-}
-.divan-bio-card {
-    padding: 1.4rem 1.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    border-radius: var(--radius-sm);
-}
-.divan-bio-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 1.4px;
-    color: var(--gold-bright);
-    text-transform: uppercase;
-}
-.divan-bio-name {
-    font-family: var(--font-serif);
-    font-size: 1.35rem;
-    color: var(--text-white);
-    margin: 0 0 0.4rem;
-}
-.divan-bio-text {
-    font-size: 0.95rem;
-    color: var(--text-muted);
-    line-height: 1.7;
-    margin: 0;
-    max-width: 960px;
-}
-.divan-bio-text strong {
-    color: var(--text-white);
-    font-weight: 600;
-}
-
+/* 15. 3 SÜTUNLU KATEGORİZE FOOTER */
 .divan-footer-grid {
     max-width: 1440px;
     margin: 0 auto;

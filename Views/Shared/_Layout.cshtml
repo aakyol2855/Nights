@@ -33,7 +33,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - @settings.LogoText | @settings.LogoSubText</title>
+    <title>@(ViewData["FullTitle"] as string ?? $"{ViewData["Title"]} - {settings.LogoText} | {settings.LogoSubText}")</title>
     <meta name="author" content="Abdulvahab Akyol" />
     <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/Journal/Rss" />
 
@@ -42,8 +42,11 @@
         var ogTitle = ViewData["OgTitle"] as string ?? $"{ViewData["Title"]} - {settings.LogoText}";
         var ogDesc = ViewData["OgDescription"] as string ?? settings.QuoteText;
         var ogType = ViewData["OgType"] as string ?? "website";
-        var ogImage = EnsureHttpsUrl(settings.DarkBackgroundImageUrl, "/images/divan-hero-bg.jpg");
+        var ogImage = EnsureHttpsUrl(settings.DarkBackgroundImageUrl, "/images/divan-hero-bg.webp");
         <link rel="canonical" href="@canonicalUrl" />
+        <link rel="alternate" hreflang="tr" href="@canonicalUrl" />
+        <link rel="alternate" hreflang="en" href="@canonicalUrl" />
+        <link rel="alternate" hreflang="x-default" href="@canonicalUrl" />
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="description" content="@ogDesc" />
         <meta property="og:title" content="@ogTitle" />
@@ -93,7 +96,7 @@
         }
         else
         {
-            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/divan-hero-bg.jpg";
+            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/divan-hero-bg.webp";
             var lightImg = !string.IsNullOrWhiteSpace(settings.LightBackgroundImageUrl) ? settings.LightBackgroundImageUrl : darkImg;
             var blurPx = settings.BackgroundBlur + "px";
             var opacityVal = settings.BackgroundOpacity > 0 ? (settings.BackgroundOpacity / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0.75";
@@ -132,11 +135,11 @@
             <a asp-area="" asp-controller="Home" asp-action="Index" class="divan-brand">
                 @if (!string.IsNullOrWhiteSpace(settings.CustomLogoUrl))
                 {
-                    <img src="@settings.CustomLogoUrl" alt="@settings.LogoText" style="max-height: 44px; width: auto;" />
+                    <img src="@settings.CustomLogoUrl" alt="@settings.LogoText — Dijital Arşiv Logosu" style="max-height: 44px; width: auto;" decoding="async" />
                 }
                 else
                 {
-                    <img src="~/images/tugra.png" alt="Tuğra" />
+                    <img src="~/images/tugra.webp" alt="Osmanlı Tuğrası - DİVAN Dijital Arşiv Logosu" decoding="async" />
                 }
                 <div class="divan-brand-text">
                     @if (isHomeIndex)
