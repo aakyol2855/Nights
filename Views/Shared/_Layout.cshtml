@@ -1,13 +1,17 @@
 @inject Nights.Services.Interfaces.ISettingService SettingService
+@inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     var settings = await SettingService.GetSettingsAsync();
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
-    var isAdmin = isAuthenticated && (User.IsInRole("Admin") || string.Equals(User.Identity?.Name, "admin@nights.local", StringComparison.OrdinalIgnoreCase));
+    var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User);
     var currentCulture = CultureInfo.CurrentUICulture.Name;
     var isEnglish = currentCulture.StartsWith("en", StringComparison.OrdinalIgnoreCase);
     var nextCulture = isEnglish ? "tr-TR" : "en-US";
     var currentReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
     if (string.IsNullOrWhiteSpace(currentReturnUrl)) currentReturnUrl = "/";
+    var canonicalBase = SeoService.GetCanonicalBaseUrl(Context.Request);
+    var canonicalPath = Context.Request.Path.HasValue ? Context.Request.Path.Value : "/";
+    var canonicalUrl = $"{canonicalBase}{canonicalPath}";
 }
 <!DOCTYPE html>
 <html lang="@(isEnglish ? "en" : "tr")" data-theme="dark">
@@ -15,6 +19,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - @settings.LogoText | @settings.LogoSubText</title>
+    <meta name="author" content="Abdulvahab Akyol" />
     <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/Journal/Rss" />
 
     @if (!(ViewData["DisableOpenGraph"] is true))
@@ -22,30 +27,32 @@
         var ogTitle = ViewData["OgTitle"] as string ?? $"{ViewData["Title"]} - {settings.LogoText}";
         var ogDesc = ViewData["OgDescription"] as string ?? settings.QuoteText;
         var ogType = ViewData["OgType"] as string ?? "website";
-        var ogUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.Path}";
         var ogImgPath = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/divan-hero-bg.jpg";
-        var ogImage = ogImgPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? ogImgPath : $"{Context.Request.Scheme}://{Context.Request.Host}{ogImgPath}";
+        var ogImage = ogImgPath.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? ogImgPath : $"{canonicalBase}{ogImgPath}";
+        <link rel="canonical" href="@canonicalUrl" />
+        <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="description" content="@ogDesc" />
         <meta property="og:title" content="@ogTitle" />
         <meta property="og:description" content="@ogDesc" />
         <meta property="og:type" content="@ogType" />
-        <meta property="og:url" content="@ogUrl" />
+        <meta property="og:url" content="@canonicalUrl" />
         <meta property="og:image" content="@ogImage" />
         <meta property="og:site_name" content="@settings.LogoText" />
+        <meta property="og:locale" content="@(isEnglish ? "en_US" : "tr_TR")" />
         <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="@ogTitle" />
+        <meta name="twitter:description" content="@ogDesc" />
+        <meta name="twitter:image" content="@ogImage" />
     }
     else
     {
         <meta name="robots" content="noindex, nofollow" />
     }
-    
-    <!-- Sayfa Yüklenirken Tema Flaşını Önleyen Hızlı Betik -->
-    <script>
-        (function() {
-            var saved = localStorage.getItem('divan-theme') || 'dark';
-            document.documentElement.setAttribute('data-theme', saved);
-        })();
-    </script>
+
+    @await RenderSectionAsync("JsonLd", required: false)
+
+    <!-- Sayfa Yüklenirken Tema Flaşını Önleyen Harici Betik (CSP Uyumlu) -->
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
 
     <!-- Divan Koyu / Aydınlık Çift Modlu Osmanlı Teması -->
     <link rel="stylesheet" href="~/css/divan-theme.css" asp-append-version="true" />
@@ -172,6 +179,27 @@
                             <path d="M6 12h4m-2-2v4m7-2h.01m3 0h.01"></path>
                         </svg>
                         <span>@L["Nav_Games"]</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/yazilar"
+                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Articles" ? "active" : "")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                        <span>Yazılar</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="/DilKartlari"
+                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Flashcards" ? "active" : "")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="2" y1="12" x2="22" y2="12"></line>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        <span>Dil Kartları</span>
                     </a>
                 </li>
                 <li>

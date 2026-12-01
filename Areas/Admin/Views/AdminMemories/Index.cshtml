@@ -1,35 +1,40 @@
-@model IEnumerable<Nights.Models.Entities.Memory>
+@model Nights.Models.ViewModels.AdminMemoriesOverviewViewModel
 @{
-    ViewData["Title"] = "Onay Bekleyen Anılar";
+    ViewData["Title"] = "Hatıra & Anı Yönetimi";
 }
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
     <div>
-        <h1 style="font-family: var(--font-serif); font-size: 2.2rem; color: var(--text-white); margin-bottom: 0.35rem;">
-            ✦ Onay Bekleyen Ziyaretçi Anıları
+        <h1 style="font-family: var(--font-serif); font-size: 2.1rem; color: var(--text-white); margin-bottom: 0.35rem;">
+            ✦ Hatıra &amp; Ziyaretçi Anıları Yönetimi
         </h1>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">
-            Ziyaretçiler tarafından yüklenen görseller izole <code>uploads/pending/</code> dizinindedir. Onaylananlar <code>approved/</code> dizinine taşınır ve cache tazelenir.
+        <p style="color: var(--text-muted); font-size: 0.94rem; margin: 0;">
+            Onay bekleyen (<strong>@Model.PendingMemories.Count</strong>) ve yayındaki (<strong>@Model.ApprovedMemories.Count</strong>) tüm anıları düzenleyebilir, onay durumunu değiştirebilir, yorumları yönetebilir ve görselleriyle birlikte silebilirsiniz.
         </p>
     </div>
 </div>
 
-@if (!Model.Any())
+<!-- 1. ONAY BEKLEYEN ANILAR -->
+<h2 style="font-family: var(--font-serif); font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 1rem;">
+    ⏳ Onay Bekleyen Anılar (@Model.PendingMemories.Count)
+</h2>
+
+@if (!Model.PendingMemories.Any())
 {
-    <div class="divan-corner-box ottoman-frame" style="padding: 3.5rem; text-align: center;">
+    <div class="divan-corner-box ottoman-frame" style="padding: 2.25rem; text-align: center; margin-bottom: 2.5rem;">
         <span class="divan-corner c-tl"></span>
         <span class="divan-corner c-tr"></span>
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
-        <span style="font-size: 2.5rem; color: var(--gold-primary); display: block; margin-bottom: 0.5rem;">۞</span>
-        <h3 style="color: var(--text-white); font-family: var(--font-serif); font-size: 1.5rem; margin-bottom: 0.5rem;">Bekleyen Anı Yok</h3>
-        <p style="color: var(--text-muted);">Tüm ziyaretçi anıları incelenmiş ve onaylanmış durumda.</p>
+        <span style="font-size: 2rem; color: var(--gold-primary); display: block; margin-bottom: 0.4rem;">۞</span>
+        <h3 style="color: var(--text-white); font-family: var(--font-serif); font-size: 1.3rem; margin-bottom: 0.3rem;">Bekleyen Anı Yok</h3>
+        <p style="color: var(--text-muted); margin: 0;">Tüm ziyaretçi anıları incelenmiş durumda.</p>
     </div>
 }
 else
 {
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">
-        @foreach (var memory in Model)
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2.75rem;">
+        @foreach (var memory in Model.PendingMemories)
         {
             <div class="divan-corner-box" id="pending-card-@memory.Id" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
                 <span class="divan-corner c-tl"></span>
@@ -38,26 +43,193 @@ else
                 <span class="divan-corner c-br"></span>
 
                 <div>
-                    <div style="width: 100%; height: 220px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 1rem;">
-                        <img src="@Url.Action("PreviewPendingImage", "AdminMemories", new { f = memory.ImageFileName, area = "Admin" })" 
-                             alt="Onay Bekleyen Anı" style="width: 100%; height: 100%; object-fit: cover;" />
+                    <div style="width: 100%; height: 210px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 0.9rem;">
+                        <img src="@Url.Action("PreviewPendingImage", "AdminMemories", new { f = memory.ImageFileName, area = "Admin" })"
+                             alt="@(memory.Title ?? "Onay Bekleyen Anı")" style="width: 100%; height: 100%; object-fit: cover;" />
                     </div>
-                    <p style="font-size: 0.95rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.75rem;">@memory.Description</p>
-                    <div style="font-size: 0.8rem; color: var(--gold-primary); margin-bottom: 1rem;">
-                        <span>IP Özeti: @(memory.SubmitterIpHash.Length > 8 ? memory.SubmitterIpHash[..8] : memory.SubmitterIpHash)...</span> &bull; 
-                        <time>@memory.CreatedAt.ToString("g")</time>
+                    @if (!string.IsNullOrWhiteSpace(memory.Title))
+                    {
+                        <h4 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.1rem; margin: 0 0 0.35rem;">@memory.Title</h4>
+                    }
+                    <p style="font-size: 0.93rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.7rem;">@memory.Description</p>
+                    <div style="font-size: 0.78rem; color: var(--gold-primary); margin-bottom: 1rem;">
+                        <span>@(string.IsNullOrWhiteSpace(memory.AuthorName) ? "Anonim" : memory.AuthorName)</span> &bull;
+                        @if (!string.IsNullOrWhiteSpace(memory.Location))
+                        {
+                            <span>📍 @memory.Location</span> <text>&bull;</text>
+                        }
+                        <time>@memory.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</time>
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 0.75rem; border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 1rem;">
-                    <button type="button" class="btn-divan-primary" data-admin-action="approve" data-id="@memory.Id" style="flex: 1; justify-content: center; padding: 0.55rem;">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 0.9rem;">
+                    <button type="button" class="btn-divan-primary" data-admin-action="approve" data-id="@memory.Id" style="flex: 1; justify-content: center; padding: 0.45rem; font-size: 0.82rem;">
                         ✓ Onayla
                     </button>
-                    <button type="button" class="btn-ottoman-outline" data-admin-action="reject" data-id="@memory.Id" style="flex: 1; justify-content: center; padding: 0.55rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
-                        ✕ Reddet &amp; Sil
+                    <button type="button" class="btn-ottoman-outline"
+                            data-admin-memory-edit
+                            data-id="@memory.Id"
+                            data-title="@(memory.Title ?? "")"
+                            data-description="@memory.Description"
+                            data-location="@(memory.Location ?? "")"
+                            data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
+                            data-approved="false"
+                            style="padding: 0.45rem 0.7rem; font-size: 0.82rem;">
+                        ✎ Düzenle
+                    </button>
+                    <button type="button" class="btn-ottoman-outline" data-admin-action="reject" data-id="@memory.Id" style="padding: 0.45rem 0.7rem; font-size: 0.82rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
+                        ✕ Çöpe At
                     </button>
                 </div>
             </div>
         }
     </div>
 }
+
+<!-- 2. ONAYLANMIŞ (YAYINDAKİ) ANILAR -->
+<h2 style="font-family: var(--font-serif); font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 1rem;">
+    ✦ Onaylanmış / Yayındaki Anılar (@Model.ApprovedMemories.Count)
+</h2>
+
+@if (!Model.ApprovedMemories.Any())
+{
+    <div class="divan-corner-box" style="padding: 2rem; text-align: center; color: var(--text-muted);">
+        Henüz yayınlanmış bir anı bulunmuyor.
+    </div>
+}
+else
+{
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1.5rem;">
+        @foreach (var memory in Model.ApprovedMemories)
+        {
+            var comments = Model.CommentsByMemoryId.TryGetValue(memory.Id, out var cList) ? cList : new List<Nights.Models.Entities.MemoryComment>();
+            <div class="divan-corner-box" id="approved-card-@memory.Id" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+                <span class="divan-corner c-tl"></span>
+                <span class="divan-corner c-tr"></span>
+                <span class="divan-corner c-bl"></span>
+                <span class="divan-corner c-br"></span>
+
+                <div>
+                    <div style="width: 100%; height: 200px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 0.85rem;">
+                        <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })"
+                             alt="@(memory.Title ?? "Onaylı Anı")" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(memory.Title))
+                    {
+                        <h4 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.1rem; margin: 0 0 0.35rem;">@memory.Title</h4>
+                    }
+                    <p style="font-size: 0.92rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.65rem;">@memory.Description</p>
+                    <div style="font-size: 0.78rem; color: var(--gold-primary); margin-bottom: 0.85rem;">
+                        <span>@(string.IsNullOrWhiteSpace(memory.AuthorName) ? "Anonim" : memory.AuthorName)</span> &bull;
+                        @if (!string.IsNullOrWhiteSpace(memory.Location))
+                        {
+                            <span>📍 @memory.Location</span> <text>&bull;</text>
+                        }
+                        <time>@((memory.MemoryDate ?? memory.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy"))</time>
+                    </div>
+
+                    @if (comments.Any())
+                    {
+                        <div style="border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 0.6rem; margin-bottom: 0.85rem;">
+                            <div style="font-size: 0.78rem; color: var(--gold-bright); margin-bottom: 0.4rem;">💬 Yorumlar (@comments.Count)</div>
+                            <div style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 140px; overflow-y: auto;">
+                                @foreach (var comment in comments)
+                                {
+                                    <div id="admin-comment-@comment.Id" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem; background: rgba(0, 0, 0, 0.25); padding: 0.4rem 0.55rem; border-radius: 4px;">
+                                        <div>
+                                            <strong style="color: var(--gold-primary);">@comment.AuthorName:</strong>
+                                            <span style="color: var(--text-main);">@comment.Content</span>
+                                        </div>
+                                        <button type="button" class="btn-ottoman-outline" data-admin-comment-delete data-id="@comment.Id"
+                                                style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.7rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
+                                            ✕
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div style="display: flex; gap: 0.5rem; border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 0.9rem;">
+                    <button type="button" class="btn-ottoman-outline"
+                            data-admin-memory-edit
+                            data-id="@memory.Id"
+                            data-title="@(memory.Title ?? "")"
+                            data-description="@memory.Description"
+                            data-location="@(memory.Location ?? "")"
+                            data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
+                            data-approved="true"
+                            style="flex: 1; justify-content: center; padding: 0.45rem; font-size: 0.82rem;">
+                        ✎ Düzenle
+                    </button>
+                    <button type="button" class="btn-ottoman-outline"
+                            data-admin-memory-hard-delete
+                            data-id="@memory.Id"
+                            style="flex: 1; justify-content: center; padding: 0.45rem; font-size: 0.82rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
+                        🗑 Kalıcı Sil
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Admin Anı Düzenleme Modalı -->
+<div id="adminMemoryEditModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminMemoryEditTitle">
+    <div class="divan-corner-box ottoman-frame" style="max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 2rem;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
+            <h3 id="adminMemoryEditTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.4rem;">
+                ✦ Anıyı Düzenle
+            </h3>
+            <button type="button" id="closeAdminMemoryEditBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; border-radius: 50%; cursor: pointer;">✕</button>
+        </div>
+
+        <form id="adminMemoryEditForm">
+            <input type="hidden" id="adminEditMemoryId" />
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="adminEditMemoryTitle" class="form-label">Başlık (Opsiyonel):</label>
+                <input type="text" id="adminEditMemoryTitle" class="form-control" maxlength="120" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="adminEditMemoryDesc" class="form-label">Açıklama:</label>
+                <textarea id="adminEditMemoryDesc" class="form-control" rows="3" maxlength="280" required></textarea>
+            </div>
+
+            <div class="divan-form-row-2" style="margin-bottom: 1rem;">
+                <div class="form-group">
+                    <label for="adminEditMemoryLocation" class="form-label">Şehir / Konum:</label>
+                    <input type="text" id="adminEditMemoryLocation" class="form-control" maxlength="100" />
+                </div>
+                <div class="form-group">
+                    <label for="adminEditMemoryDate" class="form-label">Anı Tarihi:</label>
+                    <input type="date" id="adminEditMemoryDate" class="form-control" />
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="adminEditMemoryFile" class="form-label">Yeni Fotoğraf (Değiştirmek istemiyorsanız boş bırakın):</label>
+                <input type="file" id="adminEditMemoryFile" class="form-control" accept="image/jpeg,image/png,image/webp" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label style="display: flex; align-items: center; gap: 0.55rem; cursor: pointer; color: var(--gold-bright);">
+                    <input type="checkbox" id="adminEditMemoryApproved" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
+                    <span>Onaylı (Yayında Gösterilsin)</span>
+                </label>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                <button type="button" id="cancelAdminMemoryEditBtn" class="btn-ottoman-outline" style="cursor: pointer;">Vazgeç</button>
+                <button type="submit" id="saveAdminMemoryEditBtn" class="btn-divan-primary" style="cursor: pointer;">Değişiklikleri Kaydet</button>
+            </div>
+        </form>
+    </div>
+</div>

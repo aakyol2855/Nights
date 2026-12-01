@@ -10,11 +10,11 @@ using Nights.Services.Interfaces;
 namespace Nights.Services.Implementations;
 
 /// <summary>
-/// Anı (Memory) yönetim servisi.
+/// Anı (Memory) ve Yorum yönetim servisi.
 /// Performans & Mimari Kuralları:
 /// - Tüm okuma sorguları: AsNoTracking + IQueryable filtresi (SQL tarafında WHERE/ORDER/TAKE).
 /// - DTO/Projeksiyon: UI'a gönderilen anılarda hassas SubmitterIpHash çekilmez.
-/// - Delete: Dosya sistemiyle birlikte kaldırılması gerektiğinden fiziksel silme yapılır.
+/// - IDOR Koruması: Kullanıcı düzenleme/silme işlemlerinde sunucu tarafında UserId sahiplik kontrolü uygulanır.
 /// </summary>
 public class MemoryService : IMemoryService
 {
@@ -55,12 +55,16 @@ public class MemoryService : IMemoryService
                 .Select(m => new Memory
                 {
                     Id = m.Id,
+                    Title = m.Title,
                     Description = m.Description,
                     ImageFileName = m.ImageFileName,
                     IsApproved = m.IsApproved,
                     CreatedAt = m.CreatedAt,
+                    UpdatedAt = m.UpdatedAt,
                     MemoryDate = m.MemoryDate,
                     Location = m.Location,
+                    UserId = m.UserId,
+                    AuthorName = m.AuthorName,
                     SubmitterIpHash = string.Empty // Güvenlik & Projeksiyon: UI'a sızdırılmaz
                 })
                 .ToListAsync();
@@ -78,9 +82,16 @@ public class MemoryService : IMemoryService
     }
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// SQL tarafında TOP uygulanır. Dashboard'da in-memory .Take() kullanılmaz.
-    /// </remarks>
+    public async Task<List<Memory>> GetAllApprovedForAdminAsync()
+    {
+        return await _context.Memories
+            .AsNoTracking()
+            .Where(m => m.IsApproved)
+            .OrderByDescending(m => m.CreatedAt)
+            .ToListAsync();
+    }
+
+    /// <inheritdoc/>
     public async Task<List<Memory>> GetRecentPendingAsync(int count)
     {
         if (count < 1) count = 5;
@@ -100,7 +111,15 @@ public class MemoryService : IMemoryService
     }
 
     /// <inheritdoc/>
-    public async Task AddPendingMemoryAsync(string description, IFormFile file, string ipAddress, string? location = null, DateTime? memoryDate = null)
+    public async Task AddPendingMemoryAsync(
+        string description,
+        IFormFile file,
+        string ipAddress,
+        string? location = null,
+        DateTime? memoryDate = null,
+        string? userId = null,
+        string? authorName = null,
+        string? title = null)
     {
         var safeFileName = await _imageService.ProcessAndSavePendingAsync(file);
 
@@ -108,21 +127,22 @@ public class MemoryService : IMemoryService
             ? "unknown"
             : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ipAddress)));
 
-        var cleanLocation = string.IsNullOrWhiteSpace(location) ? null : location.Trim();
-        if (cleanLocation != null && cleanLocation.Length > 100) cleanLocation = cleanLocation[..100];
-
-        var safeDate = memoryDate.HasValue && memoryDate.Value.Year is >= 1950 and <= 2100
-            ? DateTime.SpecifyKind(memoryDate.Value, DateTimeKind.Utc)
-            : (DateTime?)null;
+        var cleanLocation = NormalizeOptionalText(location, 100);
+        var cleanTitle = NormalizeOptionalText(title, 120);
+        var cleanAuthor = NormalizeOptionalText(authorName, 120);
+        var safeDate = NormalizeMemoryDate(memoryDate);
 
         var memory = new Memory
         {
+            Title = cleanTitle,
             Description = description.Trim(),
             ImageFileName = safeFileName,
             IsApproved = false,
             CreatedAt = DateTime.UtcNow,
             MemoryDate = safeDate,
             Location = cleanLocation,
+            UserId = string.IsNullOrWhiteSpace(userId) ? null : userId.Trim(),
+            AuthorName = cleanAuthor,
             SubmitterIpHash = ipHash
         };
 
@@ -135,6 +155,7 @@ public class MemoryService : IMemoryService
             targetEntityType: "Memory",
             targetEntityId: memory.Id.ToString(),
             logLevel: "Information",
+            username: cleanAuthor,
             ipAddress: ipAddress,
             component: "MemoryService");
 
@@ -155,6 +176,7 @@ public class MemoryService : IMemoryService
         }
 
         memory.IsApproved = true;
+        memory.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
         _cache.Remove(ApprovedMemoriesCacheKey);
@@ -163,10 +185,6 @@ public class MemoryService : IMemoryService
     }
 
     /// <inheritdoc/>
-    /// <remarks>
-    /// Soft-delete: Anı Çöp Kutusu'na taşınır (IsDeleted = true) ve fiziksel görsel dosyası
-    /// uploads/trash/ karantina dizinine aktarılır. 30 gün içinde geri getirilebilir.
-    /// </remarks>
     public async Task<bool> DeleteAsync(int id, string? deletedBy = null)
     {
         var memory = await _context.Memories.FindAsync(id);
@@ -189,18 +207,348 @@ public class MemoryService : IMemoryService
     }
 
     /// <inheritdoc/>
+    public async Task<(bool Success, string Message)> AdminUpdateAsync(
+        int id,
+        string? title,
+        string description,
+        string? location,
+        DateTime? memoryDate,
+        bool isApproved,
+        IFormFile? newFile,
+        string performedBy)
+    {
+        var memory = await _context.Memories.FindAsync(id);
+        if (memory == null)
+            return (false, "Düzenlenecek anı bulunamadı.");
+
+        var cleanDesc = (description ?? string.Empty).Trim();
+        if (cleanDesc.Length < 3 || cleanDesc.Length > 280)
+            return (false, "Açıklama 3 ile 280 karakter arasında olmalıdır.");
+
+        var wasApproved = memory.IsApproved;
+        var oldFileName = memory.ImageFileName;
+
+        if (newFile != null && newFile.Length > 0)
+        {
+            var newSafeFile = await _imageService.ProcessAndSaveAsync(newFile, saveToApproved: isApproved);
+            _imageService.DeleteImage(oldFileName, isPending: !wasApproved);
+            memory.ImageFileName = newSafeFile;
+        }
+        else if (wasApproved != isApproved)
+        {
+            var moved = isApproved
+                ? await _imageService.ApproveImageAsync(oldFileName)
+                : await _imageService.MoveApprovedToPendingAsync(oldFileName);
+
+            if (!moved)
+                return (false, "Anı görseli hedef klasöre taşınamadı; dosya sisteminde bulunamadı.");
+        }
+
+        memory.Title = NormalizeOptionalText(title, 120);
+        memory.Description = cleanDesc;
+        memory.Location = NormalizeOptionalText(location, 100);
+        memory.MemoryDate = NormalizeMemoryDate(memoryDate);
+        memory.IsApproved = isApproved;
+        memory.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        _cache.Remove(ApprovedMemoriesCacheKey);
+
+        await _auditLogService.LogAsync(
+            category: "MemoryUpdated",
+            summary: $"Yönetici anı #{memory.Id} kaydını güncelledi. Durum: {(isApproved ? "Onaylı" : "Onay Bekliyor")}.",
+            targetEntityType: "Memory",
+            targetEntityId: memory.Id.ToString(),
+            logLevel: "Information",
+            username: performedBy,
+            component: "MemoryService");
+
+        return (true, "Anı başarıyla güncellendi.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<(bool Success, string Message)> AdminHardDeleteAsync(int id, string performedBy)
+    {
+        var memory = await _context.Memories
+            .Include(m => m.Comments)
+            .FirstOrDefaultAsync(m => m.Id == id);
+
+        if (memory == null)
+            return (false, "Silinecek anı bulunamadı.");
+
+        var fileName = memory.ImageFileName;
+        var wasPending = !memory.IsApproved;
+
+        // Hem fiziksel görsel dosyasını hem de veritabanı kaydını güvenli şekilde temizle
+        _imageService.DeleteImage(fileName, isPending: wasPending);
+        _imageService.DeleteImage(fileName, isPending: !wasPending);
+
+        _context.Memories.Remove(memory);
+        await _context.SaveChangesAsync();
+        _cache.Remove(ApprovedMemoriesCacheKey);
+
+        await _auditLogService.LogAsync(
+            category: "ItemHardDeleted",
+            summary: $"Yönetici anı #{id} kaydını ve fiziksel görsel dosyasını ({fileName}) kalıcı olarak sildi.",
+            targetEntityType: "Memory",
+            targetEntityId: id.ToString(),
+            logLevel: "Warning",
+            username: performedBy,
+            component: "MemoryService");
+
+        return (true, "Anı ve fiziksel görsel dosyası kalıcı olarak silindi.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<(bool Success, string Message)> UserUpdateOwnAsync(
+        int id,
+        string? title,
+        string description,
+        string? location,
+        DateTime? memoryDate,
+        IFormFile? newFile,
+        string currentUserId,
+        string currentUserName)
+    {
+        if (string.IsNullOrWhiteSpace(currentUserId))
+            return (false, "Bu işlem için oturum açmanız gerekmektedir.");
+
+        var memory = await _context.Memories.FindAsync(id);
+        if (memory == null)
+            return (false, "Anı bulunamadı.");
+
+        // IDOR Koruması: Yalnızca anının sahibi düzenleyebilir
+        if (!string.Equals(memory.UserId, currentUserId, StringComparison.Ordinal))
+        {
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: $"Yetkisiz anı düzenleme girişimi (IDOR) engellendi. MemoryId={id}",
+                targetEntityType: "Memory",
+                targetEntityId: id.ToString(),
+                logLevel: "Security",
+                username: currentUserName,
+                component: "MemoryService");
+            return (false, "Yalnızca kendi yüklediğiniz anıları düzenleyebilirsiniz.");
+        }
+
+        var cleanDesc = (description ?? string.Empty).Trim();
+        if (cleanDesc.Length < 3 || cleanDesc.Length > 280)
+            return (false, "Açıklama 3 ile 280 karakter arasında olmalıdır.");
+
+        var wasApproved = memory.IsApproved;
+        var oldFileName = memory.ImageFileName;
+
+        // Güvenlik & Moderasyon Kuralı: Metin veya görsel güncellendiğinde anı tekrar yönetici onayına (pending) alınır
+        if (newFile != null && newFile.Length > 0)
+        {
+            var newSafeFile = await _imageService.ProcessAndSavePendingAsync(newFile);
+            _imageService.DeleteImage(oldFileName, isPending: !wasApproved);
+            memory.ImageFileName = newSafeFile;
+        }
+        else if (wasApproved)
+        {
+            await _imageService.MoveApprovedToPendingAsync(oldFileName);
+        }
+
+        memory.Title = NormalizeOptionalText(title, 120);
+        memory.Description = cleanDesc;
+        memory.Location = NormalizeOptionalText(location, 100);
+        memory.MemoryDate = NormalizeMemoryDate(memoryDate);
+        memory.IsApproved = false;
+        memory.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        _cache.Remove(ApprovedMemoriesCacheKey);
+
+        await _auditLogService.LogAsync(
+            category: "MemoryUpdated",
+            summary: $"Kullanıcı kendi anısını (#{memory.Id}) güncelledi; kayıt tekrar yönetici onayına alındı.",
+            targetEntityType: "Memory",
+            targetEntityId: memory.Id.ToString(),
+            logLevel: "Information",
+            username: currentUserName,
+            component: "MemoryService");
+
+        return (true, "Anınız güncellendi ve güvenlik moderasyonu için yeniden onay kuyruğuna alındı.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<(bool Success, string Message)> UserDeleteOwnAsync(int id, string currentUserId, string currentUserName)
+    {
+        if (string.IsNullOrWhiteSpace(currentUserId))
+            return (false, "Bu işlem için oturum açmanız gerekmektedir.");
+
+        var memory = await _context.Memories.FindAsync(id);
+        if (memory == null)
+            return (false, "Anı bulunamadı.");
+
+        // IDOR Koruması: Yalnızca anının sahibi silebilir
+        if (!string.Equals(memory.UserId, currentUserId, StringComparison.Ordinal))
+        {
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: $"Yetkisiz anı silme girişimi (IDOR) engellendi. MemoryId={id}",
+                targetEntityType: "Memory",
+                targetEntityId: id.ToString(),
+                logLevel: "Security",
+                username: currentUserName,
+                component: "MemoryService");
+            return (false, "Yalnızca kendi yüklediğiniz anıları silebilirsiniz.");
+        }
+
+        _imageService.MoveToTrash(memory.ImageFileName, isPending: !memory.IsApproved);
+
+        memory.IsDeleted = true;
+        memory.DeletedAtUtc = DateTime.UtcNow;
+        memory.DeletedBy = string.IsNullOrWhiteSpace(currentUserName) ? currentUserId : currentUserName;
+        await _context.SaveChangesAsync();
+        _cache.Remove(ApprovedMemoriesCacheKey);
+
+        await _auditLogService.LogAsync(
+            category: "ItemSoftDeleted",
+            summary: $"Kullanıcı kendi anısını (#{memory.Id}) sildi (Çöp Kutusu'na taşındı).",
+            targetEntityType: "Memory",
+            targetEntityId: memory.Id.ToString(),
+            logLevel: "Information",
+            username: currentUserName,
+            component: "MemoryService");
+
+        return (true, "Anınız başarıyla silindi.");
+    }
+
+    /// <inheritdoc/>
+    public async Task<Dictionary<int, List<MemoryComment>>> GetCommentsByMemoryIdsAsync(IEnumerable<int> memoryIds)
+    {
+        var ids = memoryIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<int, List<MemoryComment>>();
+
+        var comments = await _context.MemoryComments
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.MemoryId))
+            .OrderBy(c => c.CreatedAtUtc)
+            .ToListAsync();
+
+        return comments
+            .GroupBy(c => c.MemoryId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+    }
+
+    /// <inheritdoc/>
+    public async Task<(bool Success, string Message, MemoryComment? Comment)> AddCommentAsync(
+        int memoryId,
+        string content,
+        string userId,
+        string authorName)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return (false, "Yorum yapmak için giriş yapmalısınız.", null);
+
+        var cleanContent = (content ?? string.Empty).Trim();
+        if (cleanContent.Length < 2 || cleanContent.Length > 500)
+            return (false, "Yorum 2 ile 500 karakter arasında olmalıdır.", null);
+
+        var memoryExists = await _context.Memories
+            .AsNoTracking()
+            .AnyAsync(m => m.Id == memoryId && m.IsApproved);
+
+        if (!memoryExists)
+            return (false, "Onaylı anı bulunamadı.", null);
+
+        var cleanAuthor = string.IsNullOrWhiteSpace(authorName) ? "Üye" : authorName.Trim();
+        if (cleanAuthor.Length > 120) cleanAuthor = cleanAuthor[..120];
+
+        var comment = new MemoryComment
+        {
+            MemoryId = memoryId,
+            UserId = userId.Trim(),
+            AuthorName = cleanAuthor,
+            Content = cleanContent,
+            CreatedAtUtc = DateTime.UtcNow,
+            IsDeleted = false
+        };
+
+        _context.MemoryComments.Add(comment);
+        await _context.SaveChangesAsync();
+
+        await _auditLogService.LogAsync(
+            category: "MemoryCommentCreated",
+            summary: $"Anı #{memoryId} altına yeni yorum eklendi (Yorum #{comment.Id}).",
+            targetEntityType: "MemoryComment",
+            targetEntityId: comment.Id.ToString(),
+            logLevel: "Information",
+            username: cleanAuthor,
+            component: "MemoryService");
+
+        return (true, "Yorumunuz eklendi.", comment);
+    }
+
+    /// <inheritdoc/>
+    public async Task<(bool Success, string Message)> DeleteCommentAsync(
+        int commentId,
+        string currentUserId,
+        string currentUserName,
+        bool isAdmin)
+    {
+        var comment = await _context.MemoryComments.FirstOrDefaultAsync(c => c.Id == commentId);
+        if (comment == null)
+            return (false, "Yorum bulunamadı.");
+
+        if (!isAdmin && !string.Equals(comment.UserId, currentUserId, StringComparison.Ordinal))
+        {
+            await _auditLogService.LogAsync(
+                category: "SecurityWarning",
+                summary: $"Yetkisiz yorum silme girişimi (IDOR) engellendi. CommentId={commentId}",
+                targetEntityType: "MemoryComment",
+                targetEntityId: commentId.ToString(),
+                logLevel: "Security",
+                username: currentUserName,
+                component: "MemoryService");
+            return (false, "Bu yorumu silme yetkiniz bulunmuyor.");
+        }
+
+        comment.IsDeleted = true;
+        comment.DeletedAtUtc = DateTime.UtcNow;
+        comment.DeletedBy = string.IsNullOrWhiteSpace(currentUserName) ? currentUserId : currentUserName;
+        await _context.SaveChangesAsync();
+
+        await _auditLogService.LogAsync(
+            category: "MemoryCommentDeleted",
+            summary: $"Anı #{comment.MemoryId} yorumu (#{comment.Id}) silindi.",
+            targetEntityType: "MemoryComment",
+            targetEntityId: comment.Id.ToString(),
+            logLevel: "Information",
+            username: currentUserName,
+            component: "MemoryService");
+
+        return (true, "Yorum silindi.");
+    }
+
+    /// <inheritdoc/>
     public async Task<(int pendingCount, int approvedCount)> GetCountsAsync()
     {
         var pending = await _context.Memories
             .AsNoTracking()
-            .Where(m => !m.IsApproved)
-            .CountAsync();
+            .CountAsync(m => !m.IsApproved);
 
         var approved = await _context.Memories
             .AsNoTracking()
-            .Where(m => m.IsApproved)
-            .CountAsync();
+            .CountAsync(m => m.IsApproved);
 
         return (pending, approved);
+    }
+
+    private static string? NormalizeOptionalText(string? value, int maxLen)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var clean = value.Trim();
+        return clean.Length > maxLen ? clean[..maxLen] : clean;
+    }
+
+    private static DateTime? NormalizeMemoryDate(DateTime? memoryDate)
+    {
+        return memoryDate.HasValue && memoryDate.Value.Year is >= 1950 and <= 2100
+            ? DateTime.SpecifyKind(memoryDate.Value, DateTimeKind.Utc)
+            : null;
     }
 }

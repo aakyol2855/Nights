@@ -203,6 +203,79 @@
             </div>
         </aside>
     </div>
+
+    <!-- Günlük Bulmaca & Mübareze Liderlik Tabloları -->
+    @{
+        var todayPuzzle = ViewBag.TodayPuzzle as Nights.Services.Interfaces.DailyPuzzleViewDto;
+        var fastestSolvers = ViewBag.FastestPuzzleSolvers as List<Nights.Services.Interfaces.PuzzleLeaderboardEntryDto> ?? new();
+        var topWinners = ViewBag.MubarezeTopWinners as List<Nights.Services.Interfaces.MubarezeWinLeaderboardEntryDto> ?? new();
+    }
+
+    @if (todayPuzzle != null)
+    {
+        <div class="divan-corner-box ottoman-frame" style="padding: 1.5rem 1.85rem; margin-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+            <div>
+                <span class="badge-ottoman" style="font-size: 0.72rem; margin-bottom: 0.4rem;">🧩 GÜNÜN BULMACASI • 1 DAKİKA</span>
+                <h2 style="font-family: var(--font-serif); font-size: 1.55rem; color: var(--text-white); margin: 0.2rem 0 0.35rem;">@todayPuzzle.Title</h2>
+                <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0; max-width: 640px;">@todayPuzzle.Description</p>
+            </div>
+            <a asp-controller="Oyunhane" asp-action="DailyPuzzle" class="btn-divan-primary" style="padding: 0.7rem 1.4rem; font-size: 0.9rem;">
+                🧩 Günlük Bulmacayı Çöz →
+            </a>
+        </div>
+    }
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 1.75rem;">
+        <!-- En Çok Galibiyet Alanlar (İlk 10) -->
+        <div class="divan-corner-box" style="padding: 1.4rem;">
+            <h3 style="font-family: var(--font-serif); font-size: 1.3rem; color: var(--gold-bright); margin: 0 0 0.9rem;">
+                🏆 Mübareze — En Çok Galibiyet (İlk 10)
+            </h3>
+            @if (!topWinners.Any())
+            {
+                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Henüz kayıtlı galibiyet yok. İlk maçı sen kazan!</p>
+            }
+            else
+            {
+                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                    @foreach (var w in topWinners)
+                    {
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.48rem 0.75rem; background: rgba(0,0,0,0.2); border-radius: 4px; font-size: 0.86rem;">
+                            <span><strong style="color: var(--gold-bright); margin-right: 0.45rem;">#@w.Rank</strong> @w.PlayerName</span>
+                            <span style="color: var(--text-white);"><strong>@w.Wins</strong> zafer • <span style="color: var(--gold-primary);">@w.BestScore p</span></span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Günlük Bulmaca En Hızlı Çözenler (İlk 10) -->
+        <div class="divan-corner-box" style="padding: 1.4rem;">
+            <h3 style="font-family: var(--font-serif); font-size: 1.3rem; color: var(--gold-bright); margin: 0 0 0.9rem;">
+                ⚡ Günlük Bulmaca — En Hızlılar (İlk 10)
+            </h3>
+            @if (!fastestSolvers.Any())
+            {
+                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Henüz çözüm kaydedilmedi. İlk rekoru sen kır!</p>
+            }
+            else
+            {
+                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+                    @foreach (var s in fastestSolvers)
+                    {
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.48rem 0.75rem; background: rgba(0,0,0,0.2); border-radius: 4px; font-size: 0.86rem;">
+                            <span><strong style="color: var(--gold-bright); margin-right: 0.45rem;">#@s.Rank</strong> @s.PlayerName</span>
+                            <span style="color: #2ecc71; font-weight: 600;">@((s.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
 </div>
 
 @section Scripts {

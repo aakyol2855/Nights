@@ -1,0 +1,93 @@
+@model Nights.Models.Entities.ArticleNote
+@inject Nights.Services.Interfaces.ISeoService SeoService
+@{
+    string renderedHtml = ViewBag.RenderedHtml as string ?? string.Empty;
+    int readingMinutes = ViewBag.ReadingMinutes is int rm ? rm : 1;
+    var parsedTags = ViewBag.ParsedTags as string[] ?? Array.Empty<string>();
+    var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
+    var articleJsonLd = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        @context = "https://schema.org",
+        @type = "Article",
+        headline = Model.Title,
+        description = Model.Summary,
+        datePublished = Model.CreatedAtUtc.ToString("o"),
+        dateModified = (Model.UpdatedAtUtc ?? Model.CreatedAtUtc).ToString("o"),
+        url = $"{siteBase}/yazilar/{Model.Slug}",
+        articleSection = Model.Category,
+        author = new { @type = "Person", name = string.IsNullOrWhiteSpace(Model.SourceAuthorOrReference) ? "Abdulvahab Akyol" : Model.SourceAuthorOrReference }
+    });
+}
+@section JsonLd {
+    <script type="application/ld+json">@Html.Raw(articleJsonLd)</script>
+}
+
+<div style="max-width: 820px; margin: 1.75rem auto 4rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
+        <a href="/yazilar" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">← Tüm Yazılar</a>
+
+        <!-- Okuma Rahatlığı: Yazı Boyutu Kontrolü -->
+        <div style="display: flex; align-items: center; gap: 0.4rem;">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Yazı Boyutu:</span>
+            <button type="button" id="articleFontDecBtn" class="btn-ottoman-outline" style="min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.82rem; cursor: pointer;" aria-label="Yazıyı küçült">A-</button>
+            <button type="button" id="articleFontResetBtn" class="btn-ottoman-outline" style="min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.82rem; cursor: pointer;" aria-label="Varsayılan boyut">A</button>
+            <button type="button" id="articleFontIncBtn" class="btn-ottoman-outline" style="min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.82rem; cursor: pointer;" aria-label="Yazıyı büyüt">A+</button>
+        </div>
+    </div>
+
+    <article class="divan-corner-box ottoman-frame" style="padding: 2.25rem 2.5rem;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem;">
+            <span class="badge-ottoman" style="font-size: 0.76rem;">@Model.Category</span>
+            <span class="badge-ottoman" style="font-size: 0.76rem;">⏱ @readingMinutes dk okuma</span>
+            <time datetime="@Model.CreatedAtUtc.ToString("yyyy-MM-dd")" style="font-size: 0.82rem; color: var(--text-muted);">
+                @Model.CreatedAtUtc.ToLocalTime().ToString("dd MMMM yyyy")
+            </time>
+        </div>
+
+        <h1 style="font-family: var(--font-serif); font-size: 2.15rem; color: var(--text-white); line-height: 1.3; margin: 0 0 0.75rem;">
+            @Model.Title
+        </h1>
+
+        @if (!string.IsNullOrWhiteSpace(Model.SourceAuthorOrReference))
+        {
+            <p style="font-size: 0.9rem; color: var(--gold-bright); margin: 0 0 1.4rem;">
+                ✍ Kaynak / Yazar: <strong>@Model.SourceAuthorOrReference</strong>
+            </p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.OptionalScanImagePath))
+        {
+            <figure style="margin: 0 0 1.75rem; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); overflow: hidden; background: rgba(0,0,0,0.35);">
+                <img src="@Url.Action("ScanImage", "Articles", new { f = Model.OptionalScanImagePath })"
+                     alt="@Model.Title — Defter / Sayfa Görseli"
+                     style="width: 100%; max-height: 520px; object-fit: contain; display: block;" />
+                <figcaption style="padding: 0.5rem 0.9rem; font-size: 0.78rem; color: var(--text-muted); text-align: center; border-top: 1px solid rgba(197,160,89,0.18);">
+                    Orijinal el yazısı / defter sayfası görseli
+                </figcaption>
+            </figure>
+        }
+
+        <div id="articleReaderBody" class="article-reader-body" style="font-size: 1.08rem; line-height: 1.9; color: var(--text-main);">
+            @Html.Raw(renderedHtml)
+        </div>
+
+        @if (parsedTags.Any())
+        {
+            <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(197,160,89,0.2);">
+                @foreach (var tg in parsedTags)
+                {
+                    <a href="/yazilar?tag=@Uri.EscapeDataString(tg)" class="badge-ottoman" style="text-decoration: none; font-size: 0.74rem;">#@tg</a>
+                }
+            </div>
+        }
+    </article>
+</div>
+
+@section Scripts {
+    <script src="~/js/articles.js" asp-append-version="true"></script>
+}

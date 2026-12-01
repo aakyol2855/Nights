@@ -109,6 +109,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LogoutPath = "/Identity/Account/Logout";
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
     options.ReturnUrlParameter = "returnUrl";
+    options.Events.OnValidatePrincipal = DivanPrincipalValidator.ValidateAsync;
 });
 
 // 2. Cloudflare Tunnel Gerçek Ziyaretçi IP & HTTPS Protokol Okuyucu (Forwarded Headers)
@@ -135,6 +136,10 @@ builder.Services.AddScoped<ITasniflowService, TasniflowService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ISettingService, SettingService>();
+builder.Services.AddScoped<ISeoService, SeoService>();
+builder.Services.AddScoped<IFlashcardService, FlashcardService>();
+builder.Services.AddScoped<IArticleNoteService, ArticleNoteService>();
+builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 
 // 3a. Sistem Denetim Günlüğü, Çöp Kutusu (Soft-Delete) ve Veri Bakım Servisleri
 builder.Services.AddSingleton<IAuditLogService, AuditLogService>();

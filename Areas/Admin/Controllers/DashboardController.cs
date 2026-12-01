@@ -13,20 +13,29 @@ public class DashboardController : Controller
 {
     private readonly IMemoryService _memoryService;
     private readonly IProjectService _projectService;
+    private readonly IArticleNoteService _articleNoteService;
+    private readonly IFlashcardService _flashcardService;
+    private readonly IDailyPuzzleService _dailyPuzzleService;
     private readonly ILogger<DashboardController> _logger;
 
     public DashboardController(
         IMemoryService memoryService,
         IProjectService projectService,
+        IArticleNoteService articleNoteService,
+        IFlashcardService flashcardService,
+        IDailyPuzzleService dailyPuzzleService,
         ILogger<DashboardController> logger)
     {
         _memoryService = memoryService;
         _projectService = projectService;
+        _articleNoteService = articleNoteService;
+        _flashcardService = flashcardService;
+        _dailyPuzzleService = dailyPuzzleService;
         _logger = logger;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken ct)
     {
         _logger.LogInformation("[DashboardController] Yönetim paneli özeti görüntülendi.");
 
@@ -35,6 +44,10 @@ public class DashboardController : Controller
 
         // SQL tarafında TOP 5 limitli beklemedeki anılar
         var recentPending = await _memoryService.GetRecentPendingAsync(5);
+
+        ViewBag.PublishedArticlesCount = await _articleNoteService.GetPublishedCountAsync(ct);
+        ViewBag.TotalFlashcardsCount = await _flashcardService.GetTotalCountAsync(ct);
+        ViewBag.TotalPuzzleSolvesCount = await _dailyPuzzleService.GetTotalAttemptsCountAsync(ct);
 
         var vm = new AdminDashboardViewModel
         {

@@ -31,6 +31,7 @@ public sealed class SubmitPvpMoveRequest
     public int? CardUid { get; set; }
     public string? TargetRow { get; set; }
     public int? ReviveCardUid { get; set; }
+    public int? ExpectedStateVersion { get; set; }
 }
 
 public sealed class PvpCardInstance

@@ -11,42 +11,45 @@
 </div>
 
 <!-- İstatistik Kartları -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-    <div class="divan-corner-box ottoman-frame" style="padding: 1.75rem;">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span style="font-size: 0.8rem; color: var(--gold-bright); font-weight: 600; letter-spacing: 1px;">ONAY BEKLEYEN ANILAR</span>
-        <div style="font-size: 2.5rem; font-weight: 700; color: var(--text-white); margin: 0.35rem 0;">
-            @Model.PendingMemoriesCount
-        </div>
-        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" style="font-size: 0.88rem; color: var(--gold-bright); font-weight: 600;">
-            İncele ve Onayla &rarr;
-        </a>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.15rem; margin-bottom: 1.75rem;">
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">ONAY BEKLEYEN ANILAR</span>
+        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@Model.PendingMemoriesCount</div>
+        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">İncele &rarr;</a>
     </div>
 
-    <div class="divan-corner-box ottoman-frame" style="padding: 1.75rem;">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span style="font-size: 0.8rem; color: var(--gold-bright); font-weight: 600; letter-spacing: 1px;">YAYINDAKİ ANILAR</span>
-        <div style="font-size: 2.5rem; font-weight: 700; color: var(--text-white); margin: 0.35rem 0;">
-            @Model.ApprovedMemoriesCount
-        </div>
-        <span style="font-size: 0.85rem; color: var(--text-muted);">
-            Cache ile sunuluyor
-        </span>
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">YAYINDAKİ YAZILAR</span>
+        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@(ViewBag.PublishedArticlesCount ?? 0)</div>
+        <a asp-area="Admin" asp-controller="AdminArticles" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Yazıları Yönet &rarr;</a>
     </div>
 
-    <div class="divan-corner-box ottoman-frame" style="padding: 1.75rem;">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span style="font-size: 0.8rem; color: var(--gold-bright); font-weight: 600; letter-spacing: 1px;">TOPLAM PROJE</span>
-        <div style="font-size: 2.5rem; font-weight: 700; color: var(--text-white); margin: 0.35rem 0;">
-            @Model.ProjectsCount
-        </div>
-        <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" style="font-size: 0.88rem; color: var(--gold-bright); font-weight: 600;">
-            Projeleri Yönet &rarr;
-        </a>
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">TOPLAM DİL KARTI</span>
+        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@(ViewBag.TotalFlashcardsCount ?? 0)</div>
+        <a asp-area="Admin" asp-controller="AdminFlashcards" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Kartları Yönet &rarr;</a>
     </div>
+
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">BULMACA ÇÖZÜMLERİ</span>
+        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@(ViewBag.TotalPuzzleSolvesCount ?? 0)</div>
+        <a asp-area="Admin" asp-controller="AdminPuzzles" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Bulmacaları Yönet &rarr;</a>
+    </div>
+
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">PROJELER &amp; ANILAR</span>
+        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@Model.ProjectsCount / @Model.ApprovedMemoriesCount</div>
+        <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Projeleri Yönet &rarr;</a>
+    </div>
+</div>
+
+<!-- Hızlı Aksiyonlar -->
+<div class="divan-corner-box" style="padding: 1.1rem 1.35rem; margin-bottom: 1.75rem; display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
+    <span style="font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-right: 0.4rem;">⚡ Hızlı Aksiyonlar:</span>
+    <a asp-area="Admin" asp-controller="AdminArticles" asp-action="Index" class="btn-divan-primary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">+ Yeni Yazı Ekle</a>
+    <a asp-area="Admin" asp-controller="AdminFlashcards" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">+ Yeni Dil Kartı</a>
+    <a asp-area="Admin" asp-controller="AdminPuzzles" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">+ Yeni Bulmaca</a>
+    <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">📷 Anıları İncele</a>
 </div>
 
 <!-- Onay Bekleyen Son Anılar -->

@@ -1,10 +1,32 @@
 @model Nights.Models.ViewModels.ProjectDetailViewModel
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = Model.Project.Title + " - Canlı Demo & Rehber";
+    ViewData["OgTitle"] = Model.Project.Title + " — DİVAN İmalathane";
+    ViewData["OgDescription"] = Model.Project.Summary;
+    ViewData["OgType"] = "article";
     var isDockerDemo = Model.Project.IsDemoEnabled && !string.IsNullOrWhiteSpace(Model.Project.DockerImageName);
-    var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+    var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User);
     var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
+    var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
+    var projectJsonLd = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        @context = "https://schema.org",
+        @type = "SoftwareApplication",
+        name = Model.Project.Title,
+        description = Model.Project.Summary,
+        applicationCategory = "DeveloperApplication",
+        operatingSystem = "Web, Linux",
+        url = $"{siteBase}/Projects/Detail/{Model.Project.Id}",
+        codeRepository = Model.Project.GitHubUrl,
+        programmingLanguage = Model.Project.TechStack,
+        datePublished = Model.Project.CreatedAt.ToString("yyyy-MM-dd"),
+        author = new { @type = "Person", name = "Abdulvahab Akyol", url = siteBase }
+    });
+}
+@section JsonLd {
+    <script type="application/ld+json">@Html.Raw(projectJsonLd)</script>
 }
 
 <div style="max-width: 1400px; margin: 1.5rem auto 3.5rem;">

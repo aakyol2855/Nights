@@ -1,0 +1,94 @@
+@model List<Nights.Models.Entities.ArticleNote>
+@inject Nights.Services.Interfaces.IArticleNoteService ArticleService
+@{
+    var categories = ViewBag.Categories as List<string> ?? new();
+    var tags = ViewBag.Tags as List<string> ?? new();
+    string? activeCategory = ViewBag.ActiveCategory as string;
+    string? activeTag = ViewBag.ActiveTag as string;
+    string? searchQuery = ViewBag.SearchQuery as string;
+}
+
+<div style="max-width: 1020px; margin: 1.5rem auto 3.5rem;">
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <span class="badge-ottoman">✦ OKUMA KÖŞESİ ✦</span>
+        <h1 class="divan-page-title" style="margin: 0.45rem 0;">Notlar &amp; Yazılar</h1>
+        <p style="color: var(--text-muted); font-size: 1.02rem; max-width: 620px; margin: 0 auto;">
+            Dini, ahlaki ve hikmetli notlar, aile defterinden derlemeler ve sade okuma arşivi.
+        </p>
+    </div>
+
+    <!-- Arama ve Kategori Filtresi -->
+    <form method="get" action="/yazilar" class="divan-corner-box" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+        <input type="text" name="q" value="@searchQuery" class="form-control" placeholder="Başlık, içerik veya kaynak ara..." style="flex: 1; min-width: 200px; padding: 0.45rem 0.75rem;" />
+        @if (!string.IsNullOrWhiteSpace(activeCategory))
+        {
+            <input type="hidden" name="category" value="@activeCategory" />
+        }
+        <button type="submit" class="btn-divan-primary" style="padding: 0.45rem 1.1rem; cursor: pointer;">🔍 Ara</button>
+        @if (!string.IsNullOrWhiteSpace(activeCategory) || !string.IsNullOrWhiteSpace(activeTag) || !string.IsNullOrWhiteSpace(searchQuery))
+        {
+            <a href="/yazilar" class="btn-ottoman-outline" style="padding: 0.45rem 0.85rem;">Sıfırla</a>
+        }
+    </form>
+
+    @if (categories.Any())
+    {
+        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.25rem;">
+            <a href="/yazilar" class="@(string.IsNullOrWhiteSpace(activeCategory) ? "btn-divan-primary" : "btn-ottoman-outline")" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.82rem;">Tümü</a>
+            @foreach (var cat in categories)
+            {
+                var isAct = string.Equals(activeCategory, cat, StringComparison.OrdinalIgnoreCase);
+                <a href="/yazilar?category=@Uri.EscapeDataString(cat)" class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.82rem;">@cat</a>
+            }
+        </div>
+    }
+
+    @if (tags.Any())
+    {
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.75rem;">
+            @foreach (var tg in tags)
+            {
+                var isAct = string.Equals(activeTag, tg, StringComparison.OrdinalIgnoreCase);
+                <a href="/yazilar?tag=@Uri.EscapeDataString(tg)" class="badge-ottoman" style="text-decoration: none; font-size: 0.74rem; @(isAct ? "border-color: var(--gold-bright); background: rgba(197,160,89,0.22);" : "")">#@tg</a>
+            }
+        </div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+            Aradığınız kritere uygun yayınlanmış yazı bulunamadı.
+        </div>
+    }
+    else
+    {
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.4rem;">
+            @foreach (var art in Model)
+            {
+                var minRead = ArticleService.EstimateReadingMinutes(art.ContentMarkdown);
+                <article class="divan-corner-box" style="padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between;">
+                    <span class="divan-corner c-tl"></span>
+                    <span class="divan-corner c-tr"></span>
+                    <span class="divan-corner c-bl"></span>
+                    <span class="divan-corner c-br"></span>
+
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
+                            <span class="badge-ottoman" style="font-size: 0.72rem;">@art.Category</span>
+                            <span style="font-size: 0.76rem; color: var(--text-muted);">⏱ @minRead dk okuma</span>
+                        </div>
+                        <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--text-white); margin: 0 0 0.55rem; line-height: 1.35;">
+                            <a href="/yazilar/@art.Slug" style="color: inherit; text-decoration: none;">@art.Title</a>
+                        </h2>
+                        <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">@art.Summary</p>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197,160,89,0.18); padding-top: 0.75rem; font-size: 0.8rem;">
+                        <span style="color: var(--gold-primary);">@(string.IsNullOrWhiteSpace(art.SourceAuthorOrReference) ? "Okuma Köşesi" : art.SourceAuthorOrReference)</span>
+                        <a href="/yazilar/@art.Slug" style="color: var(--gold-bright); font-weight: 600; text-decoration: none;">Oku →</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>

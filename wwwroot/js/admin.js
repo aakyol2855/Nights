@@ -3,6 +3,13 @@
  * Onaylama, reddetme, proje silme ve kullanıcı yetki yönetimi
  */
 document.addEventListener('DOMContentLoaded', () => {
+    // Mobil Sidebar Aç/Kapat
+    const sidebarToggle = document.getElementById('adminSidebarToggleBtn');
+    const sidebar = document.getElementById('adminSidebar');
+    if (sidebarToggle && sidebar) {
+        sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('open'));
+    }
+
     // Genel Onay Gerektiren Butonlar (Sıfır inline onclick)
     document.querySelectorAll('[data-confirm]').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -224,6 +231,142 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch {
                 NightsApp.notify('Şifre sıfırlama bağlantısı üretilirken hata oluştu.', true);
             } finally {
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // Admin Anı Düzenleme Modalı & Kalıcı Silme & Yorum Silme
+    const adminPrefix = '/' + (window.location.pathname.split('/')[1] || 'yonetim-x9k2m');
+    const adminMemModal = document.getElementById('adminMemoryEditModal');
+    const adminMemForm = document.getElementById('adminMemoryEditForm');
+    const closeAdminMemBtn = document.getElementById('closeAdminMemoryEditBtn');
+    const cancelAdminMemBtn = document.getElementById('cancelAdminMemoryEditBtn');
+
+    const closeAdminMemModal = () => {
+        if (!adminMemModal) return;
+        adminMemModal.classList.remove('active');
+        adminMemModal.style.display = 'none';
+    };
+
+    if (closeAdminMemBtn) closeAdminMemBtn.addEventListener('click', closeAdminMemModal);
+    if (cancelAdminMemBtn) cancelAdminMemBtn.addEventListener('click', closeAdminMemModal);
+    if (adminMemModal) {
+        adminMemModal.addEventListener('click', (e) => {
+            if (e.target === adminMemModal) closeAdminMemModal();
+        });
+    }
+
+    document.querySelectorAll('[data-admin-memory-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!adminMemModal) return;
+            document.getElementById('adminEditMemoryId').value = btn.dataset.id || '';
+            document.getElementById('adminEditMemoryTitle').value = btn.dataset.title || '';
+            document.getElementById('adminEditMemoryDesc').value = btn.dataset.description || '';
+            document.getElementById('adminEditMemoryLocation').value = btn.dataset.location || '';
+            document.getElementById('adminEditMemoryDate').value = btn.dataset.date || '';
+            document.getElementById('adminEditMemoryApproved').checked = btn.dataset.approved === 'true';
+            const fileEl = document.getElementById('adminEditMemoryFile');
+            if (fileEl) fileEl.value = '';
+            adminMemModal.classList.add('active');
+            adminMemModal.style.display = 'flex';
+        });
+    });
+
+    if (adminMemForm) {
+        adminMemForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveAdminMemoryEditBtn');
+            const fd = new FormData();
+            fd.append('Id', document.getElementById('adminEditMemoryId').value);
+            fd.append('Title', document.getElementById('adminEditMemoryTitle').value.trim());
+            fd.append('Description', document.getElementById('adminEditMemoryDesc').value.trim());
+            fd.append('Location', document.getElementById('adminEditMemoryLocation').value.trim());
+            const dateVal = document.getElementById('adminEditMemoryDate').value;
+            if (dateVal) fd.append('MemoryDate', dateVal);
+            fd.append('IsApproved', document.getElementById('adminEditMemoryApproved').checked ? 'true' : 'false');
+            const fileInput = document.getElementById('adminEditMemoryFile');
+            if (fileInput && fileInput.files.length > 0) {
+                fd.append('File', fileInput.files[0]);
+            }
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+            saveBtn.disabled = true;
+            try {
+                const resp = await fetch(`${adminPrefix}/AdminMemories/Edit`, {
+                    method: 'POST',
+                    body: fd
+                });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    closeAdminMemModal();
+                    setTimeout(() => window.location.reload(), 650);
+                } else {
+                    saveBtn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Anı güncellenirken sunucu hatası oluştu.', true);
+                saveBtn.disabled = false;
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-admin-memory-hard-delete]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            if (!confirm('Bu anı veritabanından ve diskten KALICI OLARAK silinecektir. Emin misiniz?')) return;
+
+            const fd = new FormData();
+            fd.append('id', id);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch(`${adminPrefix}/AdminMemories/HardDelete`, {
+                    method: 'POST',
+                    body: fd
+                });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    const card = document.getElementById(`approved-card-${id}`) || document.getElementById(`pending-card-${id}`);
+                    if (card) card.remove();
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Anı silinirken hata oluştu.', true);
+                btn.disabled = false;
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-admin-comment-delete]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+
+            const fd = new FormData();
+            fd.append('id', id);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch(`${adminPrefix}/AdminMemories/DeleteComment`, {
+                    method: 'POST',
+                    body: fd
+                });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    const el = document.getElementById(`admin-comment-${id}`);
+                    if (el) el.remove();
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Yorum silinirken hata oluştu.', true);
                 btn.disabled = false;
             }
         });

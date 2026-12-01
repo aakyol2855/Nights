@@ -40,18 +40,18 @@
   <data name="Home_HeroDesc" xml:space="preserve"><value>Kodların, hatıraların, düşüncelerin ve küçük keşiflerin bir araya geldiği şahsî dijital dünyama hoş geldin.</value></data>
   <data name="Home_EnterArchive" xml:space="preserve"><value>✦ ARŞİVE GİR</value></data>
   <data name="Home_LeaveMemory" xml:space="preserve"><value>Bir Hatıra Bırak →</value></data>
-  <data name="Home_Card1Title" xml:space="preserve"><value>İmalathane</value></data>
-  <data name="Home_Card1Sub" xml:space="preserve"><value>Projeler</value></data>
-  <data name="Home_Card1Desc" xml:space="preserve"><value>Geliştirdiğim projelere, demo ve kaynaklara göz at.</value></data>
-  <data name="Home_Card2Title" xml:space="preserve"><value>Albüm-i Hâtıra</value></data>
-  <data name="Home_Card2Sub" xml:space="preserve"><value>Hatıralar</value></data>
-  <data name="Home_Card2Desc" xml:space="preserve"><value>Paylaştığımız anılar, özel fotoğraflar ve daha fazlası.</value></data>
+  <data name="Home_Card1Title" xml:space="preserve"><value>Projeler</value></data>
+  <data name="Home_Card1Sub" xml:space="preserve"><value>İmalathane</value></data>
+  <data name="Home_Card1Desc" xml:space="preserve"><value>Geliştirdiğim projelere, canlı demolara ve kaynak kodlara göz at.</value></data>
+  <data name="Home_Card2Title" xml:space="preserve"><value>Anılar</value></data>
+  <data name="Home_Card2Sub" xml:space="preserve"><value>Hatıra Defteri</value></data>
+  <data name="Home_Card2Desc" xml:space="preserve"><value>Paylaştığımız anılar, özel fotoğraflar ve ziyaretçi notları.</value></data>
   <data name="Home_Card3Title" xml:space="preserve"><value>Oyunhane</value></data>
-  <data name="Home_Card3Sub" xml:space="preserve"><value>Oyunlar</value></data>
-  <data name="Home_Card3Desc" xml:space="preserve"><value>Zeka, strateji ve nostalji dolu küçük deneyler.</value></data>
-  <data name="Home_Card4Title" xml:space="preserve"><value>Varaklar</value></data>
-  <data name="Home_Card4Sub" xml:space="preserve"><value>Günlük</value></data>
-  <data name="Home_Card4Desc" xml:space="preserve"><value>Düşüncelerim, yazılarım ve iç dünyam.</value></data>
+  <data name="Home_Card3Sub" xml:space="preserve"><value>Mübareze &amp; Günlük Bulmaca</value></data>
+  <data name="Home_Card3Desc" xml:space="preserve"><value>Mübareze kart stratejisi, günlük bulmaca ve liderlik tablosu.</value></data>
+  <data name="Home_Card4Title" xml:space="preserve"><value>Notlar &amp; Yazılar</value></data>
+  <data name="Home_Card4Sub" xml:space="preserve"><value>Okuma Köşesi</value></data>
+  <data name="Home_Card4Desc" xml:space="preserve"><value>Hikmetli yazılar, notlar, düşünceler ve okuma arşivi.</value></data>
   <data name="Home_Explore" xml:space="preserve"><value>Keşfet →</value></data>
   <data name="Home_RecentNotes" xml:space="preserve"><value>✍ Son Yazılar</value></data>
   <data name="Home_ViewAll" xml:space="preserve"><value>Tümünü Gör →</value></data>
@@ -104,8 +104,8 @@
   <data name="Demo_ErrNetwork" xml:space="preserve"><value>Sunucuya bağlanırken ağ hatası oluştu. Lütfen tekrar deneyin.</value></data>
 
   <data name="Memories_PageTitle" xml:space="preserve"><value>Hatıra Defteri &amp; Anılar</value></data>
-  <data name="Memories_Badge" xml:space="preserve"><value>YÂD-I CEMÎL</value></data>
-  <data name="Memories_Heading" xml:space="preserve"><value>Albüm-i Hâtıra &amp; Ziyaretçi Defteri</value></data>
+  <data name="Memories_Badge" xml:space="preserve"><value>ANILAR &amp; HATIRA DEFTERİ</value></data>
+  <data name="Memories_Heading" xml:space="preserve"><value>Anılar &amp; Hatıra Defteri</value></data>
   <data name="Memories_Subtitle" xml:space="preserve"><value>Ziyaretinizden geriye hoş bir sadâ bırakmak için fotoğraf ve birkaç cümlelik hatıra notu düşebilirsiniz.</value></data>
   <data name="Memories_FormTitle" xml:space="preserve"><value>✦ Bir Hatıra Bırakın</value></data>
   <data name="Memories_FormDesc" xml:space="preserve"><value>Yüklediğiniz görsel güvenle WebP formatına dönüştürülür, zararlı kodlardan arındırılır ve onay sonrasında vitrinde yer alır. (Maksimum 5MB)</value></data>
@@ -118,8 +118,8 @@
   <data name="Memories_GuestMemory" xml:space="preserve"><value>✦ Misafir Anısı</value></data>
 
   <data name="Notes_PageTitle" xml:space="preserve"><value>Özel Not Defteri</value></data>
-  <data name="Notes_Badge" xml:space="preserve"><value>MAHREM-İ ESRÂR &amp; VARAKLAR</value></data>
-  <data name="Notes_Heading" xml:space="preserve"><value>Özel Not Defteri &amp; Günlük</value></data>
+  <data name="Notes_Badge" xml:space="preserve"><value>GÜNLÜK &amp; NOT DEFTERİ</value></data>
+  <data name="Notes_Heading" xml:space="preserve"><value>Not Defteri &amp; Günlük</value></data>
   <data name="Notes_Subtitle" xml:space="preserve"><value>Yalnızca yetkili kullanıcıların erişebildiği, sunucuda yerel olarak saklanan kişisel not ve fikir kayıt alanı.</value></data>
   <data name="Notes_NewTitle" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
   <data name="Notes_AdminUnlimited" xml:space="preserve"><value>Yönetici: Sınırsız Yazım Yetkisi</value></data>
@@ -131,7 +131,7 @@
   <data name="Notes_ContentPlaceholderUser" xml:space="preserve"><value>Notunuzu yazınız (En fazla 280 kelime)...</value></data>
   <data name="Notes_PinLabel" xml:space="preserve"><value>Bu notu en başa iğnele (Sabit Not)</value></data>
   <data name="Notes_SaveBtn" xml:space="preserve"><value>✦ Notu Kaydet</value></data>
-  <data name="Notes_ListHeading" xml:space="preserve"><value>Kayıtlı Varaklar</value></data>
+  <data name="Notes_ListHeading" xml:space="preserve"><value>Kayıtlı Notlar</value></data>
   <data name="Notes_Page" xml:space="preserve"><value>Sayfa</value></data>
   <data name="Notes_EmptyTitle" xml:space="preserve"><value>Henüz Kayıtlı Not Yok</value></data>
   <data name="Notes_EmptyDesc" xml:space="preserve"><value>Yukarıdaki formdan ilk notunuzu düşebilirsiniz.</value></data>
@@ -214,7 +214,7 @@
   <data name="Games_PlayAgain" xml:space="preserve"><value>Yeni Oyun Başlat</value></data>
 
   <data name="Notes_NewHeading" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
-  <data name="Notes_SavedHeading" xml:space="preserve"><value>Kayıtlı Varaklar</value></data>
+  <data name="Notes_SavedHeading" xml:space="preserve"><value>Kayıtlı Notlar</value></data>
   <data name="Notes_PinnedBadge" xml:space="preserve"><value>Sabitlenmiş</value></data>
   <data name="Notes_EditBtn" xml:space="preserve"><value>Düzenle</value></data>
   <data name="Notes_DeleteBtn" xml:space="preserve"><value>Sil</value></data>

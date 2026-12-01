@@ -1,13 +1,34 @@
 @model Nights.Models.ViewModels.MemoryListViewModel
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = L["Memories_PageTitle"];
     var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
+    var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
+    var memoriesJsonLd = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        @context = "https://schema.org",
+        @type = "CollectionPage",
+        name = "Albüm-i Hâtıra & Ziyaretçi Defteri",
+        description = "DİVAN dijital arşivindeki onaylı ziyaretçi anıları ve fotoğraflar.",
+        url = $"{siteBase}/Memories",
+        hasPart = Model.Memories.Take(10).Select(m => new
+        {
+            @type = "SocialMediaPosting",
+            headline = !string.IsNullOrWhiteSpace(m.Title) ? m.Title : "Ziyaretçi Anısı",
+            articleBody = m.Description,
+            datePublished = (m.MemoryDate ?? m.CreatedAt).ToUniversalTime().ToString("yyyy-MM-dd"),
+            image = $"{siteBase}/Memories/Image?f={Uri.EscapeDataString(m.ImageFileName)}"
+        }).ToArray()
+    });
     var groupedByYearMonth = Model.Memories
         .GroupBy(m => new { (m.MemoryDate ?? m.CreatedAt).Year, (m.MemoryDate ?? m.CreatedAt).Month })
         .OrderByDescending(g => g.Key.Year)
         .ThenByDescending(g => g.Key.Month)
         .ToList();
+}
+@section JsonLd {
+    <script type="application/ld+json">@Html.Raw(memoriesJsonLd)</script>
 }
 
 <div style="max-width: 1050px; margin: 1.5rem auto 3.5rem;">
@@ -124,35 +145,95 @@
                         {
                             var effectiveDate = memory.MemoryDate ?? memory.CreatedAt;
                             var imgUrl = Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" });
-                            <article class="divan-corner-box" style="padding: 1.15rem; display: flex; flex-direction: column; justify-content: space-between;">
+                            var isOwner = !string.IsNullOrEmpty(Model.CurrentUserId) && string.Equals(memory.UserId, Model.CurrentUserId, StringComparison.Ordinal);
+                            var comments = Model.CommentsByMemoryId.TryGetValue(memory.Id, out var cList) ? cList : new List<Nights.Models.Entities.MemoryComment>();
+                            <article class="divan-corner-box" data-memory-card="@memory.Id" style="padding: 1.15rem; display: flex; flex-direction: column; justify-content: space-between;">
                                 <span class="divan-corner c-tl"></span>
                                 <span class="divan-corner c-tr"></span>
                                 <span class="divan-corner c-bl"></span>
                                 <span class="divan-corner c-br"></span>
 
-                                <div class="memory-thumb-wrapper"
-                                     data-lightbox-trigger
-                                     data-full-src="@imgUrl"
-                                     data-desc="@memory.Description"
-                                     data-location="@(!string.IsNullOrWhiteSpace(memory.Location) ? memory.Location : "")"
-                                     data-date="@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)"
-                                     title="@L["Memories_ViewLarge"]">
-                                    <img src="@imgUrl"
-                                         alt="@L["Memories_GuestMemory"]"
-                                         class="memory-thumb-img"
-                                         loading="lazy" />
-                                    <div class="memory-thumb-overlay">
-                                        <span class="memory-thumb-badge">
-                                            🔍 @L["Memories_ViewLarge"]
-                                        </span>
-                                    </div>
-                                </div>
                                 <div>
+                                    <div class="memory-thumb-wrapper"
+                                         data-lightbox-trigger
+                                         data-full-src="@imgUrl"
+                                         data-desc="@memory.Description"
+                                         data-location="@(!string.IsNullOrWhiteSpace(memory.Location) ? memory.Location : "")"
+                                         data-date="@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)"
+                                         title="@L["Memories_ViewLarge"]">
+                                        <img src="@imgUrl"
+                                             alt="@(!string.IsNullOrWhiteSpace(memory.Title) ? memory.Title : L["Memories_GuestMemory"].Value)"
+                                             class="memory-thumb-img"
+                                             loading="lazy" />
+                                        <div class="memory-thumb-overlay">
+                                            <span class="memory-thumb-badge">
+                                                🔍 @L["Memories_ViewLarge"]
+                                            </span>
+                                        </div>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(memory.Title))
+                                    {
+                                        <h3 style="font-family: var(--font-serif); font-size: 1.08rem; color: var(--gold-bright); margin: 0 0 0.3rem;">@memory.Title</h3>
+                                    }
                                     <p style="font-size: 0.93rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.7rem;">@memory.Description</p>
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
-                                        <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : L["Memories_GuestMemory"].Value)</span>
-                                        <time>🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                                        <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : (!string.IsNullOrWhiteSpace(memory.AuthorName) ? $"✦ {memory.AuthorName}" : L["Memories_GuestMemory"].Value))</span>
+                                        <time datetime="@effectiveDate.ToString("yyyy-MM-dd")">🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                                     </div>
+
+                                    @if (isOwner)
+                                    {
+                                        <div style="display: flex; gap: 0.45rem; margin-top: 0.65rem;">
+                                            <button type="button" class="btn-ottoman-outline"
+                                                    data-user-memory-edit
+                                                    data-id="@memory.Id"
+                                                    data-title="@(memory.Title ?? "")"
+                                                    data-description="@memory.Description"
+                                                    data-location="@(memory.Location ?? "")"
+                                                    data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
+                                                    style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
+                                                ✎ Düzenle
+                                            </button>
+                                            <button type="button" class="btn-ottoman-outline"
+                                                    data-user-memory-delete
+                                                    data-id="@memory.Id"
+                                                    style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
+                                                🗑 Sil
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Yorumlar Bölümü -->
+                                <div style="margin-top: 0.85rem; padding-top: 0.65rem; border-top: 1px dashed rgba(197, 160, 89, 0.22);">
+                                    <div style="font-size: 0.76rem; color: var(--gold-bright); margin-bottom: 0.45rem;">
+                                        💬 Yorumlar (<span data-comment-count="@memory.Id">@comments.Count</span>)
+                                    </div>
+                                    <div data-comment-list="@memory.Id" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 150px; overflow-y: auto; margin-bottom: 0.55rem;">
+                                        @foreach (var comment in comments)
+                                        {
+                                            var canDelComment = Model.IsAdmin || (!string.IsNullOrEmpty(Model.CurrentUserId) && string.Equals(comment.UserId, Model.CurrentUserId, StringComparison.Ordinal));
+                                            <div data-comment-item="@comment.Id" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;">
+                                                <div>
+                                                    <strong style="color: var(--gold-primary);">@comment.AuthorName</strong>
+                                                    <span style="color: var(--text-muted); font-size: 0.7rem;">• @comment.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                                                    <div style="color: var(--text-main); margin-top: 0.15rem; word-break: break-word;">@comment.Content</div>
+                                                </div>
+                                                @if (canDelComment)
+                                                {
+                                                    <button type="button" class="btn-ottoman-outline" data-comment-delete data-id="@comment.Id" data-memory-id="@memory.Id"
+                                                            style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;" aria-label="Yorumu Sil">✕</button>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                    @if (User.Identity?.IsAuthenticated == true)
+                                    {
+                                        <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; gap: 0.4rem;">
+                                            <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
+                                            <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                                        </form>
+                                    }
                                 </div>
                             </article>
                         }
@@ -167,37 +248,97 @@
             {
                 var effectiveDate = memory.MemoryDate ?? memory.CreatedAt;
                 var imgUrl = Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" });
-                <div class="divan-corner-box" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+                var isOwner = !string.IsNullOrEmpty(Model.CurrentUserId) && string.Equals(memory.UserId, Model.CurrentUserId, StringComparison.Ordinal);
+                var comments = Model.CommentsByMemoryId.TryGetValue(memory.Id, out var cList) ? cList : new List<Nights.Models.Entities.MemoryComment>();
+                <article class="divan-corner-box" data-memory-card="@memory.Id" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <span class="divan-corner c-tl"></span>
                     <span class="divan-corner c-tr"></span>
                     <span class="divan-corner c-bl"></span>
                     <span class="divan-corner c-br"></span>
 
-                    <div class="memory-thumb-wrapper"
-                         data-lightbox-trigger
-                         data-full-src="@imgUrl"
-                         data-desc="@memory.Description"
-                         data-location="@(!string.IsNullOrWhiteSpace(memory.Location) ? memory.Location : "")"
-                         data-date="@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)"
-                         title="@L["Memories_ViewLarge"]">
-                        <img src="@imgUrl"
-                             alt="@L["Memories_GuestMemory"]"
-                             class="memory-thumb-img"
-                             loading="lazy" />
-                        <div class="memory-thumb-overlay">
-                            <span class="memory-thumb-badge">
-                                🔍 @L["Memories_ViewLarge"]
-                            </span>
-                        </div>
-                    </div>
                     <div>
+                        <div class="memory-thumb-wrapper"
+                             data-lightbox-trigger
+                             data-full-src="@imgUrl"
+                             data-desc="@memory.Description"
+                             data-location="@(!string.IsNullOrWhiteSpace(memory.Location) ? memory.Location : "")"
+                             data-date="@effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)"
+                             title="@L["Memories_ViewLarge"]">
+                            <img src="@imgUrl"
+                                 alt="@(!string.IsNullOrWhiteSpace(memory.Title) ? memory.Title : L["Memories_GuestMemory"].Value)"
+                                 class="memory-thumb-img"
+                                 loading="lazy" />
+                            <div class="memory-thumb-overlay">
+                                <span class="memory-thumb-badge">
+                                    🔍 @L["Memories_ViewLarge"]
+                                </span>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(memory.Title))
+                        {
+                            <h3 style="font-family: var(--font-serif); font-size: 1.08rem; color: var(--gold-bright); margin: 0 0 0.3rem;">@memory.Title</h3>
+                        }
                         <p style="font-size: 0.92rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.75rem;">@memory.Description</p>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
-                            <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : L["Memories_GuestMemory"].Value)</span>
-                            <time>🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                            <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : (!string.IsNullOrWhiteSpace(memory.AuthorName) ? $"✦ {memory.AuthorName}" : L["Memories_GuestMemory"].Value))</span>
+                            <time datetime="@effectiveDate.ToString("yyyy-MM-dd")">🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                         </div>
+
+                        @if (isOwner)
+                        {
+                            <div style="display: flex; gap: 0.45rem; margin-top: 0.65rem;">
+                                <button type="button" class="btn-ottoman-outline"
+                                        data-user-memory-edit
+                                        data-id="@memory.Id"
+                                        data-title="@(memory.Title ?? "")"
+                                        data-description="@memory.Description"
+                                        data-location="@(memory.Location ?? "")"
+                                        data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
+                                        style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
+                                    ✎ Düzenle
+                                </button>
+                                <button type="button" class="btn-ottoman-outline"
+                                        data-user-memory-delete
+                                        data-id="@memory.Id"
+                                        style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
+                                    🗑 Sil
+                                </button>
+                            </div>
+                        }
                     </div>
-                </div>
+
+                    <!-- Yorumlar Bölümü -->
+                    <div style="margin-top: 0.85rem; padding-top: 0.65rem; border-top: 1px dashed rgba(197, 160, 89, 0.22);">
+                        <div style="font-size: 0.76rem; color: var(--gold-bright); margin-bottom: 0.45rem;">
+                            💬 Yorumlar (<span data-comment-count="@memory.Id">@comments.Count</span>)
+                        </div>
+                        <div data-comment-list="@memory.Id" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 150px; overflow-y: auto; margin-bottom: 0.55rem;">
+                            @foreach (var comment in comments)
+                            {
+                                var canDelComment = Model.IsAdmin || (!string.IsNullOrEmpty(Model.CurrentUserId) && string.Equals(comment.UserId, Model.CurrentUserId, StringComparison.Ordinal));
+                                <div data-comment-item="@comment.Id" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;">
+                                    <div>
+                                        <strong style="color: var(--gold-primary);">@comment.AuthorName</strong>
+                                        <span style="color: var(--text-muted); font-size: 0.7rem;">• @comment.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                                        <div style="color: var(--text-main); margin-top: 0.15rem; word-break: break-word;">@comment.Content</div>
+                                    </div>
+                                    @if (canDelComment)
+                                    {
+                                        <button type="button" class="btn-ottoman-outline" data-comment-delete data-id="@comment.Id" data-memory-id="@memory.Id"
+                                                style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;" aria-label="Yorumu Sil">✕</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; gap: 0.4rem;">
+                                <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
+                                <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                            </form>
+                        }
+                    </div>
+                </article>
             }
         </div>
     }
@@ -224,6 +365,12 @@
         </div>
 
         <form id="memoryUploadForm">
+            <div class="form-group" style="margin-bottom: 1.05rem;">
+                <label for="memoryTitleInput" class="form-label">Başlık (Opsiyonel):</label>
+                <input type="text" id="memoryTitleInput" class="form-control" maxlength="120"
+                       placeholder="Örn: Boğaz'da Akşam Çayı..." />
+            </div>
+
             <div class="form-group" style="margin-bottom: 1.15rem;">
                 <label for="memoryDescInput" class="form-label">@L["Memories_NoteLabel"]</label>
                 <input type="text" id="memoryDescInput" class="form-control" maxlength="280" required
@@ -293,6 +440,66 @@
         </div>
     </div>
 </div>
+
+<!-- Kullanıcı Kendi Anısını Düzenleme Modalı -->
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div id="memoryUserEditModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="userEditMemoryModalTitle">
+        <div class="divan-corner-box ottoman-frame" style="max-width: 620px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 2rem;">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
+                <div>
+                    <h3 id="userEditMemoryModalTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.35rem;">
+                        ✎ Anımı Düzenle
+                    </h3>
+                    <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.3rem 0 0;">
+                        Güvenlik ve moderasyon gereği güncellenen anılar yeniden onay kuyruğuna alınır.
+                    </p>
+                </div>
+                <button type="button" id="closeUserEditMemoryBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; border-radius: 50%; cursor: pointer;">✕</button>
+            </div>
+
+            <form id="memoryUserEditForm">
+                <input type="hidden" id="userEditMemoryId" />
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label for="userEditMemoryTitle" class="form-label">Başlık (Opsiyonel):</label>
+                    <input type="text" id="userEditMemoryTitle" class="form-control" maxlength="120" />
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label for="userEditMemoryDesc" class="form-label">@L["Memories_NoteLabel"]</label>
+                    <textarea id="userEditMemoryDesc" class="form-control" rows="3" maxlength="280" required></textarea>
+                </div>
+
+                <div class="divan-form-row-2" style="margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label for="userEditMemoryLocation" class="form-label">@L["Memories_LocationLabel"]</label>
+                        <input type="text" id="userEditMemoryLocation" class="form-control" maxlength="100" />
+                    </div>
+                    <div class="form-group">
+                        <label for="userEditMemoryDate" class="form-label">@L["Memories_DateLabel"]</label>
+                        <input type="date" id="userEditMemoryDate" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 1.25rem;">
+                    <label for="userEditMemoryFile" class="form-label">Yeni Fotoğraf (Opsiyonel — JPG, PNG, WebP, max 5MB):</label>
+                    <input type="file" id="userEditMemoryFile" class="form-control" accept="image/jpeg,image/png,image/webp" />
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+                    <button type="button" id="cancelUserEditMemoryBtn" class="btn-ottoman-outline" style="cursor: pointer;">@L["Notes_Cancel"]</button>
+                    <button type="submit" id="saveUserEditMemoryBtn" class="btn-divan-primary" style="cursor: pointer;">Kaydet &amp; Onaya Gönder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

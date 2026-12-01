@@ -175,6 +175,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let matchToken = 0;
     let turnEpoch = 0;
+    let actionLock = false;
+    let lastPvpTimeoutPollAt = 0;
     let pendingTimeouts = [];
     let turnTimerId = null;
     let pvpPollTimer = null;
@@ -262,8 +264,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     state.turnRemainingSeconds = Math.max(0, state.turnRemainingSeconds - 1);
                     updateTimerDisplay(state.turnRemainingSeconds, false);
                     if (state.turnRemainingSeconds <= 0) {
+                        // ÖNCE geçerlilik ve kilit kontrolü yap; SONRA zamanlayıcıyı durdur (turnEpoch++ önce çağrılırsa kontrol her zaman başarısız olurdu!)
+                        if (myEpoch !== turnEpoch || actionLock || !state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'player') {
+                            stopTurnTimer();
+                            return;
+                        }
+                        actionLock = true;
                         stopTurnTimer();
-                        if (myEpoch !== turnEpoch || !state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'player') return;
                         state.player.passed = true;
                         state.pendingHornCard = null;
                         selectedMobileCard = null;
@@ -279,9 +286,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 pvpState.turnRemainingSeconds = Math.max(0, pvpState.turnRemainingSeconds - 1);
                 updateTimerDisplay(pvpState.turnRemainingSeconds, false);
-                if (pvpState.turnRemainingSeconds === 0 && lastTimeoutPollVersion !== pvpState.stateVersion) {
-                    lastTimeoutPollVersion = pvpState.stateVersion;
-                    pollPvpMatch();
+                if (pvpState.turnRemainingSeconds <= 0) {
+                    const nowMs = Date.now();
+                    if (pvpState.isMyTurn && !pvpState.myPassed && !actionLock && lastTimeoutPollVersion !== pvpState.stateVersion) {
+                        // Sıra bizdeyken 30 sn doldu: sunucuya yetkili otomatik pas gönder
+                        lastTimeoutPollVersion = pvpState.stateVersion;
+                        lastPvpTimeoutPollAt = nowMs;
+                        sendPvpMove({ moveType: 'Pass', expectedStateVersion: pvpState.stateVersion });
+                    } else if (nowMs - lastPvpTimeoutPollAt >= 1500) {
+                        // Rakip sırası dolduysa veya ağ gecikmesi olduysa sunucu authoritative timeout'unu düzenli sorgula
+                        lastPvpTimeoutPollAt = nowMs;
+                        pollPvpMatch();
+                    }
                 }
             }
         }, 1000);
@@ -866,6 +882,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================================
     const showSetupScreen = (initialTab = setupTab) => {
         matchToken++;
+        actionLock = false;
         stopTurnTimer();
         clearPendingTimeouts();
         stopPvpPolling();
@@ -1593,7 +1610,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const firePlayerArtillery = (cannon) => {
-        if (!state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'player' || cannon.cooldownLeft > 0) return;
+        if (actionLock || !state || state.isMatchOver || state.phase !== 'playing' || state.turn !== 'player' || cannon.cooldownLeft > 0) return;
+        actionLock = true;
+        stopTurnTimer();
         const dmg = cannon.critDamage + (state.player.nizamActive ? 2 : 0);
         state.player.nizamActive = false;
         const hit = applyDamageToStrongestTarget(state.ai, dmg, state.geography);
@@ -1604,6 +1623,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const executeAiModeCardPlay = (actorKey, card, chosenHornRow = null) => {
         if (!state || state.isMatchOver || state.phase !== 'playing') return;
+        if (actorKey === 'player') {
+            if (actionLock || state.turn !== 'player' || state.player.passed) return;
+            actionLock = true;
+            stopTurnTimer();
+        }
         const actor = actorKey === 'player' ? state.player : state.ai;
         const enemy = actorKey === 'player' ? state.ai : state.player;
         const idx = actor.hand.findIndex((c) => c.uid === card.uid);
@@ -1677,13 +1701,17 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const afterAiModeAction = (actorKey) => {
-        if (!state || state.isMatchOver || state.phase !== 'playing') return;
+        if (!state || state.isMatchOver || state.phase !== 'playing') {
+            actionLock = false;
+            return;
+        }
 
         // Sadece elinde hiç kart kalmayan taraf pas durumuna geçer
         if (state.player.hand.length === 0) state.player.passed = true;
         if (state.ai.hand.length === 0) state.ai.passed = true;
 
         if (state.player.passed && state.ai.passed) {
+            actionLock = false;
             resolveAiModeRound();
             return;
         }
@@ -1692,8 +1720,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ? (state.ai.passed ? 'player' : 'ai')
             : (state.player.passed ? 'ai' : 'player');
 
+        state.turnNumber = (state.turnNumber || 0) + 1;
         state.turnRemainingSeconds = 30;
         selectedMobileCard = null;
+        actionLock = false;
 
         const nextSide = state.turn === 'player' ? state.player : state.ai;
         nextSide.rows.siege.forEach((c) => {
@@ -1707,7 +1737,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 startTurnTimer();
             } else {
                 stopTurnTimer();
-                scheduleTimeout(runAiTurn, 620);
+                const expectedTurn = state.turnNumber;
+                scheduleTimeout(() => {
+                    if (state && state.turnNumber === expectedTurn) {
+                        runAiTurn();
+                    }
+                }, 620);
             }
         }
     };
@@ -1793,7 +1828,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         state.phase = 'playing';
+        state.turnNumber = (state.turnNumber || 0) + 1;
         state.turnRemainingSeconds = 30;
+        actionLock = false;
 
         if (state.player.passed && state.ai.passed) {
             renderAiGame();
@@ -1976,6 +2013,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const startNewAiMatch = (diffKey, scenario = null) => {
         matchToken++;
+        actionLock = false;
         stopTurnTimer();
         clearPendingTimeouts();
         stopPvpPolling();
@@ -2021,6 +2059,7 @@ document.addEventListener('DOMContentLoaded', () => {
             isMatchOver: false,
             round: 1,
             turn: 'player',
+            turnNumber: 1,
             mulligansLeft: scenario ? 1 : 2,
             pendingHornCard: null,
             geoMode: scenario ? scenario.geoMode : selectedGeoMode,
@@ -2048,17 +2087,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. SIRA TABANLI PvP SAVAŞ EKRANI
     // =========================================================================
     const sendPvpMove = async (payload) => {
-        if (!activePvpMatchId || !pvpState || pvpState.status !== 'Active') return;
-        const resp = await fetch(`/api/games/mubareze/pvp/matches/${activePvpMatchId}/move`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
-            body: JSON.stringify(payload)
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (data.state) {
-            pvpState = data.state;
-            selectedMobileCard = null;
-            renderPvpGame();
+        if (actionLock || !activePvpMatchId || !pvpState || pvpState.status !== 'Active') return;
+        actionLock = true;
+        try {
+            const bodyPayload = {
+                expectedStateVersion: pvpState.stateVersion,
+                ...payload
+            };
+            const resp = await fetch(`/api/games/mubareze/pvp/matches/${activePvpMatchId}/move`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
+                body: JSON.stringify(bodyPayload)
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (data.state) {
+                pvpState = data.state;
+                selectedMobileCard = null;
+                lastTimeoutPollVersion = -1;
+                renderPvpGame();
+            }
+        } finally {
+            actionLock = false;
         }
     };
 
@@ -2218,6 +2267,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const openPvpMatch = async (matchId) => {
         matchToken++;
+        actionLock = false;
         stopTurnTimer();
         clearPendingTimeouts();
         stopLobbyPolling();
@@ -2256,7 +2306,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const triggerPass = () => {
+        if (actionLock) return;
         if (playMode === 'ai' && state && !state.isMatchOver && state.phase === 'playing' && state.turn === 'player' && !state.player.passed) {
+            actionLock = true;
             stopTurnTimer();
             state.player.passed = true;
             state.pendingHornCard = null;

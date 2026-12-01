@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Nights.Models.ViewModels;
 using Nights.Services.Games;
+using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
@@ -13,6 +15,7 @@ public class OyunhaneController : Controller
     private readonly IGameScoreService _scoreService;
     private readonly IGameSettingService _settingService;
     private readonly ISeasonBadgeService _seasonBadgeService;
+    private readonly IDailyPuzzleService _dailyPuzzleService;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<OyunhaneController> _logger;
 
@@ -66,6 +69,7 @@ public class OyunhaneController : Controller
         IGameScoreService scoreService,
         IGameSettingService settingService,
         ISeasonBadgeService seasonBadgeService,
+        IDailyPuzzleService dailyPuzzleService,
         IStringLocalizer<SharedResource> localizer,
         ILogger<OyunhaneController> logger)
     {
@@ -73,6 +77,7 @@ public class OyunhaneController : Controller
         _scoreService = scoreService;
         _settingService = settingService;
         _seasonBadgeService = seasonBadgeService;
+        _dailyPuzzleService = dailyPuzzleService;
         _localizer = localizer;
         _logger = logger;
     }
@@ -91,6 +96,10 @@ public class OyunhaneController : Controller
         var recentBadges = await _seasonBadgeService.GetRecentBadgesAsync(8, ct);
         var playerBadges = await _seasonBadgeService.GetBadgesByPlayerAsync(ct);
 
+        ViewBag.TodayPuzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
+        ViewBag.FastestPuzzleSolvers = await _dailyPuzzleService.GetFastestSolversAsync(10, ct);
+        ViewBag.MubarezeTopWinners = await _dailyPuzzleService.GetMubarezeTopWinnersAsync(10, ct);
+
         var vm = new OyunhaneIndexViewModel
         {
             Games = enabledGames,
@@ -102,6 +111,44 @@ public class OyunhaneController : Controller
         };
 
         return View(vm);
+    }
+
+    [HttpGet("Oyunhane/GunlukBulmaca")]
+    public async Task<IActionResult> DailyPuzzle(CancellationToken ct)
+    {
+        var puzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
+        ViewBag.FastestSolvers = await _dailyPuzzleService.GetFastestSolversAsync(10, ct);
+        ViewData["Title"] = "Günlük Bulmaca — Mübareze";
+        ViewData["OgTitle"] = "Mübareze Günlük Bulmaca — DİVAN Oyunhane";
+        ViewData["OgDescription"] = "Elindeki 3 kartla tek turda rakibi yen! Her gün yenilenen 1 dakikalık strateji bulmacası.";
+        return View(puzzle);
+    }
+
+    [HttpPost("Oyunhane/SolveDailyPuzzle")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SolveDailyPuzzle([FromBody] SolveDailyPuzzleRequest request, CancellationToken ct)
+    {
+        if (request == null || request.PuzzleId <= 0)
+            return BadRequest(new { success = false, message = "Geçersiz bulmaca verisi." });
+
+        var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var playerName = User.Identity?.IsAuthenticated == true
+            ? (User.Identity?.Name ?? "Üye")
+            : (!string.IsNullOrWhiteSpace(request.GuestName) ? request.GuestName.Trim() : "Misafir");
+
+        var (success, isSolved, message, finalPower) = await _dailyPuzzleService.SubmitSolutionAsync(
+            request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), request.ElapsedMs, userId, playerName, ct);
+
+        var leaderboard = isSolved ? await _dailyPuzzleService.GetFastestSolversAsync(10, ct) : null;
+        return Ok(new { success, isSolved, message, finalPower, leaderboard });
+    }
+
+    public sealed class SolveDailyPuzzleRequest
+    {
+        public int PuzzleId { get; set; }
+        public int[]? PlayedCardIds { get; set; }
+        public int ElapsedMs { get; set; }
+        public string? GuestName { get; set; }
     }
 
     [HttpGet("Oyunhane/Play/{slug}")]

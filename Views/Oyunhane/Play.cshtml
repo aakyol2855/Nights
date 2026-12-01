@@ -1,9 +1,26 @@
 @model Nights.Models.ViewModels.OyunhanePlayViewModel
+@inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     var isMubareze = string.Equals(Model.Game.Slug, "mubareze", StringComparison.OrdinalIgnoreCase);
     var displayGameTitle = isMubareze ? L["Mubareze_Title"].Value : Model.Game.Title;
     var displayGameDesc = isMubareze ? L["Mubareze_Subtitle"].Value : Model.Game.Description;
     ViewData["Title"] = displayGameTitle + " - " + L["Nav_Games"];
+    ViewData["OgTitle"] = displayGameTitle + " — DİVAN Oyunhane";
+    ViewData["OgDescription"] = displayGameDesc;
+    var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
+    var gameJsonLd = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        @context = "https://schema.org",
+        @type = "VideoGame",
+        name = displayGameTitle,
+        description = displayGameDesc,
+        genre = Model.Game.Category,
+        playMode = isMubareze ? new[] { "SinglePlayer", "MultiPlayer" } : new[] { "SinglePlayer" },
+        applicationCategory = "Game",
+        operatingSystem = "Web Browser",
+        url = $"{siteBase}/Oyunhane/Play/{Model.Game.Slug}",
+        author = new { @type = "Person", name = "Abdulvahab Akyol", url = siteBase }
+    });
     var firstDiff = Model.Game.Difficulties.FirstOrDefault()?.Key ?? "all";
     string LocalizeDiff(string keyOrLabel, string fallback) => (keyOrLabel ?? "").Trim().ToLowerInvariant() switch
     {
@@ -16,6 +33,9 @@
         "grandmaster" or "veziriazam" => L["Mubareze_Diff_Grandmaster"].Value,
         _ => fallback
     };
+}
+@section JsonLd {
+    <script type="application/ld+json">@Html.Raw(gameJsonLd)</script>
 }
 
 <link rel="stylesheet" href="~/css/games/oyunhane.css" asp-append-version="true" />

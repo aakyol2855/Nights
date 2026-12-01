@@ -395,6 +395,12 @@ public sealed class MubarezePvpService : IMubarezePvpService
             }
         }
 
+        // Çift tetiklenme / ağ gecikmesi koruması (TurnNumber / StateVersion kontrolü)
+        if (request.ExpectedStateVersion.HasValue && request.ExpectedStateVersion.Value != match.StateVersion)
+        {
+            return (false, "Tur durumu güncellendi, güncel hamle senkronize edildi.", ProjectClientState(match, state, userId));
+        }
+
         if (match.CurrentTurnUserId != userId)
             return (false, "Şu anda hamle sırası rakibinizde.", ProjectClientState(match, state, userId));
 

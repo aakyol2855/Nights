@@ -1,0 +1,98 @@
+@model List<Nights.Models.Entities.ArticleNote>
+@{
+    ViewData["Title"] = "Notlar & Yazılar Yönetimi";
+    var edit = ViewBag.EditArticle as Nights.Models.Entities.ArticleNote;
+}
+
+@if (TempData["AdminSuccess"] != null)
+{
+    <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(46,204,113,0.14); border: 1px solid #2ecc71; color: #7bffb5;">@TempData["AdminSuccess"]</div>
+}
+@if (TempData["AdminError"] != null)
+{
+    <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(231,76,60,0.14); border: 1px solid #ef4444; color: #fca5a5;">@TempData["AdminError"]</div>
+}
+
+<!-- Yeni Yazı / Düzenleme Formu -->
+<div class="divan-corner-box" style="padding: 1.5rem; margin-bottom: 1.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0;">@(edit != null ? $"✎ Yazıyı Düzenle (#{edit.Id})" : "✦ Yeni Yazı / Hikmetli Not Ekle")</h2>
+        @if (edit != null)
+        {
+            <a asp-action="Index" class="btn-ottoman-outline" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Yeni Yazı Moduna Dön</a>
+        }
+    </div>
+
+    <form asp-action="Save" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.8rem;">
+        @if (edit != null)
+        {
+            <input type="hidden" name="id" value="@edit.Id" />
+        }
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.65rem;">
+            <input type="text" name="title" value="@edit?.Title" class="form-control" placeholder="Yazı Başlığı" maxlength="180" required />
+            <input type="text" name="category" value="@(edit?.Category ?? "Hikmet & Ahlak")" class="form-control" placeholder="Kategori" maxlength="80" required />
+            <input type="text" name="sourceAuthorOrReference" value="@edit?.SourceAuthorOrReference" class="form-control" placeholder="Kaynak / Yazar (Opsiyonel)" maxlength="150" />
+        </div>
+
+        <input type="text" name="summary" value="@edit?.Summary" class="form-control" placeholder="Kısa Özet (Ana sayfa vitrininde ve listede görünür)" maxlength="400" />
+        <input type="text" name="tags" value="@edit?.Tags" class="form-control" placeholder="Etiketler (virgülle ayırın: sabir,ilim,tefekkur)" maxlength="250" />
+
+        <textarea name="contentMarkdown" class="form-control" rows="8" required placeholder="Yazı içeriği (Markdown desteklidir)...">@edit?.ContentMarkdown</textarea>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                <label style="font-size: 0.84rem; color: #94a3b8;">
+                    El Yazısı / Defter Fotoğrafı (Opsiyonel):
+                    <input type="file" name="scanImage" accept="image/jpeg,image/png,image/webp" style="margin-left: 0.4rem;" />
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-size: 0.88rem;">
+                    <input type="checkbox" name="isPublished" value="true" checked="@(edit == null || edit.IsPublished ? "checked" : null)" />
+                    <span>Yayında Göster</span>
+                </label>
+            </div>
+            <button type="submit" class="btn-divan-primary" style="padding: 0.5rem 1.3rem; cursor: pointer;">
+                @(edit != null ? "Güncelle" : "Yazıyı Yayınla")
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Mevcut Yazılar -->
+<div class="divan-corner-box" style="padding: 1.35rem; overflow-x: auto;">
+    <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 1rem;">Kayıtlı Yazılar (@Model.Count)</h2>
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem;">
+        <thead>
+            <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
+                <th style="padding: 0.55rem;">Başlık</th>
+                <th style="padding: 0.55rem;">Kategori</th>
+                <th style="padding: 0.55rem;">Durum</th>
+                <th style="padding: 0.55rem;">Tarih</th>
+                <th style="padding: 0.55rem; text-align: right;">İşlem</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var art in Model)
+            {
+                <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
+                    <td style="padding: 0.55rem;">
+                        <a href="/yazilar/@art.Slug" target="_blank" style="color: #f8fafc; font-weight: 600; text-decoration: none;">@art.Title ↗</a>
+                    </td>
+                    <td style="padding: 0.55rem; color: #94a3b8;">@art.Category</td>
+                    <td style="padding: 0.55rem;">
+                        <span style="color: @(art.IsPublished ? "#4ade80" : "#facc15");">@(art.IsPublished ? "Yayında" : "Taslak")</span>
+                    </td>
+                    <td style="padding: 0.55rem; color: #94a3b8;">@art.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                    <td style="padding: 0.55rem; text-align: right; white-space: nowrap;">
+                        <a asp-action="Index" asp-route-editId="@art.Id" class="btn-ottoman-outline" style="min-height: 26px; padding: 0.15rem 0.55rem; font-size: 0.76rem; margin-right: 0.3rem;">Düzenle</a>
+                        <form asp-action="Delete" method="post" style="display: inline;">
+                            <input type="hidden" name="id" value="@art.Id" />
+                            <button type="submit" class="btn-ottoman-outline" data-confirm="Bu yazı silinsin mi?"
+                                    style="min-height: 26px; padding: 0.15rem 0.55rem; font-size: 0.76rem; border-color: #ef4444; color: #f87171 !important; cursor: pointer;">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,74 @@
+@model List<Nights.Models.Entities.DailyPuzzle>
+@{
+    ViewData["Title"] = "Mübareze Günlük Bulmacalar";
+    var sampleCardsJson = "[{\"id\":1,\"name\":\"Yeniçeri Ortası\",\"img\":\"yeniceri-ortasi.webp\",\"power\":7,\"effect\":\"none\",\"description\":\"Güç: 7\"},{\"id\":2,\"name\":\"Mehter Takımı\",\"img\":\"mehter-takimi.webp\",\"power\":0,\"effect\":\"horn_double\",\"description\":\"Sonraki kartları 2x yapar\"},{\"id\":3,\"name\":\"Şahi Topu\",\"img\":\"sahi-topu.webp\",\"power\":10,\"effect\":\"none\",\"description\":\"Güç: 10\"}]";
+}
+
+@if (TempData["AdminSuccess"] != null)
+{
+    <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(46,204,113,0.14); border: 1px solid #2ecc71; color: #7bffb5;">@TempData["AdminSuccess"]</div>
+}
+@if (TempData["AdminError"] != null)
+{
+    <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(231,76,60,0.14); border: 1px solid #ef4444; color: #fca5a5;">@TempData["AdminError"]</div>
+}
+
+<!-- Yeni Günlük Bulmaca Formu -->
+<div class="divan-corner-box" style="padding: 1.5rem; margin-bottom: 1.75rem;">
+    <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0 0 0.85rem;">🧩 Yeni Günlük Bulmaca Tanımla</h2>
+    <form asp-action="Create" method="post" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.65rem;">
+            <input type="text" name="title" class="form-control" placeholder="Bulmaca Başlığı" maxlength="150" required />
+            <input type="number" name="enemyPower" class="form-control" placeholder="Hedef Güç" value="26" min="5" max="500" required />
+            <input type="text" name="solutionOrderCsv" class="form-control" placeholder="Doğru Sıra (2,3,1)" value="2,3,1" required />
+            <input type="date" name="puzzleDate" class="form-control" title="Boş bırakılırsa havuzdan otomatik döner" />
+        </div>
+        <input type="text" name="description" class="form-control" placeholder="Senaryo açıklaması..." maxlength="500" required />
+        <input type="text" name="hint" class="form-control" placeholder="İpucu (Opsiyonel)" maxlength="300" />
+        <label style="font-size: 0.82rem; color: #94a3b8;">Kartlar JSON (<code>effect</code>: none | horn_double | crit_bonus | spy_boost):</label>
+        <textarea name="cardsJson" class="form-control" rows="4" style="font-family: monospace; font-size: 0.8rem;" required>@sampleCardsJson</textarea>
+        <button type="submit" class="btn-divan-primary" style="align-self: flex-end; padding: 0.5rem 1.25rem; cursor: pointer;">Bulmacayı Kaydet</button>
+    </form>
+</div>
+
+<!-- Mevcut Bulmacalar -->
+<div class="divan-corner-box" style="padding: 1.35rem; overflow-x: auto;">
+    <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 1rem;">Bulmaca Havuzu (@Model.Count)</h2>
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem;">
+        <thead>
+            <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
+                <th style="padding: 0.55rem;">Başlık</th>
+                <th style="padding: 0.55rem;">Hedef Güç</th>
+                <th style="padding: 0.55rem;">Çözüm Sırası</th>
+                <th style="padding: 0.55rem;">Sabit Tarih</th>
+                <th style="padding: 0.55rem;">Durum</th>
+                <th style="padding: 0.55rem; text-align: right;">İşlem</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in Model)
+            {
+                <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
+                    <td style="padding: 0.55rem; font-weight: 600; color: #f8fafc;">@p.Title</td>
+                    <td style="padding: 0.55rem;">⚔ @p.EnemyPower</td>
+                    <td style="padding: 0.55rem; font-family: monospace;">@p.SolutionOrderCsv</td>
+                    <td style="padding: 0.55rem; color: #94a3b8;">@(p.PuzzleDate?.ToString("dd.MM.yyyy") ?? "Otomatik Havuz")</td>
+                    <td style="padding: 0.55rem; color: @(p.IsActive ? "#4ade80" : "#94a3b8");">@(p.IsActive ? "Aktif" : "Pasif")</td>
+                    <td style="padding: 0.55rem; text-align: right; white-space: nowrap;">
+                        <form asp-action="Toggle" method="post" style="display: inline; margin-right: 0.3rem;">
+                            <input type="hidden" name="id" value="@p.Id" />
+                            <button type="submit" class="btn-ottoman-outline" style="min-height: 26px; padding: 0.15rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
+                                @(p.IsActive ? "Pasifleştir" : "Aktifleştir")
+                            </button>
+                        </form>
+                        <form asp-action="Delete" method="post" style="display: inline;">
+                            <input type="hidden" name="id" value="@p.Id" />
+                            <button type="submit" class="btn-ottoman-outline" data-confirm="Bu bulmaca silinsin mi?"
+                                    style="min-height: 26px; padding: 0.15rem 0.55rem; font-size: 0.76rem; border-color: #ef4444; color: #f87171 !important; cursor: pointer;">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

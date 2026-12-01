@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
@@ -19,17 +20,20 @@ public class UserService : IUserService
     private readonly UserManager<IdentityUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly IAuditLogService _auditLogService;
+    private readonly IMemoryCache _cache;
     private readonly ILogger<UserService> _logger;
 
     public UserService(
         UserManager<IdentityUser> userManager,
         RoleManager<IdentityRole> roleManager,
         IAuditLogService auditLogService,
+        IMemoryCache cache,
         ILogger<UserService> logger)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _auditLogService = auditLogService;
+        _cache = cache;
         _logger = logger;
     }
 
@@ -116,6 +120,7 @@ public class UserService : IUserService
         }
 
         await _userManager.UpdateSecurityStampAsync(user);
+        DivanPrincipalValidator.InvalidateUserStamp(_cache, user.Id);
         var newState = !hasRole;
 
         await _auditLogService.LogAsync(
@@ -232,6 +237,7 @@ public class UserService : IUserService
         }
 
         await _userManager.UpdateSecurityStampAsync(user);
+        DivanPrincipalValidator.InvalidateUserStamp(_cache, user.Id);
 
         var permsSummary = newClaims.Count > 0
             ? string.Join(", ", newClaims.Select(c => c.Value))

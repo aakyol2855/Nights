@@ -180,80 +180,300 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Yeni Anı Yükleme Formu Gönderimi (AJAX + Turnstile)
     const memoryForm = document.getElementById('memoryUploadForm');
-    if (!memoryForm) return;
-
+    const titleInput = document.getElementById('memoryTitleInput');
     const fileInput = document.getElementById('memoryFileInput');
     const locationInput = document.getElementById('memoryLocationInput');
     const dateInput = document.getElementById('memoryDateInput');
     const submitBtn = document.getElementById('memorySubmitBtn');
 
-    memoryForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
+    if (memoryForm) {
+        memoryForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
 
-        if (!fileInput.files.length) {
-            NightsApp.notify('Lütfen bir görsel seçiniz.', true);
-            return;
-        }
-
-        const file = fileInput.files[0];
-        if (file.size > 5 * 1024 * 1024) {
-            NightsApp.notify('Görsel boyutu en fazla 5MB olabilir.', true);
-            return;
-        }
-
-        const desc = memoryDescInput ? memoryDescInput.value.trim() : '';
-        if (desc.length < 3) {
-            NightsApp.notify('Lütfen anınız için en az 3 karakterlik bir açıklama yazınız.', true);
-            return;
-        }
-
-        const turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
-        const turnstileToken = turnstileInput ? turnstileInput.value : '';
-
-        const formData = new FormData();
-        formData.append('Description', desc);
-        if (locationInput && locationInput.value.trim()) {
-            formData.append('Location', locationInput.value.trim());
-        }
-        if (dateInput && dateInput.value) {
-            formData.append('MemoryDate', dateInput.value);
-        }
-        formData.append('File', file);
-        formData.append('TurnstileToken', turnstileToken);
-        formData.append('__RequestVerificationToken', NightsApp.getToken());
-
-        const originalBtnText = submitBtn.innerHTML;
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span>İşleniyor &amp; Yükleniyor...</span>';
-
-        try {
-            const response = await fetch('/Memories/Submit', {
-                method: 'POST',
-                body: formData
-            });
-
-            if (response.status === 429) {
-                NightsApp.notify('Çok fazla yükleme isteği gönderdiniz. Lütfen 1 dakika bekleyiniz.', true);
+            if (!fileInput.files.length) {
+                NightsApp.notify('Lütfen bir görsel seçiniz.', true);
                 return;
             }
 
-            const data = await response.json();
-            if (data.success) {
-                NightsApp.notify(data.message, false);
-                memoryForm.reset();
-                if (window.turnstile) {
-                    try { window.turnstile.reset(); } catch { /* ignore */ }
-                }
-                closeMemoryModal();
-                setTimeout(() => window.location.reload(), 1200);
-            } else {
-                NightsApp.notify(data.message || 'Yükleme sırasında hata oluştu.', true);
+            const file = fileInput.files[0];
+            if (file.size > 5 * 1024 * 1024) {
+                NightsApp.notify('Görsel boyutu en fazla 5MB olabilir.', true);
+                return;
             }
-        } catch {
-            NightsApp.notify('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', true);
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.innerHTML = originalBtnText;
-        }
+
+            const desc = memoryDescInput ? memoryDescInput.value.trim() : '';
+            if (desc.length < 3) {
+                NightsApp.notify('Lütfen anınız için en az 3 karakterlik bir açıklama yazınız.', true);
+                return;
+            }
+
+            const turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
+            const turnstileToken = turnstileInput ? turnstileInput.value : '';
+
+            const formData = new FormData();
+            if (titleInput && titleInput.value.trim()) {
+                formData.append('Title', titleInput.value.trim());
+            }
+            formData.append('Description', desc);
+            if (locationInput && locationInput.value.trim()) {
+                formData.append('Location', locationInput.value.trim());
+            }
+            if (dateInput && dateInput.value) {
+                formData.append('MemoryDate', dateInput.value);
+            }
+            formData.append('File', file);
+            formData.append('TurnstileToken', turnstileToken);
+            formData.append('__RequestVerificationToken', NightsApp.getToken());
+
+            const originalBtnText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span>İşleniyor &amp; Yükleniyor...</span>';
+
+            try {
+                const response = await fetch('/Memories/Submit', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.status === 429) {
+                    NightsApp.notify('Çok fazla yükleme isteği gönderdiniz. Lütfen 1 dakika bekleyiniz.', true);
+                    return;
+                }
+
+                const data = await response.json();
+                if (data.success) {
+                    NightsApp.notify(data.message, false);
+                    memoryForm.reset();
+                    if (window.turnstile) {
+                        try { window.turnstile.reset(); } catch { /* ignore */ }
+                    }
+                    closeMemoryModal();
+                    setTimeout(() => window.location.reload(), 1200);
+                } else {
+                    NightsApp.notify(data.message || 'Yükleme sırasında hata oluştu.', true);
+                }
+            } catch {
+                NightsApp.notify('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnText;
+            }
+        });
+    }
+
+    // 5. Kullanıcının Kendi Anısını Düzenlemesi ve Silmesi (IDOR Korumalı)
+    const userEditModal = document.getElementById('memoryUserEditModal');
+    const userEditForm = document.getElementById('memoryUserEditForm');
+    const closeUserEditBtn = document.getElementById('closeUserEditMemoryBtn');
+    const cancelUserEditBtn = document.getElementById('cancelUserEditMemoryBtn');
+
+    const closeUserEditModal = () => {
+        if (!userEditModal) return;
+        userEditModal.classList.remove('active');
+        userEditModal.style.display = 'none';
+        document.body.style.overflow = '';
+    };
+
+    if (closeUserEditBtn) closeUserEditBtn.addEventListener('click', closeUserEditModal);
+    if (cancelUserEditBtn) cancelUserEditBtn.addEventListener('click', closeUserEditModal);
+    if (userEditModal) {
+        userEditModal.addEventListener('click', (e) => {
+            if (e.target === userEditModal) closeUserEditModal();
+        });
+    }
+
+    document.querySelectorAll('[data-user-memory-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (!userEditModal) return;
+            document.getElementById('userEditMemoryId').value = btn.dataset.id || '';
+            document.getElementById('userEditMemoryTitle').value = btn.dataset.title || '';
+            document.getElementById('userEditMemoryDesc').value = btn.dataset.description || '';
+            document.getElementById('userEditMemoryLocation').value = btn.dataset.location || '';
+            document.getElementById('userEditMemoryDate').value = btn.dataset.date || '';
+            const editFile = document.getElementById('userEditMemoryFile');
+            if (editFile) editFile.value = '';
+            userEditModal.classList.add('active');
+            userEditModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        });
+    });
+
+    if (userEditForm) {
+        userEditForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveUserEditMemoryBtn');
+            const editFile = document.getElementById('userEditMemoryFile');
+            if (editFile && editFile.files.length > 0 && editFile.files[0].size > 5 * 1024 * 1024) {
+                NightsApp.notify('Görsel boyutu en fazla 5MB olabilir.', true);
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append('Id', document.getElementById('userEditMemoryId').value);
+            fd.append('Title', document.getElementById('userEditMemoryTitle').value.trim());
+            fd.append('Description', document.getElementById('userEditMemoryDesc').value.trim());
+            fd.append('Location', document.getElementById('userEditMemoryLocation').value.trim());
+            const dVal = document.getElementById('userEditMemoryDate').value;
+            if (dVal) fd.append('MemoryDate', dVal);
+            if (editFile && editFile.files.length > 0) {
+                fd.append('File', editFile.files[0]);
+            }
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+            saveBtn.disabled = true;
+            try {
+                const resp = await fetch('/Memories/EditOwn', { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    closeUserEditModal();
+                    setTimeout(() => window.location.reload(), 900);
+                } else {
+                    saveBtn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Güncelleme sırasında hata oluştu.', true);
+                saveBtn.disabled = false;
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-user-memory-delete]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            if (!confirm('Bu anınızı silmek istediğinize emin misiniz?')) return;
+
+            const fd = new FormData();
+            fd.append('id', id);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch('/Memories/DeleteOwn', { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    document.querySelectorAll(`[data-memory-card="${id}"]`).forEach((card) => card.remove());
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Silme sırasında hata oluştu.', true);
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // 6. Anı Yorumları (Ekleme & Silme — XSS Güvenli DOM Oluşturma)
+    const updateCommentCounts = (memoryId, delta) => {
+        document.querySelectorAll(`[data-comment-count="${memoryId}"]`).forEach((el) => {
+            const cur = parseInt(el.textContent || '0', 10) || 0;
+            el.textContent = String(Math.max(0, cur + delta));
+        });
+    };
+
+    const bindCommentDelete = (btn) => {
+        btn.addEventListener('click', async () => {
+            const commentId = btn.dataset.id;
+            const memoryId = btn.dataset.memoryId;
+            if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+
+            const fd = new FormData();
+            fd.append('id', commentId);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch('/Memories/DeleteComment', { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    document.querySelectorAll(`[data-comment-item="${commentId}"]`).forEach((el) => el.remove());
+                    if (memoryId) updateCommentCounts(memoryId, -1);
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Yorum silinirken hata oluştu.', true);
+                btn.disabled = false;
+            }
+        });
+    };
+
+    document.querySelectorAll('[data-comment-delete]').forEach(bindCommentDelete);
+
+    const createCommentNode = (comment) => {
+        const wrap = document.createElement('div');
+        wrap.dataset.commentItem = String(comment.id);
+        wrap.style.cssText = 'display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;';
+
+        const body = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.style.color = 'var(--gold-primary)';
+        strong.textContent = comment.authorName;
+
+        const timeSpan = document.createElement('span');
+        timeSpan.style.cssText = 'color: var(--text-muted); font-size: 0.7rem;';
+        timeSpan.textContent = ' • ' + comment.createdAt;
+
+        const textDiv = document.createElement('div');
+        textDiv.style.cssText = 'color: var(--text-main); margin-top: 0.15rem; word-break: break-word;';
+        textDiv.textContent = comment.content;
+
+        body.appendChild(strong);
+        body.appendChild(timeSpan);
+        body.appendChild(textDiv);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-ottoman-outline';
+        delBtn.dataset.commentDelete = '';
+        delBtn.dataset.id = String(comment.id);
+        delBtn.dataset.memoryId = String(comment.memoryId);
+        delBtn.style.cssText = 'min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;';
+        delBtn.setAttribute('aria-label', 'Yorumu Sil');
+        delBtn.textContent = '✕';
+        bindCommentDelete(delBtn);
+
+        wrap.appendChild(body);
+        wrap.appendChild(delBtn);
+        return wrap;
+    };
+
+    document.querySelectorAll('[data-memory-comment-form]').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const memoryId = form.dataset.memoryId;
+            const input = form.querySelector('input[name="content"]');
+            const btn = form.querySelector('button[type="submit"]');
+            const content = input ? input.value.trim() : '';
+            if (content.length < 2) {
+                NightsApp.notify('Yorum en az 2 karakter olmalıdır.', true);
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append('MemoryId', memoryId);
+            fd.append('Content', content);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+            if (btn) btn.disabled = true;
+            try {
+                const resp = await fetch('/Memories/AddComment', { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success && res.comment) {
+                    if (input) input.value = '';
+                    document.querySelectorAll(`[data-comment-list="${memoryId}"]`).forEach((listEl) => {
+                        listEl.appendChild(createCommentNode(res.comment));
+                    });
+                    updateCommentCounts(memoryId, 1);
+                }
+            } catch {
+                NightsApp.notify('Yorum gönderilirken hata oluştu.', true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        });
     });
 });

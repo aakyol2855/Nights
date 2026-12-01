@@ -1,0 +1,62 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Nights.Infrastructure.Security;
+using Nights.Services.Interfaces;
+
+namespace Nights.Areas.Admin.Controllers;
+
+[Area("Admin")]
+[Authorize(Policy = DivanPermissions.PolicyManageContent)]
+public class AdminArticlesController : Controller
+{
+    private readonly IArticleNoteService _articleService;
+
+    public AdminArticlesController(IArticleNoteService articleService)
+    {
+        _articleService = articleService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(int? editId = null, CancellationToken ct = default)
+    {
+        var articles = await _articleService.GetAllForAdminAsync(ct);
+        if (editId.HasValue)
+        {
+            ViewBag.EditArticle = await _articleService.GetByIdForAdminAsync(editId.Value, ct);
+        }
+        return View(articles);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> Save(
+        int? id, string title, string category, string? tags, string summary,
+        string contentMarkdown, string? sourceAuthorOrReference, IFormFile? scanImage,
+        bool isPublished = true, CancellationToken ct = default)
+    {
+        var actor = User.Identity?.Name ?? "Admin";
+        if (id.HasValue && id.Value > 0)
+        {
+            var (ok, msg) = await _articleService.UpdateAsync(
+                id.Value, title, category, tags, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
+            TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
+        }
+        else
+        {
+            var (ok, msg, _) = await _articleService.CreateAsync(
+                title, category, tags, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
+            TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        var (ok, msg) = await _articleService.DeleteAsync(id, User.Identity?.Name ?? "Admin", ct);
+        TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
+        return RedirectToAction(nameof(Index));
+    }
+}

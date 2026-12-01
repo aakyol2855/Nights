@@ -12,6 +12,9 @@ public class HomeController : Controller
     private readonly IMemoryService _memoryService;
     private readonly ISystemHealthService _healthService;
     private readonly INoteService _noteService;
+    private readonly IFlashcardService _flashcardService;
+    private readonly IArticleNoteService _articleNoteService;
+    private readonly IDailyPuzzleService _dailyPuzzleService;
     private readonly ILogger<HomeController> _logger;
 
     public HomeController(
@@ -19,17 +22,23 @@ public class HomeController : Controller
         IMemoryService memoryService,
         ISystemHealthService healthService,
         INoteService noteService,
+        IFlashcardService flashcardService,
+        IArticleNoteService articleNoteService,
+        IDailyPuzzleService dailyPuzzleService,
         ILogger<HomeController> logger)
     {
         _projectService = projectService;
         _memoryService = memoryService;
         _healthService = healthService;
         _noteService = noteService;
+        _flashcardService = flashcardService;
+        _articleNoteService = articleNoteService;
+        _dailyPuzzleService = dailyPuzzleService;
         _logger = logger;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken ct)
     {
         _logger.LogInformation("[HomeController] Divan Ana Sayfası talep edildi.");
 
@@ -42,6 +51,9 @@ public class HomeController : Controller
         ViewBag.RecentMemories = memories.Take(4).ToList();
         ViewBag.HealthStats = healthStats;
         ViewBag.RecentNotes = notes;
+        ViewBag.DailyPhrases = await _flashcardService.GetDailyPhrasesAsync(ct);
+        ViewBag.DailyArticle = await _articleNoteService.GetDailyFeaturedAsync(ct);
+        ViewBag.DailyPuzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
 
         return View();
     }

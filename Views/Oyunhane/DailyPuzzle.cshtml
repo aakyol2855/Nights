@@ -1,0 +1,115 @@
+@model Nights.Services.Interfaces.DailyPuzzleViewDto?
+@{
+    var solvers = ViewBag.FastestSolvers as List<Nights.Services.Interfaces.PuzzleLeaderboardEntryDto> ?? new();
+    var puzzleJson = Model != null ? System.Text.Json.JsonSerializer.Serialize(Model) : "null";
+}
+
+<link rel="stylesheet" href="~/css/games/oyunhane.css" asp-append-version="true" />
+
+<div class="oyunhane-container" style="max-width: 1020px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;">
+        <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">← Oyunhane'ye Dön</a>
+        <span class="badge-ottoman">⏱ 1 Dakikalık Tek Tur Strateji Bulmacası</span>
+    </div>
+
+    @if (Model == null)
+    {
+        <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center; color: var(--text-muted);">
+            Şu anda aktif bir günlük bulmaca bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div id="dailyPuzzleData" data-puzzle="@puzzleJson" hidden></div>
+
+        <div class="divan-corner-box ottoman-frame" style="padding: 2rem; margin-bottom: 2rem;">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+                <div>
+                    <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0 0 0.4rem;">🧩 @Model.Title</h1>
+                    <p style="color: var(--text-muted); margin: 0; max-width: 650px;">@Model.Description</p>
+                </div>
+                <div style="display: flex; gap: 0.75rem; align-items: center;">
+                    <div class="badge-ottoman" style="font-size: 0.9rem; border-color: var(--danger-rose); color: #ffb3b3;">
+                        🎯 Hedef Güç: <strong>@Model.EnemyPower</strong>
+                    </div>
+                    <div id="dpTimer" class="badge-ottoman" style="font-size: 0.9rem;">⏱ 0.0s</div>
+                </div>
+            </div>
+
+            <!-- Canlı Oynanan Sıra & Güç -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.85rem 1.1rem; background: rgba(0,0,0,0.28); border: 1px solid var(--gold-border); border-radius: 6px; margin-bottom: 1.5rem;">
+                <div>
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">Oynanan Sıra:</span>
+                    <strong id="dpSequenceDisplay" style="color: var(--gold-bright); margin-left: 0.4rem;">Henüz kart seçilmedi</strong>
+                </div>
+                <div style="display: flex; gap: 0.65rem; align-items: center;">
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Mevcut Güç: <strong id="dpLivePower" style="color: #2ecc71; font-size: 1.05rem;">0</strong></span>
+                    <button type="button" id="dpResetBtn" class="btn-ottoman-outline" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.8rem; cursor: pointer;">↺ Tekrar Dene</button>
+                </div>
+            </div>
+
+            <!-- 3 Oynanabilir Kart -->
+            <div id="dpCardsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.15rem; margin-bottom: 1.25rem;">
+                @foreach (var card in Model.Cards)
+                {
+                    <button type="button" class="divan-corner-box dp-card-btn" data-dp-card-id="@card.Id"
+                            style="padding: 1rem; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0.65rem; background: var(--bg-glass);">
+                        <div style="width: 100%; height: 150px; overflow: hidden; border-radius: 6px; border: 1px solid var(--gold-border); background: #0a1018;">
+                            <img src="~/images/games/mubareze/@card.Img" alt="@card.Name" style="width: 100%; height: 100%; object-fit: cover;" />
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong style="font-family: var(--font-serif); font-size: 1.1rem; color: var(--text-white);">@card.Name</strong>
+                            <span class="badge-ottoman" style="font-size: 0.78rem;">⚔ @card.Power</span>
+                        </div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.45;">@card.Description</div>
+                    </button>
+                }
+            </div>
+
+            <div id="dpFeedbackBox" style="display: none; padding: 0.9rem 1.15rem; border-radius: 6px; font-size: 0.95rem; margin-top: 0.75rem;"></div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Hint))
+            {
+                <details style="margin-top: 1rem; font-size: 0.86rem; color: var(--text-muted);">
+                    <summary style="cursor: pointer; color: var(--gold-bright);">💡 İpucu Göster</summary>
+                    <p style="margin: 0.5rem 0 0;">@Model.Hint</p>
+                </details>
+            }
+        </div>
+
+        <!-- En Hızlı Çözenler (İlk 10) -->
+        <div class="divan-corner-box" style="padding: 1.5rem;">
+            <h2 style="font-family: var(--font-serif); font-size: 1.4rem; color: var(--gold-bright); margin: 0 0 1rem;">
+                ⚡ Günlük Bulmaca — En Hızlı Çözenler (İlk 10)
+            </h2>
+            @if (!solvers.Any())
+            {
+                <p style="color: var(--text-muted); margin: 0;">Henüz kayıtlı çözüm yok. İlk çözen sen ol!</p>
+            }
+            else
+            {
+                <div style="display: flex; flex-direction: column; gap: 0.45rem;" id="dpLeaderboardList">
+                    @foreach (var entry in solvers)
+                    {
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.85rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.88rem;">
+                            <div>
+                                <strong style="color: var(--gold-bright); margin-right: 0.5rem;">#@entry.Rank</strong>
+                                <span style="color: var(--text-white);">@entry.PlayerName</span>
+                            </div>
+                            <span style="color: #2ecc71; font-weight: 600;">@((entry.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/games/daily-puzzle.js" asp-append-version="true"></script>
+}

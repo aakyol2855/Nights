@@ -98,5 +98,114 @@ public static class DbSeeder
             await context.SaveChangesAsync();
             logger.LogInformation("[DbSeeder] Örnek proje kaydı eklendi.");
         }
+
+        // ---- Faz 2: Dil Kartları (İngilizce & Fransızca) Seeding ----
+        if (!await context.Languages.AnyAsync())
+        {
+            var en = new Language { Code = "en", Name = "İngilizce", FlagIcon = "🇬🇧", IsActive = true, CreatedAtUtc = DateTime.UtcNow };
+            var fr = new Language { Code = "fr", Name = "Fransızca", FlagIcon = "🇫🇷", IsActive = true, CreatedAtUtc = DateTime.UtcNow };
+            context.Languages.AddRange(en, fr);
+            await context.SaveChangesAsync();
+
+            context.Flashcards.AddRange(
+                new Flashcard { LanguageId = en.Id, Category = "Günlük Konuşma", FrontWordOrPhrase = "Take it with a grain of salt", BackMeaning = "İhtiyatla yaklaşmak, tamamen doğru kabul etmemek", ExampleSentence = "Take online rumors with a grain of salt.", PronunciationHint = "teyk it vid e greyn of solt", DifficultyLevel = 2 },
+                new Flashcard { LanguageId = en.Id, Category = "İş & Yazılım", FrontWordOrPhrase = "Under the hood", BackMeaning = "Arka planda, sistemin iç yapısında", ExampleSentence = "Let's inspect how EF Core compiles queries under the hood.", PronunciationHint = "andır dı hud", DifficultyLevel = 1 },
+                new Flashcard { LanguageId = en.Id, Category = "Günlük Konuşma", FrontWordOrPhrase = "Make up your mind", BackMeaning = "Kararını vermek", ExampleSentence = "Take your time and make up your mind.", PronunciationHint = "meyk ap yor maynd", DifficultyLevel = 1 },
+                new Flashcard { LanguageId = en.Id, Category = "Deyimler", FrontWordOrPhrase = "Better late than never", BackMeaning = "Geç olsun güç olmasın", ExampleSentence = "He finally finished the book — better late than never!", PronunciationHint = "betır leyt den nevır", DifficultyLevel = 1 },
+                new Flashcard { LanguageId = fr.Id, Category = "Günlük Konuşma", FrontWordOrPhrase = "Petit à petit, l'oiseau fait son nid", BackMeaning = "Damlaya damlaya göl olur (Kuş yuvasını yavaş yavaş yapar)", ExampleSentence = "N'abandonne pas : petit à petit, l'oiseau fait son nid.", PronunciationHint = "pöti a pöti, luazo fe son ni", DifficultyLevel = 2 },
+                new Flashcard { LanguageId = fr.Id, Category = "Günlük Konuşma", FrontWordOrPhrase = "C'est-à-dire", BackMeaning = "Yani, diğer bir deyişle", ExampleSentence = "Nous partons demain, c'est-à-dire mardi matin.", PronunciationHint = "set-a-dir", DifficultyLevel = 1 },
+                new Flashcard { LanguageId = fr.Id, Category = "Nezaket", FrontWordOrPhrase = "Je vous en prie", BackMeaning = "Rica ederim / Buyurun", ExampleSentence = "Merci beaucoup ! — Je vous en prie.", PronunciationHint = "jö vuz an pri", DifficultyLevel = 1 },
+                new Flashcard { LanguageId = fr.Id, Category = "Günlük Konuşma", FrontWordOrPhrase = "À vrai dire", BackMeaning = "Doğrusunu söylemek gerekirse", ExampleSentence = "À vrai dire, je préfère le café turc.", PronunciationHint = "a vre dir", DifficultyLevel = 2 }
+            );
+            await context.SaveChangesAsync();
+            logger.LogInformation("[DbSeeder] Başlangıç dil kartları eklendi.");
+        }
+
+        // ---- Faz 2: Notlar & Yazılar (Okuma Köşesi) Seeding ----
+        if (!await context.ArticleNotes.AnyAsync())
+        {
+            context.ArticleNotes.AddRange(
+                new ArticleNote
+                {
+                    Title = "Sabır ve İstikamet Üzerine Kısa Notlar",
+                    Slug = "sabir-ve-istikamet-uzerine",
+                    Category = "Hikmet & Ahlak",
+                    Tags = "sabir,istikamet,tefekkur",
+                    Summary = "Gündelik telaş içinde kalbi dingin tutmak, az ama devamlı olan hayra sarılmak üzerine kısa bir derleme.",
+                    ContentMarkdown = "### Az Ama Devamlı Olan İş\n\nİnsanı olgunlaştıran şey bir gecede yapılan büyük hamleler değil, her gün istikrarla sürdürülen küçük iyiliklerdir.\n\n> \"Amellerin en makbulü, az da olsa devamlı olanıdır.\"\n\n### Günün Muhasebesi\n- Niyetini tazele.\n- Sözünü tartarak söyle.\n- Vaktini faydalı ilim ve güzel ahlakla bereketlendir.",
+                    SourceAuthorOrReference = "Aile Defterinden Notlar",
+                    IsPublished = true,
+                    CreatedAtUtc = DateTime.UtcNow.AddDays(-2)
+                },
+                new ArticleNote
+                {
+                    Title = "İlim, Edep ve Tevazu Hakkında",
+                    Slug = "ilim-edep-ve-tevazu-hakkinda",
+                    Category = "Dini & Hikmetli Yazılar",
+                    Tags = "ilim,edep,tevazu",
+                    Summary = "Bilginin gerçek değerini edeple bulması ve insanın bildikçe tevazusunun artması üzerine düşünceler.",
+                    ContentMarkdown = "### Edep İlmin Tacıdır\n\nBüyüklerimiz daima *\"Edep, ilimden önce gelir\"* buyurmuşlardır. İnsan ne kadar çok bilirse bilsin, kalbinde nezaket ve merhamet yoksa o bilgi yalnızca yük olur.\n\n### Tevazu\nBaşak doldukça boynunu eğer; gerçek hikmet sahibi de bildikçe mütevazılaşır.",
+                    SourceAuthorOrReference = "Büyüklerden Hatıra Notlar",
+                    IsPublished = true,
+                    CreatedAtUtc = DateTime.UtcNow.AddDays(-1)
+                },
+                new ArticleNote
+                {
+                    Title = "Zamanın Bereketi ve Şükür",
+                    Slug = "zamanin-bereketi-ve-sukur",
+                    Category = "Tefekkür",
+                    Tags = "zaman,bereket,sukur",
+                    Summary = "Sabahın erken saatlerinin bereketi ve eldeki nimetlerin kıymetini bilmek üzerine kısa bir not.",
+                    ContentMarkdown = "### Sabah Bereketi\n\nGüne erken ve şükürle başlamak, günün geri kalanına bambaşka bir huzur katar. Zihnin en berrak olduğu anlarda okunan iki sayfa, akşam yorgunluğunda okunan yirmi sayfadan daha kalıcıdır.",
+                    SourceAuthorOrReference = "Okuma Köşesi",
+                    IsPublished = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                }
+            );
+            await context.SaveChangesAsync();
+            logger.LogInformation("[DbSeeder] Başlangıç okuma köşesi yazıları eklendi.");
+        }
+
+        // ---- Faz 2: Mübareze Günlük Bulmaca Seeding ----
+        if (!await context.DailyPuzzles.AnyAsync())
+        {
+            context.DailyPuzzles.AddRange(
+                new DailyPuzzle
+                {
+                    Title = "Plevne Tabyası: Tek Turda Mat",
+                    Description = "Rakip 26 güçle öne geçti! Elindeki 3 kartı doğru sırada oynayarak 26 veya üzeri güce ulaş ve tabyayı kurtar.",
+                    EnemyPower = 26,
+                    CardsJson = "[{\"id\":1,\"name\":\"Yeniçeri Ortası\",\"img\":\"yeniceri-ortasi.webp\",\"power\":7,\"effect\":\"none\",\"description\":\"Güç: 7 (Standart Piyade)\"},{\"id\":2,\"name\":\"Mehter Takımı\",\"img\":\"mehter-takimi.webp\",\"power\":0,\"effect\":\"horn_double\",\"description\":\"Sonraki tüm kartların gücünü 2 katına çıkarır!\"},{\"id\":3,\"name\":\"Şahi Topu\",\"img\":\"sahi-topu.webp\",\"power\":10,\"effect\":\"none\",\"description\":\"Güç: 10 (Ağır Kuşatma)\"}]",
+                    SolutionOrderCsv = "2,3,1",
+                    Hint = "Mehter Takımı'nı en başta çalarsan ardından gelen tüm birliklerin gücü 2 katına çıkar!",
+                    IsActive = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new DailyPuzzle
+                {
+                    Title = "Mohaç Kuşatması: Kritik Salvo",
+                    Description = "Rakip ordusu 28 güçte! Kartlarını öyle bir sırayla oyna ki hem kritik bonus hem de Mehter takviyesi maksimum etkiyi versin.",
+                    EnemyPower = 28,
+                    CardsJson = "[{\"id\":1,\"name\":\"Delibaşı Süvarisi\",\"img\":\"delibasi-suvarisi.webp\",\"power\":8,\"effect\":\"crit_bonus\",\"description\":\"Güç: 8 + 4 Kritik Bonus = 12\"},{\"id\":2,\"name\":\"Mehter Takımı\",\"img\":\"mehter-takimi.webp\",\"power\":0,\"effect\":\"horn_double\",\"description\":\"Ardından oynanan kartları 2x yapar!\"},{\"id\":3,\"name\":\"Azap Neferi\",\"img\":\"azap-neferi.webp\",\"power\":4,\"effect\":\"none\",\"description\":\"Güç: 4\"}]",
+                    SolutionOrderCsv = "2,1,3",
+                    Hint = "Önce Mehter'i açıp sonra Delibaşı Süvarisi ile kritik darbeyi indirirsen 32 güce ulaşırsın.",
+                    IsActive = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                },
+                new DailyPuzzle
+                {
+                    Title = "Akıncı Baskını: Gizli İstihbarat",
+                    Description = "Rakip 24 güçle bekliyor. Casus desteğini ve Mehter borusunu doğru sırayla kullanarak zaferi kopar!",
+                    EnemyPower = 24,
+                    CardsJson = "[{\"id\":1,\"name\":\"Akıncı Beyi\",\"img\":\"akinci-beyi.webp\",\"power\":4,\"effect\":\"spy_boost\",\"description\":\"Güç: 4 + 6 İstihbarat Takviyesi = 10\"},{\"id\":2,\"name\":\"Mehter Takımı\",\"img\":\"mehter-takimi.webp\",\"power\":0,\"effect\":\"horn_double\",\"description\":\"Sonraki kartların gücünü 2x yapar!\"},{\"id\":3,\"name\":\"Yaya Kemankeş\",\"img\":\"yaya-kemankes.webp\",\"power\":4,\"effect\":\"none\",\"description\":\"Güç: 4\"}]",
+                    SolutionOrderCsv = "2,1,3",
+                    Hint = "Mehter borusunu ilk hamlede kullanmak her iki birliğin de gücünü ikiye katlar.",
+                    IsActive = true,
+                    CreatedAtUtc = DateTime.UtcNow
+                }
+            );
+            await context.SaveChangesAsync();
+            logger.LogInformation("[DbSeeder] Başlangıç günlük bulmacaları eklendi.");
+        }
     }
 }

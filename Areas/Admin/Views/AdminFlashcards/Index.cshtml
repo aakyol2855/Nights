@@ -1,0 +1,101 @@
+@model List<Nights.Models.Entities.Flashcard>
+@{
+    ViewData["Title"] = "Dil Kartları Yönetimi";
+    var languages = ViewBag.Languages as List<Nights.Models.Entities.Language> ?? new();
+    int? selectedLangId = ViewBag.SelectedLangId as int?;
+}
+
+@if (TempData["AdminSuccess"] != null)
+{
+    <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(46,204,113,0.14); border: 1px solid #2ecc71; color: #7bffb5;">@TempData["AdminSuccess"]</div>
+}
+@if (TempData["AdminError"] != null)
+{
+    <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(231,76,60,0.14); border: 1px solid #ef4444; color: #fca5a5;">@TempData["AdminError"]</div>
+}
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
+    <!-- 1. Yeni Dil Ekle -->
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 0.85rem;">🌍 Diller (Yeni Dil Ekle)</h2>
+        <form asp-action="CreateLanguage" method="post" style="display: grid; grid-template-columns: 80px 1fr 70px auto; gap: 0.5rem; margin-bottom: 1rem;">
+            <input type="text" name="code" class="form-control" placeholder="de" maxlength="16" required />
+            <input type="text" name="name" class="form-control" placeholder="Almanca" maxlength="60" required />
+            <input type="text" name="flagIcon" class="form-control" placeholder="🇩🇪" maxlength="16" value="🌐" />
+            <button type="submit" class="btn-divan-primary" style="padding: 0.4rem 0.9rem; cursor: pointer;">Ekle</button>
+        </form>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+            @foreach (var lang in languages)
+            {
+                <form asp-action="ToggleLanguage" method="post" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #0f172a; border: 1px solid #334155; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem;">
+                    <input type="hidden" name="id" value="@lang.Id" />
+                    <span>@lang.FlagIcon <strong>@lang.Name</strong> (@lang.Code) — @lang.Flashcards.Count kart</span>
+                    <button type="submit" class="btn-ottoman-outline" style="min-height: 22px; padding: 0.1rem 0.45rem; font-size: 0.72rem; cursor: pointer;">
+                        @(lang.IsActive ? "Aktif" : "Pasif")
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    <!-- 2. Yeni Dil Kartı Ekle -->
+    <div class="divan-corner-box" style="padding: 1.35rem;">
+        <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 0.85rem;">✦ Yeni Kelime / Kalıp Kartı Ekle</h2>
+        <form asp-action="CreateCard" method="post" style="display: flex; flex-direction: column; gap: 0.6rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0.5rem;">
+                <select name="languageId" class="form-control" required>
+                    @foreach (var lang in languages)
+                    {
+                        <option value="@lang.Id" selected="@(selectedLangId == lang.Id ? "selected" : null)">@lang.FlagIcon @lang.Name</option>
+                    }
+                </select>
+                <input type="text" name="category" class="form-control" placeholder="Kategori (örn: Günlük Konuşma)" value="Günlük Konuşma" required />
+                <select name="difficultyLevel" class="form-control">
+                    <option value="1">Kolay</option>
+                    <option value="2">Orta</option>
+                    <option value="3">İleri</option>
+                </select>
+            </div>
+            <input type="text" name="frontWordOrPhrase" class="form-control" placeholder="Ön Yüz: Yabancı Kelime / Kalıp" maxlength="200" required />
+            <input type="text" name="backMeaning" class="form-control" placeholder="Arka Yüz: Türkçe Anlamı" maxlength="300" required />
+            <input type="text" name="exampleSentence" class="form-control" placeholder="Örnek Cümle (Opsiyonel)" maxlength="400" />
+            <input type="text" name="pronunciationHint" class="form-control" placeholder="Okunuş İpucu (Opsiyonel)" maxlength="150" />
+            <button type="submit" class="btn-divan-primary" style="align-self: flex-end; padding: 0.45rem 1.2rem; cursor: pointer;">Kartı Kaydet</button>
+        </form>
+    </div>
+</div>
+
+<!-- Mevcut Kartlar Listesi -->
+<div class="divan-corner-box" style="padding: 1.35rem; overflow-x: auto;">
+    <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 1rem;">Kayıtlı Dil Kartları (@Model.Count)</h2>
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem;">
+        <thead>
+            <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
+                <th style="padding: 0.55rem;">Dil</th>
+                <th style="padding: 0.55rem;">Kategori</th>
+                <th style="padding: 0.55rem;">Ön Yüz</th>
+                <th style="padding: 0.55rem;">Anlamı</th>
+                <th style="padding: 0.55rem; text-align: right;">İşlem</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var card in Model)
+            {
+                <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
+                    <td style="padding: 0.55rem;">@card.Language?.FlagIcon @card.Language?.Name</td>
+                    <td style="padding: 0.55rem; color: #94a3b8;">@card.Category</td>
+                    <td style="padding: 0.55rem; font-weight: 600; color: #f8fafc;">@card.FrontWordOrPhrase</td>
+                    <td style="padding: 0.55rem;">@card.BackMeaning</td>
+                    <td style="padding: 0.55rem; text-align: right;">
+                        <form asp-action="DeleteCard" method="post" style="display: inline;">
+                            <input type="hidden" name="id" value="@card.Id" />
+                            <button type="submit" class="btn-ottoman-outline" data-confirm="Bu dil kartı silinsin mi?"
+                                    style="min-height: 26px; padding: 0.15rem 0.55rem; font-size: 0.76rem; border-color: #ef4444; color: #f87171 !important; cursor: pointer;">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

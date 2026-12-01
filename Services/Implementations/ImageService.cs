@@ -37,7 +37,10 @@ public class ImageService : IImageService
         return fullPath.StartsWith(fullRoot, StringComparison.Ordinal) ? fullPath : null;
     }
 
-    public async Task<string> ProcessAndSavePendingAsync(IFormFile file)
+    public Task<string> ProcessAndSavePendingAsync(IFormFile file)
+        => ProcessAndSaveAsync(file, saveToApproved: false);
+
+    public async Task<string> ProcessAndSaveAsync(IFormFile file, bool saveToApproved)
     {
         if (file == null || file.Length == 0 || file.Length > 5 * 1024 * 1024)
             throw new InvalidOperationException("Geçersiz dosya boyutu (Maksimum 5MB).");
@@ -53,16 +56,21 @@ public class ImageService : IImageService
         stream.Position = 0;
 
         var safeFileName = $"{Guid.NewGuid():N}.webp";
-        var targetFilePath = Path.Combine(_pendingPath, safeFileName);
+        var targetDir = saveToApproved ? _approvedPath : _pendingPath;
+        var targetFilePath = ResolveSafePath(targetDir, safeFileName)
+            ?? throw new InvalidOperationException("Güvenli dosya yolu oluşturulamadı.");
 
         using (var image = await Image.LoadAsync(stream))
         {
-            // EXIF ve metadata verilerini tamamen kaldır
+            // 1. ÖNCE mobil cihaz EXIF Orientation etiketine göre fiziksel pikselleri doğru açıya döndür
+            image.Mutate(x => x.AutoOrient());
+
+            // 2. SONRA EXIF, IPTC, XMP ve GPS gibi zararlı/gereksiz metadata verilerini tamamen temizle
             image.Metadata.ExifProfile = null;
             image.Metadata.IptcProfile = null;
             image.Metadata.XmpProfile = null;
 
-            // Maksimum 1600x1200 sınırlandırması (Düşük sunucu belleği koruması)
+            // 3. Maksimum 1600x1200 sınırlandırması (Düşük sunucu belleği koruması)
             if (image.Width > 1600 || image.Height > 1200)
             {
                 image.Mutate(x => x.Resize(new ResizeOptions
@@ -83,6 +91,17 @@ public class ImageService : IImageService
     {
         var sourcePath = ResolveSafePath(_pendingPath, fileName);
         var destPath = ResolveSafePath(_approvedPath, fileName);
+
+        if (sourcePath == null || destPath == null || !File.Exists(sourcePath)) return Task.FromResult(false);
+
+        File.Move(sourcePath, destPath, overwrite: true);
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> MoveApprovedToPendingAsync(string fileName)
+    {
+        var sourcePath = ResolveSafePath(_approvedPath, fileName);
+        var destPath = ResolveSafePath(_pendingPath, fileName);
 
         if (sourcePath == null || destPath == null || !File.Exists(sourcePath)) return Task.FromResult(false);
 

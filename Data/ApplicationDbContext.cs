@@ -12,6 +12,7 @@ public class ApplicationDbContext : IdentityDbContext
     }
 
     public DbSet<Memory> Memories => Set<Memory>();
+    public DbSet<MemoryComment> MemoryComments => Set<MemoryComment>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectTutorial> ProjectTutorials => Set<ProjectTutorial>();
     public DbSet<ActiveDemoSession> ActiveDemoSessions => Set<ActiveDemoSession>();
@@ -27,6 +28,14 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<TasniflowTask> TasniflowTasks => Set<TasniflowTask>();
     public DbSet<TasniflowUserProfile> TasniflowUserProfiles => Set<TasniflowUserProfile>();
 
+    // Faz 2 Modülleri: Dil Kartları, Notlar & Yazılar, Günlük Bulmaca
+    public DbSet<Language> Languages => Set<Language>();
+    public DbSet<Flashcard> Flashcards => Set<Flashcard>();
+    public DbSet<UserFlashcardProgress> UserFlashcardProgresses => Set<UserFlashcardProgress>();
+    public DbSet<ArticleNote> ArticleNotes => Set<ArticleNote>();
+    public DbSet<DailyPuzzle> DailyPuzzles => Set<DailyPuzzle>();
+    public DbSet<DailyPuzzleAttempt> DailyPuzzleAttempts => Set<DailyPuzzleAttempt>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -39,8 +48,10 @@ public class ApplicationDbContext : IdentityDbContext
         builder.Entity<GameScore>().HasQueryFilter(g => !g.IsDeleted);
         builder.Entity<MubarezeMatch>().HasQueryFilter(m => !m.IsDeleted);
         builder.Entity<SeasonBadge>().HasQueryFilter(b => !b.IsDeleted);
+        builder.Entity<ArticleNote>().HasQueryFilter(a => !a.IsDeleted);
 
         // İlişkili alt tablolar için eşleşen filtreler (EF Core 10622 uyarısını önler)
+        builder.Entity<MemoryComment>().HasQueryFilter(c => !c.IsDeleted && c.Memory != null && !c.Memory.IsDeleted);
         builder.Entity<ProjectTutorial>().HasQueryFilter(t => t.Project != null && !t.Project.IsDeleted);
         builder.Entity<ActiveDemoSession>().HasQueryFilter(s => s.Project != null && !s.Project.IsDeleted);
         builder.Entity<MubarezeMatchMove>().HasQueryFilter(mv => mv.Match != null && !mv.Match.IsDeleted);

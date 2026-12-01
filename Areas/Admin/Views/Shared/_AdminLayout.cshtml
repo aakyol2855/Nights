@@ -1,241 +1,158 @@
 @inject Nights.Services.Interfaces.ISettingService SettingService
 @{
     var adminSettings = await SettingService.GetSettingsAsync();
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var canManageContent = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageContent);
+    var canManageGamesSettings = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageGamesAndSettings);
+    var canManageUsers = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageUsers);
+    var isSuperAdmin = Nights.Infrastructure.Security.DivanPermissions.IsSuperAdmin(User);
 }
 <!DOCTYPE html>
 <html lang="tr" data-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
     <title>@ViewData["Title"] - Yönetim Paneli | @adminSettings.LogoText</title>
-    
-    <!-- Sayfa Yüklenirken Tema Flaşını Önleyen Hızlı Betik -->
-    <script>
-        (function() {
-            var saved = localStorage.getItem('divan-theme') || 'dark';
-            document.documentElement.setAttribute('data-theme', saved);
-        })();
-    </script>
-
-    <!-- Divan Koyu / Aydınlık Çift Modlu Osmanlı Teması -->
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/css/divan-theme.css" asp-append-version="true" />
-
-    <!-- Dinamik Arka Plan Yapılandırması (Admin Ayarları) -->
-    <style>
-        @if (string.Equals(adminSettings.BackgroundMode, "color", StringComparison.OrdinalIgnoreCase))
-        {
-            <text>
-            :root, [data-theme="dark"] {
-                --site-bg-display: none !important;
-                --hero-bg-display: none !important;
-                --bg-deep: @(string.IsNullOrWhiteSpace(adminSettings.DarkBackgroundColor) ? "#080D14" : adminSettings.DarkBackgroundColor) !important;
-            }
-            [data-theme="light"] {
-                --site-bg-display: none !important;
-                --hero-bg-display: none !important;
-                --bg-deep: @(string.IsNullOrWhiteSpace(adminSettings.LightBackgroundColor) ? "#F8F5EE" : adminSettings.LightBackgroundColor) !important;
-            }
-            body::after {
-                display: none !important;
-            }
-            </text>
-        }
-        else
-        {
-            var darkImg = !string.IsNullOrWhiteSpace(adminSettings.DarkBackgroundImageUrl) ? adminSettings.DarkBackgroundImageUrl : "/images/divan-hero-bg.jpg";
-            var lightImg = !string.IsNullOrWhiteSpace(adminSettings.LightBackgroundImageUrl) ? adminSettings.LightBackgroundImageUrl : darkImg;
-            var blurPx = adminSettings.BackgroundBlur + "px";
-            var opacityVal = adminSettings.BackgroundOpacity > 0 ? (adminSettings.BackgroundOpacity / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0.75";
-            var darkBrightness = (0.20 + (adminSettings.BackgroundOpacity / 100.0) * 0.70).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-            <text>
-            :root, [data-theme="dark"] {
-                --site-bg-image: url('@darkImg') !important;
-                --hero-bg-image: url('@darkImg') !important;
-                --site-bg-display: block !important;
-                --hero-bg-display: block !important;
-                --bg-body-filter: blur(@blurPx) brightness(@darkBrightness) saturate(1.1) !important;
-                --bg-body-vignette-opacity: @opacityVal;
-            }
-            [data-theme="light"] {
-                --site-bg-image: url('@lightImg') !important;
-                --hero-bg-image: url('@lightImg') !important;
-                --site-bg-display: block !important;
-                --hero-bg-display: block !important;
-                --bg-body-filter: blur(@blurPx) brightness(0.96) saturate(0.85) !important;
-                --bg-body-vignette-opacity: @opacityVal;
-            }
-            body::before {
-                opacity: @opacityVal !important;
-            }
-            </text>
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/admin-panel.css" asp-append-version="true" />
 </head>
-<body>
+<body class="admin-body">
     @Html.AntiForgeryToken()
 
-    <header class="divan-nav">
-        <div class="divan-nav-inner">
-            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="divan-brand">
-                @if (!string.IsNullOrWhiteSpace(adminSettings.CustomLogoUrl))
-                {
-                    <img src="@adminSettings.CustomLogoUrl" alt="@adminSettings.LogoText" style="max-height: 44px; width: auto;" />
-                }
-                else
-                {
-                    <img src="~/images/tugra.png" alt="Tuğra" />
-                }
-                <div class="divan-brand-text">
-                    <h1>@adminSettings.LogoText</h1>
-                    <span>YÖNETİM PANELİ</span>
+    <div class="admin-shell">
+        <!-- 4 Kategorili Sade Sol Sidebar -->
+        <aside class="admin-sidebar" id="adminSidebar" aria-label="Yönetim Menüsü">
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="admin-brand">
+                <img src="~/images/tugra.png" alt="@adminSettings.LogoText" style="height: 34px; width: auto;" />
+                <div>
+                    <div class="admin-brand-title">@adminSettings.LogoText</div>
+                    <div class="admin-brand-sub">Yönetim Paneli</div>
                 </div>
             </a>
 
-            <!-- Mobil Menü Toggle Butonu -->
-            <button class="divan-mobile-toggle" data-divan-toggle aria-label="Menü">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </button>
+            <!-- 1. GENEL BAKIŞ -->
+            <details class="admin-nav-group" open>
+                <summary><span>1. Genel Bakış</span><span>▾</span></summary>
+                <div class="admin-nav-links">
+                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="admin-nav-link @(ctrl == "Dashboard" ? "active" : "")">
+                        📊 Özet &amp; İstatistikler
+                    </a>
+                </div>
+            </details>
 
-            @{
-                var canManageContent = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageContent);
-                var canManageGamesSettings = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageGamesAndSettings);
-                var canManageUsers = Nights.Infrastructure.Security.DivanPermissions.HasAdminModuleAccess(User, Nights.Infrastructure.Security.DivanPermissions.CanManageUsers);
-                var isSuperAdmin = Nights.Infrastructure.Security.DivanPermissions.IsSuperAdmin(User);
+            <!-- 2. İÇERİK YÖNETİMİ -->
+            @if (canManageContent)
+            {
+                <details class="admin-nav-group" open>
+                    <summary><span>2. İçerik Yönetimi</span><span>▾</span></summary>
+                    <div class="admin-nav-links">
+                        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" class="admin-nav-link @(ctrl == "AdminMemories" ? "active" : "")">
+                            📷 Anılar &amp; Yorumlar
+                        </a>
+                        <a asp-area="Admin" asp-controller="AdminArticles" asp-action="Index" class="admin-nav-link @(ctrl == "AdminArticles" ? "active" : "")">
+                            📖 Notlar &amp; Yazılar
+                        </a>
+                        <a asp-area="Admin" asp-controller="AdminFlashcards" asp-action="Index" class="admin-nav-link @(ctrl == "AdminFlashcards" ? "active" : "")">
+                            🌍 Dil Kartları
+                        </a>
+                    </div>
+                </details>
             }
-            <ul class="divan-menu">
-                <li>
-                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")">
-                        Özet
-                    </a>
-                </li>
-                @if (canManageContent)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminMemories" ? "active" : "")">
-                            Onay Bekleyen Anılar
-                        </a>
-                    </li>
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminProjects" ? "active" : "")">
-                            Projeler &amp; Rehberler
-                        </a>
-                    </li>
-                }
-                @if (canManageGamesSettings)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminGames" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminGames" ? "active" : "")">
-                            Oyunhane Ayarları
-                        </a>
-                    </li>
-                }
-                @if (canManageUsers)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminUsers" ? "active" : "")">
-                            Kullanıcılar
-                        </a>
-                    </li>
-                }
-                @if (canManageContent)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminTrash" ? "active" : "")">
-                            Çöp Kutusu
-                        </a>
-                    </li>
-                }
-                @if (isSuperAdmin)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminAuditLogs" ? "active" : "")">
-                            Sistem Günlüğü
-                        </a>
-                    </li>
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminMaintenance" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminMaintenance" ? "active" : "")">
-                            Veri Bakım
-                        </a>
-                    </li>
-                }
-                @if (canManageGamesSettings)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="AdminSettings" asp-action="Index" 
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminSettings" ? "active" : "")" style="color: var(--gold-bright); font-weight: 600;">
-                            ✦ Ayarlar
-                        </a>
-                    </li>
-                }
-                <li>
-                    <a asp-area="" asp-controller="Home" asp-action="Index" class="divan-menu-link" target="_blank">
-                        Siteye Git &nearr;
-                    </a>
-                </li>
-            </ul>
 
-            <div class="divan-nav-right">
-                <!-- Karanlık / Aydınlık Mod Toggle -->
-                <button type="button" id="themeToggleBtn" class="divan-theme-toggle" aria-label="Temayı Değiştir" title="Karanlık / Aydınlık Mod">
-                    <!-- Güneş (Karanlık Modda Görünür) -->
-                    <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="5"></circle>
-                        <line x1="12" y1="1" x2="12" y2="3"></line>
-                        <line x1="12" y1="21" x2="12" y2="23"></line>
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                        <line x1="1" y1="12" x2="3" y2="12"></line>
-                        <line x1="21" y1="12" x2="23" y2="12"></line>
-                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                    </svg>
-                    <!-- Ay (Aydınlık Modda Görünür) -->
-                    <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                </button>
+            <!-- 3. OYUNHANE & PROJELER -->
+            @if (canManageContent || canManageGamesSettings)
+            {
+                <details class="admin-nav-group" open>
+                    <summary><span>3. Oyunhane &amp; Projeler</span><span>▾</span></summary>
+                    <div class="admin-nav-links">
+                        @if (canManageContent)
+                        {
+                            <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" class="admin-nav-link @(ctrl == "AdminProjects" ? "active" : "")">
+                                💻 Projeler &amp; Demolar
+                            </a>
+                        }
+                        @if (canManageGamesSettings)
+                        {
+                            <a asp-area="Admin" asp-controller="AdminGames" asp-action="Index" class="admin-nav-link @(ctrl == "AdminGames" ? "active" : "")">
+                                ⚔ Mübareze &amp; Oyun Ayarları
+                            </a>
+                            <a asp-area="Admin" asp-controller="AdminPuzzles" asp-action="Index" class="admin-nav-link @(ctrl == "AdminPuzzles" ? "active" : "")">
+                                🧩 Günlük Bulmacalar
+                            </a>
+                        }
+                    </div>
+                </details>
+            }
 
-                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post" style="display:inline;">
-                    <button type="submit" class="btn-ottoman-outline" style="min-height: 36px; padding: 0.35rem 0.9rem; font-size: 0.85rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
-                        Çıkış Yap
+            <!-- 4. SİSTEM & KULLANICILAR -->
+            <details class="admin-nav-group" open>
+                <summary><span>4. Sistem &amp; Kullanıcılar</span><span>▾</span></summary>
+                <div class="admin-nav-links">
+                    @if (canManageUsers)
+                    {
+                        <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" class="admin-nav-link @(ctrl == "AdminUsers" ? "active" : "")">
+                            👥 Kullanıcılar &amp; Yetkiler
+                        </a>
+                    }
+                    @if (canManageContent)
+                    {
+                        <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" class="admin-nav-link @(ctrl == "AdminTrash" ? "active" : "")">
+                            🗑 Çöp Kutusu
+                        </a>
+                    }
+                    @if (isSuperAdmin)
+                    {
+                        <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" class="admin-nav-link @(ctrl == "AdminAuditLogs" ? "active" : "")">
+                            🛡 Sistem Günlüğü
+                        </a>
+                        <a asp-area="Admin" asp-controller="AdminMaintenance" asp-action="Index" class="admin-nav-link @(ctrl == "AdminMaintenance" ? "active" : "")">
+                            🔧 Veri Bakım &amp; Sağlık
+                        </a>
+                    }
+                    @if (canManageGamesSettings)
+                    {
+                        <a asp-area="Admin" asp-controller="AdminSettings" asp-action="Index" class="admin-nav-link @(ctrl == "AdminSettings" ? "active" : "")">
+                            ⚙ Genel Ayarlar
+                        </a>
+                    }
+                </div>
+            </details>
+
+            <div class="admin-sidebar-footer">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="admin-nav-link">
+                    ← Siteye Dön
+                </a>
+                <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/" method="post">
+                    <button type="submit" class="admin-nav-link" style="width: 100%; background: none; border: none; cursor: pointer; color: #f87171;">
+                        🚪 Güvenli Çıkış
                     </button>
                 </form>
             </div>
+        </aside>
+
+        <!-- Sağ Ana İçerik Alanı -->
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <button type="button" id="adminSidebarToggleBtn" class="admin-mobile-btn" aria-label="Menüyü Aç/Kapat">☰ Menü</button>
+                    <span style="font-weight: 600; color: #f1f5f9; font-size: 0.95rem;">@ViewData["Title"]</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; font-size: 0.84rem; color: #94a3b8;">
+                    <span>👤 <strong style="color: #e2e8f0;">@User.Identity?.Name</strong></span>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                @RenderBody()
+            </main>
         </div>
-    </header>
+    </div>
 
-    <main class="site-main divan-main-container" style="max-width: 1400px; margin: 2rem auto;">
-        @if (TempData["SuccessMessage"] != null)
-        {
-            <div style="background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid var(--emerald-border); padding: 1rem 1.25rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem;">
-                ✓ @TempData["SuccessMessage"]
-            </div>
-        }
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div style="background: rgba(217, 83, 79, 0.15); color: #ff6b6b; border: 1px solid var(--danger-rose); padding: 1rem 1.25rem; border-radius: var(--radius-sm); margin-bottom: 1.5rem;">
-                ✕ @TempData["ErrorMessage"]
-            </div>
-        }
+    <div id="nights-toast-container"></div>
 
-        @RenderBody()
-    </main>
-
-    <div id="app-toast"></div>
-
-    <script src="~/js/main.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/divan-ui.js" asp-append-version="true"></script>
     <script src="~/js/admin.js" asp-append-version="true"></script>
     <script src="~/js/admin-maintenance.js" asp-append-version="true"></script>

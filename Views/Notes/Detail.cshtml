@@ -1,8 +1,32 @@
 @model Nights.Models.Entities.Note
+@inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = Model.Title;
     var readingMinutes = ViewBag.ReadingMinutes is int rm ? rm : 1;
     var parsedTags = ViewBag.ParsedTags as IReadOnlyList<string> ?? Array.Empty<string>();
+    var isPublicNote = Model.Visibility == Nights.Models.Entities.NoteVisibility.Public;
+    var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
+    var noteJsonLd = isPublicNote
+        ? System.Text.Json.JsonSerializer.Serialize(new
+        {
+            @context = "https://schema.org",
+            @type = "Article",
+            headline = Model.Title,
+            description = Model.Content.Length > 180 ? Model.Content[..177] + "..." : Model.Content,
+            datePublished = Model.CreatedAt.ToUniversalTime().ToString("o"),
+            dateModified = (Model.UpdatedAt ?? Model.CreatedAt).ToUniversalTime().ToString("o"),
+            url = $"{siteBase}/Notes/Detail/{Model.Id}",
+            keywords = string.Join(", ", parsedTags),
+            wordCount = Model.WordCount,
+            author = new { @type = "Person", name = string.IsNullOrWhiteSpace(Model.AuthorName) ? "Abdulvahab Akyol" : Model.AuthorName }
+        })
+        : null;
+}
+@if (noteJsonLd != null)
+{
+    @section JsonLd {
+        <script type="application/ld+json">@Html.Raw(noteJsonLd)</script>
+    }
 }
 
 <div style="max-width: 880px; margin: 1.75rem auto 3.5rem;">

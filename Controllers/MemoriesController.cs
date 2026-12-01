@@ -1,6 +1,9 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
+using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
 using Nights.Services.Interfaces;
 
@@ -66,17 +69,28 @@ public class MemoriesController : Controller
         {
             filtered = filtered.Where(m =>
                 m.Description.Contains(cleanQ, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(m.Title) && m.Title.Contains(cleanQ, StringComparison.OrdinalIgnoreCase)) ||
                 (!string.IsNullOrWhiteSpace(m.Location) && m.Location.Contains(cleanQ, StringComparison.OrdinalIgnoreCase)));
         }
 
+        var orderedMemories = filtered.OrderByDescending(m => m.MemoryDate ?? m.CreatedAt).ToList();
+        var commentsMap = await _memoryService.GetCommentsByMemoryIdsAsync(orderedMemories.Select(m => m.Id));
+
+        ViewData["OgTitle"] = "Albüm-i Hâtıra & Ziyaretçi Defteri — DİVAN";
+        ViewData["OgDescription"] = "DİVAN dijital arşivinden onaylanmış ziyaretçi anıları, fotoğraflar ve zaman çizelgesi.";
+        ViewData["OgType"] = "website";
+
         var vm = new MemoryListViewModel
         {
-            Memories = filtered.OrderByDescending(m => m.MemoryDate ?? m.CreatedAt).ToList(),
+            Memories = orderedMemories,
+            CommentsByMemoryId = commentsMap,
             AvailableYears = availableYears,
             AvailableLocations = availableLocations,
             SelectedYear = year,
             SelectedLocation = cleanLoc,
-            SearchQuery = cleanQ
+            SearchQuery = cleanQ,
+            CurrentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            IsAdmin = DivanPermissions.IsAnyAdmin(User)
         };
 
         return View(vm);
@@ -121,7 +135,18 @@ public class MemoriesController : Controller
 
         try
         {
-            await _memoryService.AddPendingMemoryAsync(model.Description, model.File, ip, model.Location, model.MemoryDate);
+            var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+            var authorName = User.Identity?.IsAuthenticated == true ? User.Identity?.Name : null;
+
+            await _memoryService.AddPendingMemoryAsync(
+                model.Description,
+                model.File,
+                ip,
+                model.Location,
+                model.MemoryDate,
+                userId,
+                authorName,
+                model.Title);
 
             _logger.LogInformation("[MemoriesController] Yeni anı gönderimi başarılı. IP: {Ip}", ip);
             return Json(new
@@ -140,6 +165,108 @@ public class MemoriesController : Controller
             _logger.LogError(ex, "[MemoriesController] Anı yüklenirken beklenmeyen sunucu hatası oluştu.");
             return Json(new { success = false, message = "Dosya işlenirken bir sunucu hatası oluştu." });
         }
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("upload-policy")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> EditOwn([FromForm] MemoryUserEditInputModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            var firstError = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault() ?? "Geçersiz form verisi.";
+            return Json(new { success = false, message = firstError });
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var userName = User.Identity?.Name ?? "Üye";
+
+        try
+        {
+            var (success, message) = await _memoryService.UserUpdateOwnAsync(
+                model.Id,
+                model.Title,
+                model.Description,
+                model.Location,
+                model.MemoryDate,
+                model.File,
+                userId,
+                userName);
+
+            return Json(new { success, message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Json(new { success = false, message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[MemoriesController] Kullanıcı anı güncelleme hatası. MemoryId={Id}", model.Id);
+            return Json(new { success = false, message = "Anı güncellenirken sunucu hatası oluştu." });
+        }
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteOwn(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var userName = User.Identity?.Name ?? "Üye";
+
+        var (success, message) = await _memoryService.UserDeleteOwnAsync(id, userId, userName);
+        return Json(new { success, message });
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddComment([FromForm] MemoryCommentInputModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            var firstError = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault() ?? "Geçersiz yorum verisi.";
+            return Json(new { success = false, message = firstError });
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var userName = User.Identity?.Name ?? "Üye";
+
+        var (success, message, comment) = await _memoryService.AddCommentAsync(model.MemoryId, model.Content, userId, userName);
+        return Json(new
+        {
+            success,
+            message,
+            comment = comment == null ? null : new
+            {
+                id = comment.Id,
+                memoryId = comment.MemoryId,
+                authorName = comment.AuthorName,
+                content = comment.Content,
+                createdAt = comment.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+            }
+        });
+    }
+
+    [HttpPost]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteComment(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var userName = User.Identity?.Name ?? "Üye";
+        var isAdmin = DivanPermissions.IsAnyAdmin(User);
+
+        var (success, message) = await _memoryService.DeleteCommentAsync(id, userId, userName, isAdmin);
+        return Json(new { success, message });
     }
 
     [HttpGet]
