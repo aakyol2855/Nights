@@ -188,10 +188,8 @@
                         <label asp-for="DarkBackgroundColor" class="form-label">Karanlık Mod Arka Plan Rengi:</label>
                         <div style="display: flex; gap: 0.75rem; align-items: center;">
                             <input type="color" id="darkColorPicker" value="@(string.IsNullOrWhiteSpace(Model.DarkBackgroundColor) ? "#080D14" : Model.DarkBackgroundColor)" 
-                                   onchange="document.getElementById('darkColorText').value = this.value" 
                                    style="width: 48px; height: 38px; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); cursor: pointer; background: transparent; padding: 2px;" />
-                            <input asp-for="DarkBackgroundColor" id="darkColorText" class="form-control" placeholder="#080D14" 
-                                   oninput="document.getElementById('darkColorPicker').value = this.value" />
+                            <input asp-for="DarkBackgroundColor" id="darkColorText" class="form-control" placeholder="#080D14" />
                         </div>
                         <span style="font-size: 0.78rem; color: var(--text-muted);">Varsayılan derin lacivert: #080D14</span>
                     </div>
@@ -199,10 +197,8 @@
                         <label asp-for="LightBackgroundColor" class="form-label">Aydınlık Mod Arka Plan Rengi:</label>
                         <div style="display: flex; gap: 0.75rem; align-items: center;">
                             <input type="color" id="lightColorPicker" value="@(string.IsNullOrWhiteSpace(Model.LightBackgroundColor) ? "#F8F5EE" : Model.LightBackgroundColor)" 
-                                   onchange="document.getElementById('lightColorText').value = this.value" 
                                    style="width: 48px; height: 38px; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); cursor: pointer; background: transparent; padding: 2px;" />
-                            <input asp-for="LightBackgroundColor" id="lightColorText" class="form-control" placeholder="#F8F5EE" 
-                                   oninput="document.getElementById('lightColorPicker').value = this.value" />
+                            <input asp-for="LightBackgroundColor" id="lightColorText" class="form-control" placeholder="#F8F5EE" />
                         </div>
                         <span style="font-size: 0.78rem; color: var(--text-muted);">Varsayılan parşömen/fildişi: #F8F5EE</span>
                     </div>

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -16,6 +17,9 @@ public class OyunhaneController : Controller
     private readonly IGameSettingService _settingService;
     private readonly ISeasonBadgeService _seasonBadgeService;
     private readonly IDailyPuzzleService _dailyPuzzleService;
+    private readonly IDailySudokuService _dailySudokuService;
+    private readonly ITabooService _tabooService;
+    private readonly IProfileService _profileService;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<OyunhaneController> _logger;
 
@@ -70,6 +74,9 @@ public class OyunhaneController : Controller
         IGameSettingService settingService,
         ISeasonBadgeService seasonBadgeService,
         IDailyPuzzleService dailyPuzzleService,
+        IDailySudokuService dailySudokuService,
+        ITabooService tabooService,
+        IProfileService profileService,
         IStringLocalizer<SharedResource> localizer,
         ILogger<OyunhaneController> logger)
     {
@@ -78,6 +85,9 @@ public class OyunhaneController : Controller
         _settingService = settingService;
         _seasonBadgeService = seasonBadgeService;
         _dailyPuzzleService = dailyPuzzleService;
+        _dailySudokuService = dailySudokuService;
+        _tabooService = tabooService;
+        _profileService = profileService;
         _localizer = localizer;
         _logger = logger;
     }
@@ -96,9 +106,11 @@ public class OyunhaneController : Controller
         var recentBadges = await _seasonBadgeService.GetRecentBadgesAsync(8, ct);
         var playerBadges = await _seasonBadgeService.GetBadgesByPlayerAsync(ct);
 
+        var currentUserId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         ViewBag.TodayPuzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
         ViewBag.FastestPuzzleSolvers = await _dailyPuzzleService.GetFastestSolversAsync(10, ct);
         ViewBag.MubarezeTopWinners = await _dailyPuzzleService.GetMubarezeTopWinnersAsync(10, ct);
+        ViewBag.DailySudokuLeaderboard = await _dailySudokuService.GetTodayLeaderboardAsync(10, currentUserId, ct);
 
         var vm = new OyunhaneIndexViewModel
         {
@@ -194,5 +206,84 @@ public class OyunhaneController : Controller
         };
 
         return View(vm);
+    }
+
+    [HttpGet("Oyunhane/GunlukSudoku")]
+    public async Task<IActionResult> DailySudoku(int? year, int? month, CancellationToken ct)
+    {
+        var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var todayTr = _dailySudokuService.GetTodayTurkeyDate();
+        var targetYear = year ?? todayTr.Year;
+        var targetMonth = month ?? todayTr.Month;
+
+        var todayPuzzle = await _dailySudokuService.GetTodayPuzzleAsync(userId, ct);
+        var calendar = !string.IsNullOrWhiteSpace(userId)
+            ? await _dailySudokuService.GetMonthlyCalendarAsync(userId, targetYear, targetMonth, ct)
+            : new List<DailySudokuCalendarDayDto>();
+        var streak = !string.IsNullOrWhiteSpace(userId)
+            ? await _dailySudokuService.GetCurrentStreakAsync(userId, ct)
+            : 0;
+        var todayLeaderboard = await _dailySudokuService.GetTodayLeaderboardAsync(10, userId, ct);
+
+        ViewBag.Calendar = calendar;
+        ViewBag.CalendarYear = targetYear;
+        ViewBag.CalendarMonth = targetMonth;
+        ViewBag.Streak = streak;
+        ViewBag.TodayLeaderboard = todayLeaderboard;
+        ViewBag.IsAuthenticated = !string.IsNullOrWhiteSpace(userId);
+        ViewData["Title"] = "Günlük Sudoku — Oyunhane";
+        ViewData["OgTitle"] = "Günlük Sudoku & Aylık Takvim — DİVAN Oyunhane";
+        ViewData["OgDescription"] = "Her gün herkes için aynı zorlukta tek denemelik Günlük Sudoku! Serini koru, aylık takvimi yeşile boya.";
+        return View(todayPuzzle);
+    }
+
+    public sealed class SubmitDailySudokuRequest
+    {
+        public bool IsCompleted { get; set; }
+        public bool IsFailed { get; set; }
+        public int ElapsedSeconds { get; set; }
+        public int MistakeCount { get; set; }
+        public int Score { get; set; }
+    }
+
+    [HttpPost("Oyunhane/SubmitDailySudoku")]
+    [Authorize]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitDailySudoku([FromBody] SubmitDailySudokuRequest request, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId) || request == null)
+            return BadRequest(new { success = false, message = "Geçersiz istek." });
+
+        var (success, message) = await _dailySudokuService.SubmitTodayAttemptAsync(
+            userId, request.IsCompleted, request.IsFailed, request.ElapsedSeconds, request.MistakeCount, request.Score, ct);
+
+        if (success)
+        {
+            await _profileService.EvaluateAndUnlockAchievementsAsync(userId, ct);
+        }
+
+        var streak = await _dailySudokuService.GetCurrentStreakAsync(userId, ct);
+        var leaderboard = await _dailySudokuService.GetTodayLeaderboardAsync(10, userId, ct);
+        return Ok(new { success, message, streak, leaderboard });
+    }
+
+    [HttpGet("Oyunhane/Sudoku1v1")]
+    public IActionResult SudokuDuel()
+    {
+        var isAuth = User.Identity?.IsAuthenticated == true;
+        ViewBag.IsAuthenticated = isAuth;
+        ViewBag.PlayerName = isAuth ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : "Misafir";
+        ViewData["Title"] = "Sudoku 1v1 Canlı Yarış — Oyunhane";
+        ViewData["OgTitle"] = "Sudoku 1v1 Canlı Düello — DİVAN Oyunhane";
+        ViewData["OgDescription"] = "Arkadaşını davet kodu veya kullanıcı adıyla davet et, aynı Sudoku tahtasında canlı yarış!";
+        return View();
+    }
+
+    [HttpGet("api/games/tabu/deck")]
+    public async Task<IActionResult> GetTabooDeck([FromQuery] int count = 60, CancellationToken ct = default)
+    {
+        var cards = await _tabooService.GetShuffledDeckAsync(Math.Clamp(count, 10, 120), ct);
+        return Ok(cards);
     }
 }

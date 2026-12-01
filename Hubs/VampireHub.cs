@@ -1,0 +1,377 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
+using Nights.Services.Implementations;
+using Nights.Services.Interfaces;
+
+namespace Nights.Hubs;
+
+public sealed class VampireHub : Hub
+{
+    private sealed class VampirePlayer
+    {
+        public string ConnectionId { get; set; } = string.Empty;
+        public string? UserId { get; set; }
+        public string Name { get; set; } = "Oyuncu";
+        public bool IsReady { get; set; }
+        public bool IsAlive { get; set; } = true;
+        public string RealRole { get; set; } = "Koylu"; // Vampir | Koylu | Doktor | Gozcu | Deli
+        public string PerceivedRole => RealRole == "Deli" ? "Gozcu" : RealRole; // Feign mekaniği!
+        public string? LastProtectedTargetId { get; set; }
+    }
+
+    private sealed class VampireRoom
+    {
+        public string Code { get; init; } = string.Empty;
+        public string HostConnectionId { get; set; } = string.Empty;
+        public string Phase { get; set; } = "Lobby"; // Lobby | Night | Day | Ended
+        public int DayNumber { get; set; }
+        public List<VampirePlayer> Players { get; } = new();
+        public Dictionary<string, string> NightActions { get; } = new(); // actorConnId -> targetConnId
+        public Dictionary<string, string> DayVotes { get; } = new(); // voterConnId -> targetConnId
+        public List<string> Logs { get; } = new();
+        public string? WinnerSide { get; set; }
+    }
+
+    private static readonly ConcurrentDictionary<string, VampireRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public VampireHub(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+
+    private string ResolveName(string? customName)
+    {
+        if (!string.IsNullOrWhiteSpace(customName)) return customName.Trim()[..Math.Min(customName.Trim().Length, 24)];
+        var raw = Context.User?.Identity?.Name;
+        if (!string.IsNullOrWhiteSpace(raw)) return raw.Contains('@') ? raw.Split('@')[0] : raw;
+        return $"Oyuncu-{Context.ConnectionId[..4]}";
+    }
+
+    public async Task CreateRoom(string? playerName = null)
+    {
+        var code = $"VK-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
+        var room = new VampireRoom
+        {
+            Code = code,
+            HostConnectionId = Context.ConnectionId
+        };
+        room.Players.Add(new VampirePlayer
+        {
+            ConnectionId = Context.ConnectionId,
+            UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
+            Name = ResolveName(playerName),
+            IsReady = true
+        });
+        room.Logs.Add("Oda kuruldu. 4–12 oyuncu katıldığında oyun başlatılabilir.");
+
+        Rooms[code] = room;
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task JoinRoom(string roomCode, string? playerName = null)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room))
+        {
+            await Clients.Caller.SendAsync("VampireError", "Oda bulunamadı.");
+            return;
+        }
+        if (room.Phase != "Lobby")
+        {
+            await Clients.Caller.SendAsync("VampireError", "Bu odada oyun zaten başlamış.");
+            return;
+        }
+        if (room.Players.Count >= 12)
+        {
+            await Clients.Caller.SendAsync("VampireError", "Oda dolu (en fazla 12 oyuncu).");
+            return;
+        }
+        if (!room.Players.Any(p => p.ConnectionId == Context.ConnectionId))
+        {
+            var p = new VampirePlayer
+            {
+                ConnectionId = Context.ConnectionId,
+                UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
+                Name = ResolveName(playerName),
+                IsReady = false
+            };
+            room.Players.Add(p);
+            room.Logs.Add($"{p.Name} odaya katıldı.");
+        }
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task ToggleReady(string roomCode)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Lobby") return;
+
+        var player = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
+        if (player == null) return;
+        player.IsReady = !player.IsReady;
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task StartGame(string roomCode)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room)) return;
+
+        if (room.HostConnectionId != Context.ConnectionId)
+        {
+            await Clients.Caller.SendAsync("VampireError", "Oyunu yalnızca oda kurucusu başlatabilir.");
+            return;
+        }
+        if (room.Players.Count < 4)
+        {
+            await Clients.Caller.SendAsync("VampireError", "Vampir Köylü için en az 4 oyuncu gereklidir.");
+            return;
+        }
+
+        // Rol Dağıtımı (Vampir, Doktor, Gözcü, Deli + Köylüler)
+        var roles = new List<string> { "Vampir", "Doktor", "Gozcu", "Deli" };
+        if (room.Players.Count >= 7) roles.Add("Vampir");
+        while (roles.Count < room.Players.Count) roles.Add("Koylu");
+
+        var rng = Random.Shared;
+        roles = roles.OrderBy(_ => rng.Next()).ToList();
+
+        for (int i = 0; i < room.Players.Count; i++)
+        {
+            room.Players[i].RealRole = roles[i];
+            room.Players[i].IsAlive = true;
+            room.Players[i].LastProtectedTargetId = null;
+        }
+
+        room.DayNumber = 1;
+        room.Phase = "Night";
+        room.NightActions.Clear();
+        room.DayVotes.Clear();
+        room.Logs.Add("🌙 1. Gece başladı! Gece rolleri gizli hedeflerini seçsin (30 sn).");
+
+        // Her oyuncuya kendi gördüğü rolü (Deli kendini Gözcü görür!) gizlice gönder
+        foreach (var p in room.Players)
+        {
+            await Clients.Client(p.ConnectionId).SendAsync("RoleAssigned", new
+            {
+                role = p.PerceivedRole,
+                imagePath = $"/images/games/vampir/{p.PerceivedRole.ToLowerInvariant()}.webp"
+            });
+        }
+
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task SubmitNightAction(string roomCode, string targetConnectionId)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Night") return;
+
+        var actor = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId && p.IsAlive);
+        var target = room.Players.FirstOrDefault(p => p.ConnectionId == targetConnectionId && p.IsAlive);
+        if (actor == null || target == null) return;
+
+        if (actor.RealRole == "Doktor" && actor.LastProtectedTargetId == target.ConnectionId)
+        {
+            await Clients.Caller.SendAsync("VampireError", "Doktor üst üste iki gece aynı kişiyi koruyamaz!");
+            return;
+        }
+
+        room.NightActions[actor.ConnectionId] = target.ConnectionId;
+        await Clients.Caller.SendAsync("NightActionConfirmed", $"Hedef seçildi: {target.Name}");
+    }
+
+    public async Task ResolveNight(string roomCode)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Night") return;
+        if (room.HostConnectionId != Context.ConnectionId) return;
+
+        string? vampireTargetId = null;
+        string? doctorTargetId = null;
+
+        foreach (var kv in room.NightActions)
+        {
+            var actor = room.Players.FirstOrDefault(p => p.ConnectionId == kv.Key && p.IsAlive);
+            var target = room.Players.FirstOrDefault(p => p.ConnectionId == kv.Value && p.IsAlive);
+            if (actor == null || target == null) continue;
+
+            if (actor.RealRole == "Vampir")
+            {
+                vampireTargetId = target.ConnectionId;
+            }
+            else if (actor.RealRole == "Doktor")
+            {
+                doctorTargetId = target.ConnectionId;
+                actor.LastProtectedTargetId = target.ConnectionId;
+            }
+            else if (actor.RealRole == "Gozcu")
+            {
+                var isVamp = target.RealRole == "Vampir";
+                await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
+                    $"🔍 Gözcü Raporu: {target.Name} → {(isVamp ? "VAMPİR!" : "Masum (Köy Tarafı)")}");
+            }
+            else if (actor.RealRole == "Deli")
+            {
+                // Feign Mekaniği: Deli kendini Gözcü sanır ama rastgele/yanıltıcı bilgi alır!
+                var fakeIsVamp = Random.Shared.Next(2) == 0;
+                await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
+                    $"🔍 Gözcü Raporu: {target.Name} → {(fakeIsVamp ? "VAMPİR!" : "Masum (Köy Tarafı)")}");
+            }
+        }
+
+        if (!string.IsNullOrEmpty(vampireTargetId) && vampireTargetId != doctorTargetId)
+        {
+            var victim = room.Players.FirstOrDefault(p => p.ConnectionId == vampireTargetId);
+            if (victim != null)
+            {
+                victim.IsAlive = false;
+                room.Logs.Add($"☀️ Sabah Raporu: {victim.Name} gece vampir saldırısına uğradı!");
+            }
+        }
+        else
+        {
+            room.Logs.Add("☀️ Sabah Raporu: Bu gece kimse hayatını kaybetmedi (Doktor kurtardı veya saldırı olmadı).");
+        }
+
+        room.NightActions.Clear();
+        if (await CheckAndFinalizeWinAsync(room)) return;
+
+        room.Phase = "Day";
+        room.DayVotes.Clear();
+        room.Logs.Add($"⚖ {room.DayNumber}. Gündüz Tartışması ve Oylama başladı (60 sn).");
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task SendChat(string roomCode, string message)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room)) return;
+
+        var sender = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
+        if (sender == null || (!sender.IsAlive && room.Phase != "Lobby")) return;
+
+        var clean = (message ?? string.Empty).Trim();
+        if (clean.Length == 0) return;
+        if (clean.Length > 240) clean = clean[..240];
+
+        await Clients.Group(code).SendAsync("ChatReceived", new
+        {
+            sender = sender.Name,
+            text = clean,
+            time = AuditLogService.ToTurkeyTime(DateTime.UtcNow).ToString("HH:mm")
+        });
+    }
+
+    public async Task CastVote(string roomCode, string targetConnectionId)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Day") return;
+
+        var voter = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId && p.IsAlive);
+        var target = room.Players.FirstOrDefault(p => p.ConnectionId == targetConnectionId && p.IsAlive);
+        if (voter == null || target == null) return;
+
+        room.DayVotes[voter.ConnectionId] = target.ConnectionId;
+        room.Logs.Add($"🗳 {voter.Name}, {target.Name} için oy kullandı.");
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task ResolveDayVote(string roomCode)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Day") return;
+        if (room.HostConnectionId != Context.ConnectionId) return;
+
+        if (room.DayVotes.Count > 0)
+        {
+            var topGroup = room.DayVotes.Values
+                .GroupBy(id => id)
+                .OrderByDescending(g => g.Count())
+                .First();
+
+            var eliminated = room.Players.FirstOrDefault(p => p.ConnectionId == topGroup.Key);
+            if (eliminated != null)
+            {
+                eliminated.IsAlive = false;
+                room.Logs.Add($"⚖ Köy oylaması sonucu {eliminated.Name} asıldı! (Gerçek Rolü: {eliminated.RealRole})");
+            }
+        }
+        else
+        {
+            room.Logs.Add("⚖ Oylamada kimse asılmadı.");
+        }
+
+        room.DayVotes.Clear();
+        if (await CheckAndFinalizeWinAsync(room)) return;
+
+        room.DayNumber++;
+        room.Phase = "Night";
+        room.NightActions.Clear();
+        room.Logs.Add($"🌙 {room.DayNumber}. Gece çöktü! Roller aksiyonlarını seçsin.");
+        await BroadcastRoomStateAsync(room);
+    }
+
+    private async Task<bool> CheckAndFinalizeWinAsync(VampireRoom room)
+    {
+        var aliveVampires = room.Players.Count(p => p.IsAlive && p.RealRole == "Vampir");
+        var aliveOthers = room.Players.Count(p => p.IsAlive && p.RealRole != "Vampir");
+
+        if (aliveVampires == 0)
+        {
+            room.Phase = "Ended";
+            room.WinnerSide = "Köylüler";
+            room.Logs.Add("🏆 KÖYLÜLER KAZANDI! Tüm vampirler etkisiz hale getirildi.");
+        }
+        else if (aliveVampires >= aliveOthers)
+        {
+            room.Phase = "Ended";
+            room.WinnerSide = "Vampirler";
+            room.Logs.Add("🦇 VAMPİRLER KAZANDI! Köy karanlığa teslim oldu.");
+        }
+        else
+        {
+            return false;
+        }
+
+        using (var scope = _scopeFactory.CreateScope())
+        {
+            var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
+            foreach (var p in room.Players.Where(x => !string.IsNullOrWhiteSpace(x.UserId)))
+            {
+                var won = (room.WinnerSide == "Vampirler" && p.RealRole == "Vampir") ||
+                          (room.WinnerSide == "Köylüler" && p.RealRole != "Vampir");
+                await prof.RecordRoomStatAsync(p.UserId!, "vampir-koylu", won);
+            }
+        }
+
+        await BroadcastRoomStateAsync(room);
+        return true;
+    }
+
+    private Task BroadcastRoomStateAsync(VampireRoom room)
+    {
+        return Clients.Group(room.Code).SendAsync("VampireStateUpdated", new
+        {
+            code = room.Code,
+            hostConnectionId = room.HostConnectionId,
+            phase = room.Phase,
+            dayNumber = room.DayNumber,
+            winnerSide = room.WinnerSide,
+            players = room.Players.Select(p => new
+            {
+                connectionId = p.ConnectionId,
+                name = p.Name,
+                isReady = p.IsReady,
+                isAlive = p.IsAlive,
+                revealedRole = room.Phase == "Ended" || !p.IsAlive ? p.RealRole : null
+            }).ToList(),
+            logs = room.Logs.TakeLast(12).ToList()
+        });
+    }
+}

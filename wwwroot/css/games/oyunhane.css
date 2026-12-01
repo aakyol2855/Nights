@@ -21,7 +21,7 @@
 
 .oyunhane-games-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
     gap: 1.5rem;
 }
 
@@ -481,4 +481,83 @@
     display: flex;
     gap: 0.6rem;
     align-items: center;
+}
+
+/* Günlük Sudoku Günün En İyileri (İlk 10) Tablosu & Responsive Yardımcıları */
+.divan-table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.daily-sudoku-lb-table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.daily-sudoku-lb-table thead tr {
+    border-bottom: 1px solid var(--gold-border);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.daily-sudoku-lb-table th,
+.daily-sudoku-lb-table td {
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.daily-sudoku-lb-table tbody tr {
+    border-bottom: 1px solid rgba(197, 160, 89, 0.14);
+    transition: background-color 0.15s ease;
+}
+
+.daily-sudoku-lb-table tbody tr:hover {
+    background: rgba(197, 160, 89, 0.08);
+}
+
+.daily-sudoku-lb-table tbody tr.is-current-player {
+    background: rgba(16, 185, 129, 0.12);
+}
+
+.daily-lb-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    border: 1px solid var(--gold-border);
+    flex-shrink: 0;
+}
+
+.oyunhane-layout-grid > *,
+.oyunhane-bottom-lb-grid > *,
+.sudoku-play-grid > * {
+    min-width: 0;
+}
+
+@media (max-width: 992px) {
+    .oyunhane-layout-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .oyunhane-container {
+        margin: 1rem auto 2.5rem;
+    }
+    .oyunhane-game-card,
+    .tier-panel {
+        padding: 1.15rem;
+    }
+    .divan-profile-grid {
+        grid-template-columns: 1fr !important;
+    }
 }

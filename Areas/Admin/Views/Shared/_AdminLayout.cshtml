@@ -13,7 +13,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>@ViewData["Title"] - Yönetim Paneli | @adminSettings.LogoText</title>
+    <title>@ViewData["Title"] - Yönetim | aakyol</title>
+    <link rel="icon" type="image/png" href="/images/tugra.png" />
+    <link rel="apple-touch-icon" href="/images/tugra.png" />
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/css/divan-theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/admin-panel.css" asp-append-version="true" />
@@ -80,6 +82,9 @@
                             </a>
                             <a asp-area="Admin" asp-controller="AdminPuzzles" asp-action="Index" class="admin-nav-link @(ctrl == "AdminPuzzles" ? "active" : "")">
                                 🧩 Günlük Bulmacalar
+                            </a>
+                            <a asp-area="Admin" asp-controller="AdminTaboo" asp-action="Index" class="admin-nav-link @(ctrl == "AdminTaboo" ? "active" : "")">
+                                🎴 Tabu Kartları
                             </a>
                         }
                     </div>

@@ -294,5 +294,9 @@
 @section Scripts {
     <script src="~/js/games/game-leaderboard.js" asp-append-version="true"></script>
     <script src="~/js/games/game-tutorial.js" asp-append-version="true"></script>
+    @if (string.Equals(Model.Game.Slug, "tabu", StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Game.Slug, "vampir-koylu", StringComparison.OrdinalIgnoreCase))
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    }
     <script src="@Model.Game.ScriptPath" asp-append-version="true"></script>
 }

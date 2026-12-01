@@ -1,0 +1,157 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
+using Microsoft.AspNetCore.SignalR;
+using Nights.Services.Interfaces;
+
+namespace Nights.Hubs;
+
+public sealed class TabooHub : Hub
+{
+    private sealed class TabooRoom
+    {
+        public string Code { get; init; } = string.Empty;
+        public string Team1Name { get; set; } = "Takım 1";
+        public string Team2Name { get; set; } = "Takım 2";
+        public int Team1Score { get; set; }
+        public int Team2Score { get; set; }
+        public int ActiveTeam { get; set; } = 1;
+        public int TurnSeconds { get; set; } = 60;
+        public int MaxPasses { get; set; } = 3;
+        public int PassesLeft { get; set; } = 3;
+        public string? NarratorConnectionId { get; set; }
+        public string? RefereeConnectionId { get; set; }
+        public List<TabooCardDto> Deck { get; set; } = new();
+        public int CardIndex { get; set; }
+        public bool TurnRunning { get; set; }
+    }
+
+    private static readonly ConcurrentDictionary<string, TabooRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public TabooHub(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+
+    public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var tabooService = scope.ServiceProvider.GetRequiredService<ITabooService>();
+        var deck = await tabooService.GetShuffledDeckAsync(100);
+
+        var code = $"TB-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
+        var room = new TabooRoom
+        {
+            Code = code,
+            Team1Name = string.IsNullOrWhiteSpace(team1) ? "Takım 1" : team1.Trim(),
+            Team2Name = string.IsNullOrWhiteSpace(team2) ? "Takım 2" : team2.Trim(),
+            TurnSeconds = Math.Clamp(turnSeconds, 30, 120),
+            MaxPasses = Math.Clamp(maxPasses, 1, 5),
+            PassesLeft = Math.Clamp(maxPasses, 1, 5),
+            NarratorConnectionId = Context.ConnectionId,
+            Deck = deck
+        };
+
+        Rooms[code] = room;
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task JoinRoom(string roomCode, string role)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room))
+        {
+            await Clients.Caller.SendAsync("TabooError", "Oda bulunamadı.");
+            return;
+        }
+
+        if (string.Equals(role, "referee", StringComparison.OrdinalIgnoreCase))
+        {
+            room.RefereeConnectionId = Context.ConnectionId;
+        }
+        else if (string.Equals(role, "narrator", StringComparison.OrdinalIgnoreCase))
+        {
+            room.NarratorConnectionId = Context.ConnectionId;
+        }
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task StartTurn(string roomCode)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room)) return;
+
+        room.TurnRunning = true;
+        room.PassesLeft = room.MaxPasses;
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task SubmitAction(string roomCode, string action)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room) || !room.TurnRunning) return;
+
+        var act = (action ?? string.Empty).Trim().ToLowerInvariant();
+        if (act == "correct")
+        {
+            if (room.ActiveTeam == 1) room.Team1Score++; else room.Team2Score++;
+            room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+        }
+        else if (act == "taboo")
+        {
+            if (room.ActiveTeam == 1) room.Team1Score--; else room.Team2Score--;
+            room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+        }
+        else if (act == "pass" && room.PassesLeft > 0)
+        {
+            room.PassesLeft--;
+            room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+        }
+
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task EndTurn(string roomCode)
+    {
+        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (!Rooms.TryGetValue(code, out var room)) return;
+
+        room.TurnRunning = false;
+        room.ActiveTeam = room.ActiveTeam == 1 ? 2 : 1;
+        room.PassesLeft = room.MaxPasses;
+        room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
+            await prof.RecordRoomStatAsync(userId, "tabu", isWin: room.Team1Score >= room.Team2Score);
+        }
+
+        await BroadcastRoomStateAsync(room);
+    }
+
+    private Task BroadcastRoomStateAsync(TabooRoom room)
+    {
+        var currentCard = room.Deck.Count > 0 ? room.Deck[room.CardIndex % room.Deck.Count] : null;
+        return Clients.Group(room.Code).SendAsync("TabooStateUpdated", new
+        {
+            code = room.Code,
+            team1Name = room.Team1Name,
+            team2Name = room.Team2Name,
+            team1Score = room.Team1Score,
+            team2Score = room.Team2Score,
+            activeTeam = room.ActiveTeam,
+            turnSeconds = room.TurnSeconds,
+            passesLeft = room.PassesLeft,
+            turnRunning = room.TurnRunning,
+            narratorConnectionId = room.NarratorConnectionId,
+            refereeConnectionId = room.RefereeConnectionId,
+            card = room.TurnRunning ? currentCard : null
+        });
+    }
+}

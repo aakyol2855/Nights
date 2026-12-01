@@ -207,5 +207,13 @@ public static class DbSeeder
             await context.SaveChangesAsync();
             logger.LogInformation("[DbSeeder] Başlangıç günlük bulmacaları eklendi.");
         }
+
+        // ---- Oyunhane Genişlemesi: 120 Türkçe Tabu Kartı Seeding ----
+        if (!await context.TabooCards.AnyAsync())
+        {
+            context.TabooCards.AddRange(TabooSeedData.GetInitialCards());
+            await context.SaveChangesAsync();
+            logger.LogInformation("[DbSeeder] 120 adet Türkçe Tabu kartı veritabanına eklendi.");
+        }
     }
 }

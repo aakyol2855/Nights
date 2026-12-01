@@ -443,4 +443,146 @@
   <data name="Tasniflow_RemoveAvatarBtn" xml:space="preserve"><value>Remove Image</value></data>
   <data name="Tasniflow_CancelBtn" xml:space="preserve"><value>Cancel</value></data>
   <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Save</value></data>
+
+  <data name="Nav_Articles" xml:space="preserve">
+    <value>Articles</value>
+  </data>
+  <data name="Nav_Flashcards" xml:space="preserve">
+    <value>Flashcards</value>
+  </data>
+  <data name="Nav_Profile" xml:space="preserve">
+    <value>My Account &amp; Profile</value>
+  </data>
+  <data name="Footer_Desc" xml:space="preserve">
+    <value>Abdulvahab (Vahap) Akyol's personal digital archive bringing together technical projects, live demo lab, reading notes, and strategy games.</value>
+  </data>
+  <data name="Footer_Sections" xml:space="preserve">
+    <value>Site Sections</value>
+  </data>
+  <data name="Footer_Contact" xml:space="preserve">
+    <value>Contact &amp; Social</value>
+  </data>
+  <data name="Footer_Projects" xml:space="preserve">
+    <value>Projects (Workshop)</value>
+  </data>
+  <data name="Footer_Games" xml:space="preserve">
+    <value>Arcade &amp; Mübareze</value>
+  </data>
+  <data name="Footer_DailyPuzzle" xml:space="preserve">
+    <value>Daily Puzzle</value>
+  </data>
+  <data name="Footer_DailySudoku" xml:space="preserve">
+    <value>Daily Sudoku</value>
+  </data>
+  <data name="Footer_Articles" xml:space="preserve">
+    <value>Notes &amp; Articles</value>
+  </data>
+  <data name="Footer_Flashcards" xml:space="preserve">
+    <value>Language Cards</value>
+  </data>
+  <data name="Footer_Memories" xml:space="preserve">
+    <value>Memories &amp; Guestbook</value>
+  </data>
+  <data name="Footer_Notes" xml:space="preserve">
+    <value>Journal &amp; Notebook</value>
+  </data>
+  <data name="Footer_Email" xml:space="preserve">
+    <value>Email / Contact</value>
+  </data>
+  <data name="Footer_Rss" xml:space="preserve">
+    <value>RSS Feed</value>
+  </data>
+  <data name="Games_DailySudoku" xml:space="preserve">
+    <value>Daily Sudoku &amp; Calendar</value>
+  </data>
+  <data name="Games_Sudoku1v1" xml:space="preserve">
+    <value>Sudoku 1v1 Live Race</value>
+  </data>
+  <data name="Games_Tabu" xml:space="preserve">
+    <value>Taboo (Single / Multi Device)</value>
+  </data>
+  <data name="Games_Vampire" xml:space="preserve">
+    <value>Vampire Villager (4-12 Players)</value>
+  </data>
+  <data name="Games_DailyPuzzleBadge" xml:space="preserve">
+    <value>DAILY PUZZLE • 1 MINUTE</value>
+  </data>
+  <data name="Games_DailyPuzzleBtn" xml:space="preserve">
+    <value>Solve Daily Puzzle</value>
+  </data>
+  <data name="Games_MubarezeTopWinners" xml:space="preserve">
+    <value>Mübareze — Top Winners (Top 10)</value>
+  </data>
+  <data name="Games_DailyPuzzleFastest" xml:space="preserve">
+    <value>Daily Puzzle — Fastest Solvers (Top 10)</value>
+  </data>
+  <data name="DailySudoku_Title" xml:space="preserve">
+    <value>Daily Sudoku</value>
+  </data>
+  <data name="DailySudoku_Streak" xml:space="preserve">
+    <value>Streak</value>
+  </data>
+  <data name="DailySudoku_Days" xml:space="preserve">
+    <value>days</value>
+  </data>
+  <data name="DailySudoku_OneAttemptRule" xml:space="preserve">
+    <value>1 Attempt / Day (Max 3 Mistakes)</value>
+  </data>
+  <data name="DailySudoku_LeaderboardTitle" xml:space="preserve">
+    <value>Daily Sudoku — Today's Top 10</value>
+  </data>
+  <data name="DailySudoku_LeaderboardSubtitle" xml:space="preserve">
+    <value>Ranked by fewest mistakes, then fastest time, then highest score.</value>
+  </data>
+  <data name="DailySudoku_ColRank" xml:space="preserve">
+    <value>Rank</value>
+  </data>
+  <data name="DailySudoku_ColPlayer" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="DailySudoku_ColDifficulty" xml:space="preserve">
+    <value>Difficulty</value>
+  </data>
+  <data name="DailySudoku_ColMistakes" xml:space="preserve">
+    <value>Mistakes</value>
+  </data>
+  <data name="DailySudoku_ColTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="DailySudoku_ColScore" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="DailySudoku_LeaderboardEmpty" xml:space="preserve">
+    <value>No completed Daily Sudoku yet today. Claim the #1 spot!</value>
+  </data>
+  <data name="SudokuDuel_Title" xml:space="preserve">
+    <value>Sudoku 1v1 Live Race</value>
+  </data>
+  <data name="SudokuDuel_Subtitle" xml:space="preserve">
+    <value>Race live on the exact same board! Track your opponent's progress and mistakes in real time.</value>
+  </data>
+  <data name="Profile_Eyebrow" xml:space="preserve">
+    <value>USER PROFILE &amp; ACHIEVEMENTS</value>
+  </data>
+  <data name="Profile_Title" xml:space="preserve">
+    <value>My Account</value>
+  </data>
+  <data name="Profile_Subtitle" xml:space="preserve">
+    <value>Pick your avatar, track your Arcade statistics and Daily Sudoku calendar.</value>
+  </data>
+  <data name="Profile_SaveBtn" xml:space="preserve">
+    <value>Save Profile</value>
+  </data>
+  <data name="Profile_ChangePassword" xml:space="preserve">
+    <value>Change Password</value>
+  </data>
+  <data name="Profile_Achievements" xml:space="preserve">
+    <value>Achievements</value>
+  </data>
+  <data name="Profile_CalendarTitle" xml:space="preserve">
+    <value>Daily Sudoku Calendar</value>
+  </data>
+  <data name="Profile_SummaryTitle" xml:space="preserve">
+    <value>Arcade Summary</value>
+  </data>
 </root>

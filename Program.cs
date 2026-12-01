@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Nights.Data;
+using Nights.Hubs;
 using Nights.Infrastructure.Middleware;
 using Nights.Infrastructure.Proxy;
 using Nights.Infrastructure.Security;
@@ -151,14 +152,20 @@ builder.Services.AddSingleton<IDockerOrchestratorService, DockerOrchestratorServ
 builder.Services.AddHostedService<DemoCleanupHostedService>();
 builder.Services.AddHttpForwarder();
 
-// 3c. Modüler Oyunhane (Tak-Çıkar IGameModule, Sudoku, Mübareze & Dinamik Puanlama)
+// 3c. Modüler Oyunhane (Tak-Çıkar IGameModule, Sudoku, Mübareze, Tabu, Vampir Köylü & Dinamik Puanlama)
+builder.Services.AddSignalR();
 builder.Services.AddSingleton<IGameModule, SudokuGameModule>();
 builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
+builder.Services.AddSingleton<IGameModule, TabooGameModule>();
+builder.Services.AddSingleton<IGameModule, VampireGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
 builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
 builder.Services.AddScoped<ISeasonBadgeService, SeasonBadgeService>();
 builder.Services.AddScoped<IMubarezePvpService, MubarezePvpService>();
+builder.Services.AddScoped<ITabooService, TabooService>();
+builder.Services.AddScoped<IDailySudokuService, DailySudokuService>();
+builder.Services.AddScoped<IProfileService, ProfileService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -307,6 +314,7 @@ app.Use(async (context, next) =>
         context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
         context.Response.Headers.Append("Content-Security-Policy",
             "default-src 'self'; " +
+            "connect-src 'self' ws: wss:; " +
             "base-uri 'self'; " +
             "form-action 'self'; " +
             "frame-ancestors 'self'; " +
@@ -371,6 +379,11 @@ app.MapLiveDemoProxy();
 
 // Attribute-routed API Controller'ları (/api/games, /api/demos, /api/health-stats)
 app.MapControllers();
+
+// SignalR Gerçek Zamanlı Oyun Odaları (Sudoku 1v1, Tabu, Vampir Köylü)
+app.MapHub<SudokuDuelHub>("/hubs/sudoku-duel");
+app.MapHub<TabooHub>("/hubs/tabu");
+app.MapHub<VampireHub>("/hubs/vampir-koylu");
 
 // 11. Gizli Admin Rotası (/yonetim-x9k2m)
 app.MapAreaControllerRoute(

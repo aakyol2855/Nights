@@ -1,0 +1,241 @@
+@model Nights.Services.Interfaces.DailySudokuTodayDto
+@using System.Text.Json
+@using Nights.Services.Implementations
+@{
+    var calendar = ViewBag.Calendar as List<Nights.Services.Interfaces.DailySudokuCalendarDayDto> ?? new();
+    var todayLeaderboard = ViewBag.TodayLeaderboard as List<Nights.Services.Interfaces.DailySudokuLeaderboardEntryDto> ?? new();
+    var turkeyNow = AuditLogService.ToTurkeyTime(DateTime.UtcNow);
+    var calYear = (int)(ViewBag.CalendarYear ?? turkeyNow.Year);
+    var calMonth = (int)(ViewBag.CalendarMonth ?? turkeyNow.Month);
+    var streak = (int)(ViewBag.Streak ?? 0);
+    var isAuth = (bool)(ViewBag.IsAuthenticated ?? false);
+    var monthDate = new DateTime(calYear, calMonth, 1);
+    var prevMonth = monthDate.AddMonths(-1);
+    var nextMonth = monthDate.AddMonths(1);
+    var monthName = monthDate.ToString("MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+    var firstDayOffset = ((int)monthDate.DayOfWeek + 6) % 7;
+    var puzzleJson = JsonSerializer.Serialize(Model.Puzzle);
+    var solutionJson = JsonSerializer.Serialize(Model.Solution);
+}
+
+<link rel="stylesheet" href="~/css/games/oyunhane.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/games/sudoku.css" asp-append-version="true" />
+
+<div class="oyunhane-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+        <div>
+            <a asp-controller="Oyunhane" asp-action="Index" style="font-size:0.9rem; color:var(--gold-bright); font-weight:600;">&larr; @L["Games_BackToHub"]</a>
+            <h1 style="font-family:var(--font-serif); font-size:2.1rem; color:var(--text-white); margin:0.25rem 0 0.2rem;">📅 @L["DailySudoku_Title"]</h1>
+            <p style="color:var(--text-muted); margin:0;">
+                @Model.PuzzleDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture) • @L["DailySudoku_ColDifficulty"]: <strong style="color:var(--gold-bright);">@Model.DifficultyLabel</strong> • @L["DailySudoku_OneAttemptRule"]
+            </p>
+        </div>
+        <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
+            <span class="badge-ottoman">🔥 @L["DailySudoku_Streak"]: <strong id="dailyStreakVal">@streak</strong> @L["DailySudoku_Days"]</span>
+            <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem; font-size:0.85rem;">⚡ @L["Games_Sudoku1v1"]</a>
+        </div>
+    </div>
+
+    @if (!isAuth)
+    {
+        <div class="divan-corner-box" style="padding:1rem 1.25rem; margin-bottom:1.25rem; border-color:rgba(212,175,55,0.45);">
+            💡 Günlük serini ve aylık takvimini kalıcı olarak kaydetmek için
+            <a asp-area="Identity" asp-page="/Account/Login" style="color:var(--gold-bright); font-weight:700; text-decoration:underline;">giriş yapabilirsin</a>.
+            Giriş yapmadan da bugünün tahtasını çözebilirsin.
+        </div>
+    }
+
+    <div class="sudoku-play-grid">
+        <!-- SOL: Günlük Sudoku Tahtası -->
+        <section class="divan-corner-box ottoman-frame sudoku-stage-card"
+                 id="dailySudokuHost"
+                 data-puzzle="@puzzleJson"
+                 data-solution="@solutionJson"
+                 data-difficulty="@Model.Difficulty"
+                 data-already-played="@(Model.AlreadyPlayed ? "true" : "false")"
+                 data-is-completed="@(Model.IsCompleted ? "true" : "false")"
+                 data-is-failed="@(Model.IsFailed ? "true" : "false")"
+                 data-is-auth="@(isAuth ? "true" : "false")">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            @if (Model.AlreadyPlayed)
+            {
+                <div style="padding:2rem 1rem; text-align:center;">
+                    <div style="font-size:3rem; margin-bottom:0.5rem;">@(Model.IsCompleted ? "🏆" : "❌")</div>
+                    <h2 style="color:var(--gold-bright); margin:0 0 0.5rem;">
+                        @(Model.IsCompleted ? "Bugünün Günlük Sudokusunu Çözdün!" : "Bugünün Deneme Hakkı Tamamlandı")
+                    </h2>
+                    <p style="color:var(--text-muted); margin-bottom:1rem;">
+                        Süre: <strong>@((Model.ElapsedSeconds ?? 0) / 60) dk @((Model.ElapsedSeconds ?? 0) % 60) sn</strong> •
+                        Hata: <strong>@(Model.MistakeCount ?? 0)/3</strong> •
+                        Puan: <strong>@(Model.Score ?? 0)</strong>
+                    </p>
+                    <p style="font-size:0.86rem; color:var(--text-dim);">Yeni Günlük Sudoku yarın Türkiye saatiyle 00:00'da açılır.</p>
+                    <div style="display:flex; justify-content:center; gap:0.65rem; margin-top:1.25rem; flex-wrap:wrap;">
+                        <a href="/Oyunhane/Play/sudoku" class="btn-divan-primary">Klasik Sudoku Oyna</a>
+                        <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline">⚡ 1v1 Yarışa Gir</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="sudoku-hud" style="margin-bottom:1rem;">
+                    <div class="sudoku-hud-item">
+                        <span class="sudoku-hud-label">Süre</span>
+                        <span class="sudoku-hud-value" id="dailyTimer">00:00</span>
+                    </div>
+                    <div class="sudoku-hud-item">
+                        <span class="sudoku-hud-label">Hata</span>
+                        <span class="sudoku-hud-value" id="dailyMistakes">0 / 3</span>
+                    </div>
+                    <div class="sudoku-hud-item">
+                        <span class="sudoku-hud-label">Zorluk</span>
+                        <span class="sudoku-hud-value">@Model.DifficultyLabel</span>
+                    </div>
+                </div>
+
+                <div id="dailySudokuBoard" class="sudoku-board" style="margin:0 auto 1rem;"></div>
+
+                <div id="dailyNumpad" class="sudoku-numpad" style="display:flex; justify-content:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;"></div>
+
+                <div id="dailyResultBanner" style="display:none; padding:1rem; border-radius:10px; text-align:center; margin-top:0.75rem;"></div>
+            }
+        </section>
+
+        <!-- SAĞ: Aylık Günlük Sudoku Takvimi -->
+        <aside class="divan-corner-box ottoman-frame tier-panel">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div class="tier-header" style="margin-bottom:0.85rem;">
+                <div>
+                    <h2 style="font-size:1.25rem; color:var(--gold-bright); margin:0;">🗓️ @monthName</h2>
+                    <span style="font-size:0.78rem; color:var(--text-muted);">Yeşil ✓ çözüldü • Kırmızı ✕ başarısız</span>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; gap:0.4rem; margin-bottom:0.85rem;">
+                <a asp-controller="Oyunhane" asp-action="DailySudoku" asp-route-year="@prevMonth.Year" asp-route-month="@prevMonth.Month" class="btn-ottoman-outline" style="padding:0.3rem 0.65rem; font-size:0.78rem;">← Önceki</a>
+                <a asp-controller="Oyunhane" asp-action="DailySudoku" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month" class="btn-ottoman-outline" style="padding:0.3rem 0.65rem; font-size:0.78rem;">Sonraki →</a>
+            </div>
+
+            @if (!isAuth)
+            {
+                <div style="padding:1.5rem 0.8rem; text-align:center; color:var(--text-muted); font-size:0.88rem;">
+                    Aylık takvimini görmek için giriş yap.
+                </div>
+            }
+            else
+            {
+                <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:0.3rem; text-align:center; font-size:0.72rem; color:var(--text-muted); margin-bottom:0.35rem;">
+                    <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div>Paz</div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:0.3rem;">
+                    @for (var e = 0; e < firstDayOffset; e++)
+                    {
+                        <div></div>
+                    }
+                    @foreach (var d in calendar)
+                    {
+                        var isToday = d.Date.Date == Model.PuzzleDate.Date;
+                        var bg = d.Status switch
+                        {
+                            "Completed" => "rgba(16,185,129,0.25)",
+                            "Failed" => "rgba(239,68,68,0.25)",
+                            _ => "rgba(255,255,255,0.04)"
+                        };
+                        var sym = d.Status switch
+                        {
+                            "Completed" => "✓",
+                            "Failed" => "✕",
+                            _ => "·"
+                        };
+                        <div title="@d.Date.ToString("dd.MM.yyyy")" style="padding:0.4rem 0.15rem; border-radius:6px; background:@bg; border:1px solid @(isToday ? "var(--gold-bright)" : "rgba(255,255,255,0.08)"); text-align:center;">
+                            <div style="font-size:0.75rem;">@d.Day</div>
+                            <div style="font-size:0.82rem; font-weight:700; color:@(d.Status == "Completed" ? "#34d399" : d.Status == "Failed" ? "#f87171" : "var(--text-muted)");">@sym</div>
+                        </div>
+                    }
+                </div>
+            }
+        </aside>
+    </div>
+
+    <!-- Günlük Sudoku — Günün En İyileri (İlk 10) Liderlik Tablosu -->
+    <section class="divan-corner-box ottoman-frame" style="padding:1.45rem; margin-top:1.75rem;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+            <div>
+                <h2 style="font-family:var(--font-serif); font-size:1.45rem; color:var(--gold-bright); margin:0;">
+                    🏆 @L["DailySudoku_LeaderboardTitle"]
+                </h2>
+                <p style="margin:0.2rem 0 0; font-size:0.84rem; color:var(--text-muted);">
+                    @L["DailySudoku_LeaderboardSubtitle"]
+                </p>
+            </div>
+            <span class="badge-ottoman">@Model.PuzzleDate.ToString("dd.MM.yyyy") • @Model.DifficultyLabel</span>
+        </div>
+
+        <div class="divan-table-responsive">
+            <table class="daily-sudoku-lb-table">
+                <thead>
+                    <tr>
+                        <th>@L["DailySudoku_ColRank"]</th>
+                        <th>@L["DailySudoku_ColPlayer"]</th>
+                        <th>@L["DailySudoku_ColDifficulty"]</th>
+                        <th>@L["DailySudoku_ColMistakes"]</th>
+                        <th>@L["DailySudoku_ColTime"]</th>
+                        <th style="text-align:right;">@L["DailySudoku_ColScore"]</th>
+                    </tr>
+                </thead>
+                <tbody id="dailySudokuLeaderboardBody">
+                    @if (!todayLeaderboard.Any())
+                    {
+                        <tr>
+                            <td colspan="6" style="text-align:center; padding:1.5rem; color:var(--text-muted);">
+                                @L["DailySudoku_LeaderboardEmpty"]
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var row in todayLeaderboard)
+                        {
+                            var mins = row.ElapsedSeconds / 60;
+                            var secs = row.ElapsedSeconds % 60;
+                            <tr class="@(row.IsCurrentUser ? "is-current-player" : "")">
+                                <td><strong style="color:var(--gold-bright);">#@row.Rank</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:0.55rem;">
+                                        <span class="daily-lb-avatar" style="background:@row.AvatarBg;" aria-hidden="true">@row.AvatarIcon</span>
+                                        <span style="font-weight:600;">@row.PlayerName</span>
+                                        @if (row.IsFlawless)
+                                        {
+                                            <span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;" title="Kusursuz Çözüm">✦ 0 Hata</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>@row.DifficultyLabel</td>
+                                <td><span style="color:@(row.MistakeCount == 0 ? "#34d399" : "#fbbf24"); font-weight:600;">@row.MistakeCount/3</span></td>
+                                <td style="font-family:monospace;">@mins.ToString("00"):@secs.ToString("00")</td>
+                                <td style="text-align:right; font-weight:700; color:var(--gold-bright);">@row.Score</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/games/daily-sudoku.js" asp-append-version="true"></script>
+}

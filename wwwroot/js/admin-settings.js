@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateLivePreview = () => {
         const blurVal = blurRangeInput ? (blurRangeInput.value || 0) : 0;
         const opacityVal = (opacityRangeInput ? opacityRangeInput.value : 75) / 100;
-        const darkImg = (darkBgInput ? darkBgInput.value.trim() : '') || '/images/divan-hero-bg.jpg';
+        const darkImg = (darkBgInput ? darkBgInput.value.trim() : '') || '/images/divan-hero-bg.webp';
         const lightImg = (lightBgInput ? lightBgInput.value.trim() : '') || darkImg;
         const activeImg = previewTheme === 'dark' ? darkImg : lightImg;
 
@@ -128,6 +128,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (resetLogoBtn) {
         resetLogoBtn.addEventListener('click', () => selectLogo(''));
     }
+
+    const bindColorSync = (pickerId, textId) => {
+        const picker = document.getElementById(pickerId);
+        const text = document.getElementById(textId);
+        if (!picker || !text) return;
+        picker.addEventListener('change', () => { text.value = picker.value; });
+        text.addEventListener('input', () => {
+            if (/^#[0-9a-fA-F]{6}$/.test(text.value.trim())) {
+                picker.value = text.value.trim();
+            }
+        });
+    };
+    bindColorSync('darkColorPicker', 'darkColorText');
+    bindColorSync('lightColorPicker', 'lightColorText');
 
     document.querySelectorAll('.selected').forEach((el) => {
         el.style.borderColor = 'var(--gold-bright)';

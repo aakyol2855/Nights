@@ -443,4 +443,146 @@
   <data name="Tasniflow_RemoveAvatarBtn" xml:space="preserve"><value>Resmi Kaldır</value></data>
   <data name="Tasniflow_CancelBtn" xml:space="preserve"><value>İptal</value></data>
   <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Kaydet</value></data>
+
+  <data name="Nav_Articles" xml:space="preserve">
+    <value>Yazılar</value>
+  </data>
+  <data name="Nav_Flashcards" xml:space="preserve">
+    <value>Dil Kartları</value>
+  </data>
+  <data name="Nav_Profile" xml:space="preserve">
+    <value>Hesabım &amp; Profil</value>
+  </data>
+  <data name="Footer_Desc" xml:space="preserve">
+    <value>Abdulvahab (Vahap) Akyol'un teknik projelerini, canlı demo laboratuvarını, okuma notlarını ve strateji oyunlarını bir araya getiren kişisel dijital arşivi.</value>
+  </data>
+  <data name="Footer_Sections" xml:space="preserve">
+    <value>Site İçi Bölümler</value>
+  </data>
+  <data name="Footer_Contact" xml:space="preserve">
+    <value>İletişim &amp; Sosyal Ağlar</value>
+  </data>
+  <data name="Footer_Projects" xml:space="preserve">
+    <value>Projeler (İmalathane)</value>
+  </data>
+  <data name="Footer_Games" xml:space="preserve">
+    <value>Oyunhane &amp; Mübareze</value>
+  </data>
+  <data name="Footer_DailyPuzzle" xml:space="preserve">
+    <value>Günlük Bulmaca</value>
+  </data>
+  <data name="Footer_DailySudoku" xml:space="preserve">
+    <value>Günlük Sudoku</value>
+  </data>
+  <data name="Footer_Articles" xml:space="preserve">
+    <value>Notlar &amp; Yazılar</value>
+  </data>
+  <data name="Footer_Flashcards" xml:space="preserve">
+    <value>Dil Kartları</value>
+  </data>
+  <data name="Footer_Memories" xml:space="preserve">
+    <value>Anılar &amp; Hatıra Defteri</value>
+  </data>
+  <data name="Footer_Notes" xml:space="preserve">
+    <value>Günlük &amp; Not Defteri</value>
+  </data>
+  <data name="Footer_Email" xml:space="preserve">
+    <value>E-posta / İletişim</value>
+  </data>
+  <data name="Footer_Rss" xml:space="preserve">
+    <value>RSS Akışı</value>
+  </data>
+  <data name="Games_DailySudoku" xml:space="preserve">
+    <value>Günlük Sudoku &amp; Takvim</value>
+  </data>
+  <data name="Games_Sudoku1v1" xml:space="preserve">
+    <value>Sudoku 1v1 Canlı Yarış</value>
+  </data>
+  <data name="Games_Tabu" xml:space="preserve">
+    <value>Tabu (Tek / Çoklu Cihaz)</value>
+  </data>
+  <data name="Games_Vampire" xml:space="preserve">
+    <value>Vampir Köylü (4-12 Kişi)</value>
+  </data>
+  <data name="Games_DailyPuzzleBadge" xml:space="preserve">
+    <value>GÜNÜN BULMACASI • 1 DAKİKA</value>
+  </data>
+  <data name="Games_DailyPuzzleBtn" xml:space="preserve">
+    <value>Günlük Bulmacayı Çöz</value>
+  </data>
+  <data name="Games_MubarezeTopWinners" xml:space="preserve">
+    <value>Mübareze — En Çok Galibiyet (İlk 10)</value>
+  </data>
+  <data name="Games_DailyPuzzleFastest" xml:space="preserve">
+    <value>Günlük Bulmaca — En Hızlılar (İlk 10)</value>
+  </data>
+  <data name="DailySudoku_Title" xml:space="preserve">
+    <value>Günlük Sudoku</value>
+  </data>
+  <data name="DailySudoku_Streak" xml:space="preserve">
+    <value>Seri</value>
+  </data>
+  <data name="DailySudoku_Days" xml:space="preserve">
+    <value>gün</value>
+  </data>
+  <data name="DailySudoku_OneAttemptRule" xml:space="preserve">
+    <value>Günde 1 Deneme (Maks. 3 Hata)</value>
+  </data>
+  <data name="DailySudoku_LeaderboardTitle" xml:space="preserve">
+    <value>Günlük Sudoku — Günün En İyileri (İlk 10)</value>
+  </data>
+  <data name="DailySudoku_LeaderboardSubtitle" xml:space="preserve">
+    <value>Sıralama: En az hata, eşitlikte en kısa süre ve en yüksek puan.</value>
+  </data>
+  <data name="DailySudoku_ColRank" xml:space="preserve">
+    <value>Sıra</value>
+  </data>
+  <data name="DailySudoku_ColPlayer" xml:space="preserve">
+    <value>Oyuncu</value>
+  </data>
+  <data name="DailySudoku_ColDifficulty" xml:space="preserve">
+    <value>Zorluk</value>
+  </data>
+  <data name="DailySudoku_ColMistakes" xml:space="preserve">
+    <value>Hata</value>
+  </data>
+  <data name="DailySudoku_ColTime" xml:space="preserve">
+    <value>Süre</value>
+  </data>
+  <data name="DailySudoku_ColScore" xml:space="preserve">
+    <value>Puan</value>
+  </data>
+  <data name="DailySudoku_LeaderboardEmpty" xml:space="preserve">
+    <value>Bugün henüz tamamlanmış Günlük Sudoku yok. İlk sırayı sen kap!</value>
+  </data>
+  <data name="SudokuDuel_Title" xml:space="preserve">
+    <value>Sudoku 1v1 Canlı Yarış</value>
+  </data>
+  <data name="SudokuDuel_Subtitle" xml:space="preserve">
+    <value>Aynı tahtada canlı yarış! Rakibinin ilerleme yüzdesini ve hatalarını anlık takip et.</value>
+  </data>
+  <data name="Profile_Eyebrow" xml:space="preserve">
+    <value>KULLANICI PROFİLİ &amp; BAŞARIMLAR</value>
+  </data>
+  <data name="Profile_Title" xml:space="preserve">
+    <value>Hesabım</value>
+  </data>
+  <data name="Profile_Subtitle" xml:space="preserve">
+    <value>Avatarını seç, Oyunhane istatistiklerini ve Günlük Sudoku takvimini takip et.</value>
+  </data>
+  <data name="Profile_SaveBtn" xml:space="preserve">
+    <value>Profili Kaydet</value>
+  </data>
+  <data name="Profile_ChangePassword" xml:space="preserve">
+    <value>Şifre Değiştir</value>
+  </data>
+  <data name="Profile_Achievements" xml:space="preserve">
+    <value>Başarımlar</value>
+  </data>
+  <data name="Profile_CalendarTitle" xml:space="preserve">
+    <value>Günlük Sudoku Takvimi</value>
+  </data>
+  <data name="Profile_SummaryTitle" xml:space="preserve">
+    <value>Oyunhane Özeti</value>
+  </data>
 </root>

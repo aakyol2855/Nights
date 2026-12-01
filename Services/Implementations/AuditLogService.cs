@@ -13,6 +13,27 @@ public sealed partial class AuditLogService : IAuditLogService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger<AuditLogService> _logger;
 
+    public static readonly TimeZoneInfo TurkeyTimeZone = ResolveTurkeyTimeZone();
+
+    private static TimeZoneInfo ResolveTurkeyTimeZone()
+    {
+        foreach (var id in new[] { "Europe/Istanbul", "Turkey Standard Time" })
+        {
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+            catch (TimeZoneNotFoundException) { }
+            catch (InvalidTimeZoneException) { }
+        }
+        return TimeZoneInfo.CreateCustomTimeZone("TRT", TimeSpan.FromHours(3), "Turkey Time", "Turkey Time");
+    }
+
+    public static DateTime ToTurkeyTime(DateTime utcTime)
+    {
+        var utc = utcTime.Kind == DateTimeKind.Utc
+            ? utcTime
+            : DateTime.SpecifyKind(utcTime, DateTimeKind.Utc);
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, TurkeyTimeZone);
+    }
+
     [GeneratedRegex(@"(?i)(password|parola|sifre|turnstiletoken|token|secret|secret_key|api_key|auth_token|cookie)\s*[:=]\s*([^\s,;]+)")]
     private static partial Regex SensitiveParamRegex();
 
@@ -123,13 +144,15 @@ public sealed partial class AuditLogService : IAuditLogService
 
         if (filter.FromDate.HasValue)
         {
-            var fromUtc = DateTime.SpecifyKind(filter.FromDate.Value.Date, DateTimeKind.Utc);
+            var localStart = DateTime.SpecifyKind(filter.FromDate.Value.Date, DateTimeKind.Unspecified);
+            var fromUtc = TimeZoneInfo.ConvertTimeToUtc(localStart, TurkeyTimeZone);
             query = query.Where(x => x.TimestampUtc >= fromUtc);
         }
 
         if (filter.ToDate.HasValue)
         {
-            var toExclusiveUtc = DateTime.SpecifyKind(filter.ToDate.Value.Date.AddDays(1), DateTimeKind.Utc);
+            var localEndExclusive = DateTime.SpecifyKind(filter.ToDate.Value.Date.AddDays(1), DateTimeKind.Unspecified);
+            var toExclusiveUtc = TimeZoneInfo.ConvertTimeToUtc(localEndExclusive, TurkeyTimeZone);
             query = query.Where(x => x.TimestampUtc < toExclusiveUtc);
         }
 

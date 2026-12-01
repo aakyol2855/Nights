@@ -323,11 +323,89 @@
     }
 }
 
+/* Günlük Sudoku & 1v1 Canlı Düello Bağımsız Tahta & Hücre Stilleri */
+#dailySudokuBoard.sudoku-board,
+#duelBoard.sudoku-board {
+    width: 100%;
+    max-width: min(100%, 486px);
+    aspect-ratio: 1 / 1;
+    border: 2.5px solid var(--gold-primary);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--bg-input);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 14px var(--gold-glow);
+}
+
+#dailySudokuBoard .sudoku-cell,
+#duelBoard .sudoku-cell {
+    background: transparent;
+    border-top: none;
+    border-left: none;
+    padding: 0;
+}
+
+#dailySudokuBoard .sudoku-cell.box-right,
+#duelBoard .sudoku-cell.box-right {
+    border-right: 2px solid var(--gold-primary);
+}
+
+#dailySudokuBoard .sudoku-cell.box-bottom,
+#duelBoard .sudoku-cell.box-bottom {
+    border-bottom: 2px solid var(--gold-primary);
+}
+
+#dailySudokuBoard .sudoku-cell.is-given,
+#duelBoard .sudoku-cell.is-given {
+    background: rgba(197, 160, 89, 0.08);
+    color: var(--gold-bright);
+    font-weight: 700;
+}
+
+#dailySudokuBoard .sudoku-cell.is-selected,
+#duelBoard .sudoku-cell.is-selected {
+    background: rgba(212, 175, 55, 0.28);
+    box-shadow: inset 0 0 0 2px var(--gold-bright);
+}
+
+#dailySudokuBoard .sudoku-cell.is-error,
+#duelBoard .sudoku-cell.is-error {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fca5a5;
+}
+
+#dailyNumpad .sudoku-num-btn,
+#duelNumpad .sudoku-num-btn {
+    min-width: 40px;
+    min-height: 44px;
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+
 @media (max-width: 480px) {
     .sudoku-stage-card {
-        padding: 1rem 0.75rem;
+        padding: 1rem 0.65rem;
     }
     .sudoku-tools {
         grid-template-columns: repeat(2, 1fr);
+    }
+    .sudoku-hud {
+        gap: 0.4rem;
+    }
+    .sudoku-hud-item {
+        padding: 0.4rem 0.35rem;
+    }
+    .sudoku-hud-value {
+        font-size: 1.02rem;
+    }
+    .sudoku-cell {
+        font-size: clamp(0.95rem, 4.2vw, 1.35rem);
+    }
+    #dailyNumpad .sudoku-num-btn,
+    #duelNumpad .sudoku-num-btn {
+        min-width: 32px;
+        min-height: 38px;
+        padding: 0.35rem 0.25rem;
+        font-size: 1rem;
     }
 }

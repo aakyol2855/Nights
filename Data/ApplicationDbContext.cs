@@ -36,6 +36,13 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<DailyPuzzle> DailyPuzzles => Set<DailyPuzzle>();
     public DbSet<DailyPuzzleAttempt> DailyPuzzleAttempts => Set<DailyPuzzleAttempt>();
 
+    // Oyunhane Genişlemesi & Gelişmiş Profil
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+    public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+    public DbSet<DailySudokuAttempt> DailySudokuAttempts => Set<DailySudokuAttempt>();
+    public DbSet<GameRoomStat> GameRoomStats => Set<GameRoomStat>();
+    public DbSet<TabooCard> TabooCards => Set<TabooCard>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

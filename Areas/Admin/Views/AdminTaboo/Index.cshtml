@@ -1,0 +1,69 @@
+@model List<Nights.Models.Entities.TabooCard>
+@{
+    ViewData["Title"] = "Tabu Kart Yönetimi";
+}
+
+<div class="admin-card" style="margin-bottom:1.25rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+            <h2 style="margin:0; font-size:1.3rem;">🎴 Tabu Kart Yönetimi</h2>
+            <p style="margin:0.2rem 0 0; color:#94a3b8; font-size:0.86rem;">Toplam @Model.Count kart kayıtlı. Yeni Türkçe Tabu kartları ekleyebilir veya mevcut kartları silebilirsiniz.</p>
+        </div>
+        <a href="/Oyunhane/Play/tabu" target="_blank" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem; font-size:0.84rem;">🎮 Tabu Oyununu Aç ↗</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string ok)
+    {
+        <div style="padding:0.75rem 1rem; border-radius:8px; background:rgba(16,185,129,0.16); color:#6ee7b7; margin-bottom:1rem;">✅ @ok</div>
+    }
+    @if (TempData["ErrorMessage"] is string err)
+    {
+        <div style="padding:0.75rem 1rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5; margin-bottom:1rem;">⚠️ @err</div>
+    }
+
+    <form asp-area="Admin" asp-controller="AdminTaboo" asp-action="Create" method="post" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0.65rem;">
+        @Html.AntiForgeryToken()
+        <input name="word" class="divan-input" placeholder="Ana Kelime *" required maxlength="80" />
+        <input name="category" class="divan-input" placeholder="Kategori (Genel, Tarih...)" value="Genel" maxlength="40" />
+        <input name="f1" class="divan-input" placeholder="Yasak Kelime 1 *" required maxlength="60" />
+        <input name="f2" class="divan-input" placeholder="Yasak Kelime 2 *" required maxlength="60" />
+        <input name="f3" class="divan-input" placeholder="Yasak Kelime 3 *" required maxlength="60" />
+        <input name="f4" class="divan-input" placeholder="Yasak Kelime 4 *" required maxlength="60" />
+        <input name="f5" class="divan-input" placeholder="Yasak Kelime 5 *" required maxlength="60" />
+        <button type="submit" class="btn-divan-primary" style="padding:0.6rem 1rem;">+ Kart Ekle</button>
+    </form>
+</div>
+
+<div class="admin-card">
+    <div style="overflow-x:auto;">
+        <table class="admin-table" style="width:100%; border-collapse:collapse; font-size:0.86rem;">
+            <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.12); text-align:left; color:#94a3b8;">
+                    <th style="padding:0.65rem;">#</th>
+                    <th style="padding:0.65rem;">Ana Kelime</th>
+                    <th style="padding:0.65rem;">Kategori</th>
+                    <th style="padding:0.65rem;">Yasak Kelimeler</th>
+                    <th style="padding:0.65rem; text-align:right;">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                        <td style="padding:0.6rem; color:#94a3b8;">@c.Id</td>
+                        <td style="padding:0.6rem; font-weight:700; color:#f8fafc;">@c.Word</td>
+                        <td style="padding:0.6rem;"><span class="badge-ottoman" style="font-size:0.72rem;">@c.Category</span></td>
+                        <td style="padding:0.6rem; color:#fca5a5;">@c.Forbidden1, @c.Forbidden2, @c.Forbidden3, @c.Forbidden4, @c.Forbidden5</td>
+                        <td style="padding:0.6rem; text-align:right;">
+                            <form asp-area="Admin" asp-controller="AdminTaboo" asp-action="Delete" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <button type="submit" style="background:rgba(239,68,68,0.18); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); border-radius:6px; padding:0.25rem 0.65rem; cursor:pointer;">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

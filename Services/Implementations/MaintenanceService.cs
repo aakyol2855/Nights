@@ -173,8 +173,15 @@ public sealed partial class MaintenanceService : IMaintenanceService
             .Select(m => m.ImageFileName)
             .ToListAsync(ct);
 
+        var articleScanFiles = await _context.ArticleNotes
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(a => a.OptionalScanImagePath != null && a.OptionalScanImagePath != "")
+            .Select(a => a.OptionalScanImagePath!)
+            .ToListAsync(ct);
+
         var referencedSet = new HashSet<string>(
-            referencedFiles.Where(f => !string.IsNullOrWhiteSpace(f)).Select(Path.GetFileName)!,
+            referencedFiles.Concat(articleScanFiles).Where(f => !string.IsNullOrWhiteSpace(f)).Select(Path.GetFileName)!,
             StringComparer.OrdinalIgnoreCase);
 
         foreach (var folder in new[] { "pending", "approved", "trash" })
@@ -185,6 +192,7 @@ public sealed partial class MaintenanceService : IMaintenanceService
             foreach (var filePath in Directory.EnumerateFiles(dir))
             {
                 var fileName = Path.GetFileName(filePath);
+                if (fileName.Equals(".gitkeep", StringComparison.OrdinalIgnoreCase)) continue;
                 if (!referencedSet.Contains(fileName))
                 {
                     var fi = new FileInfo(filePath);
@@ -206,6 +214,7 @@ public sealed partial class MaintenanceService : IMaintenanceService
             foreach (var filePath in Directory.EnumerateFiles(_tempImagesPath))
             {
                 var fi = new FileInfo(filePath);
+                if (fi.Name.Equals(".gitkeep", StringComparison.OrdinalIgnoreCase)) continue;
                 if (fi.LastWriteTimeUtc < tempCutoff)
                 {
                     result.Add(new OrphanFileItemDto
@@ -225,7 +234,8 @@ public sealed partial class MaintenanceService : IMaintenanceService
     private string? ResolveOrphanFilePath(string folder, string fileName)
     {
         var safeFile = Path.GetFileName(fileName);
-        if (string.IsNullOrWhiteSpace(safeFile) || safeFile is "." or "..") return null;
+        if (string.IsNullOrWhiteSpace(safeFile) || safeFile is "." or ".." || safeFile.Equals(".gitkeep", StringComparison.OrdinalIgnoreCase))
+            return null;
 
         var targetRoot = folder switch
         {
