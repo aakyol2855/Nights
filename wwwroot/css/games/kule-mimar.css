@@ -302,3 +302,73 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* Mobil Kompakt Tek Satır Üst Barı (< 768px) */
+.km-mobile-bar {
+    display: none;
+    width: 100%;
+    max-width: 420px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: var(--radius-sm);
+    background: rgba(10, 20, 38, 0.92);
+    border: 1.5px solid var(--gold-border);
+    font-size: 0.78rem;
+}
+
+.km-mobile-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+}
+
+.km-mobile-stat span {
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.km-mobile-stat strong {
+    color: var(--gold-bright);
+    font-family: var(--font-serif);
+    font-size: 0.95rem;
+}
+
+.km-mobile-next-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.km-mobile-pause-btn {
+    padding: 0.3rem 0.6rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--gold-border);
+    background: var(--bg-surface);
+    color: var(--gold-bright);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 767px) {
+    .km-hud-bar {
+        display: none;
+    }
+    .km-mobile-bar {
+        display: flex;
+    }
+    .km-canvas-wrap {
+        max-width: 420px;
+        aspect-ratio: 420 / 640;
+    }
+    .km-top-controls {
+        justify-content: center;
+    }
+    .km-action-btns {
+        margin-left: 0;
+    }
+}

@@ -15,6 +15,10 @@
 
     const W = 1120;
     const H = 630;
+    const MOBILE_W = 420;
+    const MOBILE_H = 640;
+    const FIXED_STEP_MS = 1000 / 60;
+    const MAX_FRAME_DELTA_MS = 20;
     const COLS = 10;
     const BLOCK_SIZE = 34; // 10 sütun * 34px = 340px tam şaft genişliği
     const SHAFT_WIDTH = COLS * BLOCK_SIZE;
@@ -22,6 +26,10 @@
     const SHAFT_RIGHT = SHAFT_LEFT + SHAFT_WIDTH; // 730
     const SHAFT_CENTER = SHAFT_LEFT + SHAFT_WIDTH / 2; // 560
     const COL_W = 28;
+    const MOBILE_VIEW_X = Math.round(SHAFT_CENTER - MOBILE_W / 2); // 350 -> şaft + 2 sütun tam ekran!
+
+    let isMobileViewport = window.innerWidth < 768;
+    let physicsAccumMs = 0;
 
     const CELL = BLOCK_SIZE;
     const HITBOX_INSET = 1.5; // Fiziksel çarpışma kutusu BLOCK_SIZE - 3 (sıfır kenar sıkışması)
@@ -202,6 +210,23 @@
                     </div>
                 </div>
 
+                <!-- Mobil Kompakt Tek Satır Üst Bar (< 768px) -->
+                <div class="km-mobile-bar" id="kmMobileBar">
+                    <div class="km-mobile-stat">
+                        <span>Skor</span>
+                        <strong id="kmMobScore">0</strong>
+                    </div>
+                    <div class="km-mobile-stat">
+                        <span>Yükseklik</span>
+                        <strong id="kmMobHeight">0.0 m</strong>
+                    </div>
+                    <div class="km-mobile-next-wrap">
+                        <span style="font-size:0.62rem; color:var(--text-muted); text-transform:uppercase;">Sıradaki</span>
+                        <canvas id="kmMobileNextCanvas" width="46" height="28"></canvas>
+                    </div>
+                    <button type="button" id="kmMobPauseBtn" class="km-mobile-pause-btn">⏸</button>
+                </div>
+
                 <div class="km-canvas-wrap">
                     <div id="kmToastBanner" class="km-toast-banner"></div>
                     <canvas id="kmCanvas" class="km-canvas" width="${W}" height="${H}"></canvas>
@@ -265,6 +290,7 @@
 
         document.getElementById('kmStartBtn')?.addEventListener('click', startNewGame);
         document.getElementById('kmPauseBtn')?.addEventListener('click', togglePause);
+        document.getElementById('kmMobPauseBtn')?.addEventListener('click', togglePause);
         document.getElementById('kmResumeBtn')?.addEventListener('click', togglePause);
         document.getElementById('kmRestartBtn')?.addEventListener('click', startNewGame);
         document.getElementById('kmPauseRestartBtn')?.addEventListener('click', startNewGame);
@@ -331,52 +357,108 @@
         }
     }
 
+    function syncViewportMode() {
+        const nextMobile = window.innerWidth < 768;
+        isMobileViewport = nextMobile;
+        const canvas = document.getElementById('kmCanvas');
+        if (canvas) {
+            const targetW = isMobileViewport ? MOBILE_W : W;
+            const targetH = isMobileViewport ? MOBILE_H : H;
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
+        }
+        render();
+        drawMobileNextPreview();
+    }
+
     function bindCanvasGestures() {
         const canvas = document.getElementById('kmCanvas');
         if (!canvas) return;
 
-        canvas.addEventListener('pointerdown', (e) => {
+        const beginDrag = (clientX, clientY, id) => {
             if (!running || paused || !activeBody) return;
             pointer.active = true;
-            pointer.id = e.pointerId;
-            pointer.startX = e.clientX;
-            pointer.startY = e.clientY;
+            pointer.id = id;
+            pointer.startX = clientX;
+            pointer.startY = clientY;
             pointer.accumX = 0;
             pointer.startTime = performance.now();
             pointer.moved = false;
-            canvas.setPointerCapture(e.pointerId);
-        });
+        };
 
-        canvas.addEventListener('pointermove', (e) => {
-            if (!pointer.active || e.pointerId !== pointer.id || !running || paused || !activeBody) return;
+        const moveDrag = (clientX, clientY) => {
+            if (!pointer.active || !running || paused || !activeBody) return;
             const rect = canvas.getBoundingClientRect();
-            const scaleX = W / Math.max(1, rect.width);
-            const totalDx = (e.clientX - pointer.startX) * scaleX;
-            const totalDy = e.clientY - pointer.startY;
+            const logicalW = isMobileViewport ? MOBILE_W : W;
+            const scaleX = logicalW / Math.max(1, rect.width);
+            const totalDx = (clientX - pointer.startX) * scaleX;
+            const totalDy = clientY - pointer.startY;
 
             if (Math.abs(totalDx) > 8 || Math.abs(totalDy) > 8) pointer.moved = true;
 
-            const stepsNeeded = Math.trunc((totalDx - pointer.accumX) / GRID_STEP);
+            const stepsNeeded = Math.trunc((totalDx - pointer.accumX) / BLOCK_SIZE);
             if (stepsNeeded !== 0) {
-                stepActiveHorizontal(stepsNeeded > 0 ? 1 : -1);
-                pointer.accumX += (stepsNeeded > 0 ? 1 : -1) * GRID_STEP;
+                const dir = stepsNeeded > 0 ? 1 : -1;
+                stepActiveHorizontal(dir);
+                pointer.accumX += dir * BLOCK_SIZE;
             }
             if (totalDy > 48) {
                 fastDropActive();
                 pointer.active = false;
             }
-        });
+        };
 
-        const endPointer = (e) => {
-            if (!pointer.active || e.pointerId !== pointer.id) return;
+        const finishDrag = () => {
+            if (!pointer.active) return;
             const dt = performance.now() - pointer.startTime;
             if (!pointer.moved && dt < 240) rotateActive();
             pointer.active = false;
             pointer.id = null;
         };
 
-        canvas.addEventListener('pointerup', endPointer);
-        canvas.addEventListener('pointercancel', endPointer);
+        // Mobil dokunmatik olaylarda sayfa kaydırmasını kesin engelle (passive: false + preventDefault)
+        canvas.addEventListener('touchstart', (e) => {
+            if (!running || paused) return;
+            e.preventDefault();
+            const t = e.touches[0];
+            if (t) beginDrag(t.clientX, t.clientY, t.identifier);
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (!running || paused) return;
+            e.preventDefault();
+            const t = e.touches[0];
+            if (t) moveDrag(t.clientX, t.clientY);
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', (e) => {
+            if (!running || paused) return;
+            e.preventDefault();
+            finishDrag();
+        }, { passive: false });
+
+        // Masaüstü fare sürükleme desteği
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'touch') return;
+            beginDrag(e.clientX, e.clientY, e.pointerId);
+            canvas.setPointerCapture(e.pointerId);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'touch' || e.pointerId !== pointer.id) return;
+            moveDrag(e.clientX, e.clientY);
+        });
+        canvas.addEventListener('pointerup', (e) => {
+            if (e.pointerType === 'touch' || e.pointerId !== pointer.id) return;
+            finishDrag();
+        });
+        canvas.addEventListener('pointercancel', () => {
+            pointer.active = false;
+            pointer.id = null;
+        });
+
+        window.addEventListener('resize', syncViewportMode);
     }
 
     function stopStepRepeat() {
@@ -475,13 +557,18 @@
         World.add(engine.world, pedestalBodies);
 
         const clampSettledVelocities = () => {
-            for (const b of settledBodies) {
+            const list = activeBody ? [...settledBodies, activeBody] : settledBodies;
+            for (const b of list) {
                 if (b.isStatic) continue;
                 let vx = b.velocity.x;
                 let vy = b.velocity.y;
                 let changed = false;
 
-                if (vy < -0.5) { vy = 0; changed = true; }
+                if (vy < 0) {
+                    vx *= 0.8;
+                    vy = 0;
+                    changed = true;
+                }
                 const spd = Math.hypot(vx, vy);
                 if (spd > MAX_SPEED) {
                     const ratio = MAX_SPEED / spd;
@@ -620,7 +707,8 @@
 
         if (activeCol === prevCol) return;
         const obstacles = [...pedestalBodies, ...settledBodies];
-        if (Query.collides(activeBody, obstacles).length > 0) {
+        const regionHits = Query.region(obstacles, activeBody.bounds);
+        if (regionHits.length > 0 && Query.collides(activeBody, regionHits).length > 0) {
             Body.setPosition(activeBody, prevPos);
             activeCol = prevCol;
             return;
@@ -778,8 +866,8 @@
             }
         }
 
-        // 3. Saf Doğal Matter.js Fizik Adımı
-        Engine.update(engine, dt * 1000);
+        // 3. Sabit Fizik Zaman Adımı (Fixed Timestep: 1000/60 ms — mobil delta sıçraması sıfır!)
+        Engine.update(engine, FIXED_STEP_MS);
 
         // 3b. Oturmuş Blok Kilidi (Anti-Explosion Lock):
         //     Altında destek bulunan ve 500ms boyunca durgun (speed < 0.3) kalan blokları yapıya sabitle!
@@ -968,6 +1056,37 @@
             const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
             const s = String(Math.floor(elapsedSec % 60)).padStart(2, '0');
             tEl.textContent = `${m}:${s}`;
+        }
+
+        // Mobil Kompakt Tek Satır Bar Güncelleme
+        const mobScore = document.getElementById('kmMobScore');
+        const mobHeight = document.getElementById('kmMobHeight');
+        if (mobScore) mobScore.textContent = String(computeScore(false));
+        if (mobHeight) mobHeight.textContent = `${currentHeightM.toFixed(1)} m`;
+        drawMobileNextPreview();
+    }
+
+    function drawMobileNextPreview() {
+        const mc = document.getElementById('kmMobileNextCanvas');
+        if (!mc || !nextQueue) return;
+        const mctx = mc.getContext('2d');
+        if (!mctx) return;
+        mctx.clearRect(0, 0, mc.width, mc.height);
+        const m = nextQueue.mat;
+        const sz = nextQueue.isGiant ? 6 : 8;
+        const mw = m[0].length * sz;
+        const mh = m.length * sz;
+        const ox = (mc.width - mw) / 2;
+        const oy = (mc.height - mh) / 2;
+        for (let r = 0; r < m.length; r++) {
+            for (let c = 0; c < m[0].length; c++) {
+                if (!m[r][c]) continue;
+                mctx.fillStyle = nextQueue.style.base;
+                mctx.fillRect(ox + c * sz, oy + r * sz, sz - 1, sz - 1);
+                mctx.strokeStyle = nextQueue.style.gold;
+                mctx.lineWidth = 0.7;
+                mctx.strokeRect(ox + c * sz, oy + r * sz, sz - 1, sz - 1);
+            }
         }
     }
 
@@ -1404,7 +1523,14 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        ctx.clearRect(0, 0, W, H);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        // Mobilde (<768px) kamerayı doğrudan iki İznik sütunu arasındaki kule şaftına odakla!
+        if (isMobileViewport) {
+            ctx.translate(-MOBILE_VIEW_X, 0);
+        }
+
         drawBackground(ctx);
 
         ctx.save();
@@ -1436,16 +1562,26 @@
         drawWaterAndSplashes(ctx);
         ctx.restore();
 
-        drawConceptSideCards(ctx);
+        // Masaüstünde sahne içi altın HUD kartlarını çiz; mobilde üst HTML bar kullanılır
+        if (!isMobileViewport) {
+            drawConceptSideCards(ctx);
+        }
+        ctx.restore();
     }
 
     function loop(ts) {
         if (!running || paused) return;
         if (!lastTs) lastTs = ts;
-        const dt = Math.min(0.033, (ts - lastTs) / 1000);
+        const clampedMs = Math.min(MAX_FRAME_DELTA_MS, Math.max(0, ts - lastTs));
         lastTs = ts;
+        physicsAccumMs += clampedMs;
 
-        stepSimulation(dt);
+        let substeps = 0;
+        while (physicsAccumMs >= FIXED_STEP_MS && substeps < 2) {
+            stepSimulation(FIXED_STEP_MS / 1000);
+            physicsAccumMs -= FIXED_STEP_MS;
+            substeps += 1;
+        }
         render();
 
         if (running && !paused) rafId = requestAnimationFrame(loop);
@@ -1489,6 +1625,7 @@
             baseSpd: 5 + (i % 3) * 3
         }));
         lastTs = 0;
+        physicsAccumMs = 0;
 
         initWorld(mode !== 'race');
         document.getElementById('kmOverlay')?.classList.add('is-hidden');
@@ -1568,5 +1705,5 @@
     updateModeDescription();
     nextQueue = pickRandomNextPiece();
     initWorld(false);
-    render();
+    syncViewportMode();
 })();
