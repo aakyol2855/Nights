@@ -41,6 +41,11 @@ public sealed class ProfileDashboardViewModel
     public int TabooPlayed { get; init; }
     public int TabooWins { get; init; }
 
+    // Kule-i Mimar & Genel Toplam
+    public int KuleMimarBestScore { get; init; }
+    public int KuleMimarPlayed { get; init; }
+    public int TotalGameScore { get; init; }
+
     // Başarımlar & Günlük Sudoku Aylık Takvim
     public List<UserAchievement> Achievements { get; init; } = new();
     public List<DailySudokuCalendarDayDto> MonthlyCalendar { get; init; } = new();

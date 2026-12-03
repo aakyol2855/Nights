@@ -48,3 +48,4 @@ const NightsApp = (() => {
         notify: showToast
     };
 })();
+window.NightsApp = NightsApp;

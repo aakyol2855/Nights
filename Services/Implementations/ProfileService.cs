@@ -123,6 +123,7 @@ public sealed class ProfileService : IProfileService
 
         var sudokuScores = scores.Where(s => s.GameSlug == "sudoku").ToList();
         var mubarezeScores = scores.Where(s => s.GameSlug == "mubareze").ToList();
+        var kuleScores = scores.Where(s => s.GameSlug == "kule-mimar").ToList();
         var bestPuzzleMs = await _context.DailyPuzzleAttempts.AsNoTracking()
             .Where(a => a.UserId == userId)
             .OrderBy(a => a.ElapsedMilliseconds)
@@ -165,6 +166,10 @@ public sealed class ProfileService : IProfileService
             VampireWins = vampStats.Count(r => r.IsWin),
             TabooPlayed = tabuStats.Count,
             TabooWins = tabuStats.Count(r => r.IsWin),
+
+            KuleMimarBestScore = kuleScores.Any() ? kuleScores.Max(s => s.Score) : 0,
+            KuleMimarPlayed = kuleScores.Count,
+            TotalGameScore = scores.Sum(s => s.Score),
 
             Achievements = achievements,
             MonthlyCalendar = calendar,

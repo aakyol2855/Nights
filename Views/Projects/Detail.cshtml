@@ -8,7 +8,7 @@
     ViewData["OgType"] = "article";
     var isDockerDemo = Model.Project.IsDemoEnabled && !string.IsNullOrWhiteSpace(Model.Project.DockerImageName);
     var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User);
-    var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
+    var turnstileSiteKey = Configuration["Turnstile:SiteKey"] ?? Configuration["CloudflareTurnstile:SiteKey"] ?? string.Empty;
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var projectJsonLd = System.Text.Json.JsonSerializer.Serialize(new
     {

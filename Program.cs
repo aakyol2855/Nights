@@ -158,6 +158,7 @@ builder.Services.AddSingleton<IGameModule, SudokuGameModule>();
 builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
 builder.Services.AddSingleton<IGameModule, TabooGameModule>();
 builder.Services.AddSingleton<IGameModule, VampireGameModule>();
+builder.Services.AddSingleton<IGameModule, KuleMimarGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
 builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
@@ -307,7 +308,7 @@ app.Use(async (context, next) =>
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
     context.Response.Headers.Append("X-Permitted-Cross-Domain-Policies", "none");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-    context.Response.Headers.Append("Permissions-Policy", "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()");
+    context.Response.Headers.Append("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
 
     if (!isLiveDemoProxy)
     {

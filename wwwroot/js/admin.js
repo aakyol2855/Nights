@@ -2,6 +2,38 @@
  * Nights - Admin Yönetim Paneli Modülü
  * Onaylama, reddetme, proje silme ve kullanıcı yetki yönetimi
  */
+(() => {
+    const fallbackApp = {
+        getToken() {
+            const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+            return tokenInput ? tokenInput.value : '';
+        },
+        notify(message, isError = false) {
+            let toast = document.getElementById('app-toast') || document.getElementById('nights-toast-container');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'app-toast';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = message || '';
+            toast.style.position = 'fixed';
+            toast.style.bottom = '1.5rem';
+            toast.style.right = '1.5rem';
+            toast.style.padding = '0.85rem 1.25rem';
+            toast.style.borderRadius = '8px';
+            toast.style.color = '#fff';
+            toast.style.zIndex = '9999';
+            toast.style.background = isError ? '#dc2626' : '#0f766e';
+            toast.style.display = 'block';
+            clearTimeout(window.__adminToastTimer);
+            window.__adminToastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4500);
+        }
+    };
+    if (!window.NightsApp) {
+        window.NightsApp = fallbackApp;
+    }
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
     // Mobil Sidebar Aç/Kapat
     const sidebarToggle = document.getElementById('adminSidebarToggleBtn');

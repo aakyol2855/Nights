@@ -1,9 +1,9 @@
 @page
 @model Nights.Areas.Identity.Pages.Account.LoginModel
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @{
     ViewData["Title"] = L["Auth_LoginPageTitle"];
-    var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
+    var turnstileSiteKey = TurnstileService.SiteKey;
 }
 
 <div class="divan-auth-wrapper">
@@ -82,9 +82,12 @@
             </div>
 
             <!-- Cloudflare Turnstile CAPTCHA -->
-            <div class="divan-turnstile-box">
-                <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
-            </div>
+            @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
+            {
+                <div class="divan-turnstile-box">
+                    <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
+                </div>
+            }
 
             <!-- Giriş Butonu -->
             <button id="login-submit" type="submit" class="btn-divan-primary divan-auth-submit">
@@ -117,5 +120,8 @@
 </div>
 
 @section Scripts {
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
+    {
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    }
 }

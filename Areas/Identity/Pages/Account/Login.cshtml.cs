@@ -104,7 +104,10 @@ public class LoginModel : PageModel
         if (!isTurnstileValid)
         {
             _logger.LogWarning("[Auth-Security] Giriş ekranında Turnstile doğrulaması başarısız oldu. IP: {Ip}", remoteIp);
-            ModelState.AddModelError(string.Empty, "Güvenlik doğrulaması (Turnstile) başarısız oldu veya süresi doldu. Lütfen tekrar deneyin.");
+            var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
+            ModelState.AddModelError(string.Empty, isEn
+                ? "Security verification failed, please try again."
+                : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin.");
             return Page();
         }
 

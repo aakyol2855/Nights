@@ -1,6 +1,41 @@
 (() => {
     'use strict';
 
+    // 1. Profil Düzenle & Şifre Değiştir Modal Yönetimi
+    const openModal = (id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('active');
+    };
+    const closeModal = (id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+    };
+
+    document.getElementById('openEditProfileModalBtn')?.addEventListener('click', () => openModal('editProfileModal'));
+    document.getElementById('openChangePassModalBtn')?.addEventListener('click', () => openModal('changePassModal'));
+
+    document.querySelectorAll('[data-close-profile-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-close-profile-modal');
+            if (targetId) closeModal(targetId);
+        });
+    });
+
+    ['editProfileModal', 'changePassModal'].forEach((id) => {
+        const backdrop = document.getElementById(id);
+        backdrop?.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeModal(id);
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeModal('editProfileModal');
+            closeModal('changePassModal');
+        }
+    });
+
+    // 2. Karakter Avatarı Seçici
     const buttons = document.querySelectorAll('.avatar-choice-btn');
     const hiddenInput = document.getElementById('avatarKeyInput');
     const preview = document.getElementById('profileAvatarPreview');
@@ -24,10 +59,7 @@
             }
 
             buttons.forEach((other) => {
-                const active = other === btn;
-                other.classList.toggle('is-selected', active);
-                other.style.borderColor = active ? 'var(--gold-bright)' : 'rgba(255,255,255,0.12)';
-                other.style.background = active ? 'rgba(212,175,55,0.16)' : 'rgba(255,255,255,0.03)';
+                other.classList.toggle('is-selected', other === btn);
             });
         });
     });

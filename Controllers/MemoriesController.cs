@@ -114,7 +114,10 @@ public class MemoriesController : Controller
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
         // Cloudflare Turnstile Bot Doğrulaması
-        var isTurnstileValid = await _turnstileService.VerifyTokenAsync(model.TurnstileToken, ip);
+        var turnstileToken = !string.IsNullOrWhiteSpace(model.TurnstileToken)
+            ? model.TurnstileToken
+            : Request.Form["cf-turnstile-response"].ToString();
+        var isTurnstileValid = await _turnstileService.VerifyTokenAsync(turnstileToken, ip);
         if (!isTurnstileValid)
         {
             _logger.LogWarning("[MemoriesController] Turnstile bot doğrulaması başarısız oldu. IP: {Ip}", ip);
@@ -125,7 +128,14 @@ public class MemoriesController : Controller
                 logLevel: "Warning",
                 ipAddress: ip,
                 component: "MemoriesController");
-            return Json(new { success = false, message = "Güvenlik doğrulaması (Turnstile) başarısız oldu veya süresi doldu." });
+            var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
+            return Json(new
+            {
+                success = false,
+                message = isEn
+                    ? "Security verification failed, please try again."
+                    : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin."
+            });
         }
 
         if (model.File == null || model.File.Length == 0)
@@ -235,6 +245,22 @@ public class MemoriesController : Controller
                 .Select(e => e.ErrorMessage)
                 .FirstOrDefault() ?? "Geçersiz yorum verisi.";
             return Json(new { success = false, message = firstError });
+        }
+
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var turnstileToken = Request.Form["cf-turnstile-response"].ToString();
+        var isTurnstileValid = await _turnstileService.VerifyTokenAsync(turnstileToken, ip);
+        if (!isTurnstileValid)
+        {
+            _logger.LogWarning("[MemoriesController] Yorum gönderiminde Turnstile doğrulaması başarısız oldu. IP: {Ip}", ip);
+            var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
+            return Json(new
+            {
+                success = false,
+                message = isEn
+                    ? "Security verification failed, please try again."
+                    : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin."
+            });
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;

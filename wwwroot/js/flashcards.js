@@ -29,10 +29,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const prevBtn = document.getElementById('fcPrevBtn');
     const nextBtn = document.getElementById('fcNextBtn');
 
+    const lblCard = dataEl.dataset.lblCard || 'Kart';
+    const lblMastered = dataEl.dataset.lblMastered || '✓ Öğrenildi';
+    const lblHard = dataEl.dataset.lblHard || '⚡ Zorlandım';
+    const lblReview = dataEl.dataset.lblReview || '✦ Tekrar Listesi';
+    const lblSaveFailed = dataEl.dataset.lblSaveFailed || 'Kayıt başarısız.';
+    const lblConnError = dataEl.dataset.lblConnError || 'Sunucuya bağlanılamadı.';
+
     const statusLabel = (s) => {
-        if (s === 'Mastered') return '✓ Öğrenildi';
-        if (s === 'Hard') return '⚡ Zorlandım';
-        return '✦ Tekrar Listesi';
+        if (s === 'Mastered') return lblMastered;
+        if (s === 'Hard') return lblHard;
+        return lblReview;
     };
 
     const renderCard = () => {
@@ -40,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isFlipped = false;
         if (cardInner) cardInner.classList.remove('is-flipped');
 
-        if (counterEl) counterEl.textContent = `Kart ${idx + 1} / ${deck.length}`;
+        if (counterEl) counterEl.textContent = `${lblCard} ${idx + 1} / ${deck.length}`;
         if (statusEl) statusEl.textContent = statusLabel(item.UserStatus);
         if (frontMetaEl) frontMetaEl.textContent = `${item.FlagIcon || ''} ${item.LanguageName} • ${item.Category}`;
         if (frontTextEl) frontTextEl.textContent = item.FrontWordOrPhrase || '';
@@ -105,10 +112,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     idx = (idx + 1) % deck.length;
                     renderCard();
                 } else {
-                    NightsApp.notify(res.message || 'Kayıt başarısız.', true);
+                    NightsApp.notify(res.message || lblSaveFailed, true);
                 }
             } catch {
-                NightsApp.notify('Sunucuya bağlanılamadı.', true);
+                NightsApp.notify(lblConnError, true);
             } finally {
                 btn.disabled = false;
             }

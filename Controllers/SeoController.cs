@@ -45,4 +45,18 @@ public class SeoController : Controller
         var markdown = await _seoService.BuildLlmsTxtAsync(baseUrl, ct);
         return Content(markdown, "text/plain", Encoding.UTF8);
     }
+
+    [HttpGet("/.well-known/security.txt")]
+    [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Any)]
+    public IActionResult SecurityTxt()
+    {
+        var baseUrl = _seoService.GetCanonicalBaseUrl(Request);
+        var expires = DateTime.UtcNow.AddYears(1).ToString("yyyy-MM-ddTHH:mm:ssZ");
+        var content =
+            "Contact: mailto:iletisim@aakyol.com.tr\n" +
+            $"Expires: {expires}\n" +
+            "Preferred-Languages: tr, en\n" +
+            $"Canonical: {baseUrl}/.well-known/security.txt\n";
+        return Content(content, "text/plain", Encoding.UTF8);
+    }
 }

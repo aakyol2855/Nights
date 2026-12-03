@@ -1,54 +1,230 @@
 @model Nights.Services.Interfaces.ProfileDashboardViewModel
+@using Nights.Services.Implementations
 @{
-    ViewData["Title"] = "Hesabım & Profil";
+    ViewData["Title"] = L["Profile_Title"];
     var currentAvatar = Model.AvatarCatalog.FirstOrDefault(a => a.Key == Model.AvatarKey) ?? Model.AvatarCatalog.First();
     var monthDate = new DateTime(Model.CalendarYear, Model.CalendarMonth, 1);
     var prevMonth = monthDate.AddMonths(-1);
     var nextMonth = monthDate.AddMonths(1);
-    var monthName = monthDate.ToString("MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
-    var firstDayOffset = ((int)monthDate.DayOfWeek + 6) % 7; // Pazartesi = 0
+    var monthName = monthDate.ToString("MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture);
+    var firstDayOffset = ((int)monthDate.DayOfWeek + 6) % 7;
+    var todayTr = AuditLogService.ToTurkeyTime(DateTime.UtcNow).Date;
+
+    var totalSudokuSolved = Model.SudokuEasyCount + Model.SudokuMediumCount + Model.SudokuHardCount + Model.SudokuImpossibleCount;
+    var unlockedKeys = Model.Achievements.Select(a => a.BadgeKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    var allBadges = new (string Key, string Icon, string Title, string Desc)[]
+    {
+        ("kusursuz-zihin", "🧠", "Kusursuz Zihin", "Hiç hata yapmadan bir Sudoku tamamla."),
+        ("duello-ustasi", "⚔", "Düello Ustası", "Sudoku 1v1 canlı yarışında zafer kazan."),
+        ("gece-avcisi", "🦇", "Gece Avcısı", "Vampir Köylü oyununda kazanan tarafta yer al."),
+        ("kelime-buyucusu", "🎴", "Kelime Büyücüsü", "Tabu oyununda takımınla zafere ulaş."),
+        ("yedi-gunluk-seri", "🔥", "7 Günlük Seri", "7 gün üst üste Günlük Sudoku çöz."),
+        ("mimar-ustasi", "🕌", "Kule Mimarı", "Kule-i Mimar'da kule inşa ederek skor kaydet.")
+    };
+    var kuleUnlocked = Model.KuleMimarBestScore > 0;
 }
 
-<section class="divan-section-header" style="margin-bottom:1.5rem;">
-    <span class="divan-eyebrow">✦ @L["Profile_Eyebrow"] ✦</span>
-    <h1 class="divan-page-title">@L["Profile_Title"]</h1>
-    <p class="divan-page-subtitle">@L["Profile_Subtitle"]</p>
-</section>
+<div class="divan-profile-shell">
+    @if (TempData["SuccessMessage"] is string okMsg)
+    {
+        <div class="divan-profile-alert is-success">✅ @okMsg</div>
+    }
+    @if (TempData["ErrorMessage"] is string errMsg)
+    {
+        <div class="divan-profile-alert is-error">⚠️ @errMsg</div>
+    }
 
-@if (TempData["SuccessMessage"] is string okMsg)
-{
-    <div class="divan-alert-success" style="margin-bottom:1rem; padding:0.85rem 1.1rem; border-radius:10px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.4); color:#6ee7b7;">
-        ✅ @okMsg
-    </div>
-}
-@if (TempData["ErrorMessage"] is string errMsg)
-{
-    <div class="divan-alert-error" style="margin-bottom:1rem; padding:0.85rem 1.1rem; border-radius:10px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.4); color:#fca5a5;">
-        ⚠️ @errMsg
-    </div>
-}
+    <!-- 1. ÜST PROFİL BAŞLIK KARTI (BANNER) -->
+    <section class="divan-corner-box ottoman-frame divan-profile-banner">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
 
-<div class="divan-profile-grid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:1.25rem; margin-bottom:1.5rem;">
-    <!-- Sol Kart: Profil & Avatar Seçici -->
-    <div class="divan-card" style="padding:1.4rem;">
-        <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1.2rem;">
-            <div id="profileAvatarPreview"
-                 style="width:68px; height:68px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; background:@currentAvatar.BgGradient; border:2px solid var(--gold-bright); box-shadow:0 6px 18px rgba(0,0,0,0.35); overflow:hidden; flex-shrink:0;">
-                <span class="avatar-preview-emoji">@currentAvatar.Icon</span>
+        <div class="divan-profile-banner-left">
+            <div class="divan-profile-hero-avatar" style="background:@currentAvatar.BgGradient;">
+                <span aria-hidden="true">@currentAvatar.Icon</span>
             </div>
-            <div>
-                <h2 style="margin:0; font-size:1.2rem; color:var(--gold-bright);">@Model.UserName</h2>
-                <div style="font-size:0.85rem; color:var(--text-muted);">@Model.Email</div>
-                <div style="font-size:0.8rem; color:#93c5fd; margin-top:0.2rem;">Seçili Avatar: <strong id="selectedAvatarLabel">@currentAvatar.Label</strong></div>
+            <div class="divan-profile-identity">
+                <div class="divan-profile-name-row">
+                    <h1>@Model.UserName</h1>
+                    <span class="badge-ottoman">@currentAvatar.Icon @currentAvatar.Label</span>
+                </div>
+                <div class="divan-profile-email">@Model.Email</div>
+                <p class="divan-profile-bio">
+                    @(string.IsNullOrWhiteSpace(Model.Bio)
+                        ? "DİVAN Oyunhane oyuncusu — strateji, mantık ve mimari meydan okumalar."
+                        : Model.Bio)
+                </p>
+                <div class="divan-profile-meta-pills">
+                    <span class="profile-meta-pill">🏆 Toplam Skor: <strong>@Model.TotalGameScore</strong></span>
+                    <span class="profile-meta-pill">🏅 Rozetler: <strong>@(Model.Achievements.Count + (kuleUnlocked && !unlockedKeys.Contains("mimar-ustasi") ? 1 : 0)) / @allBadges.Length</strong></span>
+                    <span class="profile-meta-pill">🔥 Günlük Seri: <strong>@Model.DailySudokuStreak gün</strong></span>
+                </div>
             </div>
+        </div>
+
+        <div class="divan-profile-banner-actions">
+            <button type="button" id="openEditProfileModalBtn" class="btn-divan-primary">
+                <span>✎ Profili Düzenle</span>
+            </button>
+            <button type="button" id="openChangePassModalBtn" class="btn-ottoman-outline">
+                <span>🔐 @L["Profile_ChangePassword"]</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- 2. İSTATİSTİK ŞERİDİ (4'LÜ KOMPAKT KPI KARTLARI) -->
+    <section class="divan-profile-kpi-grid">
+        <div class="divan-corner-box divan-kpi-card">
+            <div class="divan-kpi-icon">🔢</div>
+            <div class="divan-kpi-label">Sudoku</div>
+            <div class="divan-kpi-value">@totalSudokuSolved <span class="divan-kpi-unit">çözüm</span></div>
+            <div class="divan-kpi-sub">Hatasız: <strong>@Model.SudokuFlawlessCount</strong> • Hata: @Model.SudokuTotalMistakes • 1v1: @Model.SudokuDuelWins G/@Model.SudokuDuelLosses M</div>
+        </div>
+
+        <div class="divan-corner-box divan-kpi-card">
+            <div class="divan-kpi-icon">⚔</div>
+            <div class="divan-kpi-label">Mübareze</div>
+            <div class="divan-kpi-value">@Model.MubarezeWins <span class="divan-kpi-unit">zafer</span></div>
+            <div class="divan-kpi-sub">
+                Günlük Bulmaca: <strong>@(Model.DailyPuzzleBestMs.HasValue ? $"{(Model.DailyPuzzleBestMs.Value / 1000.0):0.0} sn" : "Henüz yok")</strong>
+            </div>
+        </div>
+
+        <div class="divan-corner-box divan-kpi-card">
+            <div class="divan-kpi-icon">🎭</div>
+            <div class="divan-kpi-label">Tabu &amp; Vampir Köylü</div>
+            <div class="divan-kpi-value">@(Model.TabooWins + Model.VampireWins) <span class="divan-kpi-unit">galibiyet</span></div>
+            <div class="divan-kpi-sub">🎴 Tabu: @Model.TabooWins/@Model.TabooPlayed • 🧛 Vampir: @Model.VampireWins/@Model.VampirePlayed</div>
+        </div>
+
+        <div class="divan-corner-box divan-kpi-card">
+            <div class="divan-kpi-icon">🕌</div>
+            <div class="divan-kpi-label">Kule-i Mimar</div>
+            <div class="divan-kpi-value">@Model.KuleMimarBestScore <span class="divan-kpi-unit">puan</span></div>
+            <div class="divan-kpi-sub">
+                @(Model.KuleMimarPlayed > 0 ? $"{Model.KuleMimarPlayed} kule inşası" : "İlk kuleni hemen inşa et!")
+                • <a href="/Oyunhane/Play/kule-mimar" style="color:var(--gold-bright);">Oyna →</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. BAŞARIM KOLEKSİYONU & KOMPAKT GÜNLÜK SUDOKU TAKVİMİ (YAN YANA 2 SÜTUN) -->
+    <section class="divan-profile-lower-grid">
+        <!-- Sol Sütun: Başarım Koleksiyonu -->
+        <div class="divan-corner-box ottoman-frame divan-profile-panel">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div class="divan-panel-head">
+                <h2>🏅 @L["Profile_Achievements"]</h2>
+                <span class="badge-ottoman">@(Model.Achievements.Count + (kuleUnlocked && !unlockedKeys.Contains("mimar-ustasi") ? 1 : 0)) / @allBadges.Length</span>
+            </div>
+
+            <div class="divan-achievements-grid">
+                @foreach (var b in allBadges)
+                {
+                    var isUnlocked = unlockedKeys.Contains(b.Key) || (b.Key == "mimar-ustasi" && kuleUnlocked);
+                    <div class="divan-ach-card @(isUnlocked ? "is-unlocked" : "is-locked")">
+                        <div class="divan-ach-icon" aria-hidden="true">@(isUnlocked ? b.Icon : "🔒")</div>
+                        <div class="divan-ach-body">
+                            <div class="divan-ach-title">@b.Title</div>
+                            <div class="divan-ach-desc">@b.Desc</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Sağ Sütun: Kompakt Günlük Sudoku Mini Takvimi -->
+        <aside class="divan-corner-box ottoman-frame divan-profile-panel divan-mini-cal-panel">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+
+            <div class="divan-mini-cal-header">
+                <div>
+                    <h2>📅 @L["Profile_CalendarTitle"]</h2>
+                    <div class="divan-mini-cal-month">@monthName</div>
+                </div>
+                <div class="divan-mini-cal-nav">
+                    <a asp-controller="Profile" asp-action="Index" asp-route-year="@prevMonth.Year" asp-route-month="@prevMonth.Month" class="btn-ottoman-outline" title="Önceki Ay">‹</a>
+                    <a asp-controller="Profile" asp-action="Index" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month" class="btn-ottoman-outline" title="Sonraki Ay">›</a>
+                </div>
+            </div>
+
+            <div class="divan-mini-cal-weekdays">
+                <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+            </div>
+
+            <div class="divan-mini-cal-grid">
+                @for (var empty = 0; empty < firstDayOffset; empty++)
+                {
+                    <div class="divan-mini-cal-cell is-empty"></div>
+                }
+                @foreach (var day in Model.MonthlyCalendar)
+                {
+                    var isToday = day.Date.Date == todayTr;
+                    var stateClass = day.Status switch
+                    {
+                        "Completed" => "is-completed",
+                        "Failed" => "is-failed",
+                        _ => ""
+                    };
+                    <div class="divan-mini-cal-cell @stateClass @(isToday ? "is-today" : "")"
+                         title="@day.Date.ToString("dd.MM.yyyy") @(string.IsNullOrEmpty(day.Difficulty) ? "" : $"({day.Difficulty})")">
+                        <span class="cal-day-num">@day.Day</span>
+                        <span class="cal-day-dot"></span>
+                    </div>
+                }
+            </div>
+
+            <div class="divan-mini-cal-legend">
+                <span><i class="legend-dot is-ok"></i> Çözüldü</span>
+                <span><i class="legend-dot is-fail"></i> Hata</span>
+                <span><i class="legend-dot is-today"></i> Bugün</span>
+            </div>
+
+            <a href="/Oyunhane/GunlukSudoku" class="btn-divan-primary" style="width:100%; justify-content:center; margin-top:0.85rem;">
+                <span>Bugünün Sudokusunu Oyna →</span>
+            </a>
+        </aside>
+    </section>
+</div>
+
+<!-- MODAL 1: PROFİLİ DÜZENLE (KARAKTER AVATARI & BİYOGRAFİ) -->
+<div id="editProfileModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editProfileModalTitle">
+    <div class="divan-corner-box ottoman-frame divan-profile-modal-card">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div class="divan-modal-head">
+            <h3 id="editProfileModalTitle">✎ Profili Düzenle</h3>
+            <button type="button" class="btn-ottoman-outline divan-modal-close-btn" data-close-profile-modal="editProfileModal" aria-label="Kapat">✕</button>
         </div>
 
         <form asp-controller="Profile" asp-action="UpdateProfile" method="post">
             @Html.AntiForgeryToken()
             <input type="hidden" name="avatarKey" id="avatarKeyInput" value="@Model.AvatarKey" />
 
-            <label style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:0.55rem;">Hazır Avatar Seç (Disk yüklemesiz)</label>
-            <div class="avatar-picker-grid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:0.55rem; margin-bottom:1rem;">
+            <div class="divan-modal-avatar-preview-row">
+                <div id="profileAvatarPreview" class="divan-modal-avatar-circle" style="background:@currentAvatar.BgGradient;">
+                    <span class="avatar-preview-emoji">@currentAvatar.Icon</span>
+                </div>
+                <div>
+                    <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Karakter Avatarı</div>
+                    <div id="selectedAvatarLabel" style="font-size:1.1rem; font-weight:700; color:var(--gold-bright);">@currentAvatar.Label</div>
+                </div>
+            </div>
+
+            <div class="avatar-picker-grid">
                 @foreach (var av in Model.AvatarCatalog)
                 {
                     var isSelected = av.Key == Model.AvatarKey;
@@ -57,141 +233,58 @@
                             data-avatar-key="@av.Key"
                             data-avatar-label="@av.Label"
                             data-avatar-icon="@av.Icon"
-                            data-avatar-bg="@av.BgGradient"
-                            style="display:flex; flex-direction:column; align-items:center; gap:0.25rem; padding:0.55rem 0.3rem; border-radius:10px; border:2px solid @(isSelected ? "var(--gold-bright)" : "rgba(255,255,255,0.12)"); background:@(isSelected ? "rgba(212,175,55,0.16)" : "rgba(255,255,255,0.03)"); cursor:pointer; color:var(--text-main);">
-                        <span style="width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.35rem; background:@av.BgGradient;">@av.Icon</span>
-                        <span style="font-size:0.74rem;">@av.Label</span>
+                            data-avatar-bg="@av.BgGradient">
+                        <span class="avatar-choice-badge" style="background:@av.BgGradient;">@av.Icon</span>
+                        <span class="avatar-choice-name">@av.Label</span>
                     </button>
                 }
             </div>
 
-            <div style="margin-bottom:1rem;">
-                <label for="bioInput" style="display:block; font-size:0.85rem; color:var(--text-muted); margin-bottom:0.35rem;">Kısa Biyografi (Opsiyonel)</label>
-                <textarea id="bioInput" name="bio" rows="3" maxlength="280" class="divan-input" placeholder="Kendinden kısaca bahset..." style="width:100%;">@Model.Bio</textarea>
+            <div class="form-group" style="margin-bottom:1.15rem;">
+                <label for="bioInput" class="form-label">Kısa Biyografi</label>
+                <textarea id="bioInput" name="bio" rows="3" maxlength="280" class="form-control" placeholder="Kendinden kısaca bahset...">@Model.Bio</textarea>
             </div>
 
-            <button type="submit" class="btn-ottoman-primary" style="width:100%;">💾 @L["Profile_SaveBtn"]</button>
+            <div class="divan-modal-actions">
+                <button type="button" class="btn-ottoman-outline" data-close-profile-modal="editProfileModal">İptal</button>
+                <button type="submit" class="btn-divan-primary">💾 @L["Profile_SaveBtn"]</button>
+            </div>
         </form>
     </div>
-
-    <!-- Sağ Kart: Şifre Değiştir & Hızlı İstatistikler -->
-    <div style="display:flex; flex-direction:column; gap:1.25rem;">
-        <div class="divan-card" style="padding:1.4rem;">
-            <h3 style="margin:0 0 0.9rem; color:var(--gold-bright); font-size:1.05rem;">🏆 @L["Profile_SummaryTitle"]</h3>
-            <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:0.65rem;">
-                <div style="padding:0.7rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-                    <div style="font-size:0.75rem; color:var(--text-muted);">Sudoku (Kolay/Orta/Zor/İmk.)</div>
-                    <div style="font-size:1.1rem; font-weight:700; color:var(--gold-bright);">@Model.SudokuEasyCount / @Model.SudokuMediumCount / @Model.SudokuHardCount / @Model.SudokuImpossibleCount</div>
-                </div>
-                <div style="padding:0.7rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-                    <div style="font-size:0.75rem; color:var(--text-muted);">Hatasız Sudoku / Toplam Hata</div>
-                    <div style="font-size:1.1rem; font-weight:700; color:#6ee7b7;">@Model.SudokuFlawlessCount <span style="color:var(--text-muted); font-weight:400;">/ @Model.SudokuTotalMistakes</span></div>
-                </div>
-                <div style="padding:0.7rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-                    <div style="font-size:0.75rem; color:var(--text-muted);">Sudoku 1v1 (G / M)</div>
-                    <div style="font-size:1.1rem; font-weight:700; color:#93c5fd;">@Model.SudokuDuelWins G — @Model.SudokuDuelLosses M</div>
-                </div>
-                <div style="padding:0.7rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-                    <div style="font-size:0.75rem; color:var(--text-muted);">Günlük Sudoku Serisi</div>
-                    <div style="font-size:1.1rem; font-weight:700; color:#fbbf24;">🔥 @Model.DailySudokuStreak gün</div>
-                </div>
-                <div style="padding:0.7rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-                    <div style="font-size:0.75rem; color:var(--text-muted);">Mübareze Zafer / Bulmaca</div>
-                    <div style="font-size:1.1rem; font-weight:700;">@Model.MubarezeWins @(Model.DailyPuzzleBestMs.HasValue ? $"({(Model.DailyPuzzleBestMs.Value / 1000.0):0.0}s)" : "")</div>
-                </div>
-                <div style="padding:0.7rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08);">
-                    <div style="font-size:0.75rem; color:var(--text-muted);">Vampir Köylü / Tabu</div>
-                    <div style="font-size:1.05rem; font-weight:700;">🧛 @Model.VampireWins/@Model.VampirePlayed • 🎴 @Model.TabooWins/@Model.TabooPlayed</div>
-                </div>
-            </div>
-        </div>
-
-        <div class="divan-card" style="padding:1.4rem;">
-            <h3 style="margin:0 0 0.85rem; color:var(--gold-bright); font-size:1.05rem;">🔐 @L["Profile_ChangePassword"]</h3>
-            <form asp-controller="Profile" asp-action="ChangePassword" method="post" style="display:flex; flex-direction:column; gap:0.65rem;">
-                @Html.AntiForgeryToken()
-                <input type="password" name="currentPassword" class="divan-input" placeholder="Mevcut Şifre" required autocomplete="current-password" />
-                <input type="password" name="newPassword" class="divan-input" placeholder="Yeni Şifre (En az 8 karakter, büyük/küçük harf ve rakam)" required autocomplete="new-password" />
-                <input type="password" name="confirmPassword" class="divan-input" placeholder="Yeni Şifre (Tekrar)" required autocomplete="new-password" />
-                <button type="submit" class="btn-ottoman-outline">Şifreyi Güncelle</button>
-            </form>
-        </div>
-    </div>
 </div>
 
-<!-- Başarım Rozetleri -->
-<div class="divan-card" style="padding:1.4rem; margin-bottom:1.5rem;">
-    <h3 style="margin:0 0 0.9rem; color:var(--gold-bright);">🏅 @L["Profile_Achievements"] (@Model.Achievements.Count)</h3>
-    @if (Model.Achievements.Count == 0)
-    {
-        <p style="color:var(--text-muted); margin:0;">Henüz kazanılmış başarım yok. Hatasız Sudoku çözerek, 1v1 düello kazanarak veya 7 günlük seri yaparak rozetlerin kilidini aç!</p>
-    }
-    else
-    {
-        <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:0.75rem;">
-            @foreach (var ach in Model.Achievements)
-            {
-                <div style="padding:0.85rem; border-radius:10px; background:rgba(212,175,55,0.1); border:1px solid rgba(212,175,55,0.35); display:flex; align-items:center; gap:0.7rem;">
-                    <span style="font-size:1.6rem;">@ach.Icon</span>
-                    <div>
-                        <div style="font-weight:700; color:var(--gold-bright); font-size:0.92rem;">@ach.Title</div>
-                        <div style="font-size:0.78rem; color:var(--text-muted);">@ach.Description</div>
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+<!-- MODAL 2: ŞİFRE DEĞİŞTİR -->
+<div id="changePassModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="changePassModalTitle">
+    <div class="divan-corner-box ottoman-frame divan-profile-modal-card" style="max-width:460px;">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
 
-<!-- Aylık Günlük Sudoku Takvimi -->
-<div class="divan-card" style="padding:1.4rem;">
-    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:1rem;">
-        <div>
-            <h3 style="margin:0; color:var(--gold-bright);">📅 @L["Profile_CalendarTitle"] — @monthName</h3>
-            <div style="font-size:0.82rem; color:var(--text-muted);">Yeşil ✓ çözüldü • Kırmızı ✕ 3 hata ile başarısız • Nötr oynanmadı</div>
+        <div class="divan-modal-head">
+            <h3 id="changePassModalTitle">🔐 @L["Profile_ChangePassword"]</h3>
+            <button type="button" class="btn-ottoman-outline divan-modal-close-btn" data-close-profile-modal="changePassModal" aria-label="Kapat">✕</button>
         </div>
-        <div style="display:flex; gap:0.5rem;">
-            <a asp-controller="Profile" asp-action="Index" asp-route-year="@prevMonth.Year" asp-route-month="@prevMonth.Month" class="btn-ottoman-outline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">← Önceki Ay</a>
-            <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-primary" style="padding:0.4rem 0.85rem; font-size:0.85rem;">Bugünün Sudokusu</a>
-            <a asp-controller="Profile" asp-action="Index" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month" class="btn-ottoman-outline" style="padding:0.4rem 0.8rem; font-size:0.85rem;">Sonraki Ay →</a>
-        </div>
-    </div>
 
-    <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:0.4rem; text-align:center; font-size:0.78rem; color:var(--text-muted); margin-bottom:0.4rem;">
-        <div>Pzt</div><div>Sal</div><div>Çar</div><div>Per</div><div>Cum</div><div>Cmt</div><div>Paz</div>
-    </div>
-    <div style="display:grid; grid-template-columns:repeat(7,1fr); gap:0.4rem;">
-        @for (var empty = 0; empty < firstDayOffset; empty++)
-        {
-            <div></div>
-        }
-        @foreach (var day in Model.MonthlyCalendar)
-        {
-            var isToday = day.Date.Date == Nights.Services.Implementations.AuditLogService.ToTurkeyTime(DateTime.UtcNow).Date;
-            var bg = day.Status switch
-            {
-                "Completed" => "rgba(16,185,129,0.22)",
-                "Failed" => "rgba(239,68,68,0.22)",
-                _ => "rgba(255,255,255,0.03)"
-            };
-            var border = day.Status switch
-            {
-                "Completed" => "1px solid rgba(16,185,129,0.55)",
-                "Failed" => "1px solid rgba(239,68,68,0.55)",
-                _ => isToday ? "1px solid var(--gold-bright)" : "1px solid rgba(255,255,255,0.08)"
-            };
-            var symbol = day.Status switch
-            {
-                "Completed" => "✓",
-                "Failed" => "✕",
-                _ => "·"
-            };
-            <div title="@day.Date.ToString("dd.MM.yyyy") @(string.IsNullOrEmpty(day.Difficulty) ? "" : $"({day.Difficulty})")"
-                 style="padding:0.55rem 0.25rem; border-radius:8px; background:@bg; border:@border; text-align:center;">
-                <div style="font-size:0.82rem; font-weight:@(isToday ? "700" : "500");">@day.Day</div>
-                <div style="font-size:0.9rem; font-weight:700; color:@(day.Status == "Completed" ? "#34d399" : day.Status == "Failed" ? "#f87171" : "var(--text-muted)");">@symbol</div>
+        <form asp-controller="Profile" asp-action="ChangePassword" method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-group" style="margin-bottom:0.85rem;">
+                <label for="curPassInput" class="form-label">Mevcut Şifre</label>
+                <input id="curPassInput" type="password" name="currentPassword" class="form-control" required autocomplete="current-password" />
             </div>
-        }
+            <div class="form-group" style="margin-bottom:0.85rem;">
+                <label for="newPassInput" class="form-label">Yeni Şifre</label>
+                <input id="newPassInput" type="password" name="newPassword" class="form-control" placeholder="En az 8 karakter, büyük/küçük harf ve rakam" required autocomplete="new-password" />
+            </div>
+            <div class="form-group" style="margin-bottom:1.25rem;">
+                <label for="confirmPassInput" class="form-label">Yeni Şifre (Tekrar)</label>
+                <input id="confirmPassInput" type="password" name="confirmPassword" class="form-control" required autocomplete="new-password" />
+            </div>
+            <div class="divan-modal-actions">
+                <button type="button" class="btn-ottoman-outline" data-close-profile-modal="changePassModal">İptal</button>
+                <button type="submit" class="btn-divan-primary">Şifreyi Güncelle</button>
+            </div>
+        </form>
     </div>
 </div>
 

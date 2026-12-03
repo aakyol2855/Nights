@@ -585,4 +585,105 @@
   <data name="Profile_SummaryTitle" xml:space="preserve">
     <value>Arcade Summary</value>
   </data>
+
+  <data name="Nav_AdminShort" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Fc_Eyebrow" xml:space="preserve">
+    <value>FLASHCARDS &amp; SPACED REPETITION</value>
+  </data>
+  <data name="Fc_Title" xml:space="preserve">
+    <value>Language Flashcards</value>
+  </data>
+  <data name="Fc_Subtitle" xml:space="preserve">
+    <value>Click on a card to reveal its meaning and example sentence. When signed in, harder cards appear more frequently.</value>
+  </data>
+  <data name="Fc_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Fc_Empty" xml:space="preserve">
+    <value>There are no flashcards in this language or category yet.</value>
+  </data>
+  <data name="Fc_CardLabel" xml:space="preserve">
+    <value>Card</value>
+  </data>
+  <data name="Fc_StatusNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Fc_StatusMastered" xml:space="preserve">
+    <value>✓ Mastered</value>
+  </data>
+  <data name="Fc_StatusHard" xml:space="preserve">
+    <value>⚡ Hard</value>
+  </data>
+  <data name="Fc_StatusReview" xml:space="preserve">
+    <value>✦ Review List</value>
+  </data>
+  <data name="Fc_FlipAria" xml:space="preserve">
+    <value>Click to flip card</value>
+  </data>
+  <data name="Fc_FlipHint" xml:space="preserve">
+    <value>↻ Click card (or press Space) to reveal meaning</value>
+  </data>
+  <data name="Fc_MeaningHeader" xml:space="preserve">
+    <value>MEANING</value>
+  </data>
+  <data name="Fc_PrevBtn" xml:space="preserve">
+    <value>← Previous</value>
+  </data>
+  <data name="Fc_NextBtn" xml:space="preserve">
+    <value>Next →</value>
+  </data>
+  <data name="Fc_RateAgain" xml:space="preserve">
+    <value>↺ Ask Again</value>
+  </data>
+  <data name="Fc_RateHard" xml:space="preserve">
+    <value>⚡ Hard</value>
+  </data>
+  <data name="Fc_RateMastered" xml:space="preserve">
+    <value>✓ I Know</value>
+  </data>
+  <data name="Fc_LoginToSave" xml:space="preserve">
+    <value>Sign in to save progress</value>
+  </data>
+  <data name="Fc_SaveFailed" xml:space="preserve">
+    <value>Save failed.</value>
+  </data>
+  <data name="Fc_ConnError" xml:space="preserve">
+    <value>Could not connect to server.</value>
+  </data>
+  <data name="Fc_Lang_en" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Fc_Lang_fr" xml:space="preserve">
+    <value>French</value>
+  </data>
+  <data name="Fc_Lang_de" xml:space="preserve">
+    <value>German</value>
+  </data>
+  <data name="Fc_Lang_es" xml:space="preserve">
+    <value>Spanish</value>
+  </data>
+  <data name="Fc_Lang_ar" xml:space="preserve">
+    <value>Arabic</value>
+  </data>
+  <data name="Fc_Cat_DailyConversation" xml:space="preserve">
+    <value>Daily Conversation</value>
+  </data>
+  <data name="Fc_Cat_BusinessSoftware" xml:space="preserve">
+    <value>Business &amp; Software</value>
+  </data>
+  <data name="Fc_Cat_Idioms" xml:space="preserve">
+    <value>Idioms</value>
+  </data>
+  <data name="Fc_Cat_Politeness" xml:space="preserve">
+    <value>Politeness</value>
+  </data>
+  <data name="Fc_Cat_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+
+  <data name="Turnstile_Failed" xml:space="preserve">
+    <value>Security verification failed, please try again.</value>
+  </data>
 </root>

@@ -586,4 +586,105 @@
   <data name="Profile_SummaryTitle" xml:space="preserve">
     <value>Oyunhane Özeti</value>
   </data>
+
+  <data name="Nav_AdminShort" xml:space="preserve">
+    <value>Yönetim</value>
+  </data>
+  <data name="Fc_Eyebrow" xml:space="preserve">
+    <value>DİL KARTLARI &amp; ARALIKLI TEKRAR</value>
+  </data>
+  <data name="Fc_Title" xml:space="preserve">
+    <value>Dil Öğrenme Kartları</value>
+  </data>
+  <data name="Fc_Subtitle" xml:space="preserve">
+    <value>Kartın üzerine tıklayarak anlamını ve örnek cümlesini gör. Giriş yaptıysan zorlandığın kartlar daha sık karşına çıkar.</value>
+  </data>
+  <data name="Fc_All" xml:space="preserve">
+    <value>Tümü</value>
+  </data>
+  <data name="Fc_Empty" xml:space="preserve">
+    <value>Bu dil veya kategoride henüz çalışma kartı bulunmuyor.</value>
+  </data>
+  <data name="Fc_CardLabel" xml:space="preserve">
+    <value>Kart</value>
+  </data>
+  <data name="Fc_StatusNew" xml:space="preserve">
+    <value>Yeni</value>
+  </data>
+  <data name="Fc_StatusMastered" xml:space="preserve">
+    <value>✓ Öğrenildi</value>
+  </data>
+  <data name="Fc_StatusHard" xml:space="preserve">
+    <value>⚡ Zorlandım</value>
+  </data>
+  <data name="Fc_StatusReview" xml:space="preserve">
+    <value>✦ Tekrar Listesi</value>
+  </data>
+  <data name="Fc_FlipAria" xml:space="preserve">
+    <value>Kartı çevirmek için tıklayın</value>
+  </data>
+  <data name="Fc_FlipHint" xml:space="preserve">
+    <value>↻ Anlamını görmek için karta tıkla (veya Boşluk tuşu)</value>
+  </data>
+  <data name="Fc_MeaningHeader" xml:space="preserve">
+    <value>ANLAMI</value>
+  </data>
+  <data name="Fc_PrevBtn" xml:space="preserve">
+    <value>← Önceki</value>
+  </data>
+  <data name="Fc_NextBtn" xml:space="preserve">
+    <value>Sonraki →</value>
+  </data>
+  <data name="Fc_RateAgain" xml:space="preserve">
+    <value>↺ Tekrar Sor</value>
+  </data>
+  <data name="Fc_RateHard" xml:space="preserve">
+    <value>⚡ Zorlandım</value>
+  </data>
+  <data name="Fc_RateMastered" xml:space="preserve">
+    <value>✓ Biliyorum</value>
+  </data>
+  <data name="Fc_LoginToSave" xml:space="preserve">
+    <value>İlerlemeyi kaydetmek için giriş yap</value>
+  </data>
+  <data name="Fc_SaveFailed" xml:space="preserve">
+    <value>Kayıt başarısız.</value>
+  </data>
+  <data name="Fc_ConnError" xml:space="preserve">
+    <value>Sunucuya bağlanılamadı.</value>
+  </data>
+  <data name="Fc_Lang_en" xml:space="preserve">
+    <value>İngilizce</value>
+  </data>
+  <data name="Fc_Lang_fr" xml:space="preserve">
+    <value>Fransızca</value>
+  </data>
+  <data name="Fc_Lang_de" xml:space="preserve">
+    <value>Almanca</value>
+  </data>
+  <data name="Fc_Lang_es" xml:space="preserve">
+    <value>İspanyolca</value>
+  </data>
+  <data name="Fc_Lang_ar" xml:space="preserve">
+    <value>Arapça</value>
+  </data>
+  <data name="Fc_Cat_DailyConversation" xml:space="preserve">
+    <value>Günlük Konuşma</value>
+  </data>
+  <data name="Fc_Cat_BusinessSoftware" xml:space="preserve">
+    <value>İş &amp; Yazılım</value>
+  </data>
+  <data name="Fc_Cat_Idioms" xml:space="preserve">
+    <value>Deyimler</value>
+  </data>
+  <data name="Fc_Cat_Politeness" xml:space="preserve">
+    <value>Nezaket</value>
+  </data>
+  <data name="Fc_Cat_General" xml:space="preserve">
+    <value>Genel</value>
+  </data>
+
+  <data name="Turnstile_Failed" xml:space="preserve">
+    <value>Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin.</value>
+  </data>
 </root>

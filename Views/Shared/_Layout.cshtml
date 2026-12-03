@@ -234,40 +234,16 @@
                         <span>@L["Nav_Flashcards"]</span>
                     </a>
                 </li>
-                <li>
-                    <a asp-area="" asp-controller="Notes" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notes" ? "active" : "")">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        <span>@L["Nav_Journal"]</span>
-                    </a>
-                </li>
-
-                @if (isAuthenticated)
-                {
-                    <li>
-                        <a asp-area="" asp-controller="Tasniflow" asp-action="Index"
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Tasniflow" ? "active" : "")">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M9 11l3 3L22 4"></path>
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                            </svg>
-                            <span>@L["Nav_Tasniflow"]</span>
-                        </a>
-                    </li>
-                }
-
                 @if (isAdmin)
                 {
                     <li>
                         <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" 
-                           class="divan-menu-link divan-admin-pill @(ViewContext.RouteData.Values["area"]?.ToString() == "Admin" ? "active" : "")">
+                           class="divan-menu-link divan-admin-pill @(ViewContext.RouteData.Values["area"]?.ToString() == "Admin" ? "active" : "")"
+                           title="@L["Nav_AdminPanel"]">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
                             </svg>
-                            <span>@L["Nav_AdminPanel"]</span>
+                            <span>@L["Nav_AdminShort"]</span>
                         </a>
                     </li>
                 }
@@ -436,8 +412,6 @@
                     {
                         <li><a href="mailto:@settings.ContactEmail">@L["Footer_Email"]</a></li>
                     }
-                    <li><a href="/Journal/Rss" target="_blank" rel="noopener">@L["Footer_Rss"]</a></li>
-                    <li><a href="/llms.txt" target="_blank" rel="noopener">llms.txt (AI)</a></li>
                 </ul>
             </div>
         </div>

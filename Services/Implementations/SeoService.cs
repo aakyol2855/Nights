@@ -50,12 +50,16 @@ public sealed class SeoService : ISeoService
         {
             resolved = configured.Trim().TrimEnd('/');
         }
+        else if (!_env.IsDevelopment())
+        {
+            // Üretim ortamında iç IP (örn. Tailscale/localhost:5000) sızıntısını önlemek için sabit canonical domain kullanılır
+            resolved = DefaultProductionBaseUrl;
+        }
         else if (request != null && request.Host.HasValue &&
             !request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase) &&
             !request.Host.Host.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase))
         {
-            var scheme = !_env.IsDevelopment() ? "https" : request.Scheme;
-            resolved = $"{scheme}://{request.Host}".TrimEnd('/');
+            resolved = $"{request.Scheme}://{request.Host}".TrimEnd('/');
         }
         else
         {

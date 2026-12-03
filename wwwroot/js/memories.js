@@ -207,8 +207,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const turnstileInput = document.querySelector('[name="cf-turnstile-response"]');
-            const turnstileToken = turnstileInput ? turnstileInput.value : '';
+            const turnstileToken = window.DivanTurnstile
+                ? window.DivanTurnstile.getToken(memoryForm)
+                : (memoryForm.querySelector('[name="cf-turnstile-response"]')?.value || '');
 
             const formData = new FormData();
             if (titleInput && titleInput.value.trim()) {
@@ -244,13 +245,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.success) {
                     NightsApp.notify(data.message, false);
                     memoryForm.reset();
-                    if (window.turnstile) {
-                        try { window.turnstile.reset(); } catch { /* ignore */ }
-                    }
+                    if (window.DivanTurnstile) window.DivanTurnstile.reset(memoryForm);
                     closeMemoryModal();
                     setTimeout(() => window.location.reload(), 1200);
                 } else {
                     NightsApp.notify(data.message || 'Yükleme sırasında hata oluştu.', true);
+                    if (window.DivanTurnstile) window.DivanTurnstile.reset(memoryForm);
                 }
             } catch {
                 NightsApp.notify('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', true);
@@ -452,9 +452,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const commentTurnstileToken = window.DivanTurnstile
+                ? window.DivanTurnstile.getToken(form)
+                : (form.querySelector('[name="cf-turnstile-response"]')?.value || '');
+
             const fd = new FormData();
             fd.append('MemoryId', memoryId);
             fd.append('Content', content);
+            fd.append('cf-turnstile-response', commentTurnstileToken);
             fd.append('__RequestVerificationToken', NightsApp.getToken());
 
             if (btn) btn.disabled = true;
@@ -472,6 +477,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch {
                 NightsApp.notify('Yorum gönderilirken hata oluştu.', true);
             } finally {
+                if (window.DivanTurnstile) window.DivanTurnstile.reset(form);
                 if (btn) btn.disabled = false;
             }
         });

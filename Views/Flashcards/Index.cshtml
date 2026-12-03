@@ -1,19 +1,55 @@
 @model List<Nights.Services.Interfaces.FlashcardStudyItemDto>
 @{
+    ViewData["Title"] = L["Fc_Title"];
     var languages = ViewBag.Languages as List<Nights.Models.Entities.Language> ?? new();
     int? selectedLangId = ViewBag.SelectedLanguageId as int?;
     var categories = ViewBag.Categories as List<string> ?? new();
     string? selectedCategory = ViewBag.SelectedCategory as string;
     bool isAuthenticated = ViewBag.IsAuthenticated is true;
-    var deckJson = System.Text.Json.JsonSerializer.Serialize(Model);
+
+    string LocalizeLang(string code, string fallback) => (code ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "en" => L["Fc_Lang_en"].Value,
+        "fr" => L["Fc_Lang_fr"].Value,
+        "de" => L["Fc_Lang_de"].Value,
+        "es" => L["Fc_Lang_es"].Value,
+        "ar" => L["Fc_Lang_ar"].Value,
+        _ => fallback
+    };
+
+    string LocalizeCategory(string? cat) => (cat ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "günlük konuşma" or "gunluk konusma" => L["Fc_Cat_DailyConversation"].Value,
+        "iş & yazılım" or "is & yazilim" => L["Fc_Cat_BusinessSoftware"].Value,
+        "deyimler" => L["Fc_Cat_Idioms"].Value,
+        "nezaket" => L["Fc_Cat_Politeness"].Value,
+        "genel" => L["Fc_Cat_General"].Value,
+        _ => cat ?? string.Empty
+    };
+
+    var localizedDeck = Model.Select(item => new
+    {
+        item.Id,
+        LanguageName = LocalizeLang(languages.FirstOrDefault(l => l.Name == item.LanguageName)?.Code ?? string.Empty, item.LanguageName),
+        item.FlagIcon,
+        Category = LocalizeCategory(item.Category),
+        item.FrontWordOrPhrase,
+        item.BackMeaning,
+        item.ExampleSentence,
+        item.PronunciationHint,
+        item.DifficultyLevel,
+        item.UserStatus
+    }).ToList();
+
+    var deckJson = System.Text.Json.JsonSerializer.Serialize(localizedDeck);
 }
 
 <div style="max-width: 960px; margin: 1.5rem auto 3.5rem;">
     <div style="text-align: center; margin-bottom: 2rem;">
-        <span class="badge-ottoman">✦ DİL KARTLARI &amp; ARALIKLI TEKRAR ✦</span>
-        <h1 class="divan-page-title" style="margin: 0.45rem 0;">Dil Öğrenme Kartları</h1>
+        <span class="badge-ottoman">✦ @L["Fc_Eyebrow"] ✦</span>
+        <h1 class="divan-page-title" style="margin: 0.45rem 0;">@L["Fc_Title"]</h1>
         <p style="color: var(--text-muted); font-size: 1rem; max-width: 620px; margin: 0 auto;">
-            Kartın üzerine tıklayarak anlamını ve örnek cümlesini gör. Giriş yaptıysan zorlandığın kartlar daha sık karşına çıkar.
+            @L["Fc_Subtitle"]
         </p>
     </div>
 
@@ -25,7 +61,7 @@
             <a asp-controller="Flashcards" asp-action="Index" asp-route-langId="@lang.Id"
                class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")"
                style="padding: 0.48rem 1.1rem; font-size: 0.9rem;">
-                @lang.FlagIcon @lang.Name
+                @lang.FlagIcon @LocalizeLang(lang.Code, lang.Name)
             </a>
         }
     </div>
@@ -37,7 +73,7 @@
             <a asp-controller="Flashcards" asp-action="Index" asp-route-langId="@selectedLangId"
                class="@(string.IsNullOrWhiteSpace(selectedCategory) ? "btn-divan-primary" : "btn-ottoman-outline")"
                style="padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 30px;">
-                Tümü (@Model.Count)
+                @L["Fc_All"] (@Model.Count)
             </a>
             @foreach (var cat in categories)
             {
@@ -45,7 +81,7 @@
                 <a asp-controller="Flashcards" asp-action="Index" asp-route-langId="@selectedLangId" asp-route-category="@cat"
                    class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")"
                    style="padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 30px;">
-                    @cat
+                    @LocalizeCategory(cat)
                 </a>
             }
         </div>
@@ -54,21 +90,30 @@
     @if (!Model.Any())
     {
         <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center;">
-            <p style="color: var(--text-muted); margin: 0;">Bu dil veya kategoride henüz çalışma kartı bulunmuyor.</p>
+            <p style="color: var(--text-muted); margin: 0;">@L["Fc_Empty"]</p>
         </div>
     }
     else
     {
-        <div id="flashcardDeckData" data-deck="@deckJson" data-auth="@(isAuthenticated ? "true" : "false")" hidden></div>
+        <div id="flashcardDeckData"
+             data-deck="@deckJson"
+             data-auth="@(isAuthenticated ? "true" : "false")"
+             data-lbl-card="@L["Fc_CardLabel"]"
+             data-lbl-mastered="@L["Fc_StatusMastered"]"
+             data-lbl-hard="@L["Fc_StatusHard"]"
+             data-lbl-review="@L["Fc_StatusReview"]"
+             data-lbl-save-failed="@L["Fc_SaveFailed"]"
+             data-lbl-conn-error="@L["Fc_ConnError"]"
+             hidden></div>
 
         <!-- İlerleme Çubuğu -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; font-size: 0.88rem; color: var(--text-muted);">
-            <span id="fcCounter">Kart 1 / @Model.Count</span>
-            <span id="fcStatusBadge" class="badge-ottoman" style="font-size: 0.75rem;">Yeni</span>
+            <span id="fcCounter">@L["Fc_CardLabel"] 1 / @Model.Count</span>
+            <span id="fcStatusBadge" class="badge-ottoman" style="font-size: 0.75rem;">@L["Fc_StatusNew"]</span>
         </div>
 
         <!-- 3D Flip Kart Sahnesi -->
-        <div class="fc-scene" id="fcCardScene" tabindex="0" role="button" aria-label="Kartı çevirmek için tıklayın">
+        <div class="fc-scene" id="fcCardScene" tabindex="0" role="button" aria-label="@L["Fc_FlipAria"]">
             <div class="fc-card" id="fcCardInner">
                 <!-- Ön Yüz -->
                 <div class="fc-face fc-front divan-corner-box ottoman-frame">
@@ -79,7 +124,7 @@
                     <div id="fcFrontMeta" style="font-size: 0.8rem; color: var(--gold-primary); margin-bottom: 0.75rem;"></div>
                     <div id="fcFrontText" style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); font-weight: 600; text-align: center; line-height: 1.35;"></div>
                     <div id="fcPronunciation" style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.75rem; font-style: italic;"></div>
-                    <div style="margin-top: 1.5rem; font-size: 0.78rem; color: var(--gold-bright); opacity: 0.85;">↻ Anlamını görmek için karta tıkla (veya Boşluk tuşu)</div>
+                    <div style="margin-top: 1.5rem; font-size: 0.78rem; color: var(--gold-bright); opacity: 0.85;">@L["Fc_FlipHint"]</div>
                 </div>
 
                 <!-- Arka Yüz -->
@@ -88,7 +133,7 @@
                     <span class="divan-corner c-tr"></span>
                     <span class="divan-corner c-bl"></span>
                     <span class="divan-corner c-br"></span>
-                    <div style="font-size: 0.78rem; color: var(--gold-primary); margin-bottom: 0.6rem;">ANLAMI</div>
+                    <div style="font-size: 0.78rem; color: var(--gold-primary); margin-bottom: 0.6rem;">@L["Fc_MeaningHeader"]</div>
                     <div id="fcBackText" style="font-family: var(--font-serif); font-size: 1.7rem; color: var(--gold-bright); font-weight: 600; text-align: center; line-height: 1.4;"></div>
                     <div id="fcExample" style="margin-top: 1.15rem; padding: 0.75rem 1rem; border-radius: 6px; background: rgba(0,0,0,0.22); border-left: 3px solid var(--gold-primary); color: var(--text-main); font-size: 0.92rem; max-width: 560px; text-align: center;"></div>
                 </div>
@@ -97,22 +142,22 @@
 
         <!-- Kontrol & Aralıklı Tekrar Butonları -->
         <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem;">
-            <button type="button" id="fcPrevBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">← Önceki</button>
+            <button type="button" id="fcPrevBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">@L["Fc_PrevBtn"]</button>
 
             @if (isAuthenticated)
             {
-                <button type="button" class="btn-ottoman-outline" data-fc-rate="Unknown" style="padding: 0.5rem 1rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">↺ Tekrar Sor</button>
-                <button type="button" class="btn-ottoman-outline" data-fc-rate="Hard" style="padding: 0.5rem 1rem; border-color: #f39c12; color: #f39c12 !important; cursor: pointer;">⚡ Zorlandım</button>
-                <button type="button" class="btn-divan-primary" data-fc-rate="Mastered" style="padding: 0.5rem 1.1rem; cursor: pointer;">✓ Biliyorum</button>
+                <button type="button" class="btn-ottoman-outline" data-fc-rate="Unknown" style="padding: 0.5rem 1rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">@L["Fc_RateAgain"]</button>
+                <button type="button" class="btn-ottoman-outline" data-fc-rate="Hard" style="padding: 0.5rem 1rem; border-color: #f39c12; color: #f39c12 !important; cursor: pointer;">@L["Fc_RateHard"]</button>
+                <button type="button" class="btn-divan-primary" data-fc-rate="Mastered" style="padding: 0.5rem 1.1rem; cursor: pointer;">@L["Fc_RateMastered"]</button>
             }
             else
             {
                 <a asp-area="Identity" asp-page="/Account/Login" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; font-size: 0.84rem;">
-                    İlerlemeyi kaydetmek için giriş yap
+                    @L["Fc_LoginToSave"]
                 </a>
             }
 
-            <button type="button" id="fcNextBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">Sonraki →</button>
+            <button type="button" id="fcNextBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">@L["Fc_NextBtn"]</button>
         </div>
     }
 </div>

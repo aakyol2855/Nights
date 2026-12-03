@@ -1,6 +1,10 @@
 @model Nights.Models.ViewModels.OyunhaneIndexViewModel
 @{
     ViewData["Title"] = L["Games_PageTitle"];
+    var fastestSolvers = ViewBag.FastestPuzzleSolvers as List<Nights.Services.Interfaces.PuzzleLeaderboardEntryDto> ?? new();
+    var topWinners = ViewBag.MubarezeTopWinners as List<Nights.Services.Interfaces.MubarezeWinLeaderboardEntryDto> ?? new();
+    var dailySudokuTop = ViewBag.DailySudokuLeaderboard as List<Nights.Services.Interfaces.DailySudokuLeaderboardEntryDto> ?? new();
+
     string LocalizeDiff(string key, string fallback) => key.ToLowerInvariant() switch
     {
         "easy" => L["Games_Easy"].Value,
@@ -18,22 +22,16 @@
 
 <div class="oyunhane-container">
     <!-- Başlık -->
-    <div style="text-align: center; margin-bottom: 2.25rem;">
+    <div style="text-align: center; margin-bottom: 2rem;">
         <span class="badge-ottoman">
             <span>۞</span> @L["Games_Badge"] <span>۞</span>
         </span>
-        <h1 style="font-family: var(--font-serif); font-size: 2.6rem; color: var(--text-white); margin: 0.55rem 0;">
+        <h1 style="font-family: var(--font-serif); font-size: 2.5rem; color: var(--text-white); margin: 0.5rem 0;">
             @L["Games_Heading"]
         </h1>
-        <p style="color: var(--text-muted); font-size: 1.02rem; max-width: 680px; margin: 0 auto 1.2rem;">
+        <p style="color: var(--text-muted); font-size: 1rem; max-width: 680px; margin: 0 auto;">
             @L["Games_Subtitle"]
         </p>
-        <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:0.65rem;">
-            <a href="/Oyunhane/GunlukSudoku" class="btn-divan-primary" style="padding:0.55rem 1.15rem; font-size:0.88rem;">📅 @L["Games_DailySudoku"]</a>
-            <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding:0.55rem 1.15rem; font-size:0.88rem;">⚡ @L["Games_Sudoku1v1"]</a>
-            <a href="/Oyunhane/Play/tabu" class="btn-ottoman-outline" style="padding:0.55rem 1.15rem; font-size:0.88rem;">🎴 @L["Games_Tabu"]</a>
-            <a href="/Oyunhane/Play/vampir-koylu" class="btn-ottoman-outline" style="padding:0.55rem 1.15rem; font-size:0.88rem;">🧛 @L["Games_Vampire"]</a>
-        </div>
     </div>
 
     <div class="ottoman-divider">
@@ -42,14 +40,15 @@
         </div>
     </div>
 
+    <!-- 2 Sütunlu Asimetrik Grid: Sol (1.65fr) 2x2 Oyun Kartları | Sağ (1fr) Kompakt Liderlik Tabloları -->
     <div class="oyunhane-layout-grid">
-        <!-- SOL: Modüler Oyun Vitrini -->
+        <!-- SOL: 4 Ana Oyun Kartı (2x2 Grid) -->
         <section>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem;">
-                <h2 style="font-size: 1.55rem; color: var(--text-white); margin: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem;">
+                <h2 style="font-size: 1.45rem; color: var(--text-white); margin: 0;">
                     ✦ @L["Games_ActiveModules"] (@Model.Games.Count)
                 </h2>
-                <span style="font-size: 0.82rem; color: var(--gold-bright);">@L["Games_ModularTag"]</span>
+                <span style="font-size: 0.8rem; color: var(--gold-bright);">@L["Games_ModularTag"]</span>
             </div>
 
             <div class="oyunhane-games-grid">
@@ -73,6 +72,18 @@
                                             <path d="M9 12l2 2 4-4"></path>
                                         </svg>
                                     }
+                                    else if (game.Slug == "tabu")
+                                    {
+                                        <span style="font-size:1.35rem;">🎴</span>
+                                    }
+                                    else if (game.Slug == "vampir-koylu")
+                                    {
+                                        <span style="font-size:1.35rem;">🧛</span>
+                                    }
+                                    else if (game.Slug == "kule-mimar")
+                                    {
+                                        <span style="font-size:1.35rem;">🕌</span>
+                                    }
                                     else
                                     {
                                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -87,8 +98,8 @@
                                 <span class="badge-ottoman" style="font-size: 0.72rem; padding: 0.2rem 0.65rem;">@game.Category</span>
                             </div>
 
-                            <h3 style="font-size: 1.65rem; color: var(--text-white); margin-bottom: 0.45rem;">@(game.Slug == "mubareze" ? L["Mubareze_Title"].Value : game.Title)</h3>
-                            <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.55;">@(game.Slug == "mubareze" ? L["Mubareze_Subtitle"].Value : game.Description)</p>
+                            <h3 style="font-size: 1.55rem; color: var(--text-white); margin-bottom: 0.4rem;">@(game.Slug == "mubareze" ? L["Mubareze_Title"].Value : game.Title)</h3>
+                            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.55;">@(game.Slug == "mubareze" ? L["Mubareze_Subtitle"].Value : game.Description)</p>
 
                             @if (game.Difficulties.Any())
                             {
@@ -102,11 +113,25 @@
                                     }
                                 </div>
                             }
+
+                            @if (game.Slug == "sudoku")
+                            {
+                                <div class="oyunhane-submode-links">
+                                    <a href="/Oyunhane/GunlukSudoku" class="oyunhane-submode-link">📅 @L["DailySudoku_Title"]</a>
+                                    <a href="/Oyunhane/Sudoku1v1" class="oyunhane-submode-link">⚡ @L["Games_Sudoku1v1"]</a>
+                                </div>
+                            }
+                            else if (game.Slug == "mubareze")
+                            {
+                                <div class="oyunhane-submode-links">
+                                    <a asp-controller="Oyunhane" asp-action="DailyPuzzle" class="oyunhane-submode-link">🧩 @L["Footer_DailyPuzzle"]</a>
+                                </div>
+                            }
                         </div>
 
-                        <div style="border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 1.15rem; display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.78rem; color: var(--gold-bright);">Top 1 Baz: <strong>@baseTop1</strong> Tier</span>
-                            <a asp-controller="Oyunhane" asp-action="Play" asp-route-slug="@game.Slug" class="btn-divan-primary" style="padding: 0.6rem 1.35rem; font-size: 0.85rem;">
+                        <div style="border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.78rem; color: var(--gold-bright);">Top 1: <strong>@baseTop1</strong> Tier</span>
+                            <a asp-controller="Oyunhane" asp-action="Play" asp-route-slug="@game.Slug" class="btn-divan-primary" style="padding: 0.55rem 1.25rem; font-size: 0.85rem;">
                                 <span>@L["Games_PlayBtn"] &rarr;</span>
                             </a>
                         </div>
@@ -115,208 +140,105 @@
             </div>
         </section>
 
-        <!-- SAĞ: Kümülatif Genel "Top Tier List" Kenar Paneli -->
-        <aside class="divan-corner-box ottoman-frame tier-panel">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-
-            <div class="tier-header">
-                <div>
-                    <h2 style="font-size: 1.45rem; color: var(--gold-bright); margin: 0;">♛ @L["Games_GlobalTierList"]</h2>
-                    <span style="font-size: 0.78rem; color: var(--text-muted);">@L["Games_TierSubtitle"]</span>
-                </div>
-                <button type="button" id="refreshTopTierBtn" class="btn-ottoman-outline" style="padding: 0.3rem 0.65rem; font-size: 0.75rem;" title="@L["Games_Refresh"]">
-                    @L["Games_Refresh"]
-                </button>
-            </div>
-
-            <div id="globalTopTierContainer" class="tier-list">
-                @if (!Model.GlobalTopTier.Any())
+        <!-- SAĞ: Kompakt Liderlik Tabloları Yan Paneli -->
+        <aside class="oyunhane-side-leaderboards">
+            <!-- 1. Mübareze — En Çok Galibiyet (İlk 10) -->
+            <div class="divan-corner-box ottoman-frame oyunhane-compact-lb">
+                <span class="divan-corner c-tl"></span>
+                <span class="divan-corner c-tr"></span>
+                <span class="divan-corner c-bl"></span>
+                <span class="divan-corner c-br"></span>
+                <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0 0 0.75rem;">
+                    🏆 @L["Games_MubarezeTopWinners"]
+                </h3>
+                @if (!topWinners.Any())
                 {
-                    <div style="padding: 2rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
-                        <span style="font-size: 2rem; color: var(--gold-primary); display: block; margin-bottom: 0.4rem;">۞</span>
-                        @L["Games_EmptyTier"]
-                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0;">@L["Games_EmptyLeaderboard"]</p>
                 }
                 else
                 {
-                    @foreach (var entry in Model.GlobalTopTier)
-                    {
-                        var topClass = entry.Rank == 1 ? "is-top-1" : entry.Rank == 2 ? "is-top-2" : entry.Rank == 3 ? "is-top-3" : "";
-                        var meClass = entry.IsCurrentUser ? "is-current-player" : "";
-                        <div class="tier-row @topClass @meClass">
-                            <span class="tier-rank-badge">@entry.Rank</span>
-                            <div class="tier-player-meta">
-                                <div class="tier-player-name">
-                                    <span>@entry.PlayerDisplayName</span>
-                                    @if (Model.PlayerBadges.TryGetValue(entry.PlayerDisplayName, out var pBadges) && pBadges.Any())
-                                    {
-                                        var topBadge = pBadges.First();
-                                        <span class="badge-ottoman" style="font-size: 0.66rem; padding: 0.08rem 0.42rem; margin-left: 0.25rem;" title="@topBadge.SeasonKey">
-                                            @topBadge.BadgeIcon @topBadge.BadgeTitle
-                                        </span>
-                                    }
-                                    @if (entry.IsGuestSession)
-                                    {
-                                        <span class="guest-pill">@L["Games_GuestPill"]</span>
-                                    }
-                                </div>
-                                <div class="tier-player-sub">
-                                    @L["Games_RankTitle"] <strong style="color: var(--gold-bright);">@entry.TierTitle</strong> &bull; @entry.GamesRankedCount @L["Games_RankedCount"]
-                                </div>
-                            </div>
-                            <div class="tier-points-box">
-                                <div class="tier-points-val">@entry.TotalTierPoints</div>
-                                <div class="tier-points-lbl">@L["Games_TierPoints"]</div>
-                            </div>
-                        </div>
-                    }
-                }
-            </div>
-
-            <!-- Sezon Şampiyonları Mühürleri -->
-            @if (Model.RecentSeasonBadges.Any())
-            {
-                <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid rgba(197, 160, 89, 0.22);">
-                    <div style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 0.5rem;">
-                        ♛ @L["Games_SeasonChampionsTitle"]
-                    </div>
-                    <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-                        @foreach (var sb in Model.RecentSeasonBadges.Take(5))
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        @foreach (var w in topWinners)
                         {
-                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.78rem; padding: 0.35rem 0.55rem; border-radius: var(--radius-sm); background: rgba(197, 160, 89, 0.08); border: 1px solid rgba(197, 160, 89, 0.22);">
-                                <span><strong style="color: var(--gold-bright);">@sb.BadgeIcon @sb.BadgeTitle</strong> &bull; @sb.PlayerDisplayName</span>
-                                <span style="color: var(--text-muted); font-family: monospace;">@sb.SeasonKey</span>
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
+                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong style="color: var(--gold-bright); margin-right: 0.35rem;">#@w.Rank</strong> @w.PlayerName</span>
+                                <span style="white-space:nowrap; color: var(--text-white);"><strong>@w.Wins</strong> • <span style="color: var(--gold-primary);">@w.BestScore p</span></span>
                             </div>
                         }
                     </div>
-                </div>
-            }
-
-            <!-- Puan Dağıtım Özeti -->
-            <div style="margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid rgba(197, 160, 89, 0.16); font-size: 0.76rem; color: var(--text-dim);">
-                <strong>@L["Games_GrandPrixRule"]</strong> @L["Games_GrandPrixRuleDesc"]
+                }
             </div>
 
-            <!-- Misafir Oturumu Bilgilendirme Notu -->
-            <div class="divan-guest-notice">
-                <span>۞</span>
-                <em>"@L["Games_GuestNoticePrefix"]
-                <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">@L["Games_LoginLink"]</a> @L["Games_GuestNoticeOr"]
-                <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">@L["Games_RegisterLink"]</a>."</em>
+            <!-- 2. Günlük Bulmaca — En Hızlılar (İlk 10) -->
+            <div class="divan-corner-box ottoman-frame oyunhane-compact-lb">
+                <span class="divan-corner c-tl"></span>
+                <span class="divan-corner c-tr"></span>
+                <span class="divan-corner c-bl"></span>
+                <span class="divan-corner c-br"></span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                    <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0;">
+                        ⚡ @L["Games_DailyPuzzleFastest"]
+                    </h3>
+                    <a asp-controller="Oyunhane" asp-action="DailyPuzzle" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"] →</a>
+                </div>
+                @if (!fastestSolvers.Any())
+                {
+                    <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0;">@L["Games_EmptyLeaderboard"]</p>
+                }
+                else
+                {
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        @foreach (var s in fastestSolvers)
+                        {
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
+                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong style="color: var(--gold-bright); margin-right: 0.35rem;">#@s.Rank</strong> @s.PlayerName</span>
+                                <span style="color: #2ecc71; font-weight: 600; white-space:nowrap;">@((s.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- 3. Günlük Sudoku — Günün En İyileri (İlk 10) -->
+            <div class="divan-corner-box ottoman-frame oyunhane-compact-lb">
+                <span class="divan-corner c-tl"></span>
+                <span class="divan-corner c-tr"></span>
+                <span class="divan-corner c-bl"></span>
+                <span class="divan-corner c-br"></span>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+                    <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0;">
+                        📅 @L["DailySudoku_LeaderboardTitle"]
+                    </h3>
+                    <a href="/Oyunhane/GunlukSudoku" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"] →</a>
+                </div>
+                @if (!dailySudokuTop.Any())
+                {
+                    <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0;">@L["DailySudoku_LeaderboardEmpty"]</p>
+                }
+                else
+                {
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        @foreach (var ds in dailySudokuTop)
+                        {
+                            var dm = ds.ElapsedSeconds / 60;
+                            var dsSec = ds.ElapsedSeconds % 60;
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap:0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
+                                <span style="display:inline-flex; align-items:center; gap:0.35rem; min-width:0;">
+                                    <strong style="color: var(--gold-bright);">#@ds.Rank</strong>
+                                    <span class="daily-lb-avatar" style="background:@ds.AvatarBg; width:22px; height:22px; font-size:0.78rem;" aria-hidden="true">@ds.AvatarIcon</span>
+                                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@ds.PlayerName</span>
+                                </span>
+                                <span style="white-space:nowrap; color:var(--text-white);">
+                                    <span style="color:@(ds.MistakeCount == 0 ? "#34d399" : "#fbbf24");">@ds.MistakeCount/3</span>
+                                    • <span style="font-family:monospace;">@dm.ToString("00"):@dsSec.ToString("00")</span>
+                                    • <strong style="color:var(--gold-bright);">@ds.Score p</strong>
+                                </span>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         </aside>
-    </div>
-
-    <!-- Günlük Bulmaca & Liderlik Tabloları -->
-    @{
-        var todayPuzzle = ViewBag.TodayPuzzle as Nights.Services.Interfaces.DailyPuzzleViewDto;
-        var fastestSolvers = ViewBag.FastestPuzzleSolvers as List<Nights.Services.Interfaces.PuzzleLeaderboardEntryDto> ?? new();
-        var topWinners = ViewBag.MubarezeTopWinners as List<Nights.Services.Interfaces.MubarezeWinLeaderboardEntryDto> ?? new();
-        var dailySudokuTop = ViewBag.DailySudokuLeaderboard as List<Nights.Services.Interfaces.DailySudokuLeaderboardEntryDto> ?? new();
-    }
-
-    @if (todayPuzzle != null)
-    {
-        <div class="divan-corner-box ottoman-frame" style="padding: 1.5rem 1.85rem; margin-top: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-            <div>
-                <span class="badge-ottoman" style="font-size: 0.72rem; margin-bottom: 0.4rem;">🧩 @L["Games_DailyPuzzleBadge"]</span>
-                <h2 style="font-family: var(--font-serif); font-size: 1.55rem; color: var(--text-white); margin: 0.2rem 0 0.35rem;">@todayPuzzle.Title</h2>
-                <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0; max-width: 640px;">@todayPuzzle.Description</p>
-            </div>
-            <a asp-controller="Oyunhane" asp-action="DailyPuzzle" class="btn-divan-primary" style="padding: 0.7rem 1.4rem; font-size: 0.9rem;">
-                🧩 @L["Games_DailyPuzzleBtn"] →
-            </a>
-        </div>
-    }
-
-    <div class="oyunhane-bottom-lb-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.5rem; margin-top: 1.75rem;">
-        <!-- En Çok Galibiyet Alanlar (İlk 10) -->
-        <div class="divan-corner-box" style="padding: 1.4rem;">
-            <h3 style="font-family: var(--font-serif); font-size: 1.3rem; color: var(--gold-bright); margin: 0 0 0.9rem;">
-                🏆 @L["Games_MubarezeTopWinners"]
-            </h3>
-            @if (!topWinners.Any())
-            {
-                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Henüz kayıtlı galibiyet yok. İlk maçı sen kazan!</p>
-            }
-            else
-            {
-                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-                    @foreach (var w in topWinners)
-                    {
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.48rem 0.75rem; background: rgba(0,0,0,0.2); border-radius: 4px; font-size: 0.86rem;">
-                            <span><strong style="color: var(--gold-bright); margin-right: 0.45rem;">#@w.Rank</strong> @w.PlayerName</span>
-                            <span style="color: var(--text-white);"><strong>@w.Wins</strong> zafer • <span style="color: var(--gold-primary);">@w.BestScore p</span></span>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-
-        <!-- Günlük Bulmaca En Hızlı Çözenler (İlk 10) -->
-        <div class="divan-corner-box" style="padding: 1.4rem;">
-            <h3 style="font-family: var(--font-serif); font-size: 1.3rem; color: var(--gold-bright); margin: 0 0 0.9rem;">
-                ⚡ @L["Games_DailyPuzzleFastest"]
-            </h3>
-            @if (!fastestSolvers.Any())
-            {
-                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Henüz çözüm kaydedilmedi. İlk rekoru sen kır!</p>
-            }
-            else
-            {
-                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-                    @foreach (var s in fastestSolvers)
-                    {
-                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.48rem 0.75rem; background: rgba(0,0,0,0.2); border-radius: 4px; font-size: 0.86rem;">
-                            <span><strong style="color: var(--gold-bright); margin-right: 0.45rem;">#@s.Rank</strong> @s.PlayerName</span>
-                            <span style="color: #2ecc71; font-weight: 600;">@((s.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</span>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
-        <!-- Günlük Sudoku — Günün En İyileri (İlk 10) -->
-        <div class="divan-corner-box" style="padding: 1.4rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.9rem;">
-                <h3 style="font-family: var(--font-serif); font-size: 1.3rem; color: var(--gold-bright); margin: 0;">
-                    📅 @L["DailySudoku_LeaderboardTitle"]
-                </h3>
-                <a href="/Oyunhane/GunlukSudoku" style="font-size:0.78rem; color:var(--gold-bright); text-decoration:underline;">@L["Games_PlayBtn"] →</a>
-            </div>
-            @if (!dailySudokuTop.Any())
-            {
-                <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">@L["DailySudoku_LeaderboardEmpty"]</p>
-            }
-            else
-            {
-                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-                    @foreach (var ds in dailySudokuTop)
-                    {
-                        var dm = ds.ElapsedSeconds / 60;
-                        var dsSec = ds.ElapsedSeconds % 60;
-                        <div style="display: flex; justify-content: space-between; align-items: center; gap:0.45rem; padding: 0.48rem 0.75rem; background: rgba(0,0,0,0.2); border-radius: 4px; font-size: 0.84rem;">
-                            <span style="display:inline-flex; align-items:center; gap:0.4rem; min-width:0;">
-                                <strong style="color: var(--gold-bright);">#@ds.Rank</strong>
-                                <span class="daily-lb-avatar" style="background:@ds.AvatarBg;" aria-hidden="true">@ds.AvatarIcon</span>
-                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@ds.PlayerName</span>
-                            </span>
-                            <span style="white-space:nowrap; color:var(--text-white);">
-                                <span style="color:@(ds.MistakeCount == 0 ? "#34d399" : "#fbbf24");">@ds.MistakeCount/3</span>
-                                • <span style="font-family:monospace;">@dm.ToString("00"):@dsSec.ToString("00")</span>
-                                • <strong style="color:var(--gold-bright);">@ds.Score p</strong>
-                            </span>
-                        </div>
-                    }
-                </div>
-            }
-        </div>
     </div>
 </div>
 

@@ -1,9 +1,9 @@
 @model Nights.Models.ViewModels.MemoryListViewModel
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = L["Memories_PageTitle"];
-    var turnstileSiteKey = Configuration["CloudflareTurnstile:SiteKey"] ?? "1x00000000000000000000AA";
+    var turnstileSiteKey = TurnstileService.SiteKey;
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var memoriesJsonLd = System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -229,9 +229,15 @@
                                     </div>
                                     @if (User.Identity?.IsAuthenticated == true)
                                     {
-                                        <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; gap: 0.4rem;">
-                                            <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
-                                            <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                                        <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; flex-direction: column; gap: 0.45rem;">
+                                            <div style="display: flex; gap: 0.4rem;">
+                                                <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
+                                                <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
+                                            {
+                                                <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark" data-size="compact"></div>
+                                            }
                                         </form>
                                     }
                                 </div>
@@ -332,9 +338,15 @@
                         </div>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; gap: 0.4rem;">
-                                <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
-                                <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                            <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; flex-direction: column; gap: 0.45rem;">
+                                <div style="display: flex; gap: 0.4rem;">
+                                    <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
+                                    <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
+                                {
+                                    <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark" data-size="compact"></div>
+                                }
                             </form>
                         }
                     </div>
@@ -395,9 +407,12 @@
             </div>
 
             <!-- Cloudflare Turnstile Bot Koruması -->
-            <div style="margin: 1.25rem 0;" id="memoryTurnstileWrapper">
-                <div class="cf-turnstile" id="memoryTurnstileWidget" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
-            </div>
+            @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
+            {
+                <div style="margin: 1.25rem 0;" id="memoryTurnstileWrapper">
+                    <div class="cf-turnstile" id="memoryTurnstileWidget" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
+                </div>
+            }
 
             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
                 <button type="button" id="cancelMemoryModalBtn" class="btn-ottoman-outline" style="cursor: pointer;">@L["Notes_Cancel"]</button>
@@ -502,6 +517,9 @@
 }
 
 @section Scripts {
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
+    {
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    }
     <script src="~/js/memories.js" asp-append-version="true"></script>
 }
