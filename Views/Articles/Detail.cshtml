@@ -1,9 +1,12 @@
 @model Nights.Models.Entities.ArticleNote
 @inject Nights.Services.Interfaces.ISeoService SeoService
+@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @{
     string renderedHtml = ViewBag.RenderedHtml as string ?? string.Empty;
     int readingMinutes = ViewBag.ReadingMinutes is int rm ? rm : 1;
     var parsedTags = ViewBag.ParsedTags as string[] ?? Array.Empty<string>();
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var trCreated = Nights.Services.Implementations.AuditLogService.ToTurkeyTime(Model.CreatedAtUtc);
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var articleJsonLd = System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -45,7 +48,7 @@
             <span class="badge-ottoman" style="font-size: 0.76rem;">@Model.Category</span>
             <span class="badge-ottoman" style="font-size: 0.76rem;">⏱ @readingMinutes dk okuma</span>
             <time datetime="@Model.CreatedAtUtc.ToString("yyyy-MM-dd")" style="font-size: 0.82rem; color: var(--text-muted);">
-                @Model.CreatedAtUtc.ToLocalTime().ToString("dd MMMM yyyy")
+                @trCreated.ToString("dd MMMM yyyy, HH:mm", CultureInfo.CurrentUICulture)
             </time>
         </div>
 
@@ -86,8 +89,19 @@
             </div>
         }
     </article>
+
+    @if (Model.IsPublished)
+    {
+        ViewData["CommentTargetArticleId"] = Model.Id;
+        @await Html.PartialAsync("_NoteCommentsPartial")
+    }
 </div>
 
 @section Scripts {
+    @if (Model.IsPublished && !isAuth && TurnstileService.IsConfigured)
+    {
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    }
     <script src="~/js/articles.js" asp-append-version="true"></script>
+    <script src="~/js/notes.js" asp-append-version="true"></script>
 }

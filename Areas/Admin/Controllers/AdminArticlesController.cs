@@ -10,10 +10,12 @@ namespace Nights.Areas.Admin.Controllers;
 public class AdminArticlesController : Controller
 {
     private readonly IArticleNoteService _articleService;
+    private readonly INoteService _noteService;
 
-    public AdminArticlesController(IArticleNoteService articleService)
+    public AdminArticlesController(IArticleNoteService articleService, INoteService noteService)
     {
         _articleService = articleService;
+        _noteService = noteService;
     }
 
     [HttpGet]
@@ -24,6 +26,7 @@ public class AdminArticlesController : Controller
         {
             ViewBag.EditArticle = await _articleService.GetByIdForAdminAsync(editId.Value, ct);
         }
+        ViewBag.NoteComments = await _noteService.GetAllCommentsForAdminAsync(ct);
         return View(articles);
     }
 
@@ -58,5 +61,21 @@ public class AdminArticlesController : Controller
         var (ok, msg) = await _articleService.DeleteAsync(id, User.Identity?.Name ?? "Admin", ct);
         TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
         return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApproveComment(int id, CancellationToken ct)
+    {
+        var (ok, msg) = await _noteService.ApproveCommentAsync(id, User.Identity?.Name ?? "Admin", ct);
+        return Json(new { success = ok, message = msg });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteComment(int id, CancellationToken ct)
+    {
+        var (ok, msg) = await _noteService.DeleteCommentAsync(id, User.Identity?.Name ?? "Admin", ct);
+        return Json(new { success = ok, message = msg });
     }
 }

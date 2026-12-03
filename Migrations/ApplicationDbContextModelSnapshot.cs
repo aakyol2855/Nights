@@ -1054,6 +1054,55 @@ namespace Nights.Migrations
                     b.ToTable("Notes");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.NoteComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ArticleNoteId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("NoteId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("ArticleNoteId", "IsApproved");
+
+                    b.HasIndex("NoteId", "IsApproved");
+
+                    b.ToTable("NoteComments", (string)null);
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -1845,6 +1894,23 @@ namespace Nights.Migrations
                     b.Navigation("Match");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.NoteComment", b =>
+                {
+                    b.HasOne("Nights.Models.Entities.ArticleNote", "ArticleNote")
+                        .WithMany("Comments")
+                        .HasForeignKey("ArticleNoteId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Nights.Models.Entities.Note", "Note")
+                        .WithMany("Comments")
+                        .HasForeignKey("NoteId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("ArticleNote");
+
+                    b.Navigation("Note");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.ProjectTutorial", b =>
                 {
                     b.HasOne("Nights.Models.Entities.Project", "Project")
@@ -1877,6 +1943,11 @@ namespace Nights.Migrations
                     b.Navigation("Flashcard");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.ArticleNote", b =>
+                {
+                    b.Navigation("Comments");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.DailyPuzzle", b =>
                 {
                     b.Navigation("Attempts");
@@ -1900,6 +1971,11 @@ namespace Nights.Migrations
             modelBuilder.Entity("Nights.Models.Entities.MubarezeMatch", b =>
                 {
                     b.Navigation("Moves");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.Note", b =>
+                {
+                    b.Navigation("Comments");
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.Project", b =>

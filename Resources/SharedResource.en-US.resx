@@ -445,7 +445,7 @@
   <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Save</value></data>
 
   <data name="Nav_Articles" xml:space="preserve">
-    <value>Articles</value>
+    <value>Reflections</value>
   </data>
   <data name="Nav_Flashcards" xml:space="preserve">
     <value>Flashcards</value>
@@ -685,5 +685,39 @@
 
   <data name="Turnstile_Failed" xml:space="preserve">
     <value>Security verification failed, please try again.</value>
+  </data>
+
+  <data name="Comment_SectionTitle" xml:space="preserve">
+    <value>Reader Comments</value>
+  </data>
+  <data name="Comment_Empty" xml:space="preserve">
+    <value>No approved comments yet. Be the first to share your thoughts.</value>
+  </data>
+  <data name="Comment_FormHeading" xml:space="preserve">
+    <value>Leave a Comment</value>
+  </data>
+  <data name="Comment_AuthorLabel" xml:space="preserve">
+    <value>Your Name</value>
+  </data>
+  <data name="Comment_AuthorPlaceholder" xml:space="preserve">
+    <value>Your name or nickname...</value>
+  </data>
+  <data name="Comment_ContentLabel" xml:space="preserve">
+    <value>Your Comment</value>
+  </data>
+  <data name="Comment_ContentPlaceholder" xml:space="preserve">
+    <value>Share your thoughts (max 1000 characters)...</value>
+  </data>
+  <data name="Comment_SubmitBtn" xml:space="preserve">
+    <value>Post Comment</value>
+  </data>
+  <data name="Comment_PendingNotice" xml:space="preserve">
+    <value>Your comment has been received and will be published after moderator approval.</value>
+  </data>
+  <data name="Comment_PublishedNotice" xml:space="preserve">
+    <value>Your comment has been published.</value>
+  </data>
+  <data name="Nav_Notebook" xml:space="preserve">
+    <value>Notebook</value>
   </data>
 </root>

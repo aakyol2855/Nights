@@ -8,11 +8,13 @@ namespace Nights.Controllers;
 public class ArticlesController : Controller
 {
     private readonly IArticleNoteService _articleService;
+    private readonly INoteService _noteService;
     private readonly IImageService _imageService;
 
-    public ArticlesController(IArticleNoteService articleService, IImageService imageService)
+    public ArticlesController(IArticleNoteService articleService, INoteService noteService, IImageService imageService)
     {
         _articleService = articleService;
+        _noteService = noteService;
         _imageService = imageService;
     }
 
@@ -48,6 +50,7 @@ public class ArticlesController : Controller
         ViewBag.ParsedTags = string.IsNullOrWhiteSpace(article.Tags)
             ? Array.Empty<string>()
             : article.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        ViewBag.NoteComments = await _noteService.GetApprovedCommentsForArticleAsync(article.Id, ct);
 
         ViewData["Title"] = article.Title;
         ViewData["OgTitle"] = $"{article.Title} — Notlar & Yazılar";

@@ -2,6 +2,8 @@
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     var isMubareze = string.Equals(Model.Game.Slug, "mubareze", StringComparison.OrdinalIgnoreCase);
+    var isKuleMimar = string.Equals(Model.Game.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase);
+    var isWideStage = isMubareze || isKuleMimar;
     var displayGameTitle = isMubareze ? L["Mubareze_Title"].Value : Model.Game.Title;
     var displayGameDesc = isMubareze ? L["Mubareze_Subtitle"].Value : Model.Game.Description;
     ViewData["Title"] = displayGameTitle + " - " + L["Nav_Games"];
@@ -46,7 +48,7 @@
 
 <div id="divanGameI18n" data-i18n="@Model.LocalizedStringsJson" hidden></div>
 
-<div class="oyunhane-container @(isMubareze ? "is-wide-game" : "")">
+<div class="oyunhane-container @(isWideStage ? "is-wide-game" : "")">
     <!-- Üst Başlık & Navigasyon -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.65rem;">
         <div>
@@ -76,7 +78,7 @@
         </div>
     </div>
 
-    <div class="@(isMubareze ? "mubareze-play-layout" : "sudoku-play-grid")"
+    <div class="@(isWideStage ? "mubareze-play-layout" : "sudoku-play-grid")"
          id="divanGameHost"
          data-game-slug="@Model.Game.Slug"
          data-default-difficulty="@firstDiff"
@@ -297,6 +299,10 @@
     @if (string.Equals(Model.Game.Slug, "tabu", StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Game.Slug, "vampir-koylu", StringComparison.OrdinalIgnoreCase))
     {
         <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    }
+    @if (string.Equals(Model.Game.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase))
+    {
+        <script src="~/lib/matter/matter.min.js" asp-append-version="true"></script>
     }
     <script src="@Model.Game.ScriptPath" asp-append-version="true"></script>
 }

@@ -52,9 +52,6 @@
             }
         </h2>
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-            <a href="/Journal/Rss" target="_blank" rel="noopener" class="btn-ottoman-outline" style="min-height: 32px; padding: 0.25rem 0.75rem; font-size: 0.8rem;">
-                📡 @L["Notes_RssLink"]
-            </a>
             <span style="font-size: 0.88rem; color: var(--text-muted);">
                 @L["Notes_Page"] @Model.CurrentPage / @Model.TotalPages
             </span>
@@ -105,7 +102,7 @@
                 var readingMin = Nights.Services.Implementations.NoteService.EstimateReadingMinutes(note.WordCount);
                 var noteTags = Nights.Services.Implementations.NoteService.ParseTags(note.Tags);
 
-                <div class="divan-corner-box" id="note-card-@note.Id" style="padding: 1.6rem 2rem;">
+                <div class="divan-corner-box divan-clickable-card" id="note-card-@note.Id" data-card-href="@Url.Action("Detail", "Notes", new { id = note.Id })" style="padding: 1.6rem 2rem;">
                     <span class="divan-corner c-tl"></span>
                     <span class="divan-corner c-tr"></span>
                     <span class="divan-corner c-bl"></span>

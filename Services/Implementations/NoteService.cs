@@ -336,6 +336,207 @@ public partial class NoteService : INoteService
         return text.Split([' ', '\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries).Length;
     }
 
+    // ==================== OKUYUCU YORUMLARI & ADMİN MODERASYONU ====================
+
+    public Task<List<NoteCommentDisplayDto>> GetApprovedCommentsForNoteAsync(int noteId, CancellationToken ct = default)
+        => GetApprovedCommentsCoreAsync(noteId, null, ct);
+
+    public Task<List<NoteCommentDisplayDto>> GetApprovedCommentsForArticleAsync(int articleNoteId, CancellationToken ct = default)
+        => GetApprovedCommentsCoreAsync(null, articleNoteId, ct);
+
+    private async Task<List<NoteCommentDisplayDto>> GetApprovedCommentsCoreAsync(int? noteId, int? articleNoteId, CancellationToken ct)
+    {
+        var query = _context.NoteComments.AsNoTracking().Where(c => c.IsApproved);
+        if (noteId.HasValue) query = query.Where(c => c.NoteId == noteId.Value);
+        else if (articleNoteId.HasValue) query = query.Where(c => c.ArticleNoteId == articleNoteId.Value);
+        else return new List<NoteCommentDisplayDto>();
+
+        var rows = await query.OrderByDescending(c => c.CreatedAtUtc).Take(100).ToListAsync(ct);
+        if (rows.Count == 0) return new List<NoteCommentDisplayDto>();
+
+        var userIds = rows.Where(r => !string.IsNullOrWhiteSpace(r.UserId)).Select(r => r.UserId!).Distinct().ToList();
+        var avatars = userIds.Count > 0
+            ? await _context.UserProfiles.AsNoTracking()
+                .Where(p => userIds.Contains(p.UserId))
+                .ToDictionaryAsync(p => p.UserId, p => p.AvatarKey, ct)
+            : new Dictionary<string, string>();
+
+        return rows.Select(c =>
+        {
+            AvatarCatalogItemDto? av = null;
+            if (!string.IsNullOrWhiteSpace(c.UserId) && avatars.TryGetValue(c.UserId, out var key))
+                av = ProfileService.ResolveAvatarInfo(key);
+
+            return new NoteCommentDisplayDto
+            {
+                Id = c.Id,
+                NoteId = c.NoteId,
+                ArticleNoteId = c.ArticleNoteId,
+                AuthorName = c.AuthorName,
+                Content = c.Content,
+                IsApproved = c.IsApproved,
+                CreatedAtUtc = c.CreatedAtUtc,
+                AvatarIcon = av?.Icon,
+                AvatarBg = av?.BgGradient
+            };
+        }).ToList();
+    }
+
+    public async Task<(bool success, bool isApproved, string message, NoteCommentDisplayDto? comment)> AddCommentAsync(
+        int? noteId, int? articleNoteId, string authorName, string content, string? userId, bool isAdmin, string? ipAddress, CancellationToken ct = default)
+    {
+        var cleanAuthor = (authorName ?? string.Empty).Trim();
+        var cleanContent = (content ?? string.Empty).Trim();
+
+        if (cleanAuthor.Length < 2 || cleanAuthor.Length > 80)
+            return (false, false, "İsim 2 ile 80 karakter arasında olmalıdır.", null);
+
+        if (cleanContent.Length < 3 || cleanContent.Length > 1000)
+            return (false, false, "Yorum 3 ile 1000 karakter arasında olmalıdır.", null);
+
+        string targetTitle;
+        if (noteId.HasValue && noteId.Value > 0)
+        {
+            var note = await _context.Notes.AsNoTracking().FirstOrDefaultAsync(n => n.Id == noteId.Value && !n.IsDeleted, ct);
+            if (note == null || note.Visibility != NoteVisibility.Public)
+                return (false, false, "Yalnızca kamuya açık notlara yorum eklenebilir.", null);
+            targetTitle = note.Title;
+            articleNoteId = null;
+        }
+        else if (articleNoteId.HasValue && articleNoteId.Value > 0)
+        {
+            var article = await _context.ArticleNotes.AsNoTracking().FirstOrDefaultAsync(a => a.Id == articleNoteId.Value && !a.IsDeleted && a.IsPublished, ct);
+            if (article == null)
+                return (false, false, "Yayınlanmış yazı bulunamadı.", null);
+            targetTitle = article.Title;
+            noteId = null;
+        }
+        else
+        {
+            return (false, false, "Geçersiz yazı veya not hedefi.", null);
+        }
+
+        var entity = new NoteComment
+        {
+            NoteId = noteId,
+            ArticleNoteId = articleNoteId,
+            UserId = string.IsNullOrWhiteSpace(userId) ? null : userId,
+            AuthorName = cleanAuthor,
+            Content = cleanContent,
+            IsApproved = isAdmin,
+            CreatedAtUtc = DateTime.UtcNow,
+            IpAddress = string.IsNullOrWhiteSpace(ipAddress) ? null : ipAddress.Trim()[..Math.Min(ipAddress.Trim().Length, 64)]
+        };
+
+        _context.NoteComments.Add(entity);
+        await _context.SaveChangesAsync(ct);
+
+        await _auditLogService.LogAsync(
+            category: "NoteCommentCreated",
+            summary: $"'{targetTitle}' altına yeni okuyucu yorumu bırakıldı (Yazar: {cleanAuthor}, Onay: {(isAdmin ? "Otomatik" : "Bekliyor")}).",
+            targetEntityType: "NoteComment",
+            targetEntityId: entity.Id.ToString(),
+            logLevel: "Information",
+            username: cleanAuthor,
+            ipAddress: entity.IpAddress,
+            component: "NoteService");
+
+        AvatarCatalogItemDto? av = null;
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            var avKey = await _context.UserProfiles.AsNoTracking()
+                .Where(p => p.UserId == userId)
+                .Select(p => p.AvatarKey)
+                .FirstOrDefaultAsync(ct);
+            if (!string.IsNullOrWhiteSpace(avKey)) av = ProfileService.ResolveAvatarInfo(avKey);
+        }
+
+        var dto = new NoteCommentDisplayDto
+        {
+            Id = entity.Id,
+            NoteId = entity.NoteId,
+            ArticleNoteId = entity.ArticleNoteId,
+            AuthorName = entity.AuthorName,
+            Content = entity.Content,
+            IsApproved = entity.IsApproved,
+            CreatedAtUtc = entity.CreatedAtUtc,
+            AvatarIcon = av?.Icon,
+            AvatarBg = av?.BgGradient
+        };
+
+        var msg = isAdmin
+            ? "Yorumunuz doğrudan yayınlandı."
+            : "Yorumunuz alındı, yönetici onayından sonra yayınlanacaktır.";
+        return (true, isAdmin, msg, dto);
+    }
+
+    public async Task<List<NoteCommentDisplayDto>> GetAllCommentsForAdminAsync(CancellationToken ct = default)
+    {
+        var rows = await _context.NoteComments
+            .AsNoTracking()
+            .Include(c => c.Note)
+            .Include(c => c.ArticleNote)
+            .OrderBy(c => c.IsApproved)
+            .ThenByDescending(c => c.CreatedAtUtc)
+            .Take(200)
+            .ToListAsync(ct);
+
+        return rows.Select(c => new NoteCommentDisplayDto
+        {
+            Id = c.Id,
+            NoteId = c.NoteId,
+            ArticleNoteId = c.ArticleNoteId,
+            AuthorName = c.AuthorName,
+            Content = c.Content,
+            IsApproved = c.IsApproved,
+            CreatedAtUtc = c.CreatedAtUtc,
+            IsArticle = c.ArticleNoteId.HasValue,
+            TargetTitle = c.ArticleNote != null ? c.ArticleNote.Title : (c.Note != null ? c.Note.Title : "Silinmiş İçerik"),
+            TargetUrl = c.ArticleNote != null ? $"/yazilar/{c.ArticleNote.Slug}" : (c.Note != null ? $"/Notes/Detail/{c.Note.Id}" : "#")
+        }).ToList();
+    }
+
+    public async Task<(bool success, string message)> ApproveCommentAsync(int commentId, string performedBy, CancellationToken ct = default)
+    {
+        var entity = await _context.NoteComments.FirstOrDefaultAsync(c => c.Id == commentId, ct);
+        if (entity == null) return (false, "Yorum bulunamadı.");
+
+        entity.IsApproved = true;
+        await _context.SaveChangesAsync(ct);
+
+        await _auditLogService.LogAsync(
+            category: "NoteCommentApproved",
+            summary: $"Yazı/not yorumu (#{commentId}, Yazar: {entity.AuthorName}) onaylandı.",
+            targetEntityType: "NoteComment",
+            targetEntityId: commentId.ToString(),
+            logLevel: "Information",
+            username: performedBy,
+            component: "NoteService");
+
+        return (true, "Yorum onaylanarak yayına alındı.");
+    }
+
+    public async Task<(bool success, string message)> DeleteCommentAsync(int commentId, string performedBy, CancellationToken ct = default)
+    {
+        var entity = await _context.NoteComments.FirstOrDefaultAsync(c => c.Id == commentId, ct);
+        if (entity == null) return (false, "Yorum bulunamadı.");
+
+        var author = entity.AuthorName;
+        _context.NoteComments.Remove(entity);
+        await _context.SaveChangesAsync(ct);
+
+        await _auditLogService.LogAsync(
+            category: "NoteCommentDeleted",
+            summary: $"Yazı/not yorumu (#{commentId}, Yazar: {author}) kalıcı olarak silindi.",
+            targetEntityType: "NoteComment",
+            targetEntityId: commentId.ToString(),
+            logLevel: "Warning",
+            username: performedBy,
+            component: "NoteService");
+
+        return (true, "Yorum kalıcı olarak silindi.");
+    }
+
     private int GetCacheVersion()
     {
         return _cache.GetOrCreate(NotesCacheTag, entry =>

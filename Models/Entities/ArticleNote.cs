@@ -22,4 +22,6 @@ public class ArticleNote : ISoftDeletable
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAtUtc { get; set; }
     public string? DeletedBy { get; set; }
+
+    public ICollection<NoteComment> Comments { get; set; } = new List<NoteComment>();
 }

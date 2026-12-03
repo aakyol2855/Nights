@@ -308,3 +308,90 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+// Kamuya Açık Yazı & Not Detay Sayfası Okuyucu Yorumları (AJAX + Turnstile)
+document.addEventListener('DOMContentLoaded', () => {
+    const commentForm = document.querySelector('[data-note-comment-form]');
+    if (!commentForm) return;
+
+    const listEl = document.getElementById('noteCommentList');
+    const countEl = document.getElementById('noteCommentCount');
+    const emptyMsgEl = document.getElementById('noteCommentEmptyMsg');
+
+    commentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = commentForm.querySelector('button[type="submit"]');
+        const authorInput = commentForm.querySelector('input[name="authorName"]');
+        const contentInput = commentForm.querySelector('textarea[name="content"]');
+        const noteIdInput = commentForm.querySelector('input[name="noteId"]');
+        const articleIdInput = commentForm.querySelector('input[name="articleNoteId"]');
+
+        const authorName = authorInput ? authorInput.value.trim() : '';
+        const content = contentInput ? contentInput.value.trim() : '';
+        if (authorName.length < 2 || content.length < 3) {
+            NightsApp.notify('Lütfen geçerli bir isim ve yorum giriniz.', true);
+            return;
+        }
+
+        const fd = new FormData();
+        if (noteIdInput && noteIdInput.value) fd.append('noteId', noteIdInput.value);
+        if (articleIdInput && articleIdInput.value) fd.append('articleNoteId', articleIdInput.value);
+        fd.append('authorName', authorName);
+        fd.append('content', content);
+        const tsToken = window.DivanTurnstile ? window.DivanTurnstile.getToken(commentForm) : '';
+        if (tsToken) fd.append('cf-turnstile-response', tsToken);
+        fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            const resp = await fetch('/Notes/AddComment', { method: 'POST', body: fd });
+            const res = await resp.json();
+            NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+
+            if (res.success) {
+                if (contentInput) contentInput.value = '';
+                if (res.isApproved && res.comment && listEl) {
+                    if (emptyMsgEl) emptyMsgEl.remove();
+                    const c = res.comment;
+                    const card = document.createElement('div');
+                    card.style.cssText = 'display:flex; gap:0.85rem; align-items:flex-start; padding:0.95rem 1.1rem; border-radius:var(--radius-sm); background:rgba(0,0,0,0.24); border:1px solid rgba(197,160,89,0.2);';
+
+                    const av = document.createElement('div');
+                    av.style.cssText = `width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:${c.avatarIcon ? '1.25rem' : '0.95rem'}; font-weight:700; color:#fff; background:${c.avatarBg || 'linear-gradient(135deg,#1e3a5f,#0f172a)'}; border:1.5px solid var(--gold-border); flex-shrink:0;`;
+                    av.textContent = c.avatarIcon || c.initialLetter || '?';
+
+                    const body = document.createElement('div');
+                    body.style.cssText = 'min-width:0; flex:1;';
+
+                    const head = document.createElement('div');
+                    head.style.cssText = 'display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.3rem;';
+                    const strong = document.createElement('strong');
+                    strong.style.cssText = 'color:var(--gold-bright); font-size:0.92rem;';
+                    strong.textContent = c.authorName;
+                    const timeSpan = document.createElement('span');
+                    timeSpan.style.cssText = 'font-size:0.76rem; color:var(--text-muted);';
+                    timeSpan.textContent = `🕒 ${c.createdAtTr}`;
+                    head.appendChild(strong);
+                    head.appendChild(timeSpan);
+
+                    const textDiv = document.createElement('div');
+                    textDiv.style.cssText = 'color:var(--text-main); font-size:0.92rem; line-height:1.6; white-space:pre-wrap; word-break:break-word;';
+                    textDiv.textContent = c.content;
+
+                    body.appendChild(head);
+                    body.appendChild(textDiv);
+                    card.appendChild(av);
+                    card.appendChild(body);
+                    listEl.prepend(card);
+
+                    if (countEl) countEl.textContent = String((parseInt(countEl.textContent || '0', 10) || 0) + 1);
+                }
+            }
+        } catch {
+            NightsApp.notify('Yorum gönderilirken sunucu hatası oluştu.', true);
+        } finally {
+            if (window.DivanTurnstile) window.DivanTurnstile.reset(commentForm);
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    });
+});

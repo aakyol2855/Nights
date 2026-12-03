@@ -56,7 +56,7 @@
                 {
                     var effectiveSt = Model.GameSettings.GetValueOrDefault(game.Slug);
                     var baseTop1 = effectiveSt?.BaseTop1Points ?? game.DefaultTop1Points;
-                    <div class="divan-corner-box oyunhane-game-card">
+                    <div class="divan-corner-box oyunhane-game-card divan-clickable-card" data-card-href="@Url.Action("Play", "Oyunhane", new { slug = game.Slug })">
                         <span class="divan-corner c-tl"></span>
                         <span class="divan-corner c-tr"></span>
                         <span class="divan-corner c-bl"></span>

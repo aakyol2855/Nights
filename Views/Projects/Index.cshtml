@@ -38,7 +38,7 @@
         <div class="divan-projects-grid">
             @foreach (var project in Model)
             {
-                <div class="divan-corner-box" style="padding: 1.75rem; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+                <div class="divan-corner-box divan-clickable-card" data-card-href="@Url.Action("Detail", "Projects", new { id = project.Id })" style="padding: 1.75rem; display: flex; flex-direction: column; justify-content: space-between; position: relative;">
                     <span class="divan-corner c-tl"></span>
                     <span class="divan-corner c-tr"></span>
                     <span class="divan-corner c-bl"></span>

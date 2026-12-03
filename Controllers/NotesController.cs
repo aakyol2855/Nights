@@ -17,13 +17,20 @@ public class NotesController : Controller
     private readonly INoteService _noteService;
     private readonly IAuditLogService _auditLogService;
     private readonly ISeoService _seoService;
+    private readonly ITurnstileService _turnstileService;
     private readonly ILogger<NotesController> _logger;
 
-    public NotesController(INoteService noteService, IAuditLogService auditLogService, ISeoService seoService, ILogger<NotesController> logger)
+    public NotesController(
+        INoteService noteService,
+        IAuditLogService auditLogService,
+        ISeoService seoService,
+        ITurnstileService turnstileService,
+        ILogger<NotesController> logger)
     {
         _noteService = noteService;
         _auditLogService = auditLogService;
         _seoService = seoService;
+        _turnstileService = turnstileService;
         _logger = logger;
     }
 
@@ -89,7 +96,76 @@ public class NotesController : Controller
 
         ViewBag.ReadingMinutes = NoteService.EstimateReadingMinutes(note.WordCount);
         ViewBag.ParsedTags = NoteService.ParseTags(note.Tags);
+        ViewBag.NoteComments = note.Visibility == NoteVisibility.Public
+            ? await _noteService.GetApprovedCommentsForNoteAsync(note.Id)
+            : new List<NoteCommentDisplayDto>();
         return View(note);
+    }
+
+    [HttpPost("/Notes/AddComment")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddComment(
+        [FromForm] int? noteId,
+        [FromForm] int? articleNoteId,
+        [FromForm] string? authorName,
+        [FromForm] string? content,
+        CancellationToken ct = default)
+    {
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var isAdmin = DivanPermissions.IsAnyAdmin(User);
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
+
+        // Giriş yapmamış ziyaretçiler için Cloudflare Turnstile doğrulaması
+        if (!isAuthenticated)
+        {
+            var turnstileToken = Request.Form["cf-turnstile-response"].ToString();
+            var isHuman = await _turnstileService.VerifyTokenAsync(turnstileToken, ip);
+            if (!isHuman)
+            {
+                _logger.LogWarning("[NotesController] Misafir yorumunda Turnstile başarısız. IP={Ip}", ip);
+                return Json(new
+                {
+                    success = false,
+                    message = isEn
+                        ? "Security verification failed, please try again."
+                        : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin."
+                });
+            }
+        }
+
+        var userId = isAuthenticated ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var resolvedAuthor = isAuthenticated
+            ? (User.Identity?.Name?.Contains('@') == true ? User.Identity!.Name!.Split('@')[0] : (User.Identity?.Name ?? "Üye"))
+            : (authorName ?? string.Empty).Trim();
+
+        var (success, isApproved, message, comment) = await _noteService.AddCommentAsync(
+            noteId, articleNoteId, resolvedAuthor, content ?? string.Empty, userId, isAdmin, ip, ct);
+
+        if (!success)
+            return Json(new { success = false, message });
+
+        var localizedMsg = isApproved
+            ? (isEn ? "Your comment has been published." : "Yorumunuz doğrudan yayınlandı.")
+            : (isEn ? "Your comment has been received and will be published after moderator approval." : "Yorumunuz alındı, yönetici onayından sonra yayınlanacaktır.");
+
+        return Json(new
+        {
+            success = true,
+            isApproved,
+            message = localizedMsg,
+            comment = comment == null ? null : new
+            {
+                id = comment.Id,
+                authorName = comment.AuthorName,
+                content = comment.Content,
+                avatarIcon = comment.AvatarIcon,
+                avatarBg = comment.AvatarBg,
+                initialLetter = comment.InitialLetter,
+                createdAtTr = AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")
+            }
+        });
     }
 
     [HttpGet("/Journal/Rss")]

@@ -58,4 +58,26 @@ document.addEventListener('DOMContentLoaded', () => {
             langForm.submit();
         });
     }
+
+    // Tam yüzey tıklanabilir kart yönlendirmesi (data-card-href — sıfır inline onclick)
+    document.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-card-href]');
+        if (!card) return;
+
+        // Kart içindeki ikincil link, buton veya form kontrollerine tıklandıysa ana yönlendirmeyi tetikleme
+        if (e.target.closest('a, button, input, textarea, select, label, form')) return;
+
+        // Kullanıcı metin seçiyorsa yönlendirme yapma
+        const selection = window.getSelection();
+        if (selection && selection.toString().trim().length > 0) return;
+
+        const href = card.getAttribute('data-card-href');
+        if (!href) return;
+
+        if (e.ctrlKey || e.metaKey || e.button === 1) {
+            window.open(href, '_blank', 'noopener');
+        } else {
+            window.location.href = href;
+        }
+    });
 });

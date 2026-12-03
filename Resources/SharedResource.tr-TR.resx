@@ -445,7 +445,7 @@
   <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Kaydet</value></data>
 
   <data name="Nav_Articles" xml:space="preserve">
-    <value>Yazılar</value>
+    <value>Sohbetler</value>
   </data>
   <data name="Nav_Flashcards" xml:space="preserve">
     <value>Dil Kartları</value>
@@ -685,5 +685,39 @@
 
   <data name="Turnstile_Failed" xml:space="preserve">
     <value>Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin.</value>
+  </data>
+
+  <data name="Comment_SectionTitle" xml:space="preserve">
+    <value>Okuyucu Yorumları</value>
+  </data>
+  <data name="Comment_Empty" xml:space="preserve">
+    <value>Henüz onaylanmış yorum yok. İlk yorumu siz bırakabilirsiniz.</value>
+  </data>
+  <data name="Comment_FormHeading" xml:space="preserve">
+    <value>Yorum Bırak</value>
+  </data>
+  <data name="Comment_AuthorLabel" xml:space="preserve">
+    <value>Adınız</value>
+  </data>
+  <data name="Comment_AuthorPlaceholder" xml:space="preserve">
+    <value>Adınız veya takma adınız...</value>
+  </data>
+  <data name="Comment_ContentLabel" xml:space="preserve">
+    <value>Yorumunuz</value>
+  </data>
+  <data name="Comment_ContentPlaceholder" xml:space="preserve">
+    <value>Düşüncelerinizi paylaşın (en fazla 1000 karakter)...</value>
+  </data>
+  <data name="Comment_SubmitBtn" xml:space="preserve">
+    <value>Yorumu Gönder</value>
+  </data>
+  <data name="Comment_PendingNotice" xml:space="preserve">
+    <value>Yorumunuz alındı, yönetici onayından sonra yayınlanacaktır.</value>
+  </data>
+  <data name="Comment_PublishedNotice" xml:space="preserve">
+    <value>Yorumunuz doğrudan yayınlandı.</value>
+  </data>
+  <data name="Nav_Notebook" xml:space="preserve">
+    <value>Not Defteri</value>
   </data>
 </root>

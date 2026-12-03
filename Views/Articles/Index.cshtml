@@ -66,7 +66,7 @@
             @foreach (var art in Model)
             {
                 var minRead = ArticleService.EstimateReadingMinutes(art.ContentMarkdown);
-                <article class="divan-corner-box" style="padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between;">
+                <article class="divan-corner-box divan-clickable-card" data-card-href="/yazilar/@art.Slug" style="padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between;">
                     <span class="divan-corner c-tl"></span>
                     <span class="divan-corner c-tr"></span>
                     <span class="divan-corner c-bl"></span>

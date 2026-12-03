@@ -96,3 +96,68 @@
         </tbody>
     </table>
 </div>
+
+
+@{
+    var noteComments = ViewBag.NoteComments as List<Nights.Services.Interfaces.NoteCommentDisplayDto> ?? new();
+}
+
+<div class="admin-card" style="margin-top: 1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+            <h2 style="margin:0; font-size:1.25rem; color:var(--gold-bright);">💬 Bekleyen &amp; Onaylı Yazı Yorumları (@noteComments.Count)</h2>
+            <p style="margin:0.2rem 0 0; font-size:0.84rem; color:#94a3b8;">Kamuya açık Yazılar ve Notlar altına bırakılan okuyucu yorumlarını tek tıkla onaylayın veya silin.</p>
+        </div>
+    </div>
+
+    @if (!noteComments.Any())
+    {
+        <p style="color:#94a3b8; margin:0;">Henüz kayıtlı yazı/not yorumu bulunmuyor.</p>
+    }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table class="admin-table" style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+                <thead>
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.12); text-align:left; color:#94a3b8;">
+                        <th style="padding:0.6rem;">Durum</th>
+                        <th style="padding:0.6rem;">Yazı / Not</th>
+                        <th style="padding:0.6rem;">Yazar &amp; Tarih</th>
+                        <th style="padding:0.6rem;">Yorum İçeriği</th>
+                        <th style="padding:0.6rem; text-align:right;">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in noteComments)
+                    {
+                        var trTime = Nights.Services.Implementations.AuditLogService.ToTurkeyTime(c.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm");
+                        <tr id="admin-note-comment-@c.Id" style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                            <td style="padding:0.6rem;">
+                                <span data-comment-status-badge="@c.Id" class="badge-ottoman" style="font-size:0.7rem; @(c.IsApproved ? "border-color:#2ecc71; color:#6ee7b7;" : "border-color:#f59e0b; color:#fde68a;")">
+                                    @(c.IsApproved ? "✓ Onaylı" : "⏳ Bekliyor")
+                                </span>
+                            </td>
+                            <td style="padding:0.6rem;">
+                                <a href="@c.TargetUrl" target="_blank" style="color:var(--gold-bright); font-weight:600; text-decoration:underline;">@c.TargetTitle ↗</a>
+                            </td>
+                            <td style="padding:0.6rem; white-space:nowrap;">
+                                <strong style="color:#f8fafc;">@c.AuthorName</strong>
+                                <div style="font-size:0.74rem; color:#94a3b8;">@trTime</div>
+                            </td>
+                            <td style="padding:0.6rem; max-width:360px; word-break:break-word; color:#e2e8f0;">@c.Content</td>
+                            <td style="padding:0.6rem; text-align:right; white-space:nowrap;">
+                                @if (!c.IsApproved)
+                                {
+                                    <button type="button" class="btn-divan-primary" data-note-comment-approve data-id="@c.Id"
+                                            style="min-height:28px; padding:0.2rem 0.65rem; font-size:0.76rem; margin-right:0.35rem; cursor:pointer;">✓ Onayla</button>
+                                }
+                                <button type="button" class="btn-ottoman-outline" data-note-comment-delete data-id="@c.Id"
+                                        style="min-height:28px; padding:0.2rem 0.65rem; font-size:0.76rem; border-color:#ef4444; color:#f87171 !important; cursor:pointer;">🗑 Sil</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

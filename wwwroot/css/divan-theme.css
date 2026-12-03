@@ -280,20 +280,20 @@ input, textarea, select {
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
-    gap: 0.3rem;
+    gap: 0.2rem;
     list-style: none;
     min-width: 0;
 }
 .divan-menu-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
     white-space: nowrap;
-    padding: 0.5rem 0.85rem;
+    padding: 0.45rem 0.68rem;
     border-radius: var(--radius-sm);
     color: var(--text-main);
     opacity: 0.88;
-    font-size: 0.86rem;
+    font-size: 0.83rem;
     font-weight: 500;
     border: 1px solid transparent;
     transition: var(--transition-smooth);
@@ -2259,4 +2259,20 @@ table tbody tr:hover td {
     .divan-profile-kpi-grid {
         grid-template-columns: 1fr;
     }
+}
+
+/* ==========================================================================
+   TAM YÜZEY TIKLANABİLİR KARTLAR (SOHBETLER, NOTLAR, OYUNHANE, PROJELER)
+   ========================================================================== */
+.divan-clickable-card,
+[data-card-href] {
+    cursor: pointer;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.divan-clickable-card:hover,
+[data-card-href]:hover {
+    transform: translateY(-3px);
+    border-color: var(--gold-bright) !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), 0 0 14px var(--gold-glow);
 }

@@ -1,10 +1,13 @@
 @model Nights.Models.Entities.Note
 @inject Nights.Services.Interfaces.ISeoService SeoService
+@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @{
     ViewData["Title"] = Model.Title;
     var readingMinutes = ViewBag.ReadingMinutes is int rm ? rm : 1;
     var parsedTags = ViewBag.ParsedTags as IReadOnlyList<string> ?? Array.Empty<string>();
     var isPublicNote = Model.Visibility == Nights.Models.Entities.NoteVisibility.Public;
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var trCreated = Nights.Services.Implementations.AuditLogService.ToTurkeyTime(Model.CreatedAt);
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var noteJsonLd = isPublicNote
         ? System.Text.Json.JsonSerializer.Serialize(new
@@ -34,12 +37,6 @@
         <a asp-controller="Notes" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.95rem; font-size: 0.85rem;">
             &larr; @L["Notes_Heading"]
         </a>
-        @if (Model.Visibility == Nights.Models.Entities.NoteVisibility.Public)
-        {
-            <a href="/Journal/Rss" class="btn-ottoman-outline" style="padding: 0.4rem 0.95rem; font-size: 0.82rem;" target="_blank" rel="noopener">
-                📡 RSS
-            </a>
-        }
     </div>
 
     <article class="divan-corner-box ottoman-frame" style="padding: 2.25rem 2.5rem;">
@@ -87,7 +84,21 @@
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid rgba(197, 160, 89, 0.22); font-size: 0.84rem; color: var(--text-muted);">
             <span>@L["Notes_Author"] <strong style="color: var(--gold-bright);">@Model.AuthorName</strong></span>
-            <span>🕒 @Model.CreatedAt.ToString("dd MMMM yyyy, HH:mm", CultureInfo.CurrentUICulture)</span>
+            <span>🕒 @trCreated.ToString("dd MMMM yyyy, HH:mm", CultureInfo.CurrentUICulture)</span>
         </div>
     </article>
+
+    @if (isPublicNote)
+    {
+        ViewData["CommentTargetNoteId"] = Model.Id;
+        @await Html.PartialAsync("_NoteCommentsPartial")
+    }
 </div>
+
+@section Scripts {
+    @if (isPublicNote && !isAuth && TurnstileService.IsConfigured)
+    {
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    }
+    <script src="~/js/notes.js" asp-append-version="true"></script>
+}

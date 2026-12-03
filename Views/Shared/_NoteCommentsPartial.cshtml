@@ -1,0 +1,94 @@
+@using Nights.Services.Implementations
+@using Nights.Services.Interfaces
+@inject ITurnstileService TurnstileService
+@{
+    var comments = ViewBag.NoteComments as List<NoteCommentDisplayDto> ?? new();
+    int? targetNoteId = ViewData["CommentTargetNoteId"] as int?;
+    int? targetArticleId = ViewData["CommentTargetArticleId"] as int?;
+    var isAuth = User.Identity?.IsAuthenticated == true;
+    var defaultAuthor = isAuth
+        ? (User.Identity?.Name?.Contains('@') == true ? User.Identity!.Name!.Split('@')[0] : User.Identity?.Name)
+        : string.Empty;
+    var siteKey = TurnstileService.SiteKey;
+}
+
+<section class="divan-corner-box ottoman-frame" style="padding: 1.75rem 2rem; margin-top: 1.75rem;">
+    <span class="divan-corner c-tl"></span>
+    <span class="divan-corner c-tr"></span>
+    <span class="divan-corner c-bl"></span>
+    <span class="divan-corner c-br"></span>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1.25rem; border-bottom:1px solid rgba(197,160,89,0.22); padding-bottom:0.75rem;">
+        <h2 style="font-family:var(--font-serif); font-size:1.45rem; color:var(--gold-bright); margin:0;">
+            💬 @L["Comment_SectionTitle"] (<span id="noteCommentCount">@comments.Count</span>)
+        </h2>
+    </div>
+
+    <div id="noteCommentList" style="display:flex; flex-direction:column; gap:0.85rem; margin-bottom:1.75rem;">
+        @if (!comments.Any())
+        {
+            <p id="noteCommentEmptyMsg" style="color:var(--text-muted); font-size:0.9rem; margin:0;">@L["Comment_Empty"]</p>
+        }
+        else
+        {
+            @foreach (var c in comments)
+            {
+                var trTime = AuditLogService.ToTurkeyTime(c.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm");
+                <div style="display:flex; gap:0.85rem; align-items:flex-start; padding:0.95rem 1.1rem; border-radius:var(--radius-sm); background:rgba(0,0,0,0.24); border:1px solid rgba(197,160,89,0.2);">
+                    <div style="width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:@(string.IsNullOrEmpty(c.AvatarIcon) ? "0.95rem" : "1.25rem"); font-weight:700; color:#fff; background:@(c.AvatarBg ?? "linear-gradient(135deg,#1e3a5f,#0f172a)"); border:1.5px solid var(--gold-border); flex-shrink:0;">
+                        @(string.IsNullOrEmpty(c.AvatarIcon) ? c.InitialLetter : c.AvatarIcon)
+                    </div>
+                    <div style="min-width:0; flex:1;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.3rem;">
+                            <strong style="color:var(--gold-bright); font-size:0.92rem;">@c.AuthorName</strong>
+                            <span style="font-size:0.76rem; color:var(--text-muted);">🕒 @trTime</span>
+                        </div>
+                        <div style="color:var(--text-main); font-size:0.92rem; line-height:1.6; white-space:pre-wrap; word-break:break-word;">@c.Content</div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div style="border-top:1px solid rgba(197,160,89,0.22); padding-top:1.35rem;">
+        <h3 style="font-family:var(--font-serif); font-size:1.15rem; color:var(--text-white); margin:0 0 0.9rem;">
+            ✍ @L["Comment_FormHeading"]
+        </h3>
+        <form data-note-comment-form style="display:flex; flex-direction:column; gap:0.85rem;">
+            @if (targetNoteId.HasValue)
+            {
+                <input type="hidden" name="noteId" value="@targetNoteId.Value" />
+            }
+            @if (targetArticleId.HasValue)
+            {
+                <input type="hidden" name="articleNoteId" value="@targetArticleId.Value" />
+            }
+
+            <div>
+                <label for="noteCommentAuthor" class="form-label" style="font-size:0.84rem;">@L["Comment_AuthorLabel"]</label>
+                <input id="noteCommentAuthor" type="text" name="authorName" class="form-control" maxlength="80" required
+                       value="@defaultAuthor" @(isAuth ? "readonly" : "")
+                       placeholder="@L["Comment_AuthorPlaceholder"]" />
+            </div>
+
+            <div>
+                <label for="noteCommentContent" class="form-label" style="font-size:0.84rem;">@L["Comment_ContentLabel"]</label>
+                <textarea id="noteCommentContent" name="content" class="form-control" rows="3" maxlength="1000" required
+                          placeholder="@L["Comment_ContentPlaceholder"]"></textarea>
+            </div>
+
+            @if (!isAuth && !string.IsNullOrWhiteSpace(siteKey))
+            {
+                <div class="divan-turnstile-box">
+                    <div class="cf-turnstile" data-sitekey="@siteKey" data-theme="dark"></div>
+                </div>
+            }
+
+            <div style="display:flex; justify-content:flex-end;">
+                <button type="submit" class="btn-divan-primary" style="padding:0.55rem 1.35rem; cursor:pointer;">
+                    <span>@L["Comment_SubmitBtn"]</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</section>

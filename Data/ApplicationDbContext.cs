@@ -17,6 +17,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<ProjectTutorial> ProjectTutorials => Set<ProjectTutorial>();
     public DbSet<ActiveDemoSession> ActiveDemoSessions => Set<ActiveDemoSession>();
     public DbSet<Note> Notes => Set<Note>();
+    public DbSet<NoteComment> NoteComments => Set<NoteComment>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
     public DbSet<SystemAuditLog> SystemAuditLogs => Set<SystemAuditLog>();
     public DbSet<GameScore> GameScores => Set<GameScore>();
@@ -62,5 +63,8 @@ public class ApplicationDbContext : IdentityDbContext
         builder.Entity<ProjectTutorial>().HasQueryFilter(t => t.Project != null && !t.Project.IsDeleted);
         builder.Entity<ActiveDemoSession>().HasQueryFilter(s => s.Project != null && !s.Project.IsDeleted);
         builder.Entity<MubarezeMatchMove>().HasQueryFilter(mv => mv.Match != null && !mv.Match.IsDeleted);
+        builder.Entity<NoteComment>().HasQueryFilter(c =>
+            (c.Note == null || !c.Note.IsDeleted) &&
+            (c.ArticleNote == null || !c.ArticleNote.IsDeleted));
     }
 }

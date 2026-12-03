@@ -403,4 +403,63 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // Yazı & Not Yorumlarını Onaylama (AdminArticles)
+    document.querySelectorAll('[data-note-comment-approve]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const fd = new FormData();
+            fd.append('id', id);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch(`${adminPrefix}/AdminArticles/ApproveComment`, { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    const badge = document.querySelector(`[data-comment-status-badge="${id}"]`);
+                    if (badge) {
+                        badge.textContent = '✓ Onaylı';
+                        badge.style.borderColor = '#2ecc71';
+                        badge.style.color = '#6ee7b7';
+                    }
+                    btn.remove();
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Yorum onaylanırken hata oluştu.', true);
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // Yazı & Not Yorumlarını Silme (AdminArticles)
+    document.querySelectorAll('[data-note-comment-delete]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            if (!confirm('Bu yazı yorumunu kalıcı olarak silmek istediğinize emin misiniz?')) return;
+
+            const fd = new FormData();
+            fd.append('id', id);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch(`${adminPrefix}/AdminArticles/DeleteComment`, { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    const row = document.getElementById(`admin-note-comment-${id}`);
+                    if (row) row.remove();
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Yorum silinirken hata oluştu.', true);
+                btn.disabled = false;
+            }
+        });
+    });
 });
