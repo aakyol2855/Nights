@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
 using Nights.Models.ViewModels;
+using Nights.Security;
 using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 
@@ -17,20 +18,17 @@ public class NotesController : Controller
     private readonly INoteService _noteService;
     private readonly IAuditLogService _auditLogService;
     private readonly ISeoService _seoService;
-    private readonly ITurnstileService _turnstileService;
     private readonly ILogger<NotesController> _logger;
 
     public NotesController(
         INoteService noteService,
         IAuditLogService auditLogService,
         ISeoService seoService,
-        ITurnstileService turnstileService,
         ILogger<NotesController> logger)
     {
         _noteService = noteService;
         _auditLogService = auditLogService;
         _seoService = seoService;
-        _turnstileService = turnstileService;
         _logger = logger;
     }
 
@@ -39,13 +37,14 @@ public class NotesController : Controller
     public async Task<IActionResult> Index(int page = 1, string? tag = null)
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
-        var hasJournalAccess = DivanPermissions.HasJournalAccess(User);
+        var hasNoteRead = Permissions.HasPermission(User, Permissions.Notlar.Read);
+        var canCreate = Permissions.HasPermission(User, Permissions.Notlar.Write);
         var normTag = NoteService.NormalizeSingleTag(tag);
 
         var (notes, totalCount, totalPages) = await _noteService.GetNotesPagedAsync(
-            page, 15, includeHalfPrivate: hasJournalAccess, tag: normTag);
+            page, 15, includeHalfPrivate: hasNoteRead, tag: normTag);
 
-        var availableTags = await _noteService.GetAvailableTagsAsync(includeHalfPrivate: hasJournalAccess);
+        var availableTags = await _noteService.GetAvailableTagsAsync(includeHalfPrivate: hasNoteRead);
 
         // OpenGraph (yalnızca genel sayfa bilgisi; HalfPrivate içerik sızdırılmaz)
         ViewData["OgTitle"] = normTag != null ? $"#{normTag} — Varaklar (Günlük)" : "Varaklar — DİVAN Günlük";
@@ -57,8 +56,8 @@ public class NotesController : Controller
             Notes = notes,
             AvailableTags = availableTags,
             ActiveTag = normTag,
-            CanCreate = hasJournalAccess,
-            CanSeeHalfPrivate = hasJournalAccess,
+            CanCreate = canCreate,
+            CanSeeHalfPrivate = hasNoteRead,
             IsAdmin = isAdmin,
             CurrentPage = page,
             TotalPages = totalPages,
@@ -75,27 +74,48 @@ public class NotesController : Controller
         var note = await _noteService.GetByIdAsync(id);
         if (note == null) return NotFound();
 
-        var hasJournalAccess = DivanPermissions.HasJournalAccess(User);
-        if (note.Visibility == NoteVisibility.HalfPrivate && !hasJournalAccess)
+        var hasNoteRead = Permissions.HasPermission(User, Permissions.Notlar.Read);
+        if (note.Visibility == NoteVisibility.HalfPrivate && !hasNoteRead)
         {
             // HalfPrivate notlar doğrudan URL ile de yetkisiz kullanıcılara sızdırılmaz
             return NotFound();
         }
 
+        var parsedTags = NoteService.ParseTags(note.Tags);
         if (note.Visibility == NoteVisibility.Public)
         {
-            var snippet = note.Content.Length > 180 ? note.Content[..177] + "..." : note.Content;
-            ViewData["OgTitle"] = note.Title;
-            ViewData["OgDescription"] = snippet;
+            var normalizedContent = string.Join(" ", (note.Content ?? string.Empty)
+                .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            var metaDesc = normalizedContent.Length > 155
+                ? normalizedContent[..152].TrimEnd() + "..."
+                : normalizedContent;
+
+            ViewData["Title"] = note.Title;
+            ViewData["MetaDescription"] = metaDesc;
+            ViewData["OgTitle"] = $"{note.Title} — DİVAN";
+            ViewData["OgDescription"] = metaDesc;
             ViewData["OgType"] = "article";
+            ViewData["CanonicalUrl"] = $"{_seoService.GetCanonicalBaseUrl(Request)}/Notes/Detail/{note.Id}";
+
+            // Benzer / Diğer güncel herkese açık 3 yazı (iç linkleme)
+            var candidateNotes = await _noteService.GetPublicNotesForRssAsync(12);
+            var tagSet = parsedTags.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            ViewBag.RelatedNotes = candidateNotes
+                .Where(n => n.Id != note.Id)
+                .OrderByDescending(n => NoteService.ParseTags(n.Tags).Count(t => tagSet.Contains(t)))
+                .ThenByDescending(n => n.CreatedAt)
+                .Take(3)
+                .ToList();
         }
         else
         {
+            ViewData["Title"] = note.Title;
             ViewData["DisableOpenGraph"] = true;
+            ViewBag.RelatedNotes = new List<Note>();
         }
 
         ViewBag.ReadingMinutes = NoteService.EstimateReadingMinutes(note.WordCount);
-        ViewBag.ParsedTags = NoteService.ParseTags(note.Tags);
+        ViewBag.ParsedTags = parsedTags;
         ViewBag.NoteComments = note.Visibility == NoteVisibility.Public
             ? await _noteService.GetApprovedCommentsForNoteAsync(note.Id)
             : new List<NoteCommentDisplayDto>();
@@ -103,7 +123,7 @@ public class NotesController : Controller
     }
 
     [HttpPost("/Notes/AddComment")]
-    [AllowAnonymous]
+    [Authorize(Policy = Permissions.Sohbetler.Comment)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddComment(
         [FromForm] int? noteId,
@@ -112,33 +132,14 @@ public class NotesController : Controller
         [FromForm] string? content,
         CancellationToken ct = default)
     {
-        var isAuthenticated = User.Identity?.IsAuthenticated == true;
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
 
-        // Giriş yapmamış ziyaretçiler için Cloudflare Turnstile doğrulaması
-        if (!isAuthenticated)
-        {
-            var turnstileToken = Request.Form["cf-turnstile-response"].ToString();
-            var isHuman = await _turnstileService.VerifyTokenAsync(turnstileToken, ip);
-            if (!isHuman)
-            {
-                _logger.LogWarning("[NotesController] Misafir yorumunda Turnstile başarısız. IP={Ip}", ip);
-                return Json(new
-                {
-                    success = false,
-                    message = isEn
-                        ? "Security verification failed, please try again."
-                        : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin."
-                });
-            }
-        }
-
-        var userId = isAuthenticated ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
-        var resolvedAuthor = isAuthenticated
-            ? (User.Identity?.Name?.Contains('@') == true ? User.Identity!.Name!.Split('@')[0] : (User.Identity?.Name ?? "Üye"))
-            : (authorName ?? string.Empty).Trim();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var resolvedAuthor = User.Identity?.Name?.Contains('@') == true
+            ? User.Identity!.Name!.Split('@')[0]
+            : (User.Identity?.Name ?? "Üye");
 
         var (success, isApproved, message, comment) = await _noteService.AddCommentAsync(
             noteId, articleNoteId, resolvedAuthor, content ?? string.Empty, userId, isAdmin, ip, ct);
@@ -213,12 +214,12 @@ public class NotesController : Controller
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Notlar.Write)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([FromForm] NoteCreateInputModel model)
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
-        if (!DivanPermissions.HasJournalAccess(User))
+        if (!Permissions.HasPermission(User, Permissions.Notlar.Write))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not oluşturma denemesi. User={User}", User.Identity?.Name);
             await _auditLogService.LogAsync(
@@ -249,12 +250,12 @@ public class NotesController : Controller
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Notlar.Write)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit([FromForm] NoteEditInputModel model)
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
-        if (!DivanPermissions.HasJournalAccess(User))
+        if (!Permissions.HasPermission(User, Permissions.Notlar.Write))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not düzenleme denemesi. User={User}", User.Identity?.Name);
             await _auditLogService.LogAsync(
@@ -280,12 +281,12 @@ public class NotesController : Controller
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Notlar.Delete)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
-        if (!DivanPermissions.HasJournalAccess(User))
+        if (!Permissions.HasPermission(User, Permissions.Notlar.Delete))
         {
             _logger.LogWarning("[NotesController] Yetkisiz not silme denemesi. User={User}", User.Identity?.Name);
             await _auditLogService.LogAsync(

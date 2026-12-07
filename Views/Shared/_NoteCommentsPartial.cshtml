@@ -1,15 +1,17 @@
+@using Nights.Security
 @using Nights.Services.Implementations
 @using Nights.Services.Interfaces
-@inject ITurnstileService TurnstileService
 @{
     var comments = ViewBag.NoteComments as List<NoteCommentDisplayDto> ?? new();
     int? targetNoteId = ViewData["CommentTargetNoteId"] as int?;
     int? targetArticleId = ViewData["CommentTargetArticleId"] as int?;
     var isAuth = User.Identity?.IsAuthenticated == true;
+    var canComment = Permissions.HasPermission(User, Permissions.Sohbetler.Comment);
+    var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
     var defaultAuthor = isAuth
         ? (User.Identity?.Name?.Contains('@') == true ? User.Identity!.Name!.Split('@')[0] : User.Identity?.Name)
         : string.Empty;
-    var siteKey = TurnstileService.SiteKey;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
 }
 
 <section class="divan-corner-box ottoman-frame" style="padding: 1.75rem 2rem; margin-top: 1.75rem;">
@@ -54,41 +56,54 @@
         <h3 style="font-family:var(--font-serif); font-size:1.15rem; color:var(--text-white); margin:0 0 0.9rem;">
             ✍ @L["Comment_FormHeading"]
         </h3>
-        <form data-note-comment-form style="display:flex; flex-direction:column; gap:0.85rem;">
-            @if (targetNoteId.HasValue)
-            {
-                <input type="hidden" name="noteId" value="@targetNoteId.Value" />
-            }
-            @if (targetArticleId.HasValue)
-            {
-                <input type="hidden" name="articleNoteId" value="@targetArticleId.Value" />
-            }
+        @if (canComment)
+        {
+            <form data-note-comment-form style="display:flex; flex-direction:column; gap:0.85rem;">
+                @if (targetNoteId.HasValue)
+                {
+                    <input type="hidden" name="noteId" value="@targetNoteId.Value" />
+                }
+                @if (targetArticleId.HasValue)
+                {
+                    <input type="hidden" name="articleNoteId" value="@targetArticleId.Value" />
+                }
 
-            <div>
-                <label for="noteCommentAuthor" class="form-label" style="font-size:0.84rem;">@L["Comment_AuthorLabel"]</label>
-                <input id="noteCommentAuthor" type="text" name="authorName" class="form-control" maxlength="80" required
-                       value="@defaultAuthor" @(isAuth ? "readonly" : "")
-                       placeholder="@L["Comment_AuthorPlaceholder"]" />
-            </div>
-
-            <div>
-                <label for="noteCommentContent" class="form-label" style="font-size:0.84rem;">@L["Comment_ContentLabel"]</label>
-                <textarea id="noteCommentContent" name="content" class="form-control" rows="3" maxlength="1000" required
-                          placeholder="@L["Comment_ContentPlaceholder"]"></textarea>
-            </div>
-
-            @if (!isAuth && !string.IsNullOrWhiteSpace(siteKey))
-            {
-                <div class="divan-turnstile-box">
-                    <div class="cf-turnstile" data-sitekey="@siteKey" data-theme="dark"></div>
+                <div>
+                    <label for="noteCommentAuthor" class="form-label" style="font-size:0.84rem;">@L["Comment_AuthorLabel"]</label>
+                    <input id="noteCommentAuthor" type="text" name="authorName" class="form-control" maxlength="80" required
+                           value="@defaultAuthor" readonly
+                           placeholder="@L["Comment_AuthorPlaceholder"]" />
                 </div>
-            }
 
-            <div style="display:flex; justify-content:flex-end;">
-                <button type="submit" class="btn-divan-primary" style="padding:0.55rem 1.35rem; cursor:pointer;">
-                    <span>@L["Comment_SubmitBtn"]</span>
-                </button>
+                <div>
+                    <label for="noteCommentContent" class="form-label" style="font-size:0.84rem;">@L["Comment_ContentLabel"]</label>
+                    <textarea id="noteCommentContent" name="content" class="form-control" rows="3" maxlength="1000" required
+                              placeholder="@L["Comment_ContentPlaceholder"]"></textarea>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="submit" class="btn-divan-primary" style="padding:0.55rem 1.35rem; cursor:pointer;">
+                        <span>@L["Comment_SubmitBtn"]</span>
+                    </button>
+                </div>
+            </form>
+        }
+        else if (!isAuth)
+        {
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding:1rem 1.15rem; border-radius:var(--radius-sm); background:rgba(197,160,89,0.08); border:1px dashed var(--gold-border);">
+                <span style="color:var(--text-main); font-size:0.9rem;">
+                    🔐 @(isEn ? "Sign in to leave a comment or join the discussion." : "Yorum yapmak veya hatıra paylaşmak için giriş yapın.")
+                </span>
+                <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@returnUrl" class="btn-divan-primary" style="padding:0.45rem 1.1rem; font-size:0.85rem;">
+                    <span>@L["Nav_Login"]</span>
+                </a>
             </div>
-        </form>
+        }
+        else
+        {
+            <p style="color:var(--text-muted); font-size:0.88rem; margin:0;">
+                @(isEn ? "You do not have permission to post comments." : "Yorum gönderme izniniz şu anda kapalıdır.")
+            </p>
+        }
     </div>
 </section>

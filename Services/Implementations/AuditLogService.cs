@@ -61,6 +61,8 @@ public sealed partial class AuditLogService : IAuditLogService
         "UserLogout",
         "PasswordResetRequested",
         "PasswordResetCompleted",
+        "PermissionUpdated",
+        "RoleAssigned",
         "PermissionsUpdated",
         "MaintenanceExecuted",
         "SecurityWarning"

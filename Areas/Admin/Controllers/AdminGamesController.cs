@@ -2,12 +2,14 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Infrastructure.Security;
+using Nights.Security;
 using Nights.Services.Games;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Policy = DivanPermissions.PolicyManageGamesAndSettings)]
+[Authorize(Policy = Permissions.Admin.Access)]
+[Authorize(Policy = Permissions.Admin.Write)]
 public class AdminGamesController : Controller
 {
     private readonly IGameRegistryService _gameRegistry;

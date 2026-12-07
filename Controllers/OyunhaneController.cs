@@ -195,6 +195,21 @@ public class OyunhaneController : Controller
             localizedJson = JsonSerializer.Serialize(dict);
         }
 
+        var cleanGameDesc = string.Join(" ", (module.Description ?? string.Empty)
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (cleanGameDesc.Length > 155)
+            cleanGameDesc = cleanGameDesc[..152].TrimEnd() + "...";
+
+        ViewData["Title"] = module.Title;
+        ViewData["MetaDescription"] = cleanGameDesc;
+        ViewData["OgTitle"] = $"{module.Title} — DİVAN Oyunhane";
+        ViewData["OgDescription"] = cleanGameDesc;
+        ViewData["OgType"] = "website";
+        if (string.Equals(module.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase))
+        {
+            ViewData["OgImage"] = "/images/games/kule-mimar-bg.webp";
+        }
+
         var vm = new OyunhanePlayViewModel
         {
             Game = module,

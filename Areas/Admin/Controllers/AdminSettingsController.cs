@@ -4,12 +4,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Policy = DivanPermissions.PolicyManageGamesAndSettings)]
+[Authorize(Policy = Permissions.Admin.Access)]
+[Authorize(Policy = Permissions.Admin.Maintenance)]
 public class AdminSettingsController : Controller
 {
     private readonly ISettingService _settingService;

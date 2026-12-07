@@ -183,3 +183,673 @@ body.admin-body::after {
         padding: 1.15rem;
     }
 }
+
+/* ==========================================================================
+   YÖNETİM TOPBAR & KULLANICI / YETKİ MATRİSİ (SIFIR INLINE STYLE)
+   ========================================================================== */
+.admin-brand-logo {
+    height: 34px;
+    width: auto;
+}
+.admin-logout-btn {
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #f87171;
+    text-align: left;
+}
+.admin-logout-btn:hover {
+    color: #fca5a5;
+}
+.admin-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.admin-topbar-title {
+    font-weight: 600;
+    color: #f1f5f9;
+    font-size: 0.95rem;
+}
+.admin-topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.84rem;
+    color: #94a3b8;
+}
+.admin-topbar-username {
+    color: #e2e8f0;
+}
+
+.perm-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.perm-page-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    color: #f8fafc;
+    margin: 0 0 0.3rem;
+}
+.perm-page-sub {
+    color: #94a3b8;
+    font-size: 0.92rem;
+    margin: 0;
+}
+
+/* 4 Kompakt KPI Kartı */
+.perm-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+}
+.perm-kpi-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    text-align: left;
+}
+.perm-kpi-card:hover,
+.perm-kpi-card.is-active {
+    border-color: #c5a059;
+    background: #223047;
+}
+.perm-kpi-label {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 0.25rem;
+}
+.perm-kpi-value {
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.1;
+}
+.perm-kpi-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    background: rgba(197, 160, 89, 0.14);
+    color: #f3d285;
+    flex-shrink: 0;
+}
+.perm-kpi-icon.is-danger {
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+}
+.perm-kpi-icon.is-emerald {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+}
+
+/* Arama & Filtre Araç Çubuğu */
+.perm-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+}
+.perm-search-input {
+    min-width: 270px;
+    max-width: 380px;
+    flex: 1;
+    background: #0f172a !important;
+    border: 1px solid #334155 !important;
+    color: #f1f5f9 !important;
+    border-radius: 8px !important;
+    padding: 0.55rem 0.85rem !important;
+    font-size: 0.88rem !important;
+}
+.perm-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+.perm-filter-pill {
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.perm-filter-pill:hover,
+.perm-filter-pill.is-active {
+    background: rgba(197, 160, 89, 0.18);
+    border-color: #c5a059;
+    color: #f3d285;
+}
+
+/* Şifre Sıfırlama Sonuç Kutusu */
+.perm-reset-box {
+    display: none;
+    padding: 1.1rem 1.35rem;
+    margin-bottom: 1.25rem;
+    background: #1e293b;
+    border: 1px solid #c5a059;
+    border-radius: 10px;
+}
+.perm-reset-box.is-visible {
+    display: block;
+}
+.perm-reset-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+}
+.perm-reset-title {
+    color: #f3d285;
+    font-size: 0.9rem;
+}
+.perm-reset-input {
+    font-family: monospace;
+    font-size: 0.83rem;
+    background: #0f172a !important;
+    color: #e2e8f0 !important;
+}
+.perm-reset-note {
+    font-size: 0.77rem;
+    color: #94a3b8;
+    margin-top: 0.35rem;
+}
+
+/* Kullanıcı Tablosu */
+.perm-table-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 0.5rem 1.1rem 1.1rem;
+    overflow-x: auto;
+}
+.perm-users-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.89rem;
+    min-width: 780px;
+}
+.perm-users-table thead tr {
+    border-bottom: 1px solid #334155;
+    color: #f3d285;
+    font-size: 0.77rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.perm-users-table th {
+    padding: 0.85rem 0.75rem;
+}
+.perm-users-table td {
+    padding: 0.85rem 0.75rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    vertical-align: middle;
+}
+.perm-users-table tr.is-hidden {
+    display: none;
+}
+.perm-th-right,
+.perm-td-right {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.perm-user-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.perm-avatar-chip {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1e3a5f, #0f172a);
+    border: 1px solid rgba(197, 160, 89, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.perm-user-name {
+    color: #f8fafc;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.perm-user-email {
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+.perm-self-tag {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+/* Rol Rozetleri */
+.perm-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+.perm-role-badge.variant-admin {
+    background: rgba(197, 160, 89, 0.18);
+    border-color: rgba(197, 160, 89, 0.5);
+    color: #f3d285;
+}
+.perm-role-badge.variant-moderator {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #93c5fd;
+}
+.perm-role-badge.variant-contributor {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+}
+.perm-role-badge.variant-member {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #cbd5e1;
+}
+.perm-locked-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    margin-left: 0.35rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+}
+
+.perm-count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.24rem 0.65rem;
+    border-radius: 6px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.perm-reg-date {
+    color: #94a3b8;
+    font-size: 0.81rem;
+    font-family: monospace;
+}
+.perm-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    justify-content: flex-end;
+}
+.perm-btn-sm {
+    min-height: 33px !important;
+    padding: 0.3rem 0.75rem !important;
+    font-size: 0.79rem !important;
+}
+.perm-btn-danger {
+    border-color: rgba(239, 68, 68, 0.55) !important;
+    color: #fca5a5 !important;
+}
+.perm-protected-note {
+    color: #94a3b8;
+    font-size: 0.8rem;
+}
+
+/* Yetki Matrisi Modal */
+.perm-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: rgba(3, 7, 18, 0.82);
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+.perm-modal-backdrop.is-open {
+    display: flex;
+}
+.perm-modal-dialog {
+    width: 100%;
+    max-width: 1080px;
+    max-height: 92vh;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+.perm-modal-header {
+    padding: 1.1rem 1.4rem;
+    background: #1e293b;
+    border-bottom: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.perm-modal-user-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+.perm-modal-title {
+    margin: 0;
+    font-size: 1.15rem;
+    color: #f8fafc;
+    font-family: var(--font-serif);
+}
+.perm-modal-sub {
+    font-size: 0.81rem;
+    color: #94a3b8;
+}
+.perm-modal-header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+.perm-modal-close {
+    background: transparent;
+    border: 1px solid #475569;
+    color: #cbd5e1;
+    border-radius: 6px;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+    font-size: 1rem;
+}
+.perm-modal-close:hover {
+    color: #fff;
+    border-color: #94a3b8;
+}
+
+.perm-modal-body {
+    padding: 1.25rem 1.4rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* Rol Modu & Şablon Çubuğu */
+.perm-mode-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    padding: 0.9rem 1.1rem;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    margin-bottom: 1rem;
+}
+.perm-mode-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+.perm-mode-label {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #f3d285;
+}
+.perm-mode-select {
+    background: #0f172a !important;
+    border: 1px solid #475569 !important;
+    color: #f8fafc !important;
+    border-radius: 7px !important;
+    padding: 0.42rem 0.75rem !important;
+    font-size: 0.85rem !important;
+    min-width: 240px;
+}
+
+.perm-templates-section {
+    margin-bottom: 1rem;
+}
+.perm-section-caption {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-bottom: 0.55rem;
+}
+.perm-templates-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+.perm-template-btn {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 0.65rem 0.8rem;
+    text-align: left;
+    cursor: pointer;
+    color: #e2e8f0;
+    transition: all 0.15s ease;
+}
+.perm-template-btn:hover:not(:disabled),
+.perm-template-btn.is-selected {
+    border-color: #c5a059;
+    background: rgba(197, 160, 89, 0.14);
+}
+.perm-template-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.perm-template-title {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #f3d285;
+    margin-bottom: 0.2rem;
+}
+.perm-template-desc {
+    font-size: 0.74rem;
+    color: #94a3b8;
+    line-height: 1.35;
+}
+
+/* Uyarı & Bilgi Şeritleri */
+.perm-alert-banner {
+    display: none;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.83rem;
+    margin-bottom: 1rem;
+    line-height: 1.45;
+}
+.perm-alert-banner.is-visible {
+    display: block;
+}
+.perm-alert-admin {
+    background: rgba(197, 160, 89, 0.14);
+    border: 1px solid rgba(197, 160, 89, 0.45);
+    color: #fde68a;
+}
+.perm-alert-self {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #bae6fd;
+}
+
+/* Modül Bazlı İzin Kartları Grid */
+.perm-modules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+.perm-module-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 0.9rem 1rem;
+}
+.perm-module-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+}
+.perm-module-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+.perm-group-toggle-btn {
+    background: #0f172a;
+    border: 1px solid #475569;
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 0.22rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.perm-group-toggle-btn:hover:not(:disabled) {
+    border-color: #c5a059;
+    color: #f3d285;
+}
+.perm-group-toggle-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.perm-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+.perm-item-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    cursor: pointer;
+    padding: 0.35rem 0.45rem;
+    border-radius: 6px;
+    transition: background 0.12s ease;
+}
+.perm-item-label:hover {
+    background: rgba(15, 23, 42, 0.55);
+}
+.perm-item-checkbox {
+    margin-top: 0.2rem;
+    width: 16px;
+    height: 16px;
+    accent-color: #c5a059;
+    flex-shrink: 0;
+}
+.perm-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+.perm-item-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+.perm-item-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+.perm-item-code {
+    font-family: monospace;
+    font-size: 0.72rem;
+    color: #f3d285;
+    background: rgba(15, 23, 42, 0.85);
+    padding: 0.08rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid rgba(197, 160, 89, 0.25);
+}
+.perm-item-desc {
+    font-size: 0.76rem;
+    color: #94a3b8;
+    line-height: 1.35;
+}
+
+.perm-modal-footer {
+    padding: 0.95rem 1.4rem;
+    background: #1e293b;
+    border-top: 1px solid #334155;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+.perm-modal-footer-actions {
+    display: flex;
+    gap: 0.6rem;
+    margin-left: auto;
+}
+
+@media (max-width: 960px) {
+    .perm-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .perm-templates-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .perm-modules-grid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 560px) {
+    .perm-kpi-grid,
+    .perm-templates-grid {
+        grid-template-columns: 1fr;
+    }
+}

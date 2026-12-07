@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Infrastructure.Security;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Policy = DivanPermissions.PolicyManageContent)]
+[Authorize(Policy = Permissions.Admin.Access)]
+[Authorize(Policy = Permissions.Sohbetler.Moderate)]
 public class AdminArticlesController : Controller
 {
     private readonly IArticleNoteService _articleService;

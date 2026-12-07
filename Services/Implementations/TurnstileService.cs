@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Nights.Services.Interfaces;
@@ -9,19 +10,25 @@ namespace Nights.Services.Implementations;
 /// <summary>
 /// Cloudflare Turnstile API doğrulama servisi.
 /// Anahtarlar yalnızca IConfiguration (Turnstile:SiteKey / Turnstile:SecretKey) üzerinden okunur;
-/// tanımlı değilse geliştirme ortamında sessizce atlanır.
+/// yalnızca üretim alan adında (aakyol.com.tr / www.aakyol.com.tr) çalışır, IP/localhost/Tailscale erişimlerinde sessizce bypass edilir.
 /// </summary>
 public class TurnstileService : ITurnstileService
 {
     private readonly HttpClient _httpClient;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly string? _siteKey;
     private readonly string? _secretKey;
     private readonly bool _isEnabled;
     private readonly ILogger<TurnstileService> _logger;
 
-    public TurnstileService(HttpClient httpClient, IConfiguration configuration, ILogger<TurnstileService> logger)
+    public TurnstileService(
+        HttpClient httpClient,
+        IHttpContextAccessor httpContextAccessor,
+        IConfiguration configuration,
+        ILogger<TurnstileService> logger)
     {
         _httpClient = httpClient;
+        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
 
         _siteKey = FirstNonEmpty(
@@ -37,17 +44,30 @@ public class TurnstileService : ITurnstileService
         _isEnabled = enabledPrimary ?? enabledLegacy ?? true;
     }
 
-    public string? SiteKey => IsConfigured ? _siteKey : null;
+    public string? SiteKey => IsActiveForCurrentRequest() ? _siteKey : null;
 
     public bool IsConfigured =>
         _isEnabled &&
         !string.IsNullOrWhiteSpace(_siteKey) &&
         !string.IsNullOrWhiteSpace(_secretKey);
 
+    public bool IsActiveForCurrentRequest()
+    {
+        if (!IsConfigured)
+            return false;
+
+        var host = _httpContextAccessor.HttpContext?.Request.Host.Host;
+        if (string.IsNullOrWhiteSpace(host))
+            return false;
+
+        return host.Equals("aakyol.com.tr", StringComparison.OrdinalIgnoreCase) ||
+               host.Equals("www.aakyol.com.tr", StringComparison.OrdinalIgnoreCase);
+    }
+
     public async Task<bool> VerifyTokenAsync(string? token, string? remoteIp)
     {
-        // Anahtarlar ortam değişkeninde tanımlı değilse yerel geliştirmeyi kilitlemeden sessizce atla
-        if (!IsConfigured)
+        // Anahtarlar tanımlı değilse veya IP / localhost / Tailscale üzerinden erişiliyorsa sessizce atla
+        if (!IsActiveForCurrentRequest())
         {
             return true;
         }

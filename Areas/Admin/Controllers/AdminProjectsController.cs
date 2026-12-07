@@ -5,12 +5,14 @@ using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
 using Nights.Models.ViewModels;
 using Nights.Services.Implementations;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Policy = DivanPermissions.PolicyManageContent)]
+[Authorize(Policy = Permissions.Admin.Access)]
+[Authorize(Policy = Permissions.Admin.Write)]
 public class AdminProjectsController : Controller
 {
     private readonly IProjectService _projectService;

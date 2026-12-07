@@ -1,9 +1,12 @@
 @model Nights.Models.ViewModels.MemoryListViewModel
-@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
+@using Nights.Security
+@using Nights.Services.Implementations
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = L["Memories_PageTitle"];
-    var turnstileSiteKey = TurnstileService.SiteKey;
+    var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
+    var canSubmitMemory = Permissions.HasPermission(User, Permissions.Hatiralar.Submit);
+    var canCommentMemory = Permissions.HasPermission(User, Permissions.Hatiralar.Comment);
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var memoriesJsonLd = System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -47,9 +50,18 @@
         </div>
 
         <div class="divan-page-header-action">
-            <button type="button" id="openMemoryModalBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 14px rgba(197, 160, 89, 0.25);">
-                <span>✦ @L["Memories_FormTitle"]</span>
-            </button>
+            @if (canSubmitMemory)
+            {
+                <button type="button" id="openMemoryModalBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 14px rgba(197, 160, 89, 0.25);">
+                    <span>✦ @L["Memories_FormTitle"]</span>
+                </button>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Memories" class="btn-ottoman-outline" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1.15rem; font-size: 0.86rem;">
+                    <span>🔐 @(isEn ? "Sign in to share a memory" : "Hatıra paylaşmak için giriş yapın")</span>
+                </a>
+            }
         </div>
     </div>
 
@@ -216,7 +228,7 @@
                                             <div data-comment-item="@comment.Id" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;">
                                                 <div>
                                                     <strong style="color: var(--gold-primary);">@comment.AuthorName</strong>
-                                                    <span style="color: var(--text-muted); font-size: 0.7rem;">• @comment.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                                                    <span style="color: var(--text-muted); font-size: 0.7rem;">• @AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")</span>
                                                     <div style="color: var(--text-main); margin-top: 0.15rem; word-break: break-word;">@comment.Content</div>
                                                 </div>
                                                 @if (canDelComment)
@@ -227,18 +239,22 @@
                                             </div>
                                         }
                                     </div>
-                                    @if (User.Identity?.IsAuthenticated == true)
+                                    @if (canCommentMemory)
                                     {
                                         <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; flex-direction: column; gap: 0.45rem;">
                                             <div style="display: flex; gap: 0.4rem;">
-                                                <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
-                                                <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                                                <input type="text" name="content" class="form-control" maxlength="500" required placeholder="@(isEn ? "Write a comment..." : "Yorum yaz...")" style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
+                                                <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">@(isEn ? "Send" : "Gönder")</button>
                                             </div>
-                                            @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
-                                            {
-                                                <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark" data-size="compact"></div>
-                                            }
                                         </form>
+                                    }
+                                    else if (User.Identity?.IsAuthenticated != true)
+                                    {
+                                        <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                            <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Memories" style="color: var(--gold-bright); text-decoration: none;">
+                                                🔐 @(isEn ? "Sign in to leave a comment" : "Yorum yapmak için giriş yapın")
+                                            </a>
+                                        </div>
                                     }
                                 </div>
                             </article>
@@ -336,18 +352,22 @@
                                 </div>
                             }
                         </div>
-                        @if (User.Identity?.IsAuthenticated == true)
+                        @if (canCommentMemory)
                         {
                             <form data-memory-comment-form data-memory-id="@memory.Id" style="display: flex; flex-direction: column; gap: 0.45rem;">
                                 <div style="display: flex; gap: 0.4rem;">
-                                    <input type="text" name="content" class="form-control" maxlength="500" required placeholder="Yorum yaz..." style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
-                                    <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">Gönder</button>
+                                    <input type="text" name="content" class="form-control" maxlength="500" required placeholder="@(isEn ? "Write a comment..." : "Yorum yaz...")" style="padding: 0.3rem 0.55rem; font-size: 0.78rem;" />
+                                    <button type="submit" class="btn-divan-primary" style="min-height: 30px; padding: 0.25rem 0.65rem; font-size: 0.76rem; cursor: pointer;">@(isEn ? "Send" : "Gönder")</button>
                                 </div>
-                                @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
-                                {
-                                    <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark" data-size="compact"></div>
-                                }
                             </form>
+                        }
+                        else if (User.Identity?.IsAuthenticated != true)
+                        {
+                            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Memories" style="color: var(--gold-bright); text-decoration: none;">
+                                    🔐 @(isEn ? "Sign in to leave a comment" : "Yorum yapmak için giriş yapın")
+                                </a>
+                            </div>
                         }
                     </div>
                 </article>
@@ -405,14 +425,6 @@
                 <label for="memoryFileInput" class="form-label">@L["Memories_PhotoLabel"]</label>
                 <input type="file" id="memoryFileInput" class="form-control" accept="image/jpeg,image/png,image/webp" required />
             </div>
-
-            <!-- Cloudflare Turnstile Bot Koruması -->
-            @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
-            {
-                <div style="margin: 1.25rem 0;" id="memoryTurnstileWrapper">
-                    <div class="cf-turnstile" id="memoryTurnstileWidget" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
-                </div>
-            }
 
             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
                 <button type="button" id="cancelMemoryModalBtn" class="btn-ottoman-outline" style="cursor: pointer;">@L["Notes_Cancel"]</button>
@@ -517,9 +529,5 @@
 }
 
 @section Scripts {
-    @if (!string.IsNullOrWhiteSpace(turnstileSiteKey))
-    {
-        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    }
     <script src="~/js/memories.js" asp-append-version="true"></script>
 }

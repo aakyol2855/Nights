@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
+using Nights.Security;
+using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
@@ -13,21 +15,15 @@ public class MemoriesController : Controller
 {
     private readonly IMemoryService _memoryService;
     private readonly IImageService _imageService;
-    private readonly ITurnstileService _turnstileService;
-    private readonly IAuditLogService _auditLogService;
     private readonly ILogger<MemoriesController> _logger;
 
     public MemoriesController(
         IMemoryService memoryService,
         IImageService imageService,
-        ITurnstileService turnstileService,
-        IAuditLogService auditLogService,
         ILogger<MemoriesController> logger)
     {
         _memoryService = memoryService;
         _imageService = imageService;
-        _turnstileService = turnstileService;
-        _auditLogService = auditLogService;
         _logger = logger;
     }
 
@@ -97,6 +93,7 @@ public class MemoriesController : Controller
     }
 
     [HttpPost]
+    [Authorize(Policy = Permissions.Hatiralar.Submit)]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("upload-policy")]
     [RequestSizeLimit(5 * 1024 * 1024)]
@@ -112,31 +109,6 @@ public class MemoriesController : Controller
         }
 
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-        // Cloudflare Turnstile Bot Doğrulaması
-        var turnstileToken = !string.IsNullOrWhiteSpace(model.TurnstileToken)
-            ? model.TurnstileToken
-            : Request.Form["cf-turnstile-response"].ToString();
-        var isTurnstileValid = await _turnstileService.VerifyTokenAsync(turnstileToken, ip);
-        if (!isTurnstileValid)
-        {
-            _logger.LogWarning("[MemoriesController] Turnstile bot doğrulaması başarısız oldu. IP: {Ip}", ip);
-            await _auditLogService.LogAsync(
-                category: "SecurityWarning",
-                summary: "Hatıra gönderiminde bot koruması (Turnstile) başarısız oldu veya token geçersiz.",
-                targetEntityType: "Memory",
-                logLevel: "Warning",
-                ipAddress: ip,
-                component: "MemoriesController");
-            var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
-            return Json(new
-            {
-                success = false,
-                message = isEn
-                    ? "Security verification failed, please try again."
-                    : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin."
-            });
-        }
 
         if (model.File == null || model.File.Length == 0)
         {
@@ -178,7 +150,7 @@ public class MemoriesController : Controller
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Hatiralar.Submit)]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("upload-policy")]
     [RequestSizeLimit(5 * 1024 * 1024)]
@@ -222,7 +194,7 @@ public class MemoriesController : Controller
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Hatiralar.Submit)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteOwn(int id)
     {
@@ -234,7 +206,7 @@ public class MemoriesController : Controller
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Hatiralar.Comment)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddComment([FromForm] MemoryCommentInputModel model)
     {
@@ -245,22 +217,6 @@ public class MemoriesController : Controller
                 .Select(e => e.ErrorMessage)
                 .FirstOrDefault() ?? "Geçersiz yorum verisi.";
             return Json(new { success = false, message = firstError });
-        }
-
-        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var turnstileToken = Request.Form["cf-turnstile-response"].ToString();
-        var isTurnstileValid = await _turnstileService.VerifyTokenAsync(turnstileToken, ip);
-        if (!isTurnstileValid)
-        {
-            _logger.LogWarning("[MemoriesController] Yorum gönderiminde Turnstile doğrulaması başarısız oldu. IP: {Ip}", ip);
-            var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
-            return Json(new
-            {
-                success = false,
-                message = isEn
-                    ? "Security verification failed, please try again."
-                    : "Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin."
-            });
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
@@ -277,13 +233,13 @@ public class MemoriesController : Controller
                 memoryId = comment.MemoryId,
                 authorName = comment.AuthorName,
                 content = comment.Content,
-                createdAt = comment.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                createdAt = AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")
             }
         });
     }
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Policy = Permissions.Hatiralar.Comment)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteComment(int id)
     {

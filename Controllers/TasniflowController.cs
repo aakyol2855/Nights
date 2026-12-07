@@ -2,11 +2,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Models.ViewModels;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
-[Authorize]
+[Authorize(Policy = Permissions.Tasniflow.Access)]
 public class TasniflowController : Controller
 {
     private readonly ITasniflowService _tasniflowService;

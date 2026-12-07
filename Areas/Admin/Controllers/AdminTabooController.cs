@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Infrastructure.Security;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Policy = DivanPermissions.PolicyManageGamesAndSettings)]
+[Authorize(Policy = Permissions.Admin.Access)]
+[Authorize(Policy = Permissions.Admin.Write)]
 public class AdminTabooController : Controller
 {
     private readonly ITabooService _tabooService;

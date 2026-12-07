@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Services.Implementations;
@@ -51,6 +52,16 @@ public class UserService : IUserService
                 .Select(c => c.Value)
                 .ToHashSet(StringComparer.Ordinal);
 
+            var explicitGrantedPerms = claims
+                .Where(c => c.Type == Permissions.ClaimType)
+                .Select(c => c.Value)
+                .ToHashSet(StringComparer.Ordinal);
+
+            var explicitDeniedPerms = claims
+                .Where(c => c.Type == Permissions.DenyClaimType)
+                .Select(c => c.Value)
+                .ToHashSet(StringComparer.Ordinal);
+
             var isSuperAdmin = roles.Contains(DivanPermissions.RoleSuperAdmin);
             var isAdmin = isSuperAdmin || roles.Contains(DivanPermissions.RoleAdmin);
             var isJournalWriter = roles.Contains(DivanPermissions.RoleJournalWriter) ||
@@ -64,7 +75,37 @@ public class UserService : IUserService
                         ? DivanPermissions.RoleJournalWriter
                         : "User";
 
-            var canJournal = isSuperAdmin || isAdmin || isJournalWriter || permClaims.Contains(DivanPermissions.CanAccessJournal);
+            var effectivePerms = new HashSet<string>(StringComparer.Ordinal);
+            if (isAdmin)
+            {
+                effectivePerms.UnionWith(Permissions.AllPermissions);
+            }
+            else
+            {
+                foreach (var defPerm in Permissions.DefaultMemberPermissions)
+                {
+                    if (!explicitDeniedPerms.Contains(defPerm))
+                        effectivePerms.Add(defPerm);
+                }
+
+                if (isJournalWriter || permClaims.Contains(DivanPermissions.CanAccessJournal))
+                {
+                    if (!explicitDeniedPerms.Contains(Permissions.Notlar.Read))
+                        effectivePerms.Add(Permissions.Notlar.Read);
+                    if (!explicitDeniedPerms.Contains(Permissions.Notlar.Write))
+                        effectivePerms.Add(Permissions.Notlar.Write);
+                }
+
+                foreach (var p in explicitGrantedPerms)
+                {
+                    if (!explicitDeniedPerms.Contains(p) && Permissions.AllPermissions.Contains(p))
+                        effectivePerms.Add(p);
+                }
+            }
+
+            var canJournal = isSuperAdmin || isAdmin || isJournalWriter ||
+                             permClaims.Contains(DivanPermissions.CanAccessJournal) ||
+                             effectivePerms.Contains(Permissions.Notlar.Read);
 
             list.Add(new UserPermissionViewModel
             {
@@ -76,9 +117,10 @@ public class UserService : IUserService
                 IsAdmin = isAdmin,
                 HasNoteAccess = canJournal,
                 CanAccessJournal = canJournal,
-                CanManageUsers = isSuperAdmin || permClaims.Contains(DivanPermissions.CanManageUsers),
-                CanManageGamesAndSettings = isSuperAdmin || permClaims.Contains(DivanPermissions.CanManageGamesAndSettings),
-                CanManageContent = isSuperAdmin || permClaims.Contains(DivanPermissions.CanManageContent)
+                CanManageUsers = isSuperAdmin || permClaims.Contains(DivanPermissions.CanManageUsers) || effectivePerms.Contains(Permissions.Admin.UsersManage),
+                CanManageGamesAndSettings = isSuperAdmin || permClaims.Contains(DivanPermissions.CanManageGamesAndSettings) || effectivePerms.Contains(Permissions.Oyunhane.Manage),
+                CanManageContent = isSuperAdmin || permClaims.Contains(DivanPermissions.CanManageContent) || effectivePerms.Contains(Permissions.Admin.Write),
+                EffectivePermissions = effectivePerms
             });
         }
 
@@ -209,9 +251,11 @@ public class UserService : IUserService
             await _userManager.AddToRoleAsync(user, DivanPermissions.RoleJournalWriter);
         }
 
-        // Mevcut divan_perm claim'lerini sıfırla ve yenilerini ekle
+        // Mevcut divan_perm ve Permission / PermissionDeny claim'lerini sıfırla ve yenilerini ekle
         var existingClaims = (await _userManager.GetClaimsAsync(user))
-            .Where(c => c.Type == DivanPermissions.ClaimType)
+            .Where(c => c.Type == DivanPermissions.ClaimType ||
+                        c.Type == Permissions.ClaimType ||
+                        c.Type == Permissions.DenyClaimType)
             .ToList();
         if (existingClaims.Count > 0)
         {
@@ -229,6 +273,32 @@ public class UserService : IUserService
         else if (normalizedRole == "User" && model.CanAccessJournal)
         {
             newClaims.Add(new Claim(DivanPermissions.ClaimType, DivanPermissions.CanAccessJournal));
+        }
+
+        // Evrensel İzin Matrisi (Permissions.*) — Admin/SuperAdmin zaten tüm izinlere otomatik sahiptir
+        if (model.HasPermissionMatrix && normalizedRole is not (DivanPermissions.RoleSuperAdmin or DivanPermissions.RoleAdmin))
+        {
+            var selectedSet = (model.GrantedPermissions ?? [])
+                .Where(p => Permissions.AllPermissions.Contains(p))
+                .ToHashSet(StringComparer.Ordinal);
+
+            // Seçilen varsayılan dışı izinleri Permission claim olarak ekle
+            foreach (var perm in selectedSet)
+            {
+                if (!Permissions.DefaultMemberPermissions.Contains(perm))
+                {
+                    newClaims.Add(new Claim(Permissions.ClaimType, perm));
+                }
+            }
+
+            // İşaretlenmemiş varsayılan üye izinlerini PermissionDeny claim olarak kaydet
+            foreach (var defPerm in Permissions.DefaultMemberPermissions)
+            {
+                if (!selectedSet.Contains(defPerm))
+                {
+                    newClaims.Add(new Claim(Permissions.DenyClaimType, defPerm));
+                }
+            }
         }
 
         if (newClaims.Count > 0)

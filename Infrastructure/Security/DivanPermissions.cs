@@ -80,6 +80,8 @@ public static class DivanPermissions
                user.IsInRole(RoleAdmin) ||
                user.IsInRole(RoleJournalWriter) ||
                user.IsInRole(RoleLegacyNoteContributor) ||
-               user.HasClaim(ClaimType, CanAccessJournal);
+               user.HasClaim(ClaimType, CanAccessJournal) ||
+               Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Notlar.Read) ||
+               Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Notlar.Write);
     }
 }

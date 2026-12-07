@@ -1,70 +1,62 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.ViewModels;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
-[Authorize(Policy = DivanPermissions.PolicyManageUsers)]
+[Authorize(Policy = Permissions.Admin.Access)]
+[Authorize(Policy = Permissions.Admin.UsersManage)]
 public class AdminUsersController : Controller
 {
-    private readonly IUserService _userService;
+    private readonly IPermissionManagementService _permissionService;
     private readonly ILogger<AdminUsersController> _logger;
 
-    public AdminUsersController(IUserService userService, ILogger<AdminUsersController> logger)
+    public AdminUsersController(
+        IPermissionManagementService permissionService,
+        ILogger<AdminUsersController> logger)
     {
-        _userService = userService;
+        _permissionService = permissionService;
         _logger = logger;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken ct)
     {
-        _logger.LogInformation("[AdminUsersController] Kullanıcı ve granüler yetki listesi talep edildi.");
-        var list = await _userService.GetUsersWithPermissionsAsync();
-        ViewBag.IsCurrentSuperAdmin = DivanPermissions.IsSuperAdmin(User);
-        return View(list);
+        var actorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var actorIsSuperAdmin = DivanPermissions.IsSuperAdmin(User);
+
+        _logger.LogInformation("[AdminUsersController] Kullanıcı ve granüler yetki matrisi sayfası açıldı.");
+        var vm = await _permissionService.GetMatrixPageAsync(actorUserId, actorIsSuperAdmin, ct);
+        return View(vm);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleNoteAccess(string userId)
-    {
-        if (string.IsNullOrWhiteSpace(userId))
-        {
-            return Json(new { success = false, message = "Geçersiz kullanıcı kimliği." });
-        }
-
-        var (success, hasAccess, message) = await _userService.ToggleNoteAccessAsync(userId, User.Identity?.Name);
-        return Json(new { success, hasAccess, message });
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdatePermissions([FromForm] UpdateUserPermissionsInputModel model, CancellationToken ct)
+    public async Task<IActionResult> SaveMatrix([FromForm] SaveUserPermissionMatrixInput input, CancellationToken ct)
     {
         if (!ModelState.IsValid)
         {
-            return Json(new { success = false, message = "Geçersiz yetki güncelleme verisi." });
+            return Json(new { success = false, message = "Geçersiz yetki matrisi verisi." });
         }
 
         var actorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
         var actorUserName = User.Identity?.Name ?? "Admin";
         var actorIsSuperAdmin = DivanPermissions.IsSuperAdmin(User);
 
-        var (success, message) = await _userService.UpdateUserPermissionsAsync(
-            model, actorUserId, actorUserName, actorIsSuperAdmin, ct);
+        var (success, message) = await _permissionService.SaveUserPermissionsAsync(
+            input, actorUserId, actorUserName, actorIsSuperAdmin, ct);
 
         return Json(new { success, message });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> GenerateResetLink(string userId, CancellationToken ct)
+    public async Task<IActionResult> ToggleLockout([FromForm] string userId, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(userId))
         {
@@ -75,7 +67,26 @@ public class AdminUsersController : Controller
         var actorUserName = User.Identity?.Name ?? "Admin";
         var actorIsSuperAdmin = DivanPermissions.IsSuperAdmin(User);
 
-        var (success, message, resetCode, targetEmail) = await _userService.GeneratePasswordResetTokenAsync(
+        var (success, isLockedOut, message) = await _permissionService.ToggleUserLockoutAsync(
+            userId, actorUserId, actorUserName, actorIsSuperAdmin, ct);
+
+        return Json(new { success, isLockedOut, message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> GenerateResetLink([FromForm] string userId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Json(new { success = false, message = "Geçersiz kullanıcı kimliği." });
+        }
+
+        var actorUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var actorUserName = User.Identity?.Name ?? "Admin";
+        var actorIsSuperAdmin = DivanPermissions.IsSuperAdmin(User);
+
+        var (success, message, resetCode, targetEmail) = await _permissionService.GeneratePasswordResetTokenAsync(
             userId, actorUserId, actorUserName, actorIsSuperAdmin, ct);
 
         if (!success || string.IsNullOrWhiteSpace(resetCode) || string.IsNullOrWhiteSpace(targetEmail))

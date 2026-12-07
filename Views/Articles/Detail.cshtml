@@ -1,6 +1,5 @@
 @model Nights.Models.Entities.ArticleNote
 @inject Nights.Services.Interfaces.ISeoService SeoService
-@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @{
     string renderedHtml = ViewBag.RenderedHtml as string ?? string.Empty;
     int readingMinutes = ViewBag.ReadingMinutes is int rm ? rm : 1;
@@ -68,6 +67,7 @@
             <figure style="margin: 0 0 1.75rem; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); overflow: hidden; background: rgba(0,0,0,0.35);">
                 <img src="@Url.Action("ScanImage", "Articles", new { f = Model.OptionalScanImagePath })"
                      alt="@Model.Title — Defter / Sayfa Görseli"
+                     loading="lazy" decoding="async"
                      style="width: 100%; max-height: 520px; object-fit: contain; display: block;" />
                 <figcaption style="padding: 0.5rem 0.9rem; font-size: 0.78rem; color: var(--text-muted); text-align: center; border-top: 1px solid rgba(197,160,89,0.18);">
                     Orijinal el yazısı / defter sayfası görseli
@@ -92,16 +92,57 @@
 
     @if (Model.IsPublished)
     {
+        var relatedArticles = ViewBag.RelatedArticles as List<Nights.Models.Entities.ArticleNote> ?? new();
+        if (relatedArticles.Any())
+        {
+            <section class="divan-corner-box ottoman-frame" style="padding: 1.5rem 1.85rem; margin-top: 1.75rem;" aria-label="Diğer Sohbetler ve Yazılar">
+                <span class="divan-corner c-tl"></span>
+                <span class="divan-corner c-tr"></span>
+                <span class="divan-corner c-bl"></span>
+                <span class="divan-corner c-br"></span>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.1rem; border-bottom: 1px solid rgba(197, 160, 89, 0.22); padding-bottom: 0.65rem;">
+                    <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin: 0;">
+                        ✦ Diğer Sohbetler &amp; Yazılar
+                    </h2>
+                    <a href="/yazilar" style="font-size: 0.82rem; color: var(--gold-primary); text-decoration: none;">
+                        Tümünü Gör &rarr;
+                    </a>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.9rem;">
+                    @foreach (var rel in relatedArticles)
+                    {
+                        var relSummary = !string.IsNullOrWhiteSpace(rel.Summary) ? rel.Summary : rel.ContentMarkdown;
+                        if (relSummary.Length > 105) relSummary = relSummary[..102].TrimEnd() + "...";
+                        var relDate = Nights.Services.Implementations.AuditLogService.ToTurkeyTime(rel.CreatedAtUtc).ToString("dd MMM yyyy", CultureInfo.CurrentUICulture);
+                        <article class="divan-clickable-card" data-card-href="/yazilar/@rel.Slug"
+                                 style="padding: 1rem 1.1rem; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(197, 160, 89, 0.24); display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem;">
+                            <div>
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem;">
+                                    <span class="badge-ottoman" style="font-size: 0.68rem; padding: 0.1rem 0.45rem;">@rel.Category</span>
+                                    <span style="font-size: 0.72rem; color: var(--text-muted);">@relDate</span>
+                                </div>
+                                <h3 style="font-family: var(--font-serif); font-size: 1.05rem; margin: 0 0 0.45rem; line-height: 1.3;">
+                                    <a href="/yazilar/@rel.Slug" style="color: var(--text-white); text-decoration: none;">
+                                        @rel.Title
+                                    </a>
+                                </h3>
+                                <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin: 0;">@relSummary</p>
+                            </div>
+                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">Devamını Oku &rarr;</span>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+
         ViewData["CommentTargetArticleId"] = Model.Id;
         @await Html.PartialAsync("_NoteCommentsPartial")
     }
 </div>
 
 @section Scripts {
-    @if (Model.IsPublished && !isAuth && TurnstileService.IsConfigured)
-    {
-        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    }
     <script src="~/js/articles.js" asp-append-version="true"></script>
     <script src="~/js/notes.js" asp-append-version="true"></script>
 }

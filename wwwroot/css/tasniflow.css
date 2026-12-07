@@ -620,38 +620,49 @@
 }
 
 .tf-timer-btn {
-    padding: 0.34rem 0.7rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--gold-border);
-    background: rgba(197, 160, 89, 0.12);
+    min-height: 36px;
+    padding: 0.42rem 0.88rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-radius: 8px;
+    border: 1px solid var(--gold-primary);
+    background: linear-gradient(135deg, rgba(197, 160, 89, 0.24), rgba(197, 160, 89, 0.12));
     color: var(--gold-bright);
     cursor: pointer;
     transition: var(--transition-smooth);
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
 }
 
 .tf-timer-btn:hover {
     border-color: var(--gold-bright);
-    background: rgba(197, 160, 89, 0.22);
+    background: linear-gradient(135deg, rgba(197, 160, 89, 0.36), rgba(197, 160, 89, 0.2));
+    transform: translateY(-1px);
 }
 
 .tf-timer-btn.is-running {
-    background: rgba(255, 90, 95, 0.16);
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.26), rgba(220, 38, 38, 0.16));
     border-color: var(--danger-rose);
-    color: var(--danger-rose);
+    color: #fca5a5;
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.22);
 }
 
 .tf-timer-readout {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.82rem;
-    font-weight: 600;
+    font-size: 0.84rem;
+    font-weight: 700;
     color: var(--emerald-bright);
-    padding: 0.18rem 0.45rem;
-    border-radius: 4px;
-    background: rgba(46, 204, 113, 0.1);
+    padding: 0.28rem 0.58rem;
+    border-radius: 6px;
+    background: rgba(46, 204, 113, 0.12);
     border: 1px solid var(--emerald-border);
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
 }
 
 /* Sağ Kenar Çubuğu: Devam Eden & Biten Görevler */
@@ -938,20 +949,166 @@
 }
 
 @media (max-width: 820px) {
+    .tf-page-shell {
+        margin: 0.5rem auto 4.5rem;
+        padding: 0 0.65rem;
+    }
+
     .tf-workspace-grid {
         grid-template-columns: 1fr;
+        gap: 0.85rem;
     }
+
+    /* Mobil Kompakt Tek Satır Profil + Yatay Kaydırılabilir Liste Pill Barı */
     .tf-sidebar-left {
         position: static;
         max-height: none;
+        padding: 0.75rem 0.85rem;
+        gap: 0.55rem;
     }
+
+    .tf-profile-card {
+        gap: 0.65rem;
+        padding-bottom: 0.55rem;
+        margin-bottom: 0;
+    }
+
+    .tf-avatar {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        font-size: 0.85rem;
+    }
+
+    .tf-username {
+        font-size: 0.9rem;
+    }
+
+    .tf-progress-mini {
+        margin-top: 0.22rem;
+    }
+
+    .tf-search-box {
+        margin-bottom: 0;
+    }
+
+    .tf-search-input {
+        padding: 0.42rem 0.7rem 0.42rem 2rem;
+        font-size: 0.82rem;
+    }
+
+    .tf-nav-section-label,
+    .tf-suggestions-wrap {
+        display: none;
+    }
+
+    .tf-list-ul,
+    .tf-custom-lists-scroll {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 0.42rem;
+        min-height: 0;
+        padding: 0.1rem 0;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tf-list-ul::-webkit-scrollbar,
+    .tf-custom-lists-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tf-list-item {
+        flex: 0 0 auto;
+        margin-bottom: 0;
+        border-radius: 999px;
+        background: rgba(197, 160, 89, 0.08);
+        border: 1px solid rgba(197, 160, 89, 0.25);
+    }
+
+    .tf-list-item.active {
+        background: rgba(197, 160, 89, 0.24);
+        border-color: var(--gold-bright);
+    }
+
+    .tf-list-btn {
+        padding: 0.36rem 0.72rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+        gap: 0.35rem;
+    }
+
+    .tf-list-row-actions {
+        display: none !important;
+    }
+
+    .tf-new-list-form {
+        margin-top: 0.1rem;
+        padding-top: 0.5rem;
+    }
+
+    .tf-new-list-input {
+        padding: 0.38rem 0.6rem;
+        font-size: 0.8rem;
+    }
+
+    .tf-main-workspace {
+        padding: 1rem 0.9rem;
+    }
+
+    .tf-main-header {
+        padding-bottom: 0.85rem;
+        margin-bottom: 1rem;
+        gap: 0.7rem;
+    }
+
+    .tf-active-list-title {
+        font-size: 1.48rem;
+    }
+
+    .tf-header-right {
+        align-items: flex-start;
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .tf-daily-strip {
+        grid-auto-columns: minmax(235px, 82vw);
+        gap: 0.7rem;
+    }
+
+    .tf-task-item {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0.85rem 0.95rem;
+        gap: 0.7rem;
+    }
+
+    .tf-task-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding-top: 0.55rem;
+        border-top: 1px solid rgba(197, 160, 89, 0.14);
+    }
+
     .tf-sidebar-right {
         grid-template-columns: 1fr;
     }
+
     .tf-check-row {
         grid-template-columns: 1fr;
     }
-    .tf-header-right {
-        align-items: flex-start;
+
+    .tf-fab {
+        right: 1.15rem;
+        bottom: 1.15rem;
+        width: 50px;
+        height: 50px;
     }
 }

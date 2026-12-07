@@ -36,6 +36,24 @@ public class ProjectsController : Controller
             return NotFound();
         }
 
+        var rawDesc = !string.IsNullOrWhiteSpace(viewModel.Project.Summary)
+            ? viewModel.Project.Summary
+            : viewModel.Project.Description;
+        var cleanDesc = string.Join(" ", (rawDesc ?? string.Empty)
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (cleanDesc.Length > 155)
+            cleanDesc = cleanDesc[..152].TrimEnd() + "...";
+
+        ViewData["Title"] = viewModel.Project.Title;
+        ViewData["MetaDescription"] = cleanDesc;
+        ViewData["OgTitle"] = $"{viewModel.Project.Title} — DİVAN Projeler";
+        ViewData["OgDescription"] = cleanDesc;
+        ViewData["OgType"] = "article";
+        if (!string.IsNullOrWhiteSpace(viewModel.Project.ImageUrl))
+        {
+            ViewData["OgImage"] = viewModel.Project.ImageUrl;
+        }
+
         return View(viewModel);
     }
 }

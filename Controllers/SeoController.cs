@@ -1,22 +1,36 @@
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
 /// <summary>
-/// Teknik SEO ve GEO/LLMO uç noktaları (/robots.txt, /sitemap.xml, /llms.txt).
+/// Teknik SEO ve GEO/LLMO uç noktaları (/robots.txt, /sitemap.xml, /llms.txt, /favicon.ico).
 /// Tüm veri erişimi ISeoService üzerinden yürütülür.
 /// </summary>
 [AllowAnonymous]
 public class SeoController : Controller
 {
     private readonly ISeoService _seoService;
+    private readonly IWebHostEnvironment _env;
 
-    public SeoController(ISeoService seoService)
+    public SeoController(ISeoService seoService, IWebHostEnvironment env)
     {
         _seoService = seoService;
+        _env = env;
+    }
+
+    [HttpGet("/favicon.ico")]
+    [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
+    public IActionResult Favicon()
+    {
+        var path = Path.Combine(_env.WebRootPath, "images", "tugra.png");
+        if (!System.IO.File.Exists(path))
+            return NotFound();
+
+        return PhysicalFile(path, "image/png");
     }
 
     [HttpGet("/robots.txt")]

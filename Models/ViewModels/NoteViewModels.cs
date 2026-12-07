@@ -63,6 +63,7 @@ public class UserPermissionViewModel
     public bool CanManageUsers { get; set; }
     public bool CanManageGamesAndSettings { get; set; }
     public bool CanManageContent { get; set; }
+    public HashSet<string> EffectivePermissions { get; set; } = new(StringComparer.Ordinal);
 }
 
 public class UpdateUserPermissionsInputModel
@@ -77,4 +78,14 @@ public class UpdateUserPermissionsInputModel
     public bool CanManageUsers { get; set; }
     public bool CanManageGamesAndSettings { get; set; }
     public bool CanManageContent { get; set; }
+
+    /// <summary>
+    /// İzin matrisinden seçilen Permissions.* kodları.
+    /// </summary>
+    public List<string>? GrantedPermissions { get; set; }
+
+    /// <summary>
+    /// İzin matrisi gönderildiyse true olur (boş liste ile tüm varsayılan izinlerin kapatılabilmesi için).
+    /// </summary>
+    public bool HasPermissionMatrix { get; set; }
 }

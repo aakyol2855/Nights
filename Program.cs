@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +15,7 @@ using Nights.Hubs;
 using Nights.Infrastructure.Middleware;
 using Nights.Infrastructure.Proxy;
 using Nights.Infrastructure.Security;
+using Nights.Security;
 using Nights.Services.Background;
 using Nights.Services.Games;
 using Nights.Services.Games.Modules;
@@ -133,6 +135,7 @@ builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<ITasniflowService, TasniflowService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IPermissionManagementService, PermissionManagementService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ISettingService, SettingService>();
 builder.Services.AddScoped<ISeoService, SeoService>();
@@ -266,6 +269,8 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 
 builder.Services.AddAuthorization(DivanPermissions.ConfigurePolicies);
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
 builder.Services.AddControllersWithViews(options =>
 {

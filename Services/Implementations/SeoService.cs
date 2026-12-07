@@ -139,6 +139,8 @@ public sealed class SeoService : ISeoService
             AddUrl("/Projects", today, "weekly", "0.9");
             AddUrl("/Oyunhane", today, "weekly", "0.85");
             AddUrl("/Oyunhane/GunlukBulmaca", today, "daily", "0.85");
+            AddUrl("/Oyunhane/GunlukSudoku", today, "daily", "0.85");
+            AddUrl("/Oyunhane/Sudoku1v1", today, "weekly", "0.8");
             AddUrl("/yazilar", today, "weekly", "0.85");
             AddUrl("/DilKartlari", today, "weekly", "0.8");
             AddUrl("/Notes", today, "daily", "0.8");

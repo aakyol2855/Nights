@@ -80,4 +80,40 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = href;
         }
     });
+
+    // Ölçeklenebilir Navbar Glassmorphism Dropdown Kontrolü (Tıklama, Escape & Dışa Tıklama)
+    const navDropdownToggles = document.querySelectorAll('[data-nav-dropdown-toggle]');
+    const closeAllNavDropdowns = (exceptEl = null) => {
+        document.querySelectorAll('.divan-nav-dropdown.open').forEach(dd => {
+            if (dd === exceptEl) return;
+            dd.classList.remove('open');
+            const btn = dd.querySelector('[data-nav-dropdown-toggle]');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+    };
+
+    navDropdownToggles.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const parent = btn.closest('.divan-nav-dropdown');
+            if (!parent) return;
+            const willOpen = !parent.classList.contains('open');
+            closeAllNavDropdowns(parent);
+            parent.classList.toggle('open', willOpen);
+            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.divan-nav-dropdown')) {
+            closeAllNavDropdowns();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAllNavDropdowns();
+        }
+    });
 });

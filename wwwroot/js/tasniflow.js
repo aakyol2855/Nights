@@ -810,8 +810,8 @@
                             <span class="tf-count-pill">${list.taskCount || 0}</span>
                         </button>
                         <div class="tf-list-row-actions">
-                            <button type="button" class="tf-icon-btn" data-rename-list="${list.id}" title="Adı Değiştir">✎</button>
-                            <button type="button" class="tf-icon-btn danger" data-delete-list="${list.id}" title="Listeyi Sil">🗑️</button>
+                            <button type="button" class="tf-icon-btn" data-rename-list="${list.id}" title="Adı Değiştir" aria-label="Liste adını değiştir">✎</button>
+                            <button type="button" class="tf-icon-btn danger" data-delete-list="${list.id}" title="Listeyi Sil" aria-label="Listeyi sil">🗑️</button>
                         </div>
                     </li>
                 `;
@@ -933,8 +933,8 @@
                                 ${task.isImportant ? '<span class="tf-star">⭐</span>' : ''}
                             </span>
                             <div style="display: inline-flex; gap: 0.15rem;">
-                                <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle">✎</button>
-                                <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil">🗑️</button>
+                                <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle" aria-label="Görevi düzenle">✎</button>
+                                <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">🗑️</button>
                             </div>
                         </div>
                         ${task.content ? `<p class="tf-daily-desc" style="margin-top: 0.35rem;">${this.escapeHtml(task.content)}</p>` : ''}
@@ -946,7 +946,7 @@
                             ${task.dailyDuration > 0 ? `<span class="tf-meta-badge">⏱ ${task.dailyDuration} dk</span>` : ''}
                         </div>
                         <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
-                            <button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}">${btnLabel}</button>
+                            <button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}" aria-label="${isOngoing ? 'Zamanlayıcıyı duraklat' : 'Zamanlayıcıyı başlat'}">${btnLabel}</button>
                             <span class="tf-timer-readout" data-live-timer="${task.id}">${timeStr}</span>
                         </div>
                     </div>
@@ -999,9 +999,9 @@
                         </div>
                     </div>
                     <div class="tf-task-actions">
-                        <button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}">${btnLabel}</button>
-                        <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle">✎</button>
-                        <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil">🗑️</button>
+                        <button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}" aria-label="${isOngoing ? 'Zamanlayıcıyı duraklat' : 'Zamanlayıcıyı başlat'}">${btnLabel}</button>
+                        <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle" aria-label="Görevi düzenle">✎</button>
+                        <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">🗑️</button>
                     </div>
                 </div>
             `;
@@ -1022,7 +1022,7 @@
                         <li class="tf-side-item ongoing">
                             <span class="tf-side-item-title" title="${this.escapeAttr(task.title)}">${this.escapeHtml(task.title)}</span>
                             <span class="tf-timer-readout" data-live-timer="${task.id}">${timeStr}</span>
-                            <button type="button" class="tf-icon-btn danger" data-toggle-timer="${task.id}" title="Duraklat">⏸</button>
+                            <button type="button" class="tf-icon-btn danger" data-toggle-timer="${task.id}" title="Duraklat" aria-label="Görevi duraklat">⏸</button>
                         </li>
                     `;
                 }).join('');

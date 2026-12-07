@@ -1,115 +1,298 @@
-@model IEnumerable<Nights.Models.ViewModels.UserPermissionViewModel>
+@model Nights.Models.ViewModels.AdminUsersMatrixPageViewModel
 @{
-    ViewData["Title"] = "Kullanıcılar, Granüler Yetkiler & Şifre Sıfırlama";
-    var isCurrentSuperAdmin = ViewBag.IsCurrentSuperAdmin as bool? ?? false;
+    ViewData["Title"] = "Kullanıcılar & Yetki Matrisi";
 }
 
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem; flex-wrap: wrap; gap: 1rem;">
+<div class="perm-page-header">
     <div>
-        <h1 style="font-family: var(--font-serif); font-size: 2.15rem; color: var(--text-white); margin-bottom: 0.35rem;">
-            ✦ Kullanıcılar, Granüler Yetkiler &amp; Şifre Sıfırlama
-        </h1>
-        <p style="color: var(--text-muted); font-size: 0.94rem;">
-            <strong>SuperAdmin</strong> tüm sisteme tam erişir; <strong>Admin</strong> yalnızca seçili modüllere erişebilir; <strong>JournalWriter</strong> yalnızca Günlük (Varaklar) modülünde yazıp <em>HalfPrivate</em> notları görebilir.
+        <h1 class="perm-page-title">✦ Kullanıcılar &amp; Granüler Yetki Matrisi</h1>
+        <p class="perm-page-sub">
+            Rol şablonları ve modül bazlı <code>Permissions.*</code> matrisi üzerinden her üyenin erişimini tek noktadan yönetin.
         </p>
     </div>
 </div>
 
-<!-- Üretilen Şifre Sıfırlama Bağlantısı Gösterim Kutusu (Sıfır inline script, admin.js doldurur) -->
-<div id="resetLinkResultBox" class="divan-corner-box ottoman-frame" style="display: none; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem; border-color: var(--gold-bright);">
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
-        <strong style="color: var(--gold-bright);">🔑 Tek Kullanımlık Şifre Sıfırlama Bağlantısı Hazır</strong>
-        <button type="button" id="copyResetLinkBtn" class="btn-divan-primary" style="padding: 0.35rem 0.9rem; font-size: 0.82rem;">📋 Kopyala</button>
+<!-- 1. Üst 4 Kompakt KPI Özet Kartı -->
+<div class="perm-kpi-grid">
+    <button type="button" class="perm-kpi-card is-active" data-perm-filter-btn="all">
+        <div>
+            <div class="perm-kpi-label">Toplam Üye</div>
+            <div class="perm-kpi-value">@Model.TotalUsersCount</div>
+        </div>
+        <span class="perm-kpi-icon" aria-hidden="true">👥</span>
+    </button>
+
+    <button type="button" class="perm-kpi-card" data-perm-filter-btn="admin">
+        <div>
+            <div class="perm-kpi-label">Yönetici (Admin)</div>
+            <div class="perm-kpi-value">@Model.AdminUsersCount</div>
+        </div>
+        <span class="perm-kpi-icon" aria-hidden="true">🛡️</span>
+    </button>
+
+    <button type="button" class="perm-kpi-card" data-perm-filter-btn="contributor">
+        <div>
+            <div class="perm-kpi-label">Özel İzinli Katkıcı</div>
+            <div class="perm-kpi-value">@Model.ContributorUsersCount</div>
+        </div>
+        <span class="perm-kpi-icon is-emerald" aria-hidden="true">✍️</span>
+    </button>
+
+    <button type="button" class="perm-kpi-card" data-perm-filter-btn="locked">
+        <div>
+            <div class="perm-kpi-label">Kilitli / Askıya Alınmış</div>
+            <div class="perm-kpi-value">@Model.LockedUsersCount</div>
+        </div>
+        <span class="perm-kpi-icon is-danger" aria-hidden="true">🔒</span>
+    </button>
+</div>
+
+<!-- Tek Kullanımlık Şifre Sıfırlama Bağlantısı Kutusu -->
+<div id="resetLinkResultBox" class="perm-reset-box">
+    <div class="perm-reset-header">
+        <strong class="perm-reset-title">🔑 Tek Kullanımlık Şifre Sıfırlama Bağlantısı Hazır</strong>
+        <button type="button" id="copyResetLinkBtn" class="btn-divan-primary perm-btn-sm">📋 Bağlantıyı Kopyala</button>
     </div>
-    <input type="text" id="resetLinkInput" class="form-control" readonly style="font-family: monospace; font-size: 0.84rem;" />
-    <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">
-        Bu bağlantıyı yalnızca ilgili kullanıcıya güvenli kanaldan iletin. İşlem <strong>Sistem Günlüğü (AuditLog)</strong> kaydına işlendi.
+    <input type="text" id="resetLinkInput" class="form-control perm-reset-input" readonly />
+    <div class="perm-reset-note">
+        Bu bağlantıyı yalnızca ilgili kullanıcıya güvenli kanaldan iletin. İşlem Türkiye saatiyle <strong>Sistem Günlüğü</strong> kaydına işlendi.
     </div>
 </div>
 
-<div class="divan-corner-box ottoman-frame" style="padding: 1.5rem; overflow-x: auto;">
-    <span class="divan-corner c-tl"></span>
-    <span class="divan-corner c-tr"></span>
-    <span class="divan-corner c-bl"></span>
-    <span class="divan-corner c-br"></span>
+<!-- Arama & Hızlı Filtre Araç Çubuğu -->
+<div class="perm-toolbar">
+    <input type="search"
+           id="permUserSearchInput"
+           class="form-control perm-search-input"
+           placeholder="Kullanıcı adı veya e-posta ara..."
+           aria-label="Kullanıcı ara" />
 
-    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.92rem;">
+    <div class="perm-filter-pills" role="tablist" aria-label="Kullanıcı rol filtresi">
+        <button type="button" class="perm-filter-pill is-active" data-perm-filter-btn="all">Tümü (@Model.TotalUsersCount)</button>
+        <button type="button" class="perm-filter-pill" data-perm-filter-btn="admin">Yöneticiler (@Model.AdminUsersCount)</button>
+        <button type="button" class="perm-filter-pill" data-perm-filter-btn="contributor">Özel Katkıcılar (@Model.ContributorUsersCount)</button>
+        <button type="button" class="perm-filter-pill" data-perm-filter-btn="locked">Kilitli (@Model.LockedUsersCount)</button>
+    </div>
+</div>
+
+<!-- 2. Kullanıcı Listesi Tablosu -->
+<div class="perm-table-card">
+    <table class="perm-users-table">
         <thead>
-            <tr style="border-bottom: 1px solid var(--gold-border); color: var(--gold-bright);">
-                <th style="padding: 0.85rem 1rem;">Kullanıcı</th>
-                <th style="padding: 0.85rem 1rem;">Rol</th>
-                <th style="padding: 0.85rem 1rem;">Modül &amp; Yetki Bayrakları</th>
-                <th style="padding: 0.85rem 1rem; text-align: right;">İşlemler</th>
+            <tr>
+                <th>Kullanıcı &amp; E-Posta</th>
+                <th>Atanmış Rol</th>
+                <th>Aktif İzin Sayısı</th>
+                <th>Kayıt Tarihi (TRT)</th>
+                <th class="perm-th-right">İşlemler</th>
             </tr>
         </thead>
-        <tbody>
-            @foreach (var user in Model)
+        <tbody id="permUsersTableBody">
+            @foreach (var user in Model.Users)
             {
-                var rowLocked = !isCurrentSuperAdmin && (user.IsSuperAdmin || user.IsAdmin);
-                <tr id="user-row-@user.UserId" data-user-perm-row="@user.UserId" style="border-bottom: 1px solid rgba(197, 160, 89, 0.16);">
-                    <td style="padding: 0.9rem 1rem; min-width: 190px;">
-                        <strong style="color: var(--text-white);">@user.UserName</strong>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">@user.Email</div>
-                    </td>
-
-                    <td style="padding: 0.9rem 1rem; min-width: 165px;">
-                        <select class="form-control" data-perm-role style="font-size: 0.85rem; padding: 0.38rem 0.6rem;" disabled="@(rowLocked ? "disabled" : null)">
-                            <option value="User" selected="@(user.PrimaryRole == "User" ? "selected" : null)">Standart Kullanıcı</option>
-                            <option value="JournalWriter" selected="@(user.PrimaryRole == "JournalWriter" ? "selected" : null)">Günlük Yazarı (JournalWriter)</option>
-                            @if (isCurrentSuperAdmin || user.PrimaryRole == "Admin")
-                            {
-                                <option value="Admin" selected="@(user.PrimaryRole == "Admin" ? "selected" : null)">Sınırlı Yönetici (Admin)</option>
-                            }
-                            @if (isCurrentSuperAdmin || user.PrimaryRole == "SuperAdmin")
-                            {
-                                <option value="SuperAdmin" selected="@(user.PrimaryRole == "SuperAdmin" ? "selected" : null)">Tam Yönetici (SuperAdmin)</option>
-                            }
-                        </select>
-                    </td>
-
-                    <td style="padding: 0.9rem 1rem;">
-                        <div style="display: flex; flex-wrap: wrap; gap: 0.65rem 1rem; font-size: 0.82rem; color: var(--text-main);">
-                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-                                <input type="checkbox" data-perm-flag="CanAccessJournal" checked="@(user.CanAccessJournal ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
-                                <span>Günlük (Varaklar)</span>
-                            </label>
-                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-                                <input type="checkbox" data-perm-flag="CanManageContent" checked="@(user.CanManageContent ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
-                                <span>İçerik (Anı/Proje/Çöp)</span>
-                            </label>
-                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-                                <input type="checkbox" data-perm-flag="CanManageGamesAndSettings" checked="@(user.CanManageGamesAndSettings ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
-                                <span>Oyunhane &amp; Ayarlar</span>
-                            </label>
-                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
-                                <input type="checkbox" data-perm-flag="CanManageUsers" checked="@(user.CanManageUsers ? "checked" : null)" disabled="@(rowLocked || user.IsSuperAdmin ? "disabled" : null)" />
-                                <span>Kullanıcı Yönetimi</span>
-                            </label>
+                var permsCsv = string.Join(",", user.EffectivePermissions);
+                <tr id="user-row-@user.UserId"
+                    data-perm-user-row
+                    data-filter-cat="@user.FilterCategory"
+                    data-is-admin="@(user.IsFullAdminRole ? "true" : "false")"
+                    data-is-contributor="@(user.IsCustomContributor ? "true" : "false")"
+                    data-is-locked="@(user.IsLockedOut ? "true" : "false")"
+                    data-search-text="@($"{user.UserName} {user.Email} {user.RoleBadgeText}".ToLowerInvariant())">
+                    <td>
+                        <div class="perm-user-cell">
+                            <span class="perm-avatar-chip" title="@user.AvatarLabel" aria-hidden="true">@user.AvatarIcon</span>
+                            <div>
+                                <div class="perm-user-name">
+                                    <span>@user.UserName</span>
+                                    @if (user.IsSelf)
+                                    {
+                                        <span class="perm-self-tag">Siz</span>
+                                    }
+                                </div>
+                                <div class="perm-user-email">@user.Email</div>
+                            </div>
                         </div>
                     </td>
 
-                    <td style="padding: 0.9rem 1rem; text-align: right; white-space: nowrap;">
-                        <div style="display: inline-flex; gap: 0.45rem; flex-wrap: wrap; justify-content: flex-end;">
-                            @if (!rowLocked)
-                            {
-                                <button type="button" class="btn-divan-primary" data-save-user-perms="@user.UserId"
-                                        style="min-height: 34px; padding: 0.3rem 0.85rem; font-size: 0.82rem;">
-                                    ✦ Kaydet
+                    <td>
+                        <span class="perm-role-badge variant-@user.RoleBadgeVariant">@user.RoleBadgeText</span>
+                        @if (user.IsLockedOut)
+                        {
+                            <span class="perm-locked-badge">Askıda</span>
+                        }
+                    </td>
+
+                    <td>
+                        <span class="perm-count-pill">
+                            🛡️ @user.ActivePermissionCount / @user.TotalPermissionCount İzin
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="perm-reg-date">@user.RegisteredAtTrt</span>
+                    </td>
+
+                    <td class="perm-td-right">
+                        @if (!user.IsProtectedFromActor)
+                        {
+                            <div class="perm-row-actions">
+                                <button type="button"
+                                        class="btn-divan-primary perm-btn-sm"
+                                        data-open-perm-matrix
+                                        data-user-id="@user.UserId"
+                                        data-user-name="@user.UserName"
+                                        data-user-email="@user.Email"
+                                        data-user-avatar="@user.AvatarIcon"
+                                        data-role-mode="@user.RoleMode"
+                                        data-is-self="@(user.IsSelf ? "true" : "false")"
+                                        data-is-full-admin="@(user.IsFullAdminRole ? "true" : "false")"
+                                        data-user-perms="@permsCsv">
+                                    🛡️ Yetkileri Yönet
                                 </button>
-                                <button type="button" class="btn-ottoman-outline" data-gen-reset-link="@user.UserId"
-                                        style="min-height: 34px; padding: 0.3rem 0.78rem; font-size: 0.82rem;"
+
+                                @if (!user.IsSelf)
+                                {
+                                    <button type="button"
+                                            class="btn-ottoman-outline perm-btn-sm @(user.IsLockedOut ? "" : "perm-btn-danger")"
+                                            data-toggle-user-lockout="@user.UserId"
+                                            data-is-locked="@(user.IsLockedOut ? "true" : "false")"
+                                            title="@(user.IsLockedOut ? "Hesap kilidini kaldır" : "Hesabı askıya al / kilitle")">
+                                        @(user.IsLockedOut ? "🔓 Kilidi Aç" : "🔒 Askıya Al")
+                                    </button>
+                                }
+
+                                <button type="button"
+                                        class="btn-ottoman-outline perm-btn-sm"
+                                        data-gen-reset-link="@user.UserId"
                                         title="Tek kullanımlık şifre sıfırlama bağlantısı üret">
-                                    🔑 Sıfırla
+                                    🔑 Şifre Bağı
                                 </button>
-                            }
-                            else
-                            {
-                                <span style="color: var(--text-muted); font-size: 0.82rem;">SuperAdmin Korumalı</span>
-                            }
-                        </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="perm-protected-note">Kurucu Yönetici Korumalı</span>
+                        }
                     </td>
                 </tr>
             }
         </tbody>
     </table>
+</div>
+
+<!-- 3. Kapsamlı Yetki Matrisi Modal Paneli (Sıfır Inline Script / Style) -->
+<div id="permMatrixModal"
+     class="perm-modal-backdrop"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="permModalUserName"
+     data-total-perms="@Model.TotalCatalogPermissionsCount">
+    <div class="perm-modal-dialog">
+        <!-- Modal Üst Başlık -->
+        <div class="perm-modal-header">
+            <div class="perm-modal-user-meta">
+                <span id="permModalAvatar" class="perm-avatar-chip" aria-hidden="true">🧭</span>
+                <div>
+                    <h2 id="permModalUserName" class="perm-modal-title">Kullanıcı Yetki Matrisi</h2>
+                    <div id="permModalUserEmail" class="perm-modal-sub"></div>
+                </div>
+            </div>
+
+            <div class="perm-modal-header-right">
+                <span id="permModalLiveCount" class="perm-count-pill">0 / @Model.TotalCatalogPermissionsCount İzin</span>
+                <button type="button" id="closePermMatrixBtn" class="perm-modal-close" aria-label="Kapat">✕</button>
+            </div>
+        </div>
+
+        <!-- Modal Gövdesi -->
+        <div class="perm-modal-body">
+            <input type="hidden" id="permModalUserId" />
+            <input type="hidden" id="permModalTemplateKey" value="Custom" />
+
+            <!-- Rol Modu Seçici -->
+            <div class="perm-mode-bar">
+                <div class="perm-mode-select-wrap">
+                    <label for="permModalRoleMode" class="perm-mode-label">Hesap Yetki Modu:</label>
+                    <select id="permModalRoleMode" class="form-control perm-mode-select">
+                        <option value="Custom">Özel / Üye (Bireysel AspNetUserClaims İzinleri)</option>
+                        <option value="Admin">Tam Yönetici (Admin Rolü — Tüm İzinler Açık)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Hazır Rol Şablonları (Tek Tıkla Doldurma) -->
+            <div class="perm-templates-section">
+                <div class="perm-section-caption">1. Hazır Rol Şablonları (Tek Tıkla Doldur)</div>
+                <div class="perm-templates-grid">
+                    @foreach (var tpl in Model.RoleTemplates)
+                    {
+                        var tplPermsCsv = string.Join(",", tpl.Permissions);
+                        <button type="button"
+                                class="perm-template-btn"
+                                data-perm-template-btn
+                                data-template-key="@tpl.Key"
+                                data-template-mode="@tpl.RoleMode"
+                                data-template-perms="@tplPermsCsv">
+                            <div class="perm-template-title">✦ @tpl.Title</div>
+                            <div class="perm-template-desc">@tpl.Description</div>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <!-- Güvenlik & Bilgilendirme Şeritleri -->
+            <div id="permAdminFullBanner" class="perm-alert-banner perm-alert-admin">
+                🛡️ <strong>Admin rolü gereği tam yetkili:</strong> Bu hesap <code>Admin</code> rolündedir ve tüm modül izinlerine otomatik sahiptir. Özel / kısıtlı izin tanımlamak için yukarıdan <strong>Özel / Üye</strong> modunu veya başka bir rol şablonunu seçin.
+            </div>
+
+            <div id="permSelfGuardBanner" class="perm-alert-banner perm-alert-self">
+                🔒 <strong>Kendi Kendini Kilitleme Koruması Aktif:</strong> Oturum açmış olduğunuz kendi hesabınızın <code>Admin</code> rolünü veya <code>Admin.Access</code> / <code>Admin.UsersManage</code> yetkilerini kaldıramazsınız.
+            </div>
+
+            <!-- Modül Bazlı İzin Kartları (Checkbox Matrisi) -->
+            <div class="perm-section-caption">2. Modül Bazlı Granüler İzin Matrisi</div>
+            <div class="perm-modules-grid">
+                @foreach (var group in Model.PermissionGroups)
+                {
+                    <div class="perm-module-card" data-perm-group-card="@group.Key">
+                        <div class="perm-module-header">
+                            <span class="perm-module-title">@group.Icon @group.Title</span>
+                            <button type="button"
+                                    class="perm-group-toggle-btn"
+                                    data-toggle-perm-group="@group.Key">
+                                Tümünü Seç / Kaldır
+                            </button>
+                        </div>
+
+                        <div class="perm-items-list">
+                            @foreach (var item in group.Items)
+                            {
+                                <label class="perm-item-label">
+                                    <input type="checkbox"
+                                           class="perm-item-checkbox"
+                                           data-matrix-perm="@item.Code"
+                                           data-matrix-group="@group.Key" />
+                                    <span class="perm-item-text">
+                                        <span class="perm-item-top">
+                                            <span class="perm-item-name">@item.Label</span>
+                                            <code class="perm-item-code">@item.ShortKey</code>
+                                        </span>
+                                        <span class="perm-item-desc">@item.Description</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Modal Alt Aksiyon Çubuğu -->
+        <div class="perm-modal-footer">
+            <div class="perm-modal-footer-actions">
+                <button type="button" id="cancelPermMatrixBtn" class="btn-ottoman-outline">Vazgeç</button>
+                <button type="button" id="savePermMatrixBtn" class="btn-divan-primary">✦ Yetkileri Kaydet &amp; Oturumu Yenile</button>
+            </div>
+        </div>
+    </div>
 </div>

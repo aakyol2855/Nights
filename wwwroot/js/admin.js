@@ -199,6 +199,17 @@ document.addEventListener('DOMContentLoaded', () => {
             formData.append('CanManageContent', getFlag('CanManageContent'));
             formData.append('CanManageGamesAndSettings', getFlag('CanManageGamesAndSettings'));
             formData.append('CanManageUsers', getFlag('CanManageUsers'));
+
+            const matrixCheckboxes = row.querySelectorAll('[data-perm-code]');
+            if (matrixCheckboxes.length > 0) {
+                formData.append('HasPermissionMatrix', 'true');
+                matrixCheckboxes.forEach(cb => {
+                    if (cb.checked) {
+                        formData.append('GrantedPermissions', cb.dataset.permCode);
+                    }
+                });
+            }
+
             formData.append('__RequestVerificationToken', NightsApp.getToken());
 
             btn.disabled = true;
@@ -257,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 NightsApp.notify(result.message || 'İşlem tamamlandı.', !result.success);
                 if (result.success && result.resetUrl && resetBox && resetInput) {
                     resetInput.value = result.resetUrl;
-                    resetBox.style.display = 'block';
+                    resetBox.classList.add('is-visible');
                     resetBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
             } catch {
@@ -267,6 +278,356 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // =========================================================================
+    // KULLANICILAR & GRANÜLER YETKİ MATRİSİ (AdminUsers)
+    // =========================================================================
+    const permSearchInput = document.getElementById('permUserSearchInput');
+    const permFilterButtons = document.querySelectorAll('[data-perm-filter-btn]');
+    const permUserRows = document.querySelectorAll('[data-perm-user-row]');
+    let activePermFilter = 'all';
+
+    const applyPermTableFilter = () => {
+        const query = (permSearchInput ? permSearchInput.value : '').trim().toLowerCase();
+        permUserRows.forEach((row) => {
+            const searchText = row.dataset.searchText || '';
+            const matchesQuery = !query || searchText.includes(query);
+
+            let matchesCategory = true;
+            if (activePermFilter === 'admin') {
+                matchesCategory = row.dataset.isAdmin === 'true';
+            } else if (activePermFilter === 'contributor') {
+                matchesCategory = row.dataset.isContributor === 'true';
+            } else if (activePermFilter === 'locked') {
+                matchesCategory = row.dataset.isLocked === 'true';
+            }
+
+            row.classList.toggle('is-hidden', !(matchesQuery && matchesCategory));
+        });
+    };
+
+    if (permSearchInput) {
+        permSearchInput.addEventListener('input', applyPermTableFilter);
+    }
+
+    permFilterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            activePermFilter = btn.dataset.permFilterBtn || 'all';
+            permFilterButtons.forEach((b) => {
+                b.classList.toggle('is-active', b.dataset.permFilterBtn === activePermFilter);
+            });
+            applyPermTableFilter();
+        });
+    });
+
+    // Hesap Kilitleme / Kilit Açma (ToggleLockout)
+    document.querySelectorAll('[data-toggle-user-lockout]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const userId = btn.dataset.toggleUserLockout;
+            const isLocked = btn.dataset.isLocked === 'true';
+            const confirmMsg = isLocked
+                ? 'Bu kullanıcının hesap kilidini kaldırmak istediğinize emin misiniz?'
+                : 'Bu kullanıcının hesabını askıya almak (kilitlemek) ve aktif oturumunu sonlandırmak istediğinize emin misiniz?';
+
+            if (!confirm(confirmMsg)) return;
+
+            const fd = new FormData();
+            fd.append('userId', userId);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+            btn.disabled = true;
+            try {
+                const prefix = '/' + (window.location.pathname.split('/')[1] || 'yonetim-x9k2m');
+                const resp = await fetch(`${prefix}/AdminUsers/ToggleLockout`, {
+                    method: 'POST',
+                    body: fd
+                });
+                const res = await resp.json();
+                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                if (res.success) {
+                    setTimeout(() => window.location.reload(), 650);
+                } else {
+                    btn.disabled = false;
+                }
+            } catch {
+                NightsApp.notify('Hesap kilit durumu güncellenirken sunucu hatası oluştu.', true);
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // Yetki Matrisi Modal Yönetimi
+    const permModal = document.getElementById('permMatrixModal');
+    if (permModal) {
+        const totalPermsCount = parseInt(permModal.dataset.totalPerms || '25', 10);
+        const modalUserIdInput = document.getElementById('permModalUserId');
+        const modalTemplateKeyInput = document.getElementById('permModalTemplateKey');
+        const modalAvatarEl = document.getElementById('permModalAvatar');
+        const modalUserNameEl = document.getElementById('permModalUserName');
+        const modalUserEmailEl = document.getElementById('permModalUserEmail');
+        const modalLiveCountEl = document.getElementById('permModalLiveCount');
+        const modalRoleModeSelect = document.getElementById('permModalRoleMode');
+        const adminFullBanner = document.getElementById('permAdminFullBanner');
+        const selfGuardBanner = document.getElementById('permSelfGuardBanner');
+        const closePermBtn = document.getElementById('closePermMatrixBtn');
+        const cancelPermBtn = document.getElementById('cancelPermMatrixBtn');
+        const savePermBtn = document.getElementById('savePermMatrixBtn');
+
+        const matrixCheckboxes = Array.from(permModal.querySelectorAll('[data-matrix-perm]'));
+        const groupToggleButtons = Array.from(permModal.querySelectorAll('[data-toggle-perm-group]'));
+        const templateButtons = Array.from(permModal.querySelectorAll('[data-perm-template-btn]'));
+
+        const SELF_PROTECTED_PERMS = new Set([
+            'Permissions.Admin.Access',
+            'Permissions.Admin.UsersManage'
+        ]);
+
+        let currentModalIsSelf = false;
+        let currentModalWasFullAdmin = false;
+        let savedCustomSelection = new Set();
+
+        const updateLiveCount = () => {
+            if (!modalLiveCountEl) return;
+            const isAdminMode = modalRoleModeSelect && modalRoleModeSelect.value === 'Admin';
+            const checkedCount = isAdminMode
+                ? totalPermsCount
+                : matrixCheckboxes.filter((cb) => cb.checked).length;
+            modalLiveCountEl.textContent = `${checkedCount} / ${totalPermsCount} İzin`;
+        };
+
+        const syncModalModeState = () => {
+            const isAdminMode = modalRoleModeSelect && modalRoleModeSelect.value === 'Admin';
+
+            if (adminFullBanner) {
+                adminFullBanner.classList.toggle('is-visible', isAdminMode);
+            }
+            if (selfGuardBanner) {
+                selfGuardBanner.classList.toggle('is-visible', currentModalIsSelf);
+            }
+
+            if (isAdminMode) {
+                matrixCheckboxes.forEach((cb) => {
+                    cb.checked = true;
+                    cb.disabled = true;
+                });
+                groupToggleButtons.forEach((btn) => {
+                    btn.disabled = true;
+                });
+            } else {
+                matrixCheckboxes.forEach((cb) => {
+                    const code = cb.dataset.matrixPerm || '';
+                    const isSelfLockedPerm = currentModalIsSelf && SELF_PROTECTED_PERMS.has(code);
+                    cb.checked = isSelfLockedPerm || savedCustomSelection.has(code);
+                    cb.disabled = isSelfLockedPerm;
+                });
+                groupToggleButtons.forEach((btn) => {
+                    btn.disabled = false;
+                });
+            }
+
+            // Kendi hesabında Admin rolündeyken kendi Admin rolünü düşürmesini engelle
+            const lockToAdminRole = currentModalIsSelf && currentModalWasFullAdmin;
+            if (modalRoleModeSelect) {
+                modalRoleModeSelect.disabled = lockToAdminRole;
+            }
+            templateButtons.forEach((tplBtn) => {
+                const tplMode = tplBtn.dataset.templateMode || 'Custom';
+                tplBtn.disabled = lockToAdminRole && tplMode !== 'Admin';
+            });
+
+            updateLiveCount();
+        };
+
+        const clearSelectedTemplateHighlight = () => {
+            templateButtons.forEach((b) => b.classList.remove('is-selected'));
+        };
+
+        const closePermModal = () => {
+            permModal.classList.remove('is-open');
+        };
+
+        if (closePermBtn) closePermBtn.addEventListener('click', closePermModal);
+        if (cancelPermBtn) cancelPermBtn.addEventListener('click', closePermModal);
+        permModal.addEventListener('click', (e) => {
+            if (e.target === permModal) closePermModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && permModal.classList.contains('is-open')) {
+                closePermModal();
+            }
+        });
+
+        // Satırdan "Yetkileri Yönet" butonuna tıklama
+        document.querySelectorAll('[data-open-perm-matrix]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const userId = btn.dataset.userId || '';
+                const userName = btn.dataset.userName || 'Kullanıcı';
+                const userEmail = btn.dataset.userEmail || '';
+                const avatar = btn.dataset.userAvatar || '🧭';
+                const roleMode = btn.dataset.roleMode === 'Admin' ? 'Admin' : 'Custom';
+                currentModalIsSelf = btn.dataset.isSelf === 'true';
+                currentModalWasFullAdmin = btn.dataset.isFullAdmin === 'true';
+
+                const rawPerms = (btn.dataset.userPerms || '')
+                    .split(',')
+                    .map((p) => p.trim())
+                    .filter(Boolean);
+                savedCustomSelection = new Set(rawPerms);
+
+                if (modalUserIdInput) modalUserIdInput.value = userId;
+                if (modalTemplateKeyInput) modalTemplateKeyInput.value = roleMode === 'Admin' ? 'FullAdmin' : 'Custom';
+                if (modalAvatarEl) modalAvatarEl.textContent = avatar;
+                if (modalUserNameEl) modalUserNameEl.textContent = `${userName} — Yetki Matrisi`;
+                if (modalUserEmailEl) modalUserEmailEl.textContent = userEmail;
+                if (modalRoleModeSelect) modalRoleModeSelect.value = roleMode;
+
+                clearSelectedTemplateHighlight();
+                syncModalModeState();
+                permModal.classList.add('is-open');
+            });
+        });
+
+        // Rol Modu (Admin / Custom) değiştiğinde
+        if (modalRoleModeSelect) {
+            modalRoleModeSelect.addEventListener('change', () => {
+                if (currentModalIsSelf && currentModalWasFullAdmin && modalRoleModeSelect.value !== 'Admin') {
+                    modalRoleModeSelect.value = 'Admin';
+                    NightsApp.notify('Kendi hesabınızın Yönetici (Admin) rolünü kaldıramazsınız.', true);
+                    return;
+                }
+                if (modalTemplateKeyInput) {
+                    modalTemplateKeyInput.value = modalRoleModeSelect.value === 'Admin' ? 'FullAdmin' : 'Custom';
+                }
+                clearSelectedTemplateHighlight();
+                syncModalModeState();
+            });
+        }
+
+        // Tek Tıkla Hazır Rol Şablonları
+        templateButtons.forEach((tplBtn) => {
+            tplBtn.addEventListener('click', () => {
+                if (tplBtn.disabled) return;
+
+                const tplKey = tplBtn.dataset.templateKey || 'Custom';
+                const tplMode = tplBtn.dataset.templateMode === 'Admin' ? 'Admin' : 'Custom';
+                const tplPerms = (tplBtn.dataset.templatePerms || '')
+                    .split(',')
+                    .map((p) => p.trim())
+                    .filter(Boolean);
+
+                if (currentModalIsSelf && currentModalWasFullAdmin && tplMode !== 'Admin') {
+                    NightsApp.notify('Kendi hesabınızın Yönetici (Admin) rolünü kaldıramazsınız.', true);
+                    return;
+                }
+
+                savedCustomSelection = new Set(tplPerms);
+                if (currentModalIsSelf) {
+                    SELF_PROTECTED_PERMS.forEach((p) => savedCustomSelection.add(p));
+                }
+
+                if (modalTemplateKeyInput) modalTemplateKeyInput.value = tplKey;
+                if (modalRoleModeSelect) modalRoleModeSelect.value = tplMode;
+
+                clearSelectedTemplateHighlight();
+                tplBtn.classList.add('is-selected');
+                syncModalModeState();
+            });
+        });
+
+        // Tekil Checkbox Değişimi
+        matrixCheckboxes.forEach((cb) => {
+            cb.addEventListener('change', () => {
+                const code = cb.dataset.matrixPerm || '';
+                if (currentModalIsSelf && SELF_PROTECTED_PERMS.has(code) && !cb.checked) {
+                    cb.checked = true;
+                    NightsApp.notify('Kendi hesabınızın yönetim erişim yetkisini kaldıramazsınız.', true);
+                    return;
+                }
+
+                if (cb.checked) {
+                    savedCustomSelection.add(code);
+                } else {
+                    savedCustomSelection.delete(code);
+                }
+
+                if (modalTemplateKeyInput) modalTemplateKeyInput.value = 'Custom';
+                clearSelectedTemplateHighlight();
+                updateLiveCount();
+            });
+        });
+
+        // Modül Kartı "Tümünü Seç / Kaldır"
+        groupToggleButtons.forEach((toggleBtn) => {
+            toggleBtn.addEventListener('click', () => {
+                if (toggleBtn.disabled) return;
+                const groupKey = toggleBtn.dataset.togglePermGroup;
+                const groupBoxes = matrixCheckboxes.filter(
+                    (cb) => cb.dataset.matrixGroup === groupKey && !cb.disabled
+                );
+                if (groupBoxes.length === 0) return;
+
+                const allChecked = groupBoxes.every((cb) => cb.checked);
+                groupBoxes.forEach((cb) => {
+                    const nextState = !allChecked;
+                    cb.checked = nextState;
+                    const code = cb.dataset.matrixPerm || '';
+                    if (nextState) {
+                        savedCustomSelection.add(code);
+                    } else {
+                        savedCustomSelection.delete(code);
+                    }
+                });
+
+                if (modalTemplateKeyInput) modalTemplateKeyInput.value = 'Custom';
+                clearSelectedTemplateHighlight();
+                updateLiveCount();
+            });
+        });
+
+        // Yetki Matrisini Kaydetme (SaveMatrix)
+        if (savePermBtn) {
+            savePermBtn.addEventListener('click', async () => {
+                const userId = modalUserIdInput ? modalUserIdInput.value : '';
+                if (!userId) return;
+
+                const roleMode = modalRoleModeSelect ? modalRoleModeSelect.value : 'Custom';
+                const templateKey = modalTemplateKeyInput ? modalTemplateKeyInput.value : 'Custom';
+
+                const fd = new FormData();
+                fd.append('UserId', userId);
+                fd.append('RoleMode', roleMode);
+                fd.append('TemplateKey', templateKey);
+
+                matrixCheckboxes.forEach((cb) => {
+                    if (cb.checked && cb.dataset.matrixPerm) {
+                        fd.append('GrantedPermissions', cb.dataset.matrixPerm);
+                    }
+                });
+
+                fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+                savePermBtn.disabled = true;
+                try {
+                    const prefix = '/' + (window.location.pathname.split('/')[1] || 'yonetim-x9k2m');
+                    const resp = await fetch(`${prefix}/AdminUsers/SaveMatrix`, {
+                        method: 'POST',
+                        body: fd
+                    });
+                    const res = await resp.json();
+                    NightsApp.notify(res.message || 'Yetkiler güncellendi.', !res.success);
+                    if (res.success) {
+                        closePermModal();
+                        setTimeout(() => window.location.reload(), 650);
+                    } else {
+                        savePermBtn.disabled = false;
+                    }
+                } catch {
+                    NightsApp.notify('Yetki matrisi kaydedilirken sunucu hatası oluştu.', true);
+                    savePermBtn.disabled = false;
+                }
+            });
+        }
+    }
 
     // Admin Anı Düzenleme Modalı & Kalıcı Silme & Yorum Silme
     const adminPrefix = '/' + (window.location.pathname.split('/')[1] || 'yonetim-x9k2m');

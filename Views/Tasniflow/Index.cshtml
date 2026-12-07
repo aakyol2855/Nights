@@ -25,7 +25,7 @@
                 <div class="tf-avatar" id="tfMainAvatar" title="@L["Tasniflow_AvatarModalTitle"]">
                     @if (!string.IsNullOrWhiteSpace(Model.AvatarUrl))
                     {
-                        <img src="@Model.AvatarUrl" alt="@Model.DisplayName" />
+                        <img src="@Model.AvatarUrl" alt="@Model.DisplayName profil fotoğrafı" loading="lazy" decoding="async" />
                     }
                     else
                     {
@@ -35,7 +35,7 @@
                 <div class="tf-profile-info">
                     <div class="tf-profile-name-row">
                         <span class="tf-username" id="tfUsernameDisplay">@Model.DisplayName</span>
-                        <button type="button" class="tf-icon-btn" id="tfOpenSettingsBtn" title="@L["Tasniflow_SettingsTitle"]">⚙️</button>
+                        <button type="button" class="tf-icon-btn" id="tfOpenSettingsBtn" title="@L["Tasniflow_SettingsTitle"]" aria-label="@L["Tasniflow_SettingsTitle"]">⚙️</button>
                     </div>
                     <div class="tf-progress-mini">
                         <div class="tf-progress-meta">
@@ -82,7 +82,7 @@
             <!-- Yeni Liste Oluşturma -->
             <form class="tf-new-list-form" id="tfNewListForm">
                 <input type="text" id="tfNewListNameInput" class="tf-new-list-input" maxlength="50" placeholder="@L["Tasniflow_NewListPlaceholder"]" />
-                <button type="submit" class="tf-new-list-submit" title="Ekle">+</button>
+                <button type="submit" class="tf-new-list-submit" title="Yeni Liste Ekle" aria-label="Yeni Liste Ekle">+</button>
             </form>
         </aside>
 
@@ -167,7 +167,7 @@
 </div>
 
 <!-- Hızlı Görev Ekleme FAB Butonu -->
-<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]">+</button>
+<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]" aria-label="@L["Tasniflow_ModalAddTitle"]">+</button>
 
 <!-- MODAL 1: GÖREV EKLE / DÜZENLE -->
 <div id="tfTaskModal" class="tf-modal-backdrop" role="dialog" aria-modal="true">
@@ -183,7 +183,7 @@
                 data-title-edit="@L["Tasniflow_ModalEditTitle"]">
                 @L["Tasniflow_ModalAddTitle"]
             </h3>
-            <button type="button" class="tf-close-btn" data-close-modal="tfTaskModal">&times;</button>
+            <button type="button" class="tf-close-btn" data-close-modal="tfTaskModal" aria-label="Görev penceresini kapat">&times;</button>
         </div>
 
         <p id="tfTaskModalMsg" class="tf-form-msg"></p>
@@ -245,7 +245,7 @@
 
         <div class="tf-modal-header">
             <h3 class="tf-modal-title">@L["Tasniflow_SettingsTitle"]</h3>
-            <button type="button" class="tf-close-btn" data-close-modal="tfSettingsModal">&times;</button>
+            <button type="button" class="tf-close-btn" data-close-modal="tfSettingsModal" aria-label="Ayarlar penceresini kapat">&times;</button>
         </div>
 
         <p id="tfSettingsMsg" class="tf-form-msg"></p>
@@ -265,7 +265,7 @@
                 <label for="tfCurrentPassword" class="form-label">@L["Tasniflow_CurrentPasswordLabel"]</label>
                 <div class="tf-pwd-wrap">
                     <input type="password" id="tfCurrentPassword" class="form-control" autocomplete="current-password" />
-                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfCurrentPassword">👁️</button>
+                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfCurrentPassword" aria-label="Mevcut şifreyi göster veya gizle">👁️</button>
                 </div>
             </div>
 
@@ -273,7 +273,7 @@
                 <label for="tfNewPassword" class="form-label">@L["Tasniflow_NewPasswordLabel"]</label>
                 <div class="tf-pwd-wrap">
                     <input type="password" id="tfNewPassword" class="form-control" autocomplete="new-password" />
-                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfNewPassword">👁️</button>
+                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfNewPassword" aria-label="Yeni şifreyi göster veya gizle">👁️</button>
                 </div>
             </div>
 
@@ -301,14 +301,14 @@
 
         <div class="tf-modal-header">
             <h3 class="tf-modal-title">@L["Tasniflow_AvatarModalTitle"]</h3>
-            <button type="button" class="tf-close-btn" data-close-modal="tfAvatarModal">&times;</button>
+            <button type="button" class="tf-close-btn" data-close-modal="tfAvatarModal" aria-label="Avatar penceresini kapat">&times;</button>
         </div>
 
         <div class="tf-avatar-preview-box">
             <div class="tf-avatar-large" id="tfAvatarModalPreview">
                 @if (!string.IsNullOrWhiteSpace(Model.AvatarUrl))
                 {
-                    <img src="@Model.AvatarUrl" alt="@Model.DisplayName" />
+                    <img src="@Model.AvatarUrl" alt="@Model.DisplayName profil fotoğrafı" loading="lazy" decoding="async" />
                 }
                 else
                 {

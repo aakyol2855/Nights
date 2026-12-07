@@ -52,10 +52,30 @@ public class ArticlesController : Controller
             : article.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         ViewBag.NoteComments = await _noteService.GetApprovedCommentsForArticleAsync(article.Id, ct);
 
+        // Aynı kategoriden veya en güncel 3 diğer herkese açık yazı (iç linkleme)
+        var allPublished = await _articleService.GetPublishedArticlesAsync(ct: ct);
+        ViewBag.RelatedArticles = allPublished
+            .Where(a => a.Id != article.Id)
+            .OrderByDescending(a => string.Equals(a.Category, article.Category, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(a => a.CreatedAtUtc)
+            .Take(3)
+            .ToList();
+
+        var rawSummary = !string.IsNullOrWhiteSpace(article.Summary) ? article.Summary : article.ContentMarkdown;
+        var cleanDesc = string.Join(" ", (rawSummary ?? string.Empty)
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (cleanDesc.Length > 155)
+            cleanDesc = cleanDesc[..152].TrimEnd() + "...";
+
         ViewData["Title"] = article.Title;
-        ViewData["OgTitle"] = $"{article.Title} — Notlar & Yazılar";
-        ViewData["OgDescription"] = article.Summary;
+        ViewData["MetaDescription"] = cleanDesc;
+        ViewData["OgTitle"] = $"{article.Title} — DİVAN Sohbetler";
+        ViewData["OgDescription"] = cleanDesc;
         ViewData["OgType"] = "article";
+        if (!string.IsNullOrWhiteSpace(article.OptionalScanImagePath))
+        {
+            ViewData["OgImage"] = Url.Action("ScanImage", "Articles", new { f = article.OptionalScanImagePath });
+        }
 
         return View(article);
     }

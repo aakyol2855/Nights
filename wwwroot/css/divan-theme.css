@@ -2276,3 +2276,127 @@ table tbody tr:hover td {
     border-color: var(--gold-bright) !important;
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), 0 0 14px var(--gold-glow);
 }
+
+/* ==========================================================================
+   ÖLÇEKLENEBİLİR GLASSMORPHISM DROPDOWN NAVBAR (MASAÜSTÜ & MOBİL)
+   ========================================================================== */
+.divan-nav-dropdown {
+    position: relative;
+}
+
+.divan-nav-dropdown-trigger {
+    background: transparent;
+    border: 1px solid transparent;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.divan-nav-caret {
+    font-size: 0.72rem;
+    opacity: 0.8;
+    margin-left: 0.1rem;
+    transition: transform 0.2s ease;
+    display: inline-block;
+}
+
+.divan-nav-dropdown.open .divan-nav-caret {
+    transform: rotate(180deg);
+}
+
+.divan-nav-dropdown-menu {
+    list-style: none;
+    margin: 0;
+    padding: 0.45rem;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 215px;
+    border-radius: 12px;
+    background: rgba(11, 18, 29, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--gold-border);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), 0 0 18px rgba(197, 160, 89, 0.14);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    z-index: 1200;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+[data-theme="light"] .divan-nav-dropdown-menu {
+    background: rgba(252, 249, 242, 0.96);
+    box-shadow: 0 14px 32px rgba(24, 32, 48, 0.16);
+}
+
+.divan-nav-dropdown.open > .divan-nav-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+@media (hover: hover) and (min-width: 992px) {
+    .divan-nav-dropdown:hover > .divan-nav-dropdown-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+}
+
+.divan-nav-sublink {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.52rem 0.78rem;
+    border-radius: 8px;
+    color: var(--text-main);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.divan-nav-sublink:hover,
+.divan-nav-sublink.active {
+    background: rgba(197, 160, 89, 0.18);
+    color: var(--gold-bright);
+}
+
+.divan-nav-sublink-admin {
+    border-top: 1px solid rgba(197, 160, 89, 0.2);
+    margin-top: 0.2rem;
+    padding-top: 0.62rem;
+    color: var(--gold-bright);
+}
+
+@media (max-width: 991px) {
+    .divan-nav-dropdown {
+        width: 100%;
+    }
+
+    .divan-nav-dropdown-trigger {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    /* Mobilde tüm alt öğeler (Tasniflow, Not Defteri, Hatıralar, Sohbetler vb.) tek tıkla erişilebilir olsun */
+    .divan-nav-dropdown-menu {
+        position: static;
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        min-width: 0;
+        width: 100%;
+        margin-top: 0.25rem;
+        margin-bottom: 0.35rem;
+        padding: 0.35rem 0.35rem 0.35rem 1.15rem;
+        background: rgba(197, 160, 89, 0.06);
+        border: 1px solid rgba(197, 160, 89, 0.18);
+        box-shadow: none;
+    }
+}

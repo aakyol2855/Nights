@@ -16,6 +16,12 @@ public interface ITurnstileService
     bool IsConfigured { get; }
 
     /// <summary>
+    /// Mevcut HTTP isteğinin alan adı (aakyol.com.tr / www.aakyol.com.tr) için Turnstile'ın aktif olup olmadığını döner.
+    /// IP adresi (Tailscale vb.), localhost veya .ts.net üzerinden erişimde 110200 hatasını önlemek için false döner.
+    /// </summary>
+    bool IsActiveForCurrentRequest();
+
+    /// <summary>
     /// Ziyaretçinin gönderdiği Turnstile token'ını Cloudflare sunucularında doğrular.
     /// Anahtarlar tanımlı değilse geliştirme ortamını kilitlememek için sessizce true döner.
     /// </summary>

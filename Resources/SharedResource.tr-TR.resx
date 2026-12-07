@@ -720,4 +720,10 @@
   <data name="Nav_Notebook" xml:space="preserve">
     <value>Not Defteri</value>
   </data>
+  <data name="Nav_Archive" xml:space="preserve">
+    <value>Arşiv</value>
+  </data>
+  <data name="Nav_Workspace" xml:space="preserve">
+    <value>Çalışma Alanım</value>
+  </data>
 </root>

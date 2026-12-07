@@ -1,3 +1,4 @@
+@using Nights.Security
 @inject Nights.Services.Interfaces.ISettingService SettingService
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @inject Nights.Services.Interfaces.IProfileService ProfileService
@@ -10,7 +11,16 @@
         ? await ProfileService.GetUserAvatarKeyAsync(currentUserId)
         : "avatar-seyyah";
     var currentAvatarInfo = ProfileService.GetAvatarInfo(currentAvatarKey);
-    var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User);
+    var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User)
+               || Permissions.HasPermission(User, Permissions.Admin.Access);
+    var canAccessAdmin = Permissions.HasPermission(User, Permissions.Admin.Access);
+    var canAccessNotes = Permissions.HasPermission(User, Permissions.Notlar.Read);
+    var canAccessTasniflow = Permissions.HasPermission(User, Permissions.Tasniflow.Access);
+    var activeCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var activeAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var activeArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
+    var isArchiveActive = activeCtrl is "Memories" or "Articles" or "Flashcards";
+    var isWorkspaceActive = activeCtrl is "Tasniflow" or "Notes" or "Profile" || string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase);
     var currentCulture = CultureInfo.CurrentUICulture.Name;
     var isEnglish = currentCulture.StartsWith("en", StringComparison.OrdinalIgnoreCase);
     var nextCulture = isEnglish ? "tr-TR" : "en-US";
@@ -41,28 +51,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(ViewData["FullTitle"] as string ?? $"{ViewData["Title"]} - aakyol")</title>
     <link rel="icon" type="image/png" href="/images/tugra.png" />
+    <link rel="shortcut icon" href="/images/tugra.png" />
     <link rel="apple-touch-icon" href="/images/tugra.png" />
     <meta name="author" content="Abdulvahab Akyol" />
     <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/Journal/Rss" />
 
     @if (!(ViewData["DisableOpenGraph"] is true))
     {
+        var resolvedCanonical = ViewData["CanonicalUrl"] as string ?? canonicalUrl;
         var ogTitle = ViewData["OgTitle"] as string ?? $"{ViewData["Title"]} - {settings.LogoText}";
-        var ogDesc = ViewData["OgDescription"] as string ?? settings.QuoteText;
+        var ogDesc = ViewData["MetaDescription"] as string
+                     ?? ViewData["OgDescription"] as string
+                     ?? settings.QuoteText;
         var ogType = ViewData["OgType"] as string ?? "website";
-        var ogImage = EnsureHttpsUrl(settings.DarkBackgroundImageUrl, "/images/divan-hero-bg.webp");
-        <link rel="canonical" href="@canonicalUrl" />
-        <link rel="alternate" hreflang="tr" href="@canonicalUrl" />
-        <link rel="alternate" hreflang="en" href="@canonicalUrl" />
-        <link rel="alternate" hreflang="x-default" href="@canonicalUrl" />
+        var ogImage = EnsureHttpsUrl(ViewData["OgImage"] as string, "/images/tugra.png");
+        <link rel="canonical" href="@resolvedCanonical" />
+        <link rel="alternate" hreflang="tr" href="@resolvedCanonical" />
+        <link rel="alternate" hreflang="en" href="@resolvedCanonical" />
+        <link rel="alternate" hreflang="x-default" href="@resolvedCanonical" />
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="description" content="@ogDesc" />
+        <meta property="og:site_name" content="DİVAN — Personal Digital Archive" />
         <meta property="og:title" content="@ogTitle" />
         <meta property="og:description" content="@ogDesc" />
         <meta property="og:type" content="@ogType" />
-        <meta property="og:url" content="@canonicalUrl" />
+        <meta property="og:url" content="@resolvedCanonical" />
         <meta property="og:image" content="@ogImage" />
-        <meta property="og:site_name" content="@settings.LogoText" />
         <meta property="og:locale" content="@(isEnglish ? "en_US" : "tr_TR")" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="@ogTitle" />
@@ -171,11 +185,11 @@
                 </svg>
             </button>
 
-            <!-- Orta Menü Sekmeleri -->
+            <!-- Orta Menü Sekmeleri (5 Kompakt Öğe + Glassmorphism Dropdown) -->
             <ul class="divan-menu">
                 <li>
-                    <a asp-area="" asp-controller="Home" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "active" : "")">
+                    <a asp-area="" asp-controller="Home" asp-action="Index"
+                       class="divan-menu-link @(activeCtrl == "Home" && activeAction == "Index" ? "active" : "")">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                             <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -184,8 +198,8 @@
                     </a>
                 </li>
                 <li>
-                    <a asp-area="" asp-controller="Projects" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Projects" ? "active" : "")">
+                    <a asp-area="" asp-controller="Projects" asp-action="Index"
+                       class="divan-menu-link @(activeCtrl == "Projects" ? "active" : "")">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <polyline points="16 18 22 12 16 6"></polyline>
                             <polyline points="8 6 2 12 8 18"></polyline>
@@ -193,19 +207,43 @@
                         <span>@L["Nav_Projects"]</span>
                     </a>
                 </li>
-                <li>
-                    <a asp-area="" asp-controller="Memories" asp-action="Index" 
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Memories" ? "active" : "")">
+                <li class="divan-nav-dropdown @(isArchiveActive ? "has-active" : "")">
+                    <button type="button" class="divan-menu-link divan-nav-dropdown-trigger @(isArchiveActive ? "active" : "")"
+                            data-nav-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-label="@L["Nav_Archive"]">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                            <circle cx="12" cy="13" r="4"></circle>
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                         </svg>
-                        <span>@L["Nav_Memories"]</span>
-                    </a>
+                        <span>@L["Nav_Archive"]</span>
+                        <span class="divan-nav-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <ul class="divan-nav-dropdown-menu">
+                        <li>
+                            <a asp-area="" asp-controller="Memories" asp-action="Index"
+                               class="divan-nav-sublink @(activeCtrl == "Memories" ? "active" : "")">
+                                <span>📷</span>
+                                <span>@L["Nav_Memories"]</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/yazilar"
+                               class="divan-nav-sublink @(activeCtrl == "Articles" ? "active" : "")">
+                                <span>📖</span>
+                                <span>@L["Nav_Articles"]</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/DilKartlari"
+                               class="divan-nav-sublink @(activeCtrl == "Flashcards" ? "active" : "")">
+                                <span>🌍</span>
+                                <span>@L["Nav_Flashcards"]</span>
+                            </a>
+                        </li>
+                    </ul>
                 </li>
                 <li>
                     <a asp-area="" asp-controller="Oyunhane" asp-action="Index"
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Oyunhane" ? "active" : "")">
+                       class="divan-menu-link @(activeCtrl == "Oyunhane" ? "active" : "")">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="2" y="6" width="20" height="12" rx="2"></rect>
                             <path d="M6 12h4m-2-2v4m7-2h.01m3 0h.01"></path>
@@ -213,53 +251,59 @@
                         <span>@L["Nav_Games"]</span>
                     </a>
                 </li>
-                <li>
-                    <a href="/yazilar"
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Articles" ? "active" : "")">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        <span>@L["Nav_Articles"]</span>
-                    </a>
-                </li>
-                <li>
-                    <a href="/DilKartlari"
-                       class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Flashcards" ? "active" : "")">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="2" y1="12" x2="22" y2="12"></line>
-                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                        </svg>
-                        <span>@L["Nav_Flashcards"]</span>
-                    </a>
-                </li>
                 @if (isAuthenticated)
                 {
-                    <li>
-                        <a asp-area="" asp-controller="Notes" asp-action="Index"
-                           class="divan-menu-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Notes" ? "active" : "")">
+                    <li class="divan-nav-dropdown @(isWorkspaceActive ? "has-active" : "")">
+                        <button type="button" class="divan-menu-link divan-nav-dropdown-trigger @(isWorkspaceActive ? "active" : "")"
+                                data-nav-dropdown-toggle aria-haspopup="true" aria-expanded="false" aria-label="@L["Nav_Workspace"]">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                <polyline points="14 2 14 8 20 8"></polyline>
-                                <line x1="16" y1="13" x2="8" y2="13"></line>
-                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
                             </svg>
-                            <span>@L["Nav_Notebook"]</span>
-                        </a>
-                    </li>
-                }
-                @if (isAdmin)
-                {
-                    <li>
-                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" 
-                           class="divan-menu-link divan-admin-pill @(ViewContext.RouteData.Values["area"]?.ToString() == "Admin" ? "active" : "")"
-                           title="@L["Nav_AdminPanel"]">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
-                            </svg>
-                            <span>@L["Nav_AdminShort"]</span>
-                        </a>
+                            <span>@L["Nav_Workspace"]</span>
+                            <span class="divan-nav-caret" aria-hidden="true">▾</span>
+                        </button>
+                        <ul class="divan-nav-dropdown-menu">
+                            @if (canAccessTasniflow)
+                            {
+                                <li>
+                                    <a asp-area="" asp-controller="Tasniflow" asp-action="Index"
+                                       class="divan-nav-sublink @(activeCtrl == "Tasniflow" ? "active" : "")">
+                                        <span>📋</span>
+                                        <span>Tasniflow</span>
+                                    </a>
+                                </li>
+                            }
+                            @if (canAccessNotes)
+                            {
+                                <li>
+                                    <a asp-area="" asp-controller="Notes" asp-action="Index"
+                                       class="divan-nav-sublink @(activeCtrl == "Notes" ? "active" : "")">
+                                        <span>📓</span>
+                                        <span>@L["Nav_Notebook"]</span>
+                                    </a>
+                                </li>
+                            }
+                            <li>
+                                <a href="/Hesabim"
+                                   class="divan-nav-sublink @(activeCtrl == "Profile" ? "active" : "")">
+                                    <span>@currentAvatarInfo.Icon</span>
+                                    <span>@L["Nav_Profile"]</span>
+                                </a>
+                            </li>
+                            @if (canAccessAdmin)
+                            {
+                                <li>
+                                    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"
+                                       class="divan-nav-sublink divan-nav-sublink-admin @(string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                        <span>🛡️</span>
+                                        <span>@L["Nav_AdminPanel"]</span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
                     </li>
                 }
             </ul>
@@ -329,7 +373,7 @@
                                 <a href="/Hesabim" class="user-dropdown-item">
                                     <span>@currentAvatarInfo.Icon @L["Nav_Profile"]</span>
                                 </a>
-                                @if (isAdmin)
+                                @if (canAccessAdmin)
                                 {
                                     <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="user-dropdown-item">
                                         <span>@L["Nav_AdminPanel"]</span>
@@ -347,12 +391,18 @@
                                         <span>@L["Nav_PendingMemories"]</span>
                                     </a>
                                 }
-                                <a asp-area="" asp-controller="Tasniflow" asp-action="Index" class="user-dropdown-item">
-                                    <span>@L["Nav_MyTasniflow"]</span>
-                                </a>
-                                <a asp-area="" asp-controller="Notes" asp-action="Index" class="user-dropdown-item">
-                                    <span>@L["Nav_MyNotes"]</span>
-                                </a>
+                                @if (canAccessTasniflow)
+                                {
+                                    <a asp-area="" asp-controller="Tasniflow" asp-action="Index" class="user-dropdown-item">
+                                        <span>@L["Nav_MyTasniflow"]</span>
+                                    </a>
+                                }
+                                @if (canAccessNotes)
+                                {
+                                    <a asp-area="" asp-controller="Notes" asp-action="Index" class="user-dropdown-item">
+                                        <span>@L["Nav_MyNotes"]</span>
+                                    </a>
+                                }
                                 <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post" style="margin: 0; width: 100%;">
                                     <button type="submit" class="user-dropdown-item logout-item" style="width: 100%; text-align: left; background: none; border: none; font-family: inherit; font-size: 0.88rem; cursor: pointer;">
                                         <span>@L["Nav_Logout"]</span>
