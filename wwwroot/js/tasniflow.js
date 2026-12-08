@@ -976,7 +976,7 @@
         recalculateListCounts() {
             const counts = new Map();
             this.state.tasks.forEach((t) => {
-                if (t.listId) {
+                if (t.listId && !t.completed) {
                     counts.set(t.listId, (counts.get(t.listId) || 0) + 1);
                 }
             });
@@ -1024,7 +1024,7 @@
         renderLists() {
             // Sabit filtre aktifliği ve sayıları
             const nonDailyCount = this.state.tasks.length;
-            const importantCount = this.state.tasks.filter((t) => t.isImportant).length;
+            const importantCount = this.state.tasks.filter((t) => t.isImportant && !t.completed).length;
             if (this.el.countAll) this.el.countAll.textContent = String(nonDailyCount);
             if (this.el.countImportant) this.el.countImportant.textContent = String(importantCount);
 
@@ -1100,6 +1100,19 @@
         }
 
         matchesCurrentFilter(task) {
+            if (!this.matchesListFilter(task)) return false;
+
+            if (this.state.searchQuery) {
+                const q = this.state.searchQuery.toLowerCase();
+                const inTitle = (task.title || '').toLowerCase().includes(q);
+                const inContent = (task.content || '').toLowerCase().includes(q);
+                if (!inTitle && !inContent) return false;
+            }
+            return true;
+        }
+
+        /** Seçili görünüm (Tümü / Önemli / Özel liste) filtresi; arama içermez. */
+        matchesListFilter(task) {
             if (this.state.selectedListKey === 'important' && !task.isImportant) {
                 return false;
             } else if (this.state.selectedListKey !== 'all' && this.state.selectedListKey !== 'important') {
@@ -1109,12 +1122,6 @@
                 }
             }
 
-            if (this.state.searchQuery) {
-                const q = this.state.searchQuery.toLowerCase();
-                const inTitle = (task.title || '').toLowerCase().includes(q);
-                const inContent = (task.content || '').toLowerCase().includes(q);
-                if (!inTitle && !inContent) return false;
-            }
             return true;
         }
 
@@ -1284,7 +1291,7 @@
             }
 
             // Biten Görevler (varsayılan kompakt: son 3 özet; başlığa tıklanınca tamamı)
-            const completed = this.state.tasks.filter((t) => t.completed).slice().reverse();
+            const completed = this.state.tasks.filter((t) => t.completed && this.matchesListFilter(t)).slice().reverse();
             if (this.el.completedSideCount) this.el.completedSideCount.textContent = String(completed.length);
 
             const expanded = this.state.completedExpanded;
