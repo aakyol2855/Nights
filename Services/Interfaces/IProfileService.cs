@@ -16,7 +16,7 @@ public sealed class ProfileDashboardViewModel
     public string UserId { get; init; } = string.Empty;
     public string UserName { get; init; } = string.Empty;
     public string Email { get; init; } = string.Empty;
-    public string AvatarKey { get; init; } = "avatar-seyyah";
+    public string AvatarKey { get; init; } = "seyyah";
     public string? Bio { get; init; }
     public IReadOnlyList<AvatarCatalogItemDto> AvatarCatalog { get; init; } = Array.Empty<AvatarCatalogItemDto>();
 

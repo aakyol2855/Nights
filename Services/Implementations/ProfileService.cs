@@ -14,14 +14,14 @@ public sealed class ProfileService : IProfileService
 
     private static readonly AvatarCatalogItemDto[] Catalog =
     [
-        new() { Key = "avatar-seyyah", Label = "Seyyah", Icon = "🧭", BgGradient = "linear-gradient(135deg,#1e3a5f,#0f172a)" },
-        new() { Key = "avatar-muneccim", Label = "Müneccim", Icon = "🌙", BgGradient = "linear-gradient(135deg,#312e81,#0f172a)" },
-        new() { Key = "avatar-hattat", Label = "Hattat", Icon = "✒", BgGradient = "linear-gradient(135deg,#78350f,#1c1917)" },
-        new() { Key = "avatar-akinci", Label = "Akıncı", Icon = "⚔", BgGradient = "linear-gradient(135deg,#7f1d1d,#111827)" },
-        new() { Key = "avatar-mimar", Label = "Mimar", Icon = "🏛", BgGradient = "linear-gradient(135deg,#065f46,#0f172a)" },
-        new() { Key = "avatar-korsan", Label = "Levent", Icon = "⚓", BgGradient = "linear-gradient(135deg,#0e7490,#0f172a)" },
-        new() { Key = "avatar-simyaci", Label = "Simyacı", Icon = "⚗", BgGradient = "linear-gradient(135deg,#581c87,#0f172a)" },
-        new() { Key = "avatar-muhafiz", Label = "Muhafız", Icon = "🛡", BgGradient = "linear-gradient(135deg,#854d0e,#1e293b)" }
+        new() { Key = "seyyah", Label = "Seyyah", Icon = "🧭", BgGradient = "linear-gradient(135deg,#1e3a5f,#0f172a)" },
+        new() { Key = "muneccim", Label = "Müneccim", Icon = "🌙", BgGradient = "linear-gradient(135deg,#312e81,#0f172a)" },
+        new() { Key = "hattat", Label = "Hattat", Icon = "✒", BgGradient = "linear-gradient(135deg,#78350f,#1c1917)" },
+        new() { Key = "akinci", Label = "Akıncı", Icon = "⚔", BgGradient = "linear-gradient(135deg,#7f1d1d,#111827)" },
+        new() { Key = "mimar", Label = "Mimar", Icon = "🏛", BgGradient = "linear-gradient(135deg,#065f46,#0f172a)" },
+        new() { Key = "levent", Label = "Levent", Icon = "⚓", BgGradient = "linear-gradient(135deg,#0e7490,#0f172a)" },
+        new() { Key = "simyaci", Label = "Simyacı", Icon = "⚗", BgGradient = "linear-gradient(135deg,#581c87,#0f172a)" },
+        new() { Key = "muhafiz", Label = "Muhafız", Icon = "🛡", BgGradient = "linear-gradient(135deg,#854d0e,#1e293b)" }
     ];
 
     public ProfileService(
@@ -34,16 +34,27 @@ public sealed class ProfileService : IProfileService
         _cache = cache;
     }
 
+    /// <summary>
+    /// Eski "avatar-xxx" anahtarlarını yeni /images/avatars/xxx.webp dosya adlarına çevirir.
+    /// </summary>
+    public static string NormalizeAvatarKey(string? avatarKey)
+    {
+        var key = (avatarKey ?? string.Empty).Trim();
+        if (key.StartsWith("avatar-", StringComparison.OrdinalIgnoreCase)) key = key["avatar-".Length..];
+        return key.Equals("korsan", StringComparison.OrdinalIgnoreCase) ? "levent" : key;
+    }
+
     public static AvatarCatalogItemDto ResolveAvatarInfo(string? avatarKey)
     {
         if (string.IsNullOrWhiteSpace(avatarKey)) return Catalog[0];
+        avatarKey = NormalizeAvatarKey(avatarKey);
         return Catalog.FirstOrDefault(a => string.Equals(a.Key, avatarKey, StringComparison.OrdinalIgnoreCase)) ?? Catalog[0];
     }
 
     public IReadOnlyList<AvatarCatalogItemDto> GetAvatarCatalog() => Catalog;
 
     public AvatarCatalogItemDto GetAvatarInfo(string? avatarKey)
-        => Catalog.FirstOrDefault(a => a.Key.Equals(avatarKey, StringComparison.OrdinalIgnoreCase)) ?? Catalog[0];
+        => Catalog.FirstOrDefault(a => a.Key.Equals(NormalizeAvatarKey(avatarKey), StringComparison.OrdinalIgnoreCase)) ?? Catalog[0];
 
     public async Task<string> GetUserAvatarKeyAsync(string userId, CancellationToken ct = default)
     {
@@ -145,7 +156,7 @@ public sealed class ProfileService : IProfileService
             UserId = userId,
             UserName = userName,
             Email = email,
-            AvatarKey = profile?.AvatarKey ?? Catalog[0].Key,
+            AvatarKey = profile != null ? ResolveAvatarInfo(profile.AvatarKey).Key : Catalog[0].Key,
             Bio = profile?.Bio,
             AvatarCatalog = Catalog,
 

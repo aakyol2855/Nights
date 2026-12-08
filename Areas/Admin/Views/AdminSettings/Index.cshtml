@@ -59,11 +59,11 @@
                 
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
                     <!-- Varsayılan Boğaz/Ayasofya Silüeti -->
-                    <div class="bg-select-card @(string.IsNullOrWhiteSpace(Model.DarkBackgroundImageUrl) || Model.DarkBackgroundImageUrl == "/images/divan-hero-bg.jpg" ? "selected" : "")" 
+                    <div class="bg-select-card @(string.IsNullOrWhiteSpace(Model.DarkBackgroundImageUrl) || Model.DarkBackgroundImageUrl == "/images/brand/hero-bg.webp" ? "selected" : "")" 
                          style="border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 0.75rem; background: var(--bg-surface); cursor: pointer; transition: var(--transition-smooth);"
-                         data-bg-url="/images/divan-hero-bg.jpg">
+                         data-bg-url="/images/brand/hero-bg.webp">
                         <div style="height: 95px; width: 100%; border-radius: 3px; overflow: hidden; margin-bottom: 0.5rem; border: 1px solid rgba(197, 160, 89, 0.2);">
-                            <img src="/images/divan-hero-bg.jpg" alt="Varsayılan Divan Görseli" style="width: 100%; height: 100%; object-fit: cover;" />
+                            <img src="/images/brand/hero-bg.webp" alt="Varsayılan Divan Görseli" style="width: 100%; height: 100%; object-fit: cover;" />
                         </div>
                         <span style="font-size: 0.82rem; font-weight: 600; color: var(--gold-bright); display: block; text-align: center;">Varsayılan (Boğaz &amp; Gece)</span>
                     </div>
@@ -71,7 +71,7 @@
                     @foreach (var bgName in availableBackgrounds)
                     {
                         var bgUrl = "/images/" + bgName;
-                        if (bgName.Equals("divan-hero-bg.jpg", StringComparison.OrdinalIgnoreCase)) { continue; }
+                        if (bgName.Equals("brand/hero-bg.webp", StringComparison.OrdinalIgnoreCase)) { continue; }
                         var isSel = string.Equals(Model.DarkBackgroundImageUrl, bgUrl, StringComparison.OrdinalIgnoreCase);
                         <div class="bg-select-card @(isSel ? "selected" : "")" 
                              style="border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 0.75rem; background: var(--bg-surface); cursor: pointer; transition: var(--transition-smooth);"
@@ -89,12 +89,12 @@
                 <div class="divan-form-row-2" style="margin-bottom: 1.5rem;">
                     <div class="form-group">
                         <label asp-for="DarkBackgroundImageUrl" class="form-label">Karanlık Mod Görsel URL'si:</label>
-                        <input asp-for="DarkBackgroundImageUrl" id="darkBgInput" class="form-control" placeholder="Örn: /images/divan-hero-bg.jpg veya dış link" />
+                        <input asp-for="DarkBackgroundImageUrl" id="darkBgInput" class="form-control" placeholder="Örn: /images/brand/hero-bg.webp veya dış link" />
                         <span style="font-size: 0.78rem; color: var(--text-muted);">Boş bırakılırsa varsayılan gece Boğaz görseli kullanılır.</span>
                     </div>
                     <div class="form-group">
                         <label asp-for="LightBackgroundImageUrl" class="form-label">Aydınlık Mod Görsel URL'si (Opsiyonel):</label>
-                        <input asp-for="LightBackgroundImageUrl" id="lightBgInput" class="form-control" placeholder="Örn: /images/aydinlik-bg.jpg (Boşsa karanlık moddaki kullanılır)" />
+                        <input asp-for="LightBackgroundImageUrl" id="lightBgInput" class="form-control" placeholder="Örn: /images/brand/panaroma-day.webp (Boşsa karanlık moddaki kullanılır)" />
                         <span style="font-size: 0.78rem; color: var(--text-muted);">Aydınlık temada farklı ve daha aydınlık bir görsel kullanmak isterseniz giriniz.</span>
                     </div>
                 </div>
@@ -234,7 +234,7 @@
                     <label class="logo-select-card @(string.IsNullOrWhiteSpace(Model.CustomLogoUrl) ? "selected" : "")" style="cursor: pointer; border: 1px solid var(--gold-border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; background: var(--bg-surface); transition: var(--transition-smooth); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.5rem;">
                         <input type="radio" name="logoSelectionRadio" value="" @(string.IsNullOrWhiteSpace(Model.CustomLogoUrl) ? "checked" : "") style="position: absolute; opacity: 0; pointer-events: none;" />
                         <div style="height: 60px; display: flex; align-items: center; justify-content: center;">
-                            <img src="~/images/tugra.png" alt="Varsayılan Tuğra" style="max-height: 52px; max-width: 100%; filter: drop-shadow(0 0 4px rgba(197, 160, 89, 0.3));" />
+                            <img src="~/images/brand/tugra.png" alt="Varsayılan Tuğra" style="max-height: 52px; max-width: 100%; filter: drop-shadow(0 0 4px rgba(197, 160, 89, 0.3));" />
                         </div>
                         <span style="font-size: 0.82rem; font-weight: 600; color: var(--gold-bright);">Varsayılan Tuğra (PNG)</span>
                     </label>
@@ -257,7 +257,7 @@
 
                 <label asp-for="CustomLogoUrl" class="form-label">Seçili veya Özel Logo URL'si:</label>
                 <div style="display: flex; gap: 0.75rem; align-items: center;">
-                    <input asp-for="CustomLogoUrl" id="customLogoUrlInput" class="form-control" placeholder="Örn: /images/tugra.png veya dış görsel linki" style="flex: 1;" />
+                    <input asp-for="CustomLogoUrl" id="customLogoUrlInput" class="form-control" placeholder="Örn: /images/brand/tugra.png veya dış görsel linki" style="flex: 1;" />
                     <button type="button" id="resetLogoBtn" class="btn-ottoman-outline" style="white-space: nowrap; padding: 0.65rem 1rem;">
                         Varsayılana Sıfırla
                     </button>

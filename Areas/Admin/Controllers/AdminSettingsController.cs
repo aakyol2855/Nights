@@ -73,17 +73,18 @@ public class AdminSettingsController : Controller
         var list = new List<string>();
         try
         {
-            var imagesPath = Path.Combine(_environment.WebRootPath, "images");
-            if (Directory.Exists(imagesPath))
+            // Marka görselleri artık wwwroot/images/brand/ altında; liste "brand/dosya.ext" biçiminde döner
+            var brandPath = Path.Combine(_environment.WebRootPath, "images", "brand");
+            if (Directory.Exists(brandPath))
             {
-                foreach (var file in Directory.GetFiles(imagesPath))
+                foreach (var file in Directory.GetFiles(brandPath).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
                 {
                     var ext = Path.GetExtension(file);
                     var fileName = Path.GetFileName(file);
                     if (allowedExtensions.Contains(ext) &&
                         (!excludeHeroBg || !fileName.Contains("hero-bg", StringComparison.OrdinalIgnoreCase)))
                     {
-                        list.Add(fileName);
+                        list.Add($"brand/{fileName}");
                     }
                 }
             }

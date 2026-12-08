@@ -45,17 +45,21 @@
 
     buttons.forEach((btn) => {
         btn.addEventListener('click', () => {
-            const key = btn.getAttribute('data-avatar-key') || 'avatar-seyyah';
+            const key = btn.getAttribute('data-avatar-key') || 'seyyah';
             const label = btn.getAttribute('data-avatar-label') || 'Seyyah';
             const icon = btn.getAttribute('data-avatar-icon') || '🧭';
             const bg = btn.getAttribute('data-avatar-bg') || 'linear-gradient(135deg,#1e3a5f,#0f172a)';
+            const image = btn.getAttribute('data-avatar-image') || '/images/avatars/' + key + '.webp';
 
             hiddenInput.value = key;
             if (labelEl) labelEl.textContent = label;
             if (preview) {
                 preview.style.background = bg;
-                const emojiSpan = preview.querySelector('.avatar-preview-emoji');
-                if (emojiSpan) emojiSpan.textContent = icon;
+                const imgEl = preview.querySelector('.avatar-preview-img');
+                if (imgEl) {
+                    imgEl.src = image;
+                    imgEl.alt = label;
+                }
             }
 
             buttons.forEach((other) => {

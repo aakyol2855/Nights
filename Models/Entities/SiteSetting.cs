@@ -18,7 +18,7 @@ public class SiteSetting
     public string BackgroundMode { get; set; } = "image";
 
     /// <summary>
-    /// Karanlık Mod için Arka Plan Görseli URL'si (Boşsa varsayılan /images/divan-hero-bg.jpg)
+    /// Karanlık Mod için Arka Plan Görseli URL'si (Boşsa varsayılan /images/brand/hero-bg.webp)
     /// </summary>
     public string? DarkBackgroundImageUrl { get; set; }
 

@@ -9,7 +9,7 @@
     var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
     var currentAvatarKey = isAuthenticated && !string.IsNullOrWhiteSpace(currentUserId)
         ? await ProfileService.GetUserAvatarKeyAsync(currentUserId)
-        : "avatar-seyyah";
+        : "seyyah";
     var currentAvatarInfo = ProfileService.GetAvatarInfo(currentAvatarKey);
     var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User)
                || Permissions.HasPermission(User, Permissions.Admin.Access);
@@ -50,9 +50,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(ViewData["FullTitle"] as string ?? $"{ViewData["Title"]} - aakyol")</title>
-    <link rel="icon" type="image/png" href="/images/tugra.png" />
-    <link rel="shortcut icon" href="/images/tugra.png" />
-    <link rel="apple-touch-icon" href="/images/tugra.png" />
+    <link rel="icon" type="image/png" href="/images/brand/tugra.png" />
+    <link rel="shortcut icon" href="/images/brand/tugra.png" />
+    <link rel="apple-touch-icon" href="/images/brand/tugra.png" />
     <meta name="author" content="Abdulvahab Akyol" />
     <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/Journal/Rss" />
 
@@ -64,7 +64,7 @@
                      ?? ViewData["OgDescription"] as string
                      ?? settings.QuoteText;
         var ogType = ViewData["OgType"] as string ?? "website";
-        var ogImage = EnsureHttpsUrl(ViewData["OgImage"] as string, "/images/tugra.png");
+        var ogImage = EnsureHttpsUrl(ViewData["OgImage"] as string, "/images/brand/tugra.png");
         <link rel="canonical" href="@resolvedCanonical" />
         <link rel="alternate" hreflang="tr" href="@resolvedCanonical" />
         <link rel="alternate" hreflang="en" href="@resolvedCanonical" />
@@ -118,7 +118,7 @@
         }
         else
         {
-            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/divan-hero-bg.webp";
+            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/brand/hero-bg.webp";
             var lightImg = !string.IsNullOrWhiteSpace(settings.LightBackgroundImageUrl) ? settings.LightBackgroundImageUrl : darkImg;
             var blurPx = settings.BackgroundBlur + "px";
             var opacityVal = settings.BackgroundOpacity > 0 ? (settings.BackgroundOpacity / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0.75";
@@ -161,7 +161,7 @@
                 }
                 else
                 {
-                    <img src="~/images/tugra.webp" alt="Osmanlı Tuğrası - DİVAN Dijital Arşiv Logosu" decoding="async" />
+                    <img src="~/images/brand/tugra.webp" alt="Osmanlı Tuğrası - DİVAN Dijital Arşiv Logosu" decoding="async" />
                 }
                 <div class="divan-brand-text">
                     @if (isHomeIndex)

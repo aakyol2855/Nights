@@ -92,7 +92,7 @@
             img.onerror = () => { if (fallbackUrl) tryLoad(fallbackUrl, null); };
             img.src = url;
         };
-        tryLoad('/images/games/kule-mimar-bg.webp', '/images/games/kule-mimar-bg.png');
+        tryLoad('/images/games/covers/kule-mimar.webp', null);
     })();
 
     let engine = null;

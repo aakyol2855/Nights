@@ -216,7 +216,7 @@
 
             <div class="divan-modal-avatar-preview-row">
                 <div id="profileAvatarPreview" class="divan-modal-avatar-circle" style="background:@currentAvatar.BgGradient;">
-                    <span class="avatar-preview-emoji">@currentAvatar.Icon</span>
+                    <img class="avatar-preview-img" src="@currentAvatar.ImagePath" alt="@currentAvatar.Label" width="56" height="56" decoding="async" />
                 </div>
                 <div>
                     <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Karakter Avatarı</div>
@@ -233,8 +233,9 @@
                             data-avatar-key="@av.Key"
                             data-avatar-label="@av.Label"
                             data-avatar-icon="@av.Icon"
-                            data-avatar-bg="@av.BgGradient">
-                        <span class="avatar-choice-badge" style="background:@av.BgGradient;">@av.Icon</span>
+                            data-avatar-bg="@av.BgGradient"
+                            data-avatar-image="@av.ImagePath">
+                        <span class="avatar-choice-badge" style="background:@av.BgGradient;"><img src="@av.ImagePath" alt="@av.Label" width="44" height="44" loading="lazy" decoding="async" /></span>
                         <span class="avatar-choice-name">@av.Label</span>
                     </button>
                 }

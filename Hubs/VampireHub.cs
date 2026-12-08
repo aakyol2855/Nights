@@ -160,7 +160,7 @@ public sealed class VampireHub : Hub
             await Clients.Client(p.ConnectionId).SendAsync("RoleAssigned", new
             {
                 role = p.PerceivedRole,
-                imagePath = $"/images/games/vampir/{p.PerceivedRole.ToLowerInvariant()}.webp"
+                imagePath = $"/images/games/vampir-koylu/{p.PerceivedRole.ToLowerInvariant()}.webp"
             });
         }
 

@@ -146,7 +146,7 @@ public sealed class PermissionManagementService : IPermissionManagementService
 
             var avatarKey = profiles.TryGetValue(user.Id, out var prof) && !string.IsNullOrWhiteSpace(prof.AvatarKey)
                 ? prof.AvatarKey
-                : "avatar-seyyah";
+                : "seyyah";
             var avatarInfo = _profileService.GetAvatarInfo(avatarKey);
 
             DateTime? regUtc = claimRegisteredUtc;

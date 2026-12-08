@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const updateLivePreview = () => {
         const blurVal = blurRangeInput ? (blurRangeInput.value || 0) : 0;
         const opacityVal = (opacityRangeInput ? opacityRangeInput.value : 75) / 100;
-        const darkImg = (darkBgInput ? darkBgInput.value.trim() : '') || '/images/divan-hero-bg.webp';
+        const darkImg = (darkBgInput ? darkBgInput.value.trim() : '') || '/images/brand/hero-bg.webp';
         const lightImg = (lightBgInput ? lightBgInput.value.trim() : '') || darkImg;
         const activeImg = previewTheme === 'dark' ? darkImg : lightImg;
 

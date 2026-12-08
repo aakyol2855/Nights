@@ -207,7 +207,7 @@ public class OyunhaneController : Controller
         ViewData["OgType"] = "website";
         if (string.Equals(module.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase))
         {
-            ViewData["OgImage"] = "/images/games/kule-mimar-bg.webp";
+            ViewData["OgImage"] = "/images/games/covers/kule-mimar.webp";
         }
 
         var vm = new OyunhanePlayViewModel

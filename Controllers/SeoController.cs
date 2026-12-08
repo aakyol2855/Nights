@@ -26,7 +26,7 @@ public class SeoController : Controller
     [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Any)]
     public IActionResult Favicon()
     {
-        var path = Path.Combine(_env.WebRootPath, "images", "tugra.png");
+        var path = Path.Combine(_env.WebRootPath, "images", "brand", "tugra.png");
         if (!System.IO.File.Exists(path))
             return NotFound();
 

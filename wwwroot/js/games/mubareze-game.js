@@ -2354,7 +2354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Kurulum ekranı açıkken tüm kart ve savaş alanı görsellerini arka planda önceden yükle (sıfır gecikme)
     const preloadCardAssets = () => {
         const urls = [
-            `${IMG_BASE}battlefield-bg.jpg`,
+            `${IMG_BASE}battlefield-bg.webp`,
             `${IMG_BASE}card-back.webp`,
             ...CARD_TEMPLATES.map((c) => `${IMG_BASE}${c.img}`)
         ];

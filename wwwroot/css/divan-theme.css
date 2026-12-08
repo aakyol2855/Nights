@@ -19,7 +19,7 @@
     --bg-nav: rgba(11, 17, 26, 0.95);
     --bg-footer: rgba(7, 11, 16, 0.98);
 
-    --site-bg-image: url('/images/divan-hero-bg.jpg');
+    --site-bg-image: url('/images/brand/hero-bg.webp');
     --site-bg-display: block;
 
     --gold-primary: #C5A059;
@@ -62,7 +62,7 @@
     --bg-nav: rgba(248, 245, 238, 0.98);
     --bg-footer: #EDE7DC;
 
-    --site-bg-image: url('/images/divan-hero-bg.jpg');
+    --site-bg-image: url('/images/brand/hero-bg.webp');
     --site-bg-display: block;
 
     --gold-primary: #946922;
@@ -516,7 +516,7 @@ input, textarea, select {
 .divan-hero-bg {
     position: absolute;
     inset: 0;
-    background-image: var(--hero-bg-image, url('/images/divan-hero-bg.jpg'));
+    background-image: var(--hero-bg-image, url('/images/brand/hero-bg.webp'));
     background-size: cover;
     background-position: center 30%;
     z-index: 0;
@@ -2399,4 +2399,24 @@ table tbody tr:hover td {
         border: 1px solid rgba(197, 160, 89, 0.18);
         box-shadow: none;
     }
+}
+
+/* Avatar görselleri (/images/avatars/*.webp) */
+.avatar-choice-badge {
+    overflow: hidden;
+    width: 44px;
+    height: 44px;
+}
+
+.avatar-choice-badge img,
+.divan-modal-avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+.divan-modal-avatar-circle {
+    overflow: hidden;
 }

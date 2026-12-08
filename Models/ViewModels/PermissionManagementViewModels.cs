@@ -9,10 +9,10 @@ public sealed class AdminUserMatrixRowViewModel
     public string UserName { get; init; } = string.Empty;
     public string Email { get; init; } = string.Empty;
 
-    public string AvatarKey { get; init; } = "avatar-seyyah";
+    public string AvatarKey { get; init; } = "seyyah";
     public string AvatarIcon { get; init; } = "🧭";
     public string AvatarLabel { get; init; } = "Seyyah";
-    public string AvatarImagePath { get; init; } = "/images/avatars/avatar-seyyah.webp";
+    public string AvatarImagePath { get; init; } = "/images/avatars/seyyah.webp";
 
     /// <summary>
     /// "Admin" (Tam Yönetici Rolü) veya "Custom" (Özel / Üye Bireysel İzin Modu).

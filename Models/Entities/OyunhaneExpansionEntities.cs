@@ -4,7 +4,7 @@ public class UserProfile
 {
     public int Id { get; set; }
     public string UserId { get; set; } = string.Empty;
-    public string AvatarKey { get; set; } = "avatar-seyyah";
+    public string AvatarKey { get; set; } = "seyyah";
     public string? Bio { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }

@@ -7,6 +7,19 @@ namespace Nights.Data;
 
 public static class DbSeeder
 {
+    private static string? MapLegacyImagePath(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return url;
+        return url.Trim() switch
+        {
+            "/images/tugra.png" => "/images/brand/tugra.png",
+            "/images/tugra.webp" => "/images/brand/tugra.webp",
+            "/images/besmele.webp" => "/images/brand/besmele.webp",
+            "/images/divan-hero-bg.jpg" or "/images/divan-hero-bg.webp" => "/images/brand/hero-bg.webp",
+            var u => u
+        };
+    }
+
     public static async Task SeedAsync(IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();
@@ -22,6 +35,39 @@ public static class DbSeeder
         catch (Exception ex)
         {
             logger.LogWarning(ex, "[DbSeeder] Veritabanı migration uygulanırken hata/uyarı oluştu. Devam ediliyor.");
+        }
+
+        // ---- Görsel Yolu Standardizasyonu (wwwroot/images modüler yapı) ----
+        try
+        {
+            // Eski avatar anahtarları: "avatar-xxx" → "xxx" (/images/avatars/xxx.webp); "avatar-korsan" → "levent"
+            var legacyProfiles = await context.UserProfiles
+                .Where(p => p.AvatarKey.StartsWith("avatar-"))
+                .ToListAsync();
+            foreach (var p in legacyProfiles)
+            {
+                var key = p.AvatarKey["avatar-".Length..];
+                p.AvatarKey = key == "korsan" ? "levent" : key;
+            }
+
+            // Eski site ayarı görsel yolları
+            var settings = await context.SiteSettings.ToListAsync();
+            foreach (var s in settings)
+            {
+                s.CustomLogoUrl = MapLegacyImagePath(s.CustomLogoUrl);
+                s.DarkBackgroundImageUrl = MapLegacyImagePath(s.DarkBackgroundImageUrl);
+                s.LightBackgroundImageUrl = MapLegacyImagePath(s.LightBackgroundImageUrl);
+            }
+
+            if (context.ChangeTracker.HasChanges())
+            {
+                await context.SaveChangesAsync();
+                logger.LogInformation("[DbSeeder] Eski görsel yolları /images/avatars ve /images/brand yapısına güncellendi.");
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "[DbSeeder] Eski görsel yolları güncellenirken hata oluştu. Devam ediliyor.");
         }
 
         // ---- Rol Seeding ----
