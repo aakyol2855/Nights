@@ -19,13 +19,25 @@
                 lists: Array.isArray(initialData.lists) ? initialData.lists : [],
                 tasks: Array.isArray(initialData.tasks) ? initialData.tasks : [],
                 listSuggestions: Array.isArray(initialData.listSuggestions) ? initialData.listSuggestions : [],
-                searchQuery: ''
+                searchQuery: '',
+                completedExpanded: false,
+                detailTaskId: null
             };
 
             this.selectedAvatarFile = null;
             this.listSortable = null;
             this.taskSortable = null;
             this.timerInterval = null;
+            this.autoCompleting = new Set();
+            this.trDay = this.getTrDay();
+        }
+
+        getTrDay() {
+            try {
+                return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+            } catch {
+                return new Date().toISOString().slice(0, 10);
+            }
         }
 
         init() {
@@ -64,6 +76,18 @@
                 ongoingSideList: document.getElementById('tfOngoingTasksList'),
                 completedSideCount: document.getElementById('tfCompletedSideCount'),
                 completedSideList: document.getElementById('tfCompletedTasksList'),
+                completedGroup: document.getElementById('tfCompletedGroup'),
+                completedToggle: document.getElementById('tfCompletedToggle'),
+
+                detailModal: document.getElementById('tfDetailModal'),
+                detailTitle: document.getElementById('tfDetailTitle'),
+                detailBadges: document.getElementById('tfDetailBadges'),
+                detailStats: document.getElementById('tfDetailStats'),
+                detailContent: document.getElementById('tfDetailContent'),
+                detailEditBtn: document.getElementById('tfDetailEditBtn'),
+                detailTimerBtn: document.getElementById('tfDetailTimerBtn'),
+                detailCompleteBtn: document.getElementById('tfDetailCompleteBtn'),
+                detailDeleteBtn: document.getElementById('tfDetailDeleteBtn'),
 
                 // Modals
                 taskModal: document.getElementById('tfTaskModal'),
@@ -76,8 +100,13 @@
                 taskListSelect: document.getElementById('tfTaskListSelect'),
                 taskImportant: document.getElementById('tfTaskImportant'),
                 taskDaily: document.getElementById('tfTaskDaily'),
-                dailyDurationGroup: document.getElementById('tfDailyDurationGroup'),
-                taskDuration: document.getElementById('tfTaskDuration'),
+                dailyGoalGroup: document.getElementById('tfDailyGoalGroup'),
+                taskGoalType: document.getElementById('tfTaskGoalType'),
+                goalValueRow: document.getElementById('tfGoalValueRow'),
+                goalUnitWrap: document.getElementById('tfGoalUnitWrap'),
+                taskTargetLabel: document.getElementById('tfTaskTargetLabel'),
+                taskTarget: document.getElementById('tfTaskTarget'),
+                taskUnit: document.getElementById('tfTaskUnit'),
                 taskDueDate: document.getElementById('tfTaskDueDate'),
                 saveTaskBtn: document.getElementById('tfSaveTaskSubmitBtn'),
 
@@ -116,9 +145,8 @@
             document.getElementById('tfFabAddBtn')?.addEventListener('click', () => this.openTaskModal(null));
 
             // Günlük görev süresi alanı göster/gizle
-            this.el.taskDaily?.addEventListener('change', () => {
-                this.el.dailyDurationGroup.style.display = this.el.taskDaily.checked ? 'block' : 'none';
-            });
+            this.el.taskDaily?.addEventListener('change', () => this.syncGoalUi());
+            this.el.taskGoalType?.addEventListener('change', () => this.syncGoalUi());
 
             // Görev kaydetme (Ekle / Güncelle)
             this.el.taskForm?.addEventListener('submit', (e) => {
@@ -148,10 +176,38 @@
             document.addEventListener('click', (e) => this.handleDelegatedClick(e));
             document.addEventListener('change', (e) => this.handleDelegatedChange(e));
 
+            // Görev detay modalı aksiyonları
+            this.el.detailEditBtn?.addEventListener('click', () => {
+                const task = this.getTaskById(this.state.detailTaskId);
+                if (!task) return;
+                this.closeModal('tfDetailModal');
+                this.openTaskModal(task);
+            });
+            this.el.detailTimerBtn?.addEventListener('click', async () => {
+                const id = this.state.detailTaskId;
+                if (id == null) return;
+                await this.handleToggleTimer(id, this.el.detailTimerBtn);
+                this.refreshDetailModal();
+            });
+            this.el.detailCompleteBtn?.addEventListener('click', async () => {
+                const task = this.getTaskById(this.state.detailTaskId);
+                if (!task) return;
+                const next = !task.completed;
+                await this.handleToggleCompletion(task.id, next);
+                if (next) this.closeModal('tfDetailModal');
+                else this.refreshDetailModal();
+            });
+            this.el.detailDeleteBtn?.addEventListener('click', async () => {
+                const id = this.state.detailTaskId;
+                if (id == null) return;
+                await this.handleDeleteTask(id);
+                if (!this.getTaskById(id)) this.closeModal('tfDetailModal');
+            });
+
             // ESC ile açık modalı kapatma
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    ['tfAvatarModal', 'tfSettingsModal', 'tfTaskModal'].forEach((id) => this.closeModal(id));
+                    ['tfAvatarModal', 'tfSettingsModal', 'tfTaskModal', 'tfDetailModal'].forEach((id) => this.closeModal(id));
                 }
             });
         }
@@ -165,6 +221,25 @@
 
             if (e.target.classList.contains('tf-modal-backdrop')) {
                 e.target.classList.remove('open');
+                return;
+            }
+
+            const completedToggle = e.target.closest('[data-toggle-completed]');
+            if (completedToggle) {
+                this.state.completedExpanded = !this.state.completedExpanded;
+                this.renderSidebars();
+                return;
+            }
+
+            const deltaBtn = e.target.closest('[data-progress-delta]');
+            if (deltaBtn) {
+                await this.handleAdjustProgress(parseInt(deltaBtn.dataset.progressTask, 10), parseInt(deltaBtn.dataset.progressDelta, 10), deltaBtn);
+                return;
+            }
+
+            const finishBtn = e.target.closest('[data-finish-task]');
+            if (finishBtn) {
+                await this.handleToggleCompletion(parseInt(finishBtn.dataset.finishTask, 10), true);
                 return;
             }
 
@@ -225,7 +300,93 @@
             if (deleteTaskBtn) {
                 const taskId = parseInt(deleteTaskBtn.dataset.deleteTask, 10);
                 await this.handleDeleteTask(taskId);
+                return;
             }
+
+            // Kart gövdesine tıklama → Görev Detay Görünümü
+            if (e.target.closest('button, input, a, label, .tf-drag-handle')) return;
+            const openCard = e.target.closest('[data-open-task]');
+            if (openCard) {
+                this.openDetailModal(parseInt(openCard.dataset.openTask, 10));
+            }
+        }
+
+        getTaskById(id) {
+            return this.state.tasks.find((t) => t.id === id) || null;
+        }
+
+        // ==================== GÖREV DETAY GÖRÜNÜMÜ ====================
+
+        openDetailModal(taskId) {
+            const task = this.getTaskById(taskId);
+            if (!task || !this.el.detailModal) return;
+            this.state.detailTaskId = taskId;
+            this.refreshDetailModal();
+            this.el.detailModal.classList.add('open');
+        }
+
+        refreshDetailModal() {
+            const task = this.getTaskById(this.state.detailTaskId);
+            if (!task) {
+                this.closeModal('tfDetailModal');
+                return;
+            }
+            const t = this.isEnglish
+                ? { list: 'List', general: 'General', important: 'Important', daily: 'Daily', created: 'Created', updated: 'Updated', spent: 'Time spent', due: 'Due', empty: 'No description for this task.', edit: 'Edit', start: '▶ Start timer', pause: '⏸ Pause timer', done: '✔ Mark complete', undo: '↺ Reopen task', del: '🗑 Delete', pending: 'Pending', ongoing: 'In progress', completed: 'Completed' }
+                : { list: 'Liste', general: 'Genel', important: 'Önemli', daily: 'Günlük', created: 'Oluşturulma', updated: 'Güncelleme', spent: 'Harcanan süre', due: 'Bitiş', empty: 'Bu görev için açıklama girilmemiş.', edit: 'Düzenle', start: '▶ Zamanlayıcıyı Başlat', pause: '⏸ Zamanlayıcıyı Duraklat', done: '✔ Tamamlandı İşaretle', undo: '↺ Tekrar Aç', del: '🗑 Sil', pending: 'Bekliyor', ongoing: 'Devam ediyor', completed: 'Tamamlandı' };
+
+            const isOngoing = task.status === 'ongoing';
+            const statusLabel = task.completed ? t.completed : (isOngoing ? t.ongoing : t.pending);
+            this.el.detailTitle.textContent = task.title || '';
+
+            const badges = [];
+            badges.push(`<span class="tf-meta-badge">📁 ${this.escapeHtml(task.listName || t.general)}</span>`);
+            badges.push(`<span class="tf-priority-badge ${task.isImportant ? 'high' : ''}">${task.isImportant ? '⭐ ' + t.important : (this.isEnglish ? 'Normal' : 'Normal')}</span>`);
+            if (task.isDaily) badges.push(`<span class="tf-meta-badge">🔄 ${t.daily}</span>`);
+            badges.push(`<span class="tf-meta-badge ${task.completed ? 'done' : ''}">${statusLabel}</span>`);
+            this.el.detailBadges.innerHTML = badges.join('');
+
+            const stat = (label, value) => `<div class="tf-detail-stat"><span>${label}</span><strong>${value}</strong></div>`;
+            const stats = [
+                stat(t.created, this.escapeHtml(this.formatDateTime(task.createdAtIso))),
+                stat(t.updated, this.escapeHtml(this.formatDateTime(task.updatedAtIso || task.createdAtIso))),
+                stat(t.spent, `<span data-live-timer="${task.id}">${this.formatDurationMs(this.getTaskTotalElapsedMs(task))}</span>`)
+            ];
+            const goal = this.getGoalInfo(task);
+            if (goal) stats.push(stat(this.isEnglish ? 'Daily goal' : 'Günlük hedef', `<span data-goal-text="${task.id}">${this.escapeHtml(this.goalText(goal))}</span>`));
+            if (task.dueDateIso) stats.push(stat(t.due, this.escapeHtml(this.formatDateTime(task.dueDateIso))));
+            this.el.detailStats.innerHTML = stats.join('');
+
+            this.el.detailContent.textContent = task.content && task.content.trim() ? task.content : t.empty;
+            this.el.detailContent.classList.toggle('is-empty', !(task.content && task.content.trim()));
+
+            this.el.detailEditBtn.innerHTML = `✎ ${t.edit}`;
+            this.el.detailTimerBtn.textContent = isOngoing ? t.pause : t.start;
+            this.el.detailTimerBtn.disabled = !!task.completed;
+            this.el.detailCompleteBtn.textContent = task.completed ? t.undo : t.done;
+            this.el.detailDeleteBtn.textContent = t.del;
+        }
+
+        formatDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return '—';
+            try {
+                return d.toLocaleString(this.culture, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return d.toLocaleString();
+            }
+        }
+
+        isLongContent(text) {
+            if (!text) return false;
+            const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0).length;
+            return lines > 2 || text.length > 110;
+        }
+
+        buildReadMoreHtml(task) {
+            if (!this.isLongContent(task.content)) return '';
+            return `<span class="tf-read-more">${this.isEnglish ? 'Read more / Details →' : 'Devamını Oku / Detay →'}</span>`;
         }
 
         async handleDelegatedChange(e) {
@@ -369,8 +530,10 @@
                 this.el.taskContent.value = task.content || '';
                 this.el.taskImportant.checked = !!task.isImportant;
                 this.el.taskDaily.checked = !!task.isDaily;
-                this.el.taskDuration.value = task.dailyDuration > 0 ? String(task.dailyDuration) : '';
-                this.el.dailyDurationGroup.style.display = task.isDaily ? 'block' : 'none';
+                this.el.taskGoalType.value = task.goalType || 'none';
+                this.el.taskTarget.value = task.targetValue ? String(task.targetValue) : '';
+                this.el.taskUnit.value = task.goalType === 'count' ? (task.unitLabel || '') : '';
+                this.syncGoalUi();
                 this.el.taskDueDate.value = task.dueDateIso ? this.toLocalDateTimeInput(task.dueDateIso) : '';
             } else {
                 this.el.taskModalTitle.textContent = this.el.taskModalTitle.dataset.titleAdd;
@@ -380,11 +543,43 @@
                 if (this.state.selectedListKey === 'important') {
                     this.el.taskImportant.checked = true;
                 }
-                this.el.dailyDurationGroup.style.display = 'none';
+                this.el.taskGoalType.value = 'none';
+                this.syncGoalUi();
             }
 
             this.el.taskModal.classList.add('open');
             setTimeout(() => this.el.taskTitle?.focus(), 60);
+        }
+
+        syncGoalUi() {
+            const isDaily = !!this.el.taskDaily?.checked;
+            const type = this.el.taskGoalType?.value || 'none';
+            if (this.el.dailyGoalGroup) this.el.dailyGoalGroup.hidden = !isDaily;
+            if (this.el.goalValueRow) this.el.goalValueRow.hidden = !isDaily || type === 'none';
+            if (this.el.goalUnitWrap) this.el.goalUnitWrap.hidden = type !== 'count';
+            if (this.el.taskTargetLabel) {
+                this.el.taskTargetLabel.textContent = type === 'duration'
+                    ? (this.isEnglish ? 'Target (minutes)' : 'Hedef (dakika)')
+                    : (this.isEnglish ? 'Target (count)' : 'Hedef (adet)');
+            }
+        }
+
+        getGoalInfo(task) {
+            const type = task.goalType || 'none';
+            if (!task.isDaily || type === 'none' || !task.targetValue) return null;
+            const target = task.targetValue;
+            const current = type === 'duration'
+                ? Math.floor(this.getTaskTotalElapsedMs(task) / 60000)
+                : (task.currentValue || 0);
+            const unit = type === 'duration' ? (this.isEnglish ? 'min' : 'Dk') : (task.unitLabel || (this.isEnglish ? 'Count' : 'Adet'));
+            const remaining = Math.max(0, target - current);
+            const pct = Math.min(100, Math.round((Math.min(current, target) / target) * 100));
+            return { type, target, current: Math.min(current, target), unit, remaining, pct };
+        }
+
+        goalText(goal) {
+            const rem = this.isEnglish ? 'Remaining' : 'Kalan';
+            return `${goal.current} / ${goal.target} ${goal.unit} • ${rem}: ${goal.remaining} ${goal.unit}`;
         }
 
         getDefaultListIdForNewTask() {
@@ -405,9 +600,14 @@
         async handleSaveTask() {
             const idVal = this.el.taskId.value ? parseInt(this.el.taskId.value, 10) : null;
             const listVal = this.el.taskListSelect.value ? parseInt(this.el.taskListSelect.value, 10) : null;
-            const durationVal = this.el.taskDaily.checked && this.el.taskDuration.value
-                ? parseInt(this.el.taskDuration.value, 10)
-                : 0;
+            const isDaily = this.el.taskDaily.checked;
+            const goalType = isDaily ? this.el.taskGoalType.value : 'none';
+            const targetVal = goalType !== 'none' && this.el.taskTarget.value ? parseInt(this.el.taskTarget.value, 10) : null;
+            const durationVal = goalType === 'duration' && targetVal ? targetVal : 0;
+            if (goalType !== 'none' && (!targetVal || targetVal < 1)) {
+                this.setFormMsg(this.el.taskModalMsg, this.isEnglish ? 'Please enter a valid target.' : 'Lütfen geçerli bir hedef değeri girin.', 'error');
+                return;
+            }
             const dueVal = this.el.taskDueDate.value ? new Date(this.el.taskDueDate.value).toISOString() : null;
 
             const payload = {
@@ -417,6 +617,9 @@
                 isImportant: this.el.taskImportant.checked,
                 isDaily: this.el.taskDaily.checked,
                 dailyDuration: Number.isNaN(durationVal) ? 0 : durationVal,
+                goalType,
+                targetValue: goalType === 'none' ? null : targetVal,
+                unitLabel: goalType === 'count' ? (this.el.taskUnit.value || '').trim() : null,
                 dueDate: dueVal,
                 listId: listVal
             };
@@ -444,6 +647,7 @@
                 this.closeModal('tfTaskModal');
                 this.renderAll();
                 this.notify(res.message || 'Görev kaydedildi.');
+                if (this.state.detailTaskId === res.task.id) this.openDetailModal(res.task.id);
             } catch {
                 this.setFormMsg(this.el.taskModalMsg, 'Sunucuyla iletişim kurulamadı.', 'error');
             } finally {
@@ -453,18 +657,45 @@
 
         async handleToggleCompletion(taskId, completed) {
             try {
+                if (completed) {
+                    document.querySelectorAll(`[data-task-id="${taskId}"]`).forEach((n) => n.classList.add('tf-leaving'));
+                }
                 const res = await this.postJson('/Tasniflow/ToggleTaskCompletion', { id: taskId, completed });
                 if (!res.success || !res.task) {
                     this.notify(res.message || 'Görev durumu güncellenemedi.', true);
                     this.renderAll();
                     return;
                 }
+                if (completed) await new Promise((r) => setTimeout(r, 280));
                 this.replaceTaskInState(res.task);
                 this.renderAll();
+                this.refreshDetailModalIfOpen();
             } catch {
                 this.notify('Sunucu hatası oluştu.', true);
                 this.renderAll();
             }
+        }
+
+        async handleAdjustProgress(taskId, delta, btn) {
+            if (btn) btn.disabled = true;
+            try {
+                const res = await this.postJson('/Tasniflow/AdjustTaskProgress', { id: taskId, delta });
+                if (!res.success || !res.task) {
+                    this.notify(res.message || 'İlerleme güncellenemedi.', true);
+                    return;
+                }
+                this.replaceTaskInState(res.task);
+                this.renderAll();
+                this.refreshDetailModalIfOpen();
+            } catch {
+                this.notify('Sunucu hatası oluştu.', true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        refreshDetailModalIfOpen() {
+            if (this.el.detailModal?.classList.contains('open')) this.refreshDetailModal();
         }
 
         async handleToggleTimer(taskId, buttonEl) {
@@ -477,6 +708,7 @@
                 }
                 this.replaceTaskInState(res.task);
                 this.renderAll();
+                this.refreshDetailModalIfOpen();
             } catch {
                 this.notify('Sunucu hatası oluştu.', true);
             } finally {
@@ -702,6 +934,11 @@
         }
 
         tickOngoingTimers() {
+            // Türkiye saatine göre gün döndüyse günlük görevlerin sıfırlanması için sayfayı yenile
+            if (this.getTrDay() !== this.trDay) {
+                window.location.reload();
+                return;
+            }
             this.state.tasks.forEach((task) => {
                 if (task.status !== 'ongoing') return;
                 const formatted = this.formatDurationMs(this.getTaskTotalElapsedMs(task));
@@ -710,12 +947,14 @@
                     node.textContent = formatted;
                 });
 
-                if (task.isDaily && task.dailyDuration > 0) {
+                const goal = this.getGoalInfo(task);
+                if (goal && goal.type === 'duration') {
                     const fillEl = document.querySelector(`[data-daily-progress="${task.id}"]`);
-                    if (fillEl) {
-                        const targetMs = task.dailyDuration * 60 * 1000;
-                        const pct = Math.min(100, Math.round((this.getTaskTotalElapsedMs(task) / targetMs) * 100));
-                        fillEl.style.width = `${pct}%`;
+                    if (fillEl) fillEl.style.width = `${goal.pct}%`;
+                    document.querySelectorAll(`[data-goal-text="${task.id}"]`).forEach((n) => { n.textContent = this.goalText(goal); });
+                    if (goal.current >= goal.target && !task.completed && !this.autoCompleting.has(task.id)) {
+                        this.autoCompleting.add(task.id);
+                        this.handleToggleCompletion(task.id, true).finally(() => this.autoCompleting.delete(task.id));
                     }
                 }
             });
@@ -892,13 +1131,13 @@
             }
 
             // 2. Ana Görev Listesi
-            const mainTasks = this.state.tasks.filter((t) => !t.isDaily && this.matchesCurrentFilter(t));
+            const mainTasks = this.state.tasks.filter((t) => !t.isDaily && !t.completed && this.matchesCurrentFilter(t));
             if (this.el.mainCountBadge) this.el.mainCountBadge.textContent = String(mainTasks.length);
 
             if (mainTasks.length === 0) {
                 const msg = this.isEnglish
-                    ? 'No tasks found here yet. Click "+ New Task" to add one.'
-                    : 'Burada henüz görev bulunmuyor. "+ Yeni Görev" butonuyla ekleyebilirsiniz.';
+                    ? 'No active tasks here. Click "+ New Task" to add one.'
+                    : 'Burada aktif görev bulunmuyor. "+ Yeni Görev" butonuyla ekleyebilirsiniz.';
                 this.el.mainContainer.innerHTML = `<div class="tf-empty-box">${msg}</div>`;
             } else {
                 this.el.mainContainer.innerHTML = mainTasks.map((task) => this.buildMainTaskHtml(task)).join('');
@@ -913,19 +1152,30 @@
                 ? (this.isEnglish ? '⏸ Pause' : '⏸ Durdur')
                 : (this.isEnglish ? '▶ Start' : '▶ Başlat');
 
+            const goal = this.getGoalInfo(task);
             let progressHtml = '';
-            if (task.dailyDuration > 0) {
-                const targetMs = task.dailyDuration * 60 * 1000;
-                const pct = Math.min(100, Math.round((elapsedMs / targetMs) * 100));
+            let goalHtml = '';
+            let counterHtml = '';
+            if (goal) {
                 progressHtml = `
-                    <div class="tf-progress-track" title="Hedef: ${task.dailyDuration} dk">
-                        <div class="tf-progress-fill" data-daily-progress="${task.id}" style="width: ${pct}%;"></div>
+                    <div class="tf-progress-track" title="${this.escapeAttr(this.goalText(goal))}">
+                        <div class="tf-progress-fill" data-daily-progress="${task.id}" style="width: ${goal.pct}%;"></div>
                     </div>
                 `;
+                goalHtml = `<div class="tf-goal-text" data-goal-text="${task.id}">${this.escapeHtml(this.goalText(goal))}</div>`;
+                if (goal.type === 'count') {
+                    counterHtml = `
+                        <div class="tf-counter-group">
+                            <button type="button" class="tf-counter-btn" data-progress-task="${task.id}" data-progress-delta="-1" ${goal.current <= 0 ? 'disabled' : ''} aria-label="-1">−1</button>
+                            <button type="button" class="tf-counter-btn plus" data-progress-task="${task.id}" data-progress-delta="1" ${goal.current >= goal.target ? 'disabled' : ''} aria-label="+1">+1</button>
+                        </div>
+                    `;
+                }
             }
+            const showTimerBtn = !goal || goal.type === 'duration';
 
             return `
-                <article class="tf-daily-card ${task.completed ? 'completed' : ''} ${isOngoing ? 'ongoing' : ''}">
+                <article class="tf-daily-card ${task.completed ? 'completed' : ''} ${isOngoing ? 'ongoing' : ''}" data-task-id="${task.id}" data-open-task="${task.id}">
                     <div>
                         <div class="tf-daily-top">
                             <span class="tf-daily-title">
@@ -937,17 +1187,19 @@
                                 <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">🗑️</button>
                             </div>
                         </div>
-                        ${task.content ? `<p class="tf-daily-desc" style="margin-top: 0.35rem;">${this.escapeHtml(task.content)}</p>` : ''}
+                        ${goalHtml}
+                        ${task.content ? `<p class="tf-daily-desc tf-clamp-2">${this.escapeHtml(task.content)}</p>${this.buildReadMoreHtml(task)}` : ''}
                     </div>
                     ${progressHtml}
                     <div class="tf-daily-footer">
                         <div style="display: inline-flex; align-items: center; gap: 0.45rem;">
                             <input type="checkbox" class="tf-checkbox" style="margin-top: 0;" data-complete-task="${task.id}" ${task.completed ? 'checked' : ''} />
-                            ${task.dailyDuration > 0 ? `<span class="tf-meta-badge">⏱ ${task.dailyDuration} dk</span>` : ''}
+                            ${goal && goal.type === 'duration' ? `<span class="tf-meta-badge">⏱ ${goal.target} dk</span>` : ''}
                         </div>
                         <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
-                            <button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}" aria-label="${isOngoing ? 'Zamanlayıcıyı duraklat' : 'Zamanlayıcıyı başlat'}">${btnLabel}</button>
-                            <span class="tf-timer-readout" data-live-timer="${task.id}">${timeStr}</span>
+                            ${counterHtml}
+                            ${showTimerBtn ? `<button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}" aria-label="${isOngoing ? 'Zamanlayıcıyı duraklat' : 'Zamanlayıcıyı başlat'}">${btnLabel}</button>
+                            <span class="tf-timer-readout" data-live-timer="${task.id}">${timeStr}</span>` : ''}
                         </div>
                     </div>
                 </article>
@@ -981,7 +1233,7 @@
                 : '';
 
             return `
-                <div class="tf-task-item ${task.completed ? 'completed' : ''} ${task.isImportant ? 'important' : ''} ${isOngoing ? 'ongoing' : ''}" data-task-id="${task.id}">
+                <div class="tf-task-item ${task.completed ? 'completed' : ''} ${task.isImportant ? 'important' : ''} ${isOngoing ? 'ongoing' : ''}" data-task-id="${task.id}" data-open-task="${task.id}">
                     <div class="tf-task-left">
                         <span class="tf-drag-handle" title="Sıralamak için sürükle">⋮⋮</span>
                         <input type="checkbox" class="tf-checkbox" data-complete-task="${task.id}" ${task.completed ? 'checked' : ''} />
@@ -990,7 +1242,7 @@
                                 ${this.escapeHtml(task.title)}
                                 ${task.isImportant ? '<span class="tf-star">⭐</span>' : ''}
                             </div>
-                            ${task.content ? `<div class="tf-task-content">${this.escapeHtml(task.content)}</div>` : ''}
+                            ${task.content ? `<div class="tf-task-content tf-clamp-2">${this.escapeHtml(task.content)}</div>${this.buildReadMoreHtml(task)}` : ''}
                             <div class="tf-task-meta">
                                 ${listBadge}
                                 ${dueBadge}
@@ -1019,35 +1271,49 @@
                 this.el.ongoingSideList.innerHTML = ongoing.map((task) => {
                     const timeStr = this.formatDurationMs(this.getTaskTotalElapsedMs(task));
                     return `
-                        <li class="tf-side-item ongoing">
+                        <li class="tf-side-item ongoing tf-ongoing-card" data-open-task="${task.id}">
                             <span class="tf-side-item-title" title="${this.escapeAttr(task.title)}">${this.escapeHtml(task.title)}</span>
-                            <span class="tf-timer-readout" data-live-timer="${task.id}">${timeStr}</span>
-                            <button type="button" class="tf-icon-btn danger" data-toggle-timer="${task.id}" title="Duraklat" aria-label="Görevi duraklat">⏸</button>
+                            <span class="tf-digital-clock" data-live-timer="${task.id}">${timeStr}</span>
+                            <div class="tf-ongoing-actions">
+                                <button type="button" class="tf-timer-btn is-running" data-toggle-timer="${task.id}" aria-label="${this.isEnglish ? 'Pause task' : 'Görevi duraklat'}">${this.isEnglish ? '⏸ Pause' : '⏸ Duraklat'}</button>
+                                <button type="button" class="tf-finish-btn" data-finish-task="${task.id}" aria-label="${this.isEnglish ? 'Complete task' : 'Görevi tamamla'}">${this.isEnglish ? '✔ Complete' : '✔ Tamamla'}</button>
+                            </div>
                         </li>
                     `;
                 }).join('');
             }
 
-            // Biten Görevler
-            const completed = this.state.tasks.filter((t) => t.completed);
+            // Biten Görevler (varsayılan kompakt: son 3 özet; başlığa tıklanınca tamamı)
+            const completed = this.state.tasks.filter((t) => t.completed).slice().reverse();
             if (this.el.completedSideCount) this.el.completedSideCount.textContent = String(completed.length);
+
+            const expanded = this.state.completedExpanded;
+            this.el.completedGroup?.classList.toggle('expanded', expanded);
+            this.el.completedToggle?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
 
             if (completed.length === 0) {
                 const msg = this.isEnglish ? 'No completed tasks yet.' : 'Henüz tamamlanan görev yok.';
                 this.el.completedSideList.innerHTML = `<li class="tf-empty-box">${msg}</li>`;
             } else {
-                this.el.completedSideList.innerHTML = completed.map((task) => {
+                const visible = expanded ? completed : completed.slice(0, 3);
+                let html = visible.map((task) => {
                     const elapsedMs = this.getTaskTotalElapsedMs(task);
                     const durationBadge = elapsedMs > 0
                         ? `<span class="tf-count-pill">${this.formatDurationMs(elapsedMs)}</span>`
                         : '';
                     return `
-                        <li class="tf-side-item">
-                            <span class="tf-side-item-title" title="${this.escapeAttr(task.title)}">✅ ${this.escapeHtml(task.title)}</span>
+                        <li class="tf-side-item tf-done-item" data-open-task="${task.id}">
+                            <input type="checkbox" class="tf-checkbox tf-checkbox-sm" data-complete-task="${task.id}" checked title="${this.isEnglish ? 'Reopen' : 'Tekrar aç'}" aria-label="${this.isEnglish ? 'Reopen task' : 'Görevi tekrar aç'}" />
+                            <span class="tf-side-item-title" title="${this.escapeAttr(task.title)}">${this.escapeHtml(task.title)}</span>
                             ${durationBadge}
                         </li>
                     `;
                 }).join('');
+                if (!expanded && completed.length > 3) {
+                    const more = completed.length - 3;
+                    html += `<li class="tf-more-hint" data-toggle-completed>${this.isEnglish ? `+${more} more — click to expand` : `+${more} görev daha — genişletmek için tıkla`}</li>`;
+                }
+                this.el.completedSideList.innerHTML = html;
             }
         }
 

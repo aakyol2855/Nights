@@ -154,12 +154,15 @@
                 <ul class="tf-side-list" id="tfOngoingTasksList"></ul>
             </div>
 
-            <div class="tf-side-group">
-                <h3 class="tf-side-title">
-                    <span>✅ @L["Tasniflow_CompletedHeading"]</span>
-                    <span class="tf-count-pill" id="tfCompletedSideCount">0</span>
-                </h3>
-                <ul class="tf-side-list" id="tfCompletedTasksList"></ul>
+            <div class="tf-side-group tf-completed-group" id="tfCompletedGroup">
+                <button type="button" class="tf-side-title tf-completed-toggle" id="tfCompletedToggle" data-toggle-completed aria-expanded="false" aria-controls="tfCompletedTasksList">
+                    <span>✔ @L["Tasniflow_CompletedHeading"]</span>
+                    <span class="tf-completed-toggle-end">
+                        <span class="tf-count-pill" id="tfCompletedSideCount">0</span>
+                        <span class="tf-completed-caret" aria-hidden="true">▾</span>
+                    </span>
+                </button>
+                <ul class="tf-side-list tf-completed-list" id="tfCompletedTasksList"></ul>
             </div>
         </aside>
 
@@ -167,7 +170,7 @@
 </div>
 
 <!-- Hızlı Görev Ekleme FAB Butonu -->
-<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]" aria-label="@L["Tasniflow_ModalAddTitle"]">+</button>
+<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]" aria-label="@L["Tasniflow_ModalAddTitle"]"><span class="tf-fab-plus">+</span><span class="tf-fab-label">@L["Tasniflow_AddTaskBtn"]</span></button>
 
 <!-- MODAL 1: GÖREV EKLE / DÜZENLE -->
 <div id="tfTaskModal" class="tf-modal-backdrop" role="dialog" aria-modal="true">
@@ -217,9 +220,30 @@
                 </label>
             </div>
 
-            <div id="tfDailyDurationGroup" class="form-group" style="margin-bottom: 1rem; display: none;">
-                <label for="tfTaskDuration" class="form-label">@L["Tasniflow_DurationLabel"]</label>
-                <input type="number" id="tfTaskDuration" class="form-control" min="0" max="1440" placeholder="Örn: 60" />
+            <div id="tfDailyGoalGroup" class="form-group tf-goal-group" hidden>
+                <label for="tfTaskGoalType" class="form-label">Hedef Belirle</label>
+                <select id="tfTaskGoalType" class="form-control">
+                    <option value="none">Sadece Onay Kutusu</option>
+                    <option value="duration">Süre Hedefi (Dakika)</option>
+                    <option value="count">Sayı Hedefi (Örn: 5 Vakit, 10 Sayfa)</option>
+                </select>
+                <div class="tf-goal-row" id="tfGoalValueRow" hidden>
+                    <div>
+                        <label for="tfTaskTarget" class="form-label" id="tfTaskTargetLabel">Hedef</label>
+                        <input type="number" id="tfTaskTarget" class="form-control" min="1" max="100000" placeholder="Örn: 5" />
+                    </div>
+                    <div id="tfGoalUnitWrap">
+                        <label for="tfTaskUnit" class="form-label">Birim</label>
+                        <input type="text" id="tfTaskUnit" class="form-control" maxlength="30" list="tfUnitSuggestions" placeholder="Vakit, Sayfa, Tekrar..." />
+                        <datalist id="tfUnitSuggestions">
+                            <option value="Vakit"></option>
+                            <option value="Sayfa"></option>
+                            <option value="Tekrar"></option>
+                            <option value="Adet"></option>
+                            <option value="Bardak"></option>
+                        </datalist>
+                    </div>
+                </div>
             </div>
 
             <div class="form-group" style="margin-bottom: 1.35rem;">
@@ -232,6 +256,34 @@
                 <button type="submit" id="tfSaveTaskSubmitBtn" class="btn-divan-primary" style="cursor: pointer;">@L["Tasniflow_SaveTaskBtn"]</button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- MODAL 0: GÖREV DETAY GÖRÜNÜMÜ (GENİŞ OKUMA) -->
+<div id="tfDetailModal" class="tf-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tfDetailTitle">
+    <div class="divan-corner-box ottoman-frame tf-modal-box tf-detail-box">
+        <span class="divan-corner c-tl"></span>
+        <span class="divan-corner c-tr"></span>
+        <span class="divan-corner c-bl"></span>
+        <span class="divan-corner c-br"></span>
+
+        <div class="tf-modal-header">
+            <h3 class="tf-modal-title" id="tfDetailTitle"></h3>
+            <button type="button" class="tf-close-btn" data-close-modal="tfDetailModal" aria-label="Görev detayını kapat">&times;</button>
+        </div>
+
+        <div class="tf-detail-badges" id="tfDetailBadges"></div>
+
+        <div class="tf-detail-stats" id="tfDetailStats"></div>
+
+        <div class="tf-detail-content" id="tfDetailContent"></div>
+
+        <div class="tf-detail-actions">
+            <button type="button" class="btn-ottoman-outline" id="tfDetailEditBtn">✎ <span id="tfDetailEditLabel">Düzenle</span></button>
+            <button type="button" class="btn-ottoman-outline" id="tfDetailTimerBtn">▶ Başlat</button>
+            <button type="button" class="btn-divan-primary" id="tfDetailCompleteBtn" style="cursor: pointer;">✔ Tamamlandı İşaretle</button>
+            <button type="button" class="btn-ottoman-outline" id="tfDetailDeleteBtn" style="border-color: var(--danger-rose); color: var(--danger-rose);">🗑 Sil</button>
+        </div>
     </div>
 </div>
 

@@ -9,6 +9,7 @@ public class NoteListViewModel
     public List<string> AvailableTags { get; set; } = new();
     public string? ActiveTag { get; set; }
     public bool CanCreate { get; set; }
+    public bool CanDelete { get; set; }
     public bool CanSeeHalfPrivate { get; set; }
     public bool IsAdmin { get; set; }
     public int CurrentPage { get; set; } = 1;

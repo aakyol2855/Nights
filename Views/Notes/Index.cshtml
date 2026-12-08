@@ -98,7 +98,9 @@
             @foreach (var note in Model.Notes)
             {
                 var isAuthor = currentUserId == note.UserId;
-                var canEdit = Model.IsAdmin || isAuthor;
+                var isOwnerOrAdmin = Model.IsAdmin || isAuthor;
+                var canEditBtn = Model.CanCreate && isOwnerOrAdmin;
+                var canDeleteBtn = Model.CanDelete && isOwnerOrAdmin;
                 var readingMin = Nights.Services.Implementations.NoteService.EstimateReadingMinutes(note.WordCount);
                 var noteTags = Nights.Services.Implementations.NoteService.ParseTags(note.Tags);
 
@@ -136,9 +138,11 @@
                             </h3>
                         </div>
 
-                        @if (canEdit)
+                        @if (canEditBtn || canDeleteBtn)
                         {
                             <div style="display: flex; gap: 0.5rem;">
+                                @if (canEditBtn)
+                                {
                                 <button type="button" class="btn-ottoman-outline" 
                                         data-note-edit
                                         data-id="@note.Id"
@@ -150,12 +154,16 @@
                                         style="min-height: 32px; padding: 0.25rem 0.65rem; font-size: 0.8rem;">
                                     @L["Notes_EditBtn"]
                                 </button>
+                                }
+                                @if (canDeleteBtn)
+                                {
                                 <button type="button" class="btn-ottoman-outline" 
                                         data-note-delete 
                                         data-id="@note.Id"
                                         style="min-height: 32px; padding: 0.25rem 0.65rem; font-size: 0.8rem; border-color: var(--danger-rose); color: var(--danger-rose);">
                                     @L["Notes_DeleteBtn"]
                                 </button>
+                                }
                             </div>
                         }
                     </div>

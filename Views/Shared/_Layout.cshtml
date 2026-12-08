@@ -19,8 +19,8 @@
     var activeCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
     var activeAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
     var activeArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
-    var isArchiveActive = activeCtrl is "Memories" or "Articles" or "Flashcards";
-    var isWorkspaceActive = activeCtrl is "Tasniflow" or "Notes" or "Profile" || string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase);
+    var isArchiveActive = activeCtrl is "Memories" or "Articles" or "Flashcards" or "Notes";
+    var isWorkspaceActive = activeCtrl is "Tasniflow" or "Profile" || string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase);
     var currentCulture = CultureInfo.CurrentUICulture.Name;
     var isEnglish = currentCulture.StartsWith("en", StringComparison.OrdinalIgnoreCase);
     var nextCulture = isEnglish ? "tr-TR" : "en-US";
@@ -233,6 +233,13 @@
                             </a>
                         </li>
                         <li>
+                            <a asp-area="" asp-controller="Notes" asp-action="Index"
+                               class="divan-nav-sublink @(activeCtrl == "Notes" ? "active" : "")">
+                                <span>📓</span>
+                                <span>@L["Nav_Notebook"]</span>
+                            </a>
+                        </li>
+                        <li>
                             <a href="/DilKartlari"
                                class="divan-nav-sublink @(activeCtrl == "Flashcards" ? "active" : "")">
                                 <span>🌍</span>
@@ -273,16 +280,6 @@
                                        class="divan-nav-sublink @(activeCtrl == "Tasniflow" ? "active" : "")">
                                         <span>📋</span>
                                         <span>Tasniflow</span>
-                                    </a>
-                                </li>
-                            }
-                            @if (canAccessNotes)
-                            {
-                                <li>
-                                    <a asp-area="" asp-controller="Notes" asp-action="Index"
-                                       class="divan-nav-sublink @(activeCtrl == "Notes" ? "active" : "")">
-                                        <span>📓</span>
-                                        <span>@L["Nav_Notebook"]</span>
                                     </a>
                                 </li>
                             }

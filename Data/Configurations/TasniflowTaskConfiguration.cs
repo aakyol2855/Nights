@@ -17,6 +17,10 @@ public class TasniflowTaskConfiguration : IEntityTypeConfiguration<TasniflowTask
         builder.Property(e => e.IsImportant).IsRequired().HasDefaultValue(false);
         builder.Property(e => e.IsDaily).IsRequired().HasDefaultValue(false);
         builder.Property(e => e.DailyDurationMinutes).IsRequired().HasDefaultValue(0);
+        builder.Property(e => e.GoalType).IsRequired().HasDefaultValue(TasniflowGoalType.None);
+        builder.Property(e => e.CurrentValue).IsRequired().HasDefaultValue(0);
+        builder.Property(e => e.UnitLabel).HasMaxLength(30);
+        builder.Property(e => e.LastResetDateTr).HasColumnType("date");
         builder.Property(e => e.IsCompleted).IsRequired().HasDefaultValue(false);
         builder.Property(e => e.Status)
             .IsRequired()

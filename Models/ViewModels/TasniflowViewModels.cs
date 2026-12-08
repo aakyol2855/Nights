@@ -36,12 +36,18 @@ public class TasniflowTaskDto
     public bool IsImportant { get; set; }
     public bool IsDaily { get; set; }
     public int DailyDuration { get; set; }
+    /// <summary>"none" | "duration" | "count"</summary>
+    public string GoalType { get; set; } = "none";
+    public int? TargetValue { get; set; }
+    public int CurrentValue { get; set; }
+    public string? UnitLabel { get; set; }
     public string? DueDateIso { get; set; }
     public bool Completed { get; set; }
     public string Status { get; set; } = "pending";
     public string? StartTimeIso { get; set; }
     public long ElapsedTimeMs { get; set; }
     public long Order { get; set; }
+    public string? UpdatedAtIso { get; set; }
     public string CreatedAtIso { get; set; } = string.Empty;
 }
 
@@ -105,6 +111,16 @@ public class TasniflowTaskSaveInput
     [Range(0, 1440, ErrorMessage = "Günlük süre 0 ile 1440 dakika arasında olmalıdır.")]
     public int? DailyDuration { get; set; }
 
+    /// <summary>"none" | "duration" | "count"</summary>
+    [StringLength(10)]
+    public string? GoalType { get; set; }
+
+    [Range(1, 100000, ErrorMessage = "Hedef değeri 1 ile 100000 arasında olmalıdır.")]
+    public int? TargetValue { get; set; }
+
+    [StringLength(30, ErrorMessage = "Birim en fazla 30 karakter olabilir.")]
+    public string? UnitLabel { get; set; }
+
     public DateTime? DueDate { get; set; }
     public int? ListId { get; set; }
 }
@@ -114,6 +130,13 @@ public class TasniflowTaskCompletionInput
     [Required]
     public int Id { get; set; }
     public bool Completed { get; set; }
+}
+
+public class TasniflowProgressInput
+{
+    [Required]
+    public int Id { get; set; }
+    public int Delta { get; set; }
 }
 
 public class TasniflowIdInput

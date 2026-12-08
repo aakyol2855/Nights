@@ -63,6 +63,8 @@ public sealed class TasniflowService : ITasniflowService
             .ThenBy(l => l.Id)
             .ToListAsync(ct);
 
+        await ResetDailyTasksIfNeededAsync(userId, ct);
+
         var tasks = await _context.TasniflowTasks
             .AsNoTracking()
             .Where(t => t.UserId == userId)
@@ -317,6 +319,9 @@ public sealed class TasniflowService : ITasniflowService
                 : input.DueDate.Value.ToUniversalTime();
         }
 
+        var (goalType, targetValue, unitLabel) = NormalizeGoal(input);
+        if (goalType == TasniflowGoalType.Duration) dailyDuration = targetValue ?? 0;
+
         var entity = new TasniflowTask
         {
             UserId = userId,
@@ -326,6 +331,11 @@ public sealed class TasniflowService : ITasniflowService
             IsImportant = input.IsImportant,
             IsDaily = input.IsDaily,
             DailyDurationMinutes = dailyDuration,
+            GoalType = goalType,
+            TargetValue = targetValue,
+            CurrentValue = 0,
+            UnitLabel = unitLabel,
+            LastResetDateTr = TodayTr(),
             DueDateUtc = dueDateUtc,
             IsCompleted = false,
             Status = TasniflowTaskStatus.Pending,
@@ -384,10 +394,19 @@ public sealed class TasniflowService : ITasniflowService
         entity.Title = title;
         entity.Content = (input.Content ?? string.Empty).Trim();
         entity.IsImportant = input.IsImportant;
+        var (goalType, targetValue, unitLabel) = NormalizeGoal(input);
+        var goalChanged = entity.GoalType != goalType || entity.TargetValue != targetValue;
+
         entity.IsDaily = input.IsDaily;
-        entity.DailyDurationMinutes = input.IsDaily && input.DailyDuration.HasValue
-            ? Math.Clamp(input.DailyDuration.Value, 0, 1440)
-            : 0;
+        entity.DailyDurationMinutes = goalType == TasniflowGoalType.Duration
+            ? targetValue ?? 0
+            : (input.IsDaily && input.DailyDuration.HasValue ? Math.Clamp(input.DailyDuration.Value, 0, 1440) : 0);
+        entity.GoalType = goalType;
+        entity.TargetValue = targetValue;
+        entity.UnitLabel = unitLabel;
+        if (entity.IsDaily && entity.LastResetDateTr == null) entity.LastResetDateTr = TodayTr();
+        if (goalChanged && goalType != TasniflowGoalType.Duration) entity.CurrentValue = 0;
+        if (goalChanged || goalType == TasniflowGoalType.None) ApplyGoalCompletion(entity, DateTime.UtcNow);
         entity.DueDateUtc = dueDateUtc;
         entity.ListId = validListId;
         entity.UpdatedAtUtc = DateTime.UtcNow;
@@ -425,6 +444,16 @@ public sealed class TasniflowService : ITasniflowService
         entity.Status = completed ? TasniflowTaskStatus.Completed : TasniflowTaskStatus.Pending;
         entity.UpdatedAtUtc = now;
 
+        if (entity.IsDaily && entity.GoalType == TasniflowGoalType.Count && entity.TargetValue.HasValue)
+        {
+            // Tamamlandı → hedefe ulaşıldı; tik kaldırıldı → sayaç sıfırlanır
+            entity.CurrentValue = completed ? entity.TargetValue.Value : 0;
+        }
+        else if (entity.IsDaily && entity.GoalType == TasniflowGoalType.Duration)
+        {
+            entity.CurrentValue = (int)(entity.ElapsedTimeMs / 60000);
+        }
+
         await _context.SaveChangesAsync(ct);
         return (true, completed ? "Görev tamamlandı." : "Görev bekleyenlere alındı.", MapTaskDto(entity, entity.List?.Name));
     }
@@ -457,6 +486,11 @@ public sealed class TasniflowService : ITasniflowService
             entity.Status = entity.IsCompleted ? TasniflowTaskStatus.Completed : TasniflowTaskStatus.Pending;
             entity.UpdatedAtUtc = now;
 
+            if (entity.IsDaily && entity.GoalType == TasniflowGoalType.Duration)
+            {
+                ApplyGoalCompletion(entity, now);
+            }
+
             await _context.SaveChangesAsync(ct);
             return (true, "Zamanlayıcı duraklatıldı.", MapTaskDto(entity, entity.List?.Name));
         }
@@ -473,6 +507,35 @@ public sealed class TasniflowService : ITasniflowService
 
         await _context.SaveChangesAsync(ct);
         return (true, "Görev zamanlayıcısı başlatıldı.", MapTaskDto(entity, entity.List?.Name));
+    }
+
+    public async Task<(bool Success, string Message, TasniflowTaskDto? Task)> AdjustTaskProgressAsync(
+        string userId,
+        int taskId,
+        int delta,
+        CancellationToken ct = default)
+    {
+        var entity = await _context.TasniflowTasks
+            .Include(t => t.List)
+            .FirstOrDefaultAsync(t => t.Id == taskId && t.UserId == userId, ct);
+
+        if (entity == null)
+            return (false, "Görev bulunamadı.", null);
+
+        if (!entity.IsDaily || entity.GoalType != TasniflowGoalType.Count || !entity.TargetValue.HasValue)
+            return (false, "Bu görev sayı hedefli değil.", null);
+
+        // Gün dönmüşse önce sıfırla (sayfa açık kalmış olabilir)
+        ResetIfNewDay(entity, DateTime.UtcNow, TodayTr());
+
+        var now = DateTime.UtcNow;
+        var step = Math.Clamp(delta, -1000, 1000);
+        entity.CurrentValue = Math.Clamp(entity.CurrentValue + step, 0, entity.TargetValue.Value);
+        ApplyGoalCompletion(entity, now);
+        entity.UpdatedAtUtc = now;
+
+        await _context.SaveChangesAsync(ct);
+        return (true, entity.IsCompleted ? "Günlük hedef tamamlandı." : "İlerleme güncellendi.", MapTaskDto(entity, entity.List?.Name));
     }
 
     public async Task<(bool Success, string Message)> DeleteTaskAsync(
@@ -713,6 +776,133 @@ public sealed class TasniflowService : ITasniflowService
         return profile;
     }
 
+    // ==================== GÜNLÜK SIFIRLAMA & HEDEF YARDIMCILARI (Europe/Istanbul) ====================
+
+    private static readonly TimeZoneInfo TurkeyTimeZone = ResolveTurkeyTimeZone();
+
+    private static TimeZoneInfo ResolveTurkeyTimeZone()
+    {
+        foreach (var id in new[] { "Europe/Istanbul", "Turkey Standard Time" })
+        {
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+            catch (TimeZoneNotFoundException) { }
+            catch (InvalidTimeZoneException) { }
+        }
+        // Türkiye kalıcı UTC+3 (DST yok)
+        return TimeZoneInfo.CreateCustomTimeZone("TRT", TimeSpan.FromHours(3), "TRT", "TRT");
+    }
+
+    private static DateOnly TodayTr() =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TurkeyTimeZone));
+
+    /// <summary>Türkiye saatine göre verilen günün başlangıcının UTC karşılığı.</summary>
+    private static DateTime TrDayStartUtc(DateOnly day) =>
+        TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), TurkeyTimeZone);
+
+    /// <summary>
+    /// Günlük görevi yeni güne geçtiyse sıfırlar. Değişiklik yapıldıysa true döner.
+    /// </summary>
+    private static bool ResetIfNewDay(TasniflowTask t, DateTime nowUtc, DateOnly todayTr)
+    {
+        if (!t.IsDaily) return false;
+        if (t.LastResetDateTr.HasValue && t.LastResetDateTr.Value >= todayTr) return false;
+
+        t.IsCompleted = false;
+        t.CurrentValue = 0;
+        t.ElapsedTimeMs = 0;
+        t.LastResetDateTr = todayTr;
+        t.UpdatedAtUtc = nowUtc;
+
+        if (t.StartTimeUtc.HasValue)
+        {
+            // Çalışan sayaç yeni günün başlangıcından itibaren saymaya devam eder
+            var dayStart = TrDayStartUtc(todayTr);
+            var started = DateTime.SpecifyKind(t.StartTimeUtc.Value, DateTimeKind.Utc);
+            t.StartTimeUtc = started < dayStart ? dayStart : started;
+            t.Status = TasniflowTaskStatus.Ongoing;
+        }
+        else
+        {
+            t.Status = TasniflowTaskStatus.Pending;
+        }
+        return true;
+    }
+
+    private async Task ResetDailyTasksIfNeededAsync(string userId, CancellationToken ct)
+    {
+        var todayTr = TodayTr();
+        var stale = await _context.TasniflowTasks
+            .Where(t => t.UserId == userId && t.IsDaily
+                        && (t.LastResetDateTr == null || t.LastResetDateTr < todayTr))
+            .ToListAsync(ct);
+
+        if (stale.Count == 0) return;
+
+        var now = DateTime.UtcNow;
+        foreach (var t in stale) ResetIfNewDay(t, now, todayTr);
+        await _context.SaveChangesAsync(ct);
+    }
+
+    private static (TasniflowGoalType Type, int? Target, string? Unit) NormalizeGoal(TasniflowTaskSaveInput input)
+    {
+        if (!input.IsDaily) return (TasniflowGoalType.None, null, null);
+
+        var raw = (input.GoalType ?? string.Empty).Trim().ToLowerInvariant();
+        var type = raw switch
+        {
+            "duration" => TasniflowGoalType.Duration,
+            "count" => TasniflowGoalType.Count,
+            // Geriye uyumluluk: yalnızca DailyDuration gönderilmişse süre hedefi say
+            "" when input.DailyDuration is > 0 => TasniflowGoalType.Duration,
+            _ => TasniflowGoalType.None
+        };
+
+        if (type == TasniflowGoalType.None) return (type, null, null);
+
+        var target = type == TasniflowGoalType.Duration
+            ? input.TargetValue ?? input.DailyDuration
+            : input.TargetValue;
+        if (!target.HasValue || target.Value <= 0) return (TasniflowGoalType.None, null, null);
+
+        target = type == TasniflowGoalType.Duration
+            ? Math.Clamp(target.Value, 1, 1440)
+            : Math.Clamp(target.Value, 1, 100000);
+
+        var unit = (input.UnitLabel ?? string.Empty).Trim();
+        if (unit.Length > 30) unit = unit[..30];
+        if (unit.Length == 0) unit = type == TasniflowGoalType.Duration ? "Dk" : "Adet";
+        if (type == TasniflowGoalType.Duration) unit = "Dk";
+
+        return (type, target, unit);
+    }
+
+    /// <summary>Hedef doluysa görevi tamamlandı işaretler; düşerse tekrar açar.</summary>
+    private static void ApplyGoalCompletion(TasniflowTask t, DateTime nowUtc)
+    {
+        if (t.GoalType == TasniflowGoalType.Duration)
+            t.CurrentValue = (int)Math.Min(int.MaxValue, t.ElapsedTimeMs / 60000);
+
+        if (t.GoalType == TasniflowGoalType.None || !t.TargetValue.HasValue) return;
+
+        var reached = t.CurrentValue >= t.TargetValue.Value;
+        if (reached && !t.IsCompleted)
+        {
+            if (t.Status == TasniflowTaskStatus.Ongoing && t.StartTimeUtc.HasValue)
+            {
+                var startUtc = DateTime.SpecifyKind(t.StartTimeUtc.Value, DateTimeKind.Utc);
+                t.ElapsedTimeMs += Math.Max(0L, (long)(nowUtc - startUtc).TotalMilliseconds);
+                t.StartTimeUtc = null;
+            }
+            t.IsCompleted = true;
+            t.Status = TasniflowTaskStatus.Completed;
+        }
+        else if (!reached && t.IsCompleted && t.GoalType == TasniflowGoalType.Count)
+        {
+            t.IsCompleted = false;
+            t.Status = TasniflowTaskStatus.Pending;
+        }
+    }
+
     private static TasniflowTaskDto MapTaskDto(TasniflowTask entity, string? listName)
     {
         var statusStr = entity.Status switch
@@ -732,6 +922,15 @@ public sealed class TasniflowService : ITasniflowService
             IsImportant = entity.IsImportant,
             IsDaily = entity.IsDaily,
             DailyDuration = entity.DailyDurationMinutes,
+            GoalType = entity.GoalType switch
+            {
+                TasniflowGoalType.Duration => "duration",
+                TasniflowGoalType.Count => "count",
+                _ => "none"
+            },
+            TargetValue = entity.TargetValue,
+            CurrentValue = entity.CurrentValue,
+            UnitLabel = entity.UnitLabel,
             DueDateIso = entity.DueDateUtc.HasValue
                 ? DateTime.SpecifyKind(entity.DueDateUtc.Value, DateTimeKind.Utc).ToString("O")
                 : null,
@@ -742,7 +941,10 @@ public sealed class TasniflowService : ITasniflowService
                 : null,
             ElapsedTimeMs = entity.ElapsedTimeMs,
             Order = entity.DisplayOrder,
-            CreatedAtIso = DateTime.SpecifyKind(entity.CreatedAtUtc, DateTimeKind.Utc).ToString("O")
+            CreatedAtIso = DateTime.SpecifyKind(entity.CreatedAtUtc, DateTimeKind.Utc).ToString("O"),
+            UpdatedAtIso = entity.UpdatedAtUtc.HasValue
+                ? DateTime.SpecifyKind(entity.UpdatedAtUtc.Value, DateTimeKind.Utc).ToString("O")
+                : null
         };
     }
 

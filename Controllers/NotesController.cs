@@ -38,7 +38,7 @@ public class NotesController : Controller
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
         var hasNoteRead = Permissions.HasPermission(User, Permissions.Notlar.Read);
-        var canCreate = Permissions.HasPermission(User, Permissions.Notlar.Write);
+        var canCreate = User.Identity?.IsAuthenticated == true && Permissions.HasPermission(User, Permissions.Notlar.Write);
         var normTag = NoteService.NormalizeSingleTag(tag);
 
         var (notes, totalCount, totalPages) = await _noteService.GetNotesPagedAsync(
@@ -57,6 +57,7 @@ public class NotesController : Controller
             AvailableTags = availableTags,
             ActiveTag = normTag,
             CanCreate = canCreate,
+            CanDelete = User.Identity?.IsAuthenticated == true && Permissions.HasPermission(User, Permissions.Notlar.Delete),
             CanSeeHalfPrivate = hasNoteRead,
             IsAdmin = isAdmin,
             CurrentPage = page,

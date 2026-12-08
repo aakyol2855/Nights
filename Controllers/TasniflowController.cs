@@ -119,6 +119,13 @@ public class TasniflowController : Controller
     }
 
     [HttpPost]
+    public async Task<IActionResult> AdjustTaskProgress([FromBody] TasniflowProgressInput input, CancellationToken ct)
+    {
+        var (success, message, task) = await _tasniflowService.AdjustTaskProgressAsync(CurrentUserId, input.Id, input.Delta, ct);
+        return Json(new { success, message, task });
+    }
+
+    [HttpPost]
     public async Task<IActionResult> DeleteTask([FromBody] TasniflowIdInput input, CancellationToken ct)
     {
         var (success, message) = await _tasniflowService.DeleteTaskAsync(CurrentUserId, input.Id, ct);

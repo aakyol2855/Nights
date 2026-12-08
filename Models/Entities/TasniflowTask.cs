@@ -7,6 +7,15 @@ public enum TasniflowTaskStatus
     Completed = 2
 }
 
+public enum TasniflowGoalType
+{
+    None = 0,
+    /// <summary>Süre hedefi (dakika).</summary>
+    Duration = 1,
+    /// <summary>Sayı hedefi (Adet / Vakit / Sayfa vb.).</summary>
+    Count = 2
+}
+
 public class TasniflowTask
 {
     public int Id { get; set; }
@@ -21,6 +30,21 @@ public class TasniflowTask
     public bool IsImportant { get; set; } = false;
     public bool IsDaily { get; set; } = false;
     public int DailyDurationMinutes { get; set; } = 0;
+
+    /// <summary>Günlük hedef türü (yalnızca günlük görevlerde anlamlıdır).</summary>
+    public TasniflowGoalType GoalType { get; set; } = TasniflowGoalType.None;
+
+    /// <summary>Hedef miktarı (Duration için dakika, Count için adet).</summary>
+    public int? TargetValue { get; set; }
+
+    /// <summary>Bugünkü ilerleme (Duration için dakika, Count için adet).</summary>
+    public int CurrentValue { get; set; } = 0;
+
+    /// <summary>Birim etiketi (Vakit, Sayfa, Dk, Tekrar...).</summary>
+    public string? UnitLabel { get; set; }
+
+    /// <summary>Günlük görevin en son sıfırlandığı Türkiye (Europe/Istanbul) takvim günü.</summary>
+    public DateOnly? LastResetDateTr { get; set; }
 
     public DateTime? DueDateUtc { get; set; }
 

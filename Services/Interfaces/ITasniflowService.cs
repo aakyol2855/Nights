@@ -19,6 +19,7 @@ public interface ITasniflowService
     Task<(bool Success, string Message, TasniflowTaskDto? Task)> UpdateTaskAsync(string userId, TasniflowTaskSaveInput input, CancellationToken ct = default);
     Task<(bool Success, string Message, TasniflowTaskDto? Task)> ToggleTaskCompletionAsync(string userId, int taskId, bool completed, CancellationToken ct = default);
     Task<(bool Success, string Message, TasniflowTaskDto? Task)> ToggleTaskTimerAsync(string userId, int taskId, CancellationToken ct = default);
+    Task<(bool Success, string Message, TasniflowTaskDto? Task)> AdjustTaskProgressAsync(string userId, int taskId, int delta, CancellationToken ct = default);
     Task<(bool Success, string Message)> DeleteTaskAsync(string userId, int taskId, CancellationToken ct = default);
     Task<(bool Success, string Message)> ReorderTasksAsync(string userId, IReadOnlyList<int> orderedIds, CancellationToken ct = default);
 
