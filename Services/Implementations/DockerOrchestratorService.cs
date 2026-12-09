@@ -29,6 +29,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
 
     private volatile ActiveDemoSnapshot? _activeSession;
     private DateTime _lastDbActivitySyncUtc = DateTime.MinValue;
+    private DateTime _lastLiveInspectUtc = DateTime.MinValue;
     private readonly string _containerCli;
     private readonly string _sharedDemoNetwork;
     private readonly string _memoryLimit;
@@ -82,6 +83,48 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
         {
             return current;
         }
+        return null;
+    }
+
+    public async Task<ActiveDemoSnapshot?> GetVerifiedActiveSessionAsync(CancellationToken ct = default)
+    {
+        var current = _activeSession;
+        if (current == null)
+        {
+            return null;
+        }
+
+        var target = !string.IsNullOrWhiteSpace(current.ContainerName) ? current.ContainerName : current.ContainerId;
+        var isRunning = await IsContainerRunningAsync(target, ct);
+        if (isRunning)
+        {
+            _lastLiveInspectUtc = DateTime.UtcNow;
+            return current;
+        }
+
+        await InvalidateSessionIfMatchesAsync(target, "ContainerNotRunning", ct);
+        return null;
+    }
+
+    public async Task<ActiveDemoSnapshot?> GetVerifiedActiveSessionBySlugAsync(string slug, bool forceInspect = true, CancellationToken ct = default)
+    {
+        var current = GetActiveSessionBySlug(slug);
+        if (current == null)
+        {
+            return null;
+        }
+
+        if (!forceInspect && (DateTime.UtcNow - _lastLiveInspectUtc) < TimeSpan.FromSeconds(2))
+        {
+            return current;
+        }
+
+        var verified = await GetVerifiedActiveSessionAsync(ct);
+        if (verified != null && string.Equals(verified.Slug, slug, StringComparison.OrdinalIgnoreCase))
+        {
+            return verified;
+        }
+
         return null;
     }
 
@@ -163,11 +206,12 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "[DockerOrchestrator] .tar yükleme sırasında beklenmeyen hata.");
+            var safeMsg = ContainerCliHelper.SanitizeSensitiveOutput(ex.Message, 240);
+            _logger.LogError("[DockerOrchestrator] .tar yükleme sırasında beklenmeyen hata: {Err}", safeMsg);
             return new DemoLoadImageResult
             {
                 Success = false,
-                Message = $"İmaj yüklenirken sistem hatası oluştu: {ex.Message}"
+                Message = $"İmaj yüklenirken sistem hatası oluştu: {safeMsg}"
             };
         }
         finally
@@ -225,7 +269,8 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
             var existing = _activeSession;
             if (existing != null)
             {
-                var isRunning = await IsContainerRunningAsync(existing.ContainerId, ct);
+                var target = !string.IsNullOrWhiteSpace(existing.ContainerName) ? existing.ContainerName : existing.ContainerId;
+                var isRunning = await IsContainerRunningAsync(target, ct);
                 if (!isRunning)
                 {
                     // Container dışarıdan çökmüş veya kapanmışsa temizle ve devam et
@@ -322,10 +367,11 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
             }
 
             // 3b. Tek seferlik izole demo veritabanı hazırlığı (Create If Not Exists) & bağlantı dizesi enjeksiyonu
+            DemoDatabaseProvisionResult? dbProvision = null;
             var autoProvisionDb = _configuration.GetValue<bool?>("DemoOrchestrator:AutoProvisionDemoDatabase") ?? true;
             if (autoProvisionDb && project.UseSharedDemoNetwork && !envPairs.ContainsKey("ConnectionStrings__DefaultConnection"))
             {
-                var dbProvision = await _dbProvisioner.EnsureDemoDatabaseAsync(slug, ct);
+                dbProvision = await _dbProvisioner.EnsureDemoDatabaseAsync(slug, project.UseSharedDemoNetwork, ct);
                 if (!dbProvision.Success || string.IsNullOrWhiteSpace(dbProvision.ContainerConnectionString))
                 {
                     return new DemoStartResult
@@ -339,6 +385,18 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 _logger.LogInformation(
                     "[DockerOrchestrator] Demo veritabanı hazırlandı. Slug={Slug}, Db={Db}, CreatedNew={CreatedNew}",
                     slug, dbProvision.DatabaseName, dbProvision.CreatedNew);
+            }
+
+            async Task RollbackOrphanDemoDbIfCreatedAsync()
+            {
+                if (dbProvision != null && (dbProvision.CreatedNewDatabase || dbProvision.CreatedNewLogin))
+                {
+                    await _dbProvisioner.CleanupOrphanedDemoDatabaseAsync(
+                        slug,
+                        dbProvision.CreatedNewDatabase,
+                        dbProvision.CreatedNewLogin,
+                        CancellationToken.None);
+                }
             }
 
             foreach (var kv in envPairs)
@@ -357,11 +415,16 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
             var (exitCode, stdout, stderr) = await RunCliAsync(args, TimeSpan.FromSeconds(45), ct);
             if (exitCode != 0)
             {
-                _logger.LogError("[DockerOrchestrator] Container başlatılamadı. ExitCode={Code}, Stderr={Err}", exitCode, stderr);
+                var combinedRunOutput = string.IsNullOrWhiteSpace(stderr)
+                    ? stdout
+                    : (string.IsNullOrWhiteSpace(stdout) ? stderr : $"{stdout}\n{stderr}");
+                var safeRunErr = ContainerCliHelper.SanitizeSensitiveOutput(combinedRunOutput, 300);
+                _logger.LogError("[DockerOrchestrator] Container başlatılamadı (podman run). ExitCode={Code}, Output={Err}", exitCode, safeRunErr);
+                await RollbackOrphanDemoDbIfCreatedAsync();
                 return new DemoStartResult
                 {
                     Success = false,
-                    Message = $"Demo container başlatılamadı: {(string.IsNullOrWhiteSpace(stderr) ? stdout : stderr).Trim()}"
+                    Message = $"Demo container başlatılamadı: {safeRunErr}"
                 };
             }
 
@@ -399,6 +462,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                     containerName, exitCodeStr, ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 600));
 
                 await StopAndRemoveContainerAsync(containerId, containerName, ct);
+                await RollbackOrphanDemoDbIfCreatedAsync();
 
                 var displayLogs = ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 400);
                 if (string.IsNullOrWhiteSpace(displayLogs)) displayLogs = "Container log kaydı bulunamadı.";
@@ -426,6 +490,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                     hostPort.Value, stillRunning, ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 600));
 
                 await StopAndRemoveContainerAsync(containerId, containerName, ct);
+                await RollbackOrphanDemoDbIfCreatedAsync();
 
                 var displayLogs = ContainerCliHelper.SanitizeSensitiveOutput(rawLogs, 400);
                 if (string.IsNullOrWhiteSpace(displayLogs)) displayLogs = "Uygulama portu dinlemedi veya yanıt vermedi.";
@@ -473,6 +538,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 LastActivityUtc = now
             };
             _lastDbActivitySyncUtc = now;
+            _lastLiveInspectUtc = now;
 
             _logger.LogInformation("[DockerOrchestrator] Demo container hazır! Slug={Slug}, Port={Port}", slug, hostPort.Value);
 
@@ -502,6 +568,12 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 return false;
             }
 
+            if (string.Equals(reason, "IdleTimeout", StringComparison.Ordinal) &&
+                (DateTime.UtcNow - current.LastActivityUtc) < IdleTimeout)
+            {
+                return false;
+            }
+
             _logger.LogInformation("[DockerOrchestrator] Aktif demo durduruluyor. Name={Name}, Reason={Reason}", current.ContainerName, reason);
 
             await StopAndRemoveContainerAsync(current.ContainerId, current.ContainerName, ct);
@@ -511,7 +583,107 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
             await MarkSessionStoppedInDbAsync(db, current.SessionId, reason, ct);
 
             _activeSession = null;
+            _lastLiveInspectUtc = DateTime.MinValue;
             return true;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    public async Task InvalidateSessionIfMatchesAsync(string containerNameOrId, string reason = "AdminMaintenance", CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(containerNameOrId))
+        {
+            return;
+        }
+
+        await _lock.WaitAsync(ct);
+        try
+        {
+            var current = _activeSession;
+            if (current == null)
+            {
+                return;
+            }
+
+            var trimmed = containerNameOrId.Trim();
+            var matches =
+                string.Equals(current.ContainerName, trimmed, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(current.ContainerId, trimmed, StringComparison.OrdinalIgnoreCase) ||
+                current.ContainerId.StartsWith(trimmed, StringComparison.OrdinalIgnoreCase);
+
+            if (!matches)
+            {
+                return;
+            }
+
+            using var scope = _scopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await MarkSessionStoppedInDbAsync(db, current.SessionId, reason, ct);
+
+            _activeSession = null;
+            _lastLiveInspectUtc = DateTime.MinValue;
+            _logger.LogInformation("[DockerOrchestrator] Aktif demo bellek kaydı temizlendi. Container={Name}, Reason={Reason}",
+                current.ContainerName, reason);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    public async Task<int> CleanupOrphanedContainersExceptActiveAsync(CancellationToken ct = default)
+    {
+        await _lock.WaitAsync(ct);
+        try
+        {
+            var current = _activeSession;
+            if (current != null)
+            {
+                var target = !string.IsNullOrWhiteSpace(current.ContainerName) ? current.ContainerName : current.ContainerId;
+                if (!await IsContainerRunningAsync(target, ct))
+                {
+                    using var scope = _scopeFactory.CreateScope();
+                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    await MarkSessionStoppedInDbAsync(db, current.SessionId, "ContainerExited", ct);
+                    _activeSession = null;
+                    _lastLiveInspectUtc = DateTime.MinValue;
+                    current = null;
+                }
+            }
+
+            var (exitCode, stdout, _) = await RunCliAsync(
+                new[] { "ps", "-a", "--filter", $"name={ContainerNamePrefix}", "--format", "{{.ID}}|{{.Names}}" },
+                TimeSpan.FromSeconds(15),
+                ct);
+
+            var removed = 0;
+            if (exitCode == 0 && !string.IsNullOrWhiteSpace(stdout))
+            {
+                var lines = stdout.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                foreach (var line in lines)
+                {
+                    var parts = line.Split('|');
+                    var id = parts[0].Trim();
+                    var name = parts.Length > 1 ? parts[1].Trim() : string.Empty;
+                    if (string.IsNullOrWhiteSpace(id)) continue;
+
+                    if (current != null &&
+                        (string.Equals(name, current.ContainerName, StringComparison.OrdinalIgnoreCase) ||
+                         current.ContainerId.StartsWith(id, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
+                    _logger.LogWarning("[DockerOrchestrator] Yetim demo container temizleniyor: {Name} ({Id})", name, id);
+                    var (rmCode, _, _) = await RunCliAsync(new[] { "rm", "-f", id }, TimeSpan.FromSeconds(15), ct);
+                    if (rmCode == 0) removed++;
+                }
+            }
+
+            return removed;
         }
         finally
         {

@@ -12,6 +12,7 @@
         ? (User.Identity?.Name?.Contains('@') == true ? User.Identity!.Name!.Split('@')[0] : User.Identity?.Name)
         : string.Empty;
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    if (string.IsNullOrWhiteSpace(returnUrl) || !Url.IsLocalUrl(returnUrl)) returnUrl = "/";
 }
 
 <section class="divan-corner-box ottoman-frame" style="padding: 1.75rem 2rem; margin-top: 1.75rem;">
@@ -37,8 +38,15 @@
             {
                 var trTime = AuditLogService.ToTurkeyTime(c.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm");
                 <div style="display:flex; gap:0.85rem; align-items:flex-start; padding:0.95rem 1.1rem; border-radius:var(--radius-sm); background:rgba(0,0,0,0.24); border:1px solid rgba(197,160,89,0.2);">
-                    <div style="width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:@(string.IsNullOrEmpty(c.AvatarIcon) ? "0.95rem" : "1.25rem"); font-weight:700; color:#fff; background:@(c.AvatarBg ?? "linear-gradient(135deg,#1e3a5f,#0f172a)"); border:1.5px solid var(--gold-border); flex-shrink:0;">
-                        @(string.IsNullOrEmpty(c.AvatarIcon) ? c.InitialLetter : c.AvatarIcon)
+                    <div style="width:40px; height:40px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:0.95rem; font-weight:700; color:#fff; background:@(c.AvatarBg ?? "linear-gradient(135deg,#1e3a5f,#0f172a)"); border:1.5px solid var(--gold-border); flex-shrink:0;">
+                        @if (!string.IsNullOrEmpty(c.AvatarImagePath))
+                        {
+                            <img src="@c.AvatarImagePath" alt="@c.AuthorName" width="40" height="40" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
+                        }
+                        else
+                        {
+                            @c.InitialLetter
+                        }
                     </div>
                     <div style="min-width:0; flex:1;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.3rem;">

@@ -100,7 +100,9 @@
                     data-search-text="@($"{user.UserName} {user.Email} {user.RoleBadgeText}".ToLowerInvariant())">
                     <td>
                         <div class="perm-user-cell">
-                            <span class="perm-avatar-chip" title="@user.AvatarLabel" aria-hidden="true">@user.AvatarIcon</span>
+                            <span class="perm-avatar-chip" title="@user.AvatarLabel" aria-hidden="true">
+                                <img src="@user.AvatarImagePath" alt="@user.AvatarLabel" width="38" height="38" loading="lazy" decoding="async" />
+                            </span>
                             <div>
                                 <div class="perm-user-name">
                                     <span>@user.UserName</span>
@@ -143,6 +145,7 @@
                                         data-user-name="@user.UserName"
                                         data-user-email="@user.Email"
                                         data-user-avatar="@user.AvatarIcon"
+                                        data-user-avatar-img="@user.AvatarImagePath"
                                         data-role-mode="@user.RoleMode"
                                         data-is-self="@(user.IsSelf ? "true" : "false")"
                                         data-is-full-admin="@(user.IsFullAdminRole ? "true" : "false")"
@@ -191,7 +194,9 @@
         <!-- Modal Üst Başlık -->
         <div class="perm-modal-header">
             <div class="perm-modal-user-meta">
-                <span id="permModalAvatar" class="perm-avatar-chip" aria-hidden="true">🧭</span>
+                <span id="permModalAvatar" class="perm-avatar-chip" aria-hidden="true">
+                    <img src="/images/avatars/seyyah.webp" alt="" width="38" height="38" decoding="async" />
+                </span>
                 <div>
                     <h2 id="permModalUserName" class="perm-modal-title">Kullanıcı Yetki Matrisi</h2>
                     <div id="permModalUserEmail" class="perm-modal-sub"></div>

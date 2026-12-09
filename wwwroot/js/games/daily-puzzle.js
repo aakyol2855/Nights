@@ -77,10 +77,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const resetPuzzle = () => {
+        if (solved) return;
         playedIds = [];
-        solved = false;
         submitting = false;
-        startTime = Date.now();
         if (seqEl) seqEl.textContent = 'Henüz kart seçilmedi';
         if (livePowerEl) livePowerEl.textContent = '0';
         if (pickCountEl) pickCountEl.textContent = `0 / ${maxPicks}`;
@@ -94,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const submitSolution = async () => {
         if (submitting) return;
         submitting = true;
-        const elapsedMs = Math.max(500, Date.now() - startTime);
+        const elapsedMs = Math.max(1000, Date.now() - startTime);
 
         try {
             const resp = await fetch('/Oyunhane/SolveDailyPuzzle', {

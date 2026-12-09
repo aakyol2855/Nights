@@ -538,6 +538,45 @@ public class MemoryService : IMemoryService
         return (pending, approved);
     }
 
+    /// <inheritdoc/>
+    public async Task<bool> IsApprovedImageAccessibleAsync(string fileName, CancellationToken ct = default)
+    {
+        var safeName = Path.GetFileName(fileName);
+        if (string.IsNullOrWhiteSpace(safeName) || safeName is "." or "..")
+            return false;
+
+        return await _context.Memories
+            .AsNoTracking()
+            .AnyAsync(m => !m.IsDeleted && m.IsApproved && m.ImageFileName == safeName, ct);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Dictionary<string, string>> GetAvatarPathsByUserIdsAsync(IEnumerable<string> userIds, CancellationToken ct = default)
+    {
+        var ids = userIds
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Select(id => id.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (ids.Count == 0)
+            return new Dictionary<string, string>(StringComparer.Ordinal);
+
+        var storedKeys = await _context.UserProfiles
+            .AsNoTracking()
+            .Where(p => ids.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, p => p.AvatarKey, ct);
+
+        var result = new Dictionary<string, string>(ids.Count, StringComparer.Ordinal);
+        foreach (var id in ids)
+        {
+            storedKeys.TryGetValue(id, out var key);
+            result[id] = ProfileService.ResolveAvatarInfo(key).ImagePath;
+        }
+
+        return result;
+    }
+
     private static string? NormalizeOptionalText(string? value, int maxLen)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;

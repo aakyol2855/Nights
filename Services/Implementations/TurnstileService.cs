@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Nights.Infrastructure.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Services.Implementations;
@@ -18,6 +19,7 @@ public class TurnstileService : ITurnstileService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly string? _siteKey;
     private readonly string? _secretKey;
+    private readonly string _allowedLanCidr;
     private readonly bool _isEnabled;
     private readonly ILogger<TurnstileService> _logger;
 
@@ -30,6 +32,7 @@ public class TurnstileService : ITurnstileService
         _httpClient = httpClient;
         _httpContextAccessor = httpContextAccessor;
         _logger = logger;
+        _allowedLanCidr = configuration["Security:AllowedLanCidr"] ?? IpAddressExtensions.DefaultAllowedLanCidr;
 
         _siteKey = FirstNonEmpty(
             configuration["Turnstile:SiteKey"],
@@ -56,12 +59,28 @@ public class TurnstileService : ITurnstileService
         if (!IsConfigured)
             return false;
 
-        var host = _httpContextAccessor.HttpContext?.Request.Host.Host;
-        if (string.IsNullOrWhiteSpace(host))
+        var httpContext = _httpContextAccessor.HttpContext;
+        if (httpContext == null)
             return false;
 
-        return host.Equals("aakyol.com.tr", StringComparison.OrdinalIgnoreCase) ||
-               host.Equals("www.aakyol.com.tr", StringComparison.OrdinalIgnoreCase);
+        // Cloudflare üzerinden gelen isteklerde (Host başlığı ne olursa olsun) veya üretim alan adında zorunlu kıl
+        if (httpContext.Request.Headers.ContainsKey("CF-Connecting-IP") ||
+            httpContext.Request.Headers.ContainsKey("Cf-Ray"))
+        {
+            return true;
+        }
+
+        var host = httpContext.Request.Host.Host;
+        if (!string.IsNullOrWhiteSpace(host) &&
+            (host.Equals("aakyol.com.tr", StringComparison.OrdinalIgnoreCase) ||
+             host.Equals("www.aakyol.com.tr", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        // Yalnızca doğrulanmış yerel makine / yapılandırılmış LAN / Tailscale IP erişimlerinde geliştirme kolaylığı için devre dışı bırak;
+        // dış ağdan sahte Host başlığıyla Turnstile atlatılmasını engelle.
+        return !httpContext.Connection.RemoteIpAddress.IsTailscaleOrLocalhost(_allowedLanCidr);
     }
 
     public async Task<bool> VerifyTokenAsync(string? token, string? remoteIp)

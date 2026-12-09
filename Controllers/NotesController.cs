@@ -164,6 +164,7 @@ public class NotesController : Controller
                 content = comment.Content,
                 avatarIcon = comment.AvatarIcon,
                 avatarBg = comment.AvatarBg,
+                avatarImagePath = comment.AvatarImagePath,
                 initialLetter = comment.InitialLetter,
                 createdAtTr = AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")
             }

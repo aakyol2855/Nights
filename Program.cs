@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -115,15 +117,40 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Events.OnValidatePrincipal = DivanPrincipalValidator.ValidateAsync;
 });
 
-// 2. Cloudflare Tunnel Gerçek Ziyaretçi IP & HTTPS Protokol Okuyucu (Forwarded Headers)
-// Cloudflare Tunnel / reverse proxy arkasında X-Forwarded-Proto: https bilgisinin
-// kesinlikle okunması ve Mixed Content / http:// URL oluşumunun engellenmesi için
-// KnownIPNetworks ve KnownProxies temizlenir; UseForwardedHeaders pipeline'da en üstte çalışır.
+builder.Services.Configure<CookieTempDataProviderOptions>(options =>
+{
+    options.Cookie.Name = ".Nights.TempData";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.IsEssential = true;
+});
+
+builder.Services.Configure<CookiePolicyOptions>(options =>
+{
+    options.MinimumSameSitePolicy = SameSiteMode.Lax;
+    options.HttpOnly = HttpOnlyPolicy.Always;
+    options.Secure = CookieSecurePolicy.SameAsRequest;
+});
+
+builder.Services.AddHsts(options =>
+{
+    options.MaxAge = TimeSpan.FromDays(365);
+    options.IncludeSubDomains = true;
+});
+
+// 2. Gerçek Ziyaretçi IP & HTTPS Protokol Okuyucu (SEC-03: Yalnızca yerel 127.0.0.1 / ::1 proxy güvenilirdir)
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
+    if (!options.KnownProxies.Contains(IPAddress.Loopback))
+    {
+        options.KnownProxies.Add(IPAddress.Loopback);
+    }
+    if (!options.KnownProxies.Contains(IPAddress.IPv6Loopback))
+    {
+        options.KnownProxies.Add(IPAddress.IPv6Loopback);
+    }
 });
 
 // 3. İş Servisleri (DI) & Cloudflare Turnstile HTTP İstemcisi
@@ -305,20 +332,22 @@ app.UseMiddleware<TailscaleAdminIpFilterMiddleware>();
 // Demo iframe içinden gelen kök-göreli CSS/JS/Form isteklerini UseStaticFiles'tan önce /live-demo/{slug}/ altına yönlendirir
 app.UseLiveDemoSubpathRouting();
 
-// 9. Strict Güvenlik Header'ları (CSP, Nosniff, Frame-Options, Permissions-Policy)
+// 9. Strict Güvenlik Header'ları (CSP, Nosniff, Frame-Options, Permissions-Policy, COOP/CORP)
 app.Use(async (context, next) =>
 {
     var isLiveDemoProxy = context.Request.Path.StartsWithSegments("/live-demo", StringComparison.OrdinalIgnoreCase);
 
-    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
-    context.Response.Headers.Append("X-Permitted-Cross-Domain-Policies", "none");
-    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-    context.Response.Headers.Append("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Permitted-Cross-Domain-Policies"] = "none";
+    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+    context.Response.Headers["Cross-Origin-Opener-Policy"] = "same-origin";
+    context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
 
     if (!isLiveDemoProxy)
     {
-        context.Response.Headers.Append("X-Frame-Options", "SAMEORIGIN");
-        context.Response.Headers.Append("Content-Security-Policy",
+        context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+        context.Response.Headers["Content-Security-Policy"] =
             "default-src 'self'; " +
             "connect-src 'self' ws: wss:; " +
             "base-uri 'self'; " +
@@ -326,10 +355,10 @@ app.Use(async (context, next) =>
             "frame-ancestors 'self'; " +
             "object-src 'none'; " +
             "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; " +
-            "frame-src 'self' https://challenges.cloudflare.com https:; " +
+            "frame-src 'self' https://challenges.cloudflare.com; " +
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "img-src 'self' data: https:; " +
-            "font-src 'self' data: https://fonts.gstatic.com;");
+            "font-src 'self' data: https://fonts.gstatic.com;";
     }
     await next();
 });
@@ -369,6 +398,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseRouting();
+app.UseCookiePolicy();
 app.UseRequestLocalization();
 app.UseRateLimiter();
 app.UseSession();

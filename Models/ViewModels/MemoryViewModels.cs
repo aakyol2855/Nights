@@ -7,6 +7,7 @@ public class MemoryListViewModel
 {
     public List<Memory> Memories { get; set; } = new();
     public Dictionary<int, List<MemoryComment>> CommentsByMemoryId { get; set; } = new();
+    public Dictionary<string, string> UserAvatarPaths { get; set; } = new();
     public List<int> AvailableYears { get; set; } = new();
     public List<string> AvailableLocations { get; set; } = new();
     public int? SelectedYear { get; set; }

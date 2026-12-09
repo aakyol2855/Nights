@@ -44,7 +44,7 @@ public static class DivanPermissions
             p.RequireRole(RoleSuperAdmin));
 
         options.AddPolicy(PolicyAdminPanel, p =>
-            p.RequireRole(RoleSuperAdmin, RoleAdmin));
+            p.RequireAssertion(ctx => Nights.Security.Permissions.HasPermission(ctx.User, Nights.Security.Permissions.Admin.Access)));
 
         options.AddPolicy(PolicyManageUsers, p =>
             p.RequireAssertion(ctx => HasAdminModuleAccess(ctx.User, CanManageUsers)));
@@ -68,20 +68,22 @@ public static class DivanPermissions
 
     public static bool HasAdminModuleAccess(ClaimsPrincipal? user, string permission)
     {
-        if (user?.Identity?.IsAuthenticated != true) return false;
-        if (user.IsInRole(RoleSuperAdmin)) return true;
-        return user.IsInRole(RoleAdmin) && user.HasClaim(ClaimType, permission);
+        if (!Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Admin.Access))
+            return false;
+
+        var mappedPermission = permission switch
+        {
+            CanManageUsers => Nights.Security.Permissions.Admin.UsersManage,
+            CanManageGamesAndSettings => Nights.Security.Permissions.Admin.Maintenance,
+            CanManageContent => Nights.Security.Permissions.Admin.Write,
+            CanAccessJournal => Nights.Security.Permissions.Notlar.Write,
+            _ => permission
+        };
+
+        return Nights.Security.Permissions.HasPermission(user, mappedPermission);
     }
 
     public static bool HasJournalAccess(ClaimsPrincipal? user)
-    {
-        if (user?.Identity?.IsAuthenticated != true) return false;
-        return user.IsInRole(RoleSuperAdmin) ||
-               user.IsInRole(RoleAdmin) ||
-               user.IsInRole(RoleJournalWriter) ||
-               user.IsInRole(RoleLegacyNoteContributor) ||
-               user.HasClaim(ClaimType, CanAccessJournal) ||
-               Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Notlar.Read) ||
-               Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Notlar.Write);
-    }
+        => Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Notlar.Read) ||
+           Nights.Security.Permissions.HasPermission(user, Nights.Security.Permissions.Notlar.Write);
 }

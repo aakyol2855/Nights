@@ -9,7 +9,7 @@ namespace Nights.Services.Implementations;
 
 public sealed partial class MaintenanceService : IMaintenanceService
 {
-    [GeneratedRegex(@"^divan-demo-[a-zA-Z0-9._-]{1,50}$")]
+    [GeneratedRegex(@"^divan-demo-[a-zA-Z0-9._-]{1,95}$")]
     private static partial Regex SafeDemoContainerNameRegex();
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _env;
@@ -101,19 +101,18 @@ public sealed partial class MaintenanceService : IMaintenanceService
 
     public async Task<int> CleanOrphanContainersAsync(string performedBy, CancellationToken ct = default)
     {
-        var before = await GetOrphanDemoContainersAsync(ct);
-        await _orchestrator.CleanupOrphanedContainersAsync(ct);
+        var cleaned = await _orchestrator.CleanupOrphanedContainersExceptActiveAsync(ct);
 
         await _auditLogService.LogAsync(
             category: "MaintenanceExecuted",
-            summary: $"Yetim Podman/Docker container temizliği çalıştırıldı. Temizlenen yetim container sayısı: {before.Count}.",
+            summary: $"Yetim Podman/Docker container temizliği çalıştırıldı. Temizlenen yetim container sayısı: {cleaned}.",
             targetEntityType: "Container",
             logLevel: "Information",
             username: performedBy,
             component: "MaintenanceService",
             ct: ct);
 
-        return before.Count;
+        return cleaned;
     }
 
     public async Task PurgeMemoryCacheAsync(string performedBy, CancellationToken ct = default)
@@ -323,8 +322,17 @@ public sealed partial class MaintenanceService : IMaintenanceService
         var (exitCode, _, stderr) = await RunCliAsync(cliArgs, TimeSpan.FromSeconds(20), ct);
         if (exitCode != 0)
         {
+            if (act is "stop" or "remove")
+            {
+                await _orchestrator.InvalidateSessionIfMatchesAsync(cleanName, $"AdminMaintenance:{act}", ct);
+            }
             var errMsg = string.IsNullOrWhiteSpace(stderr) ? "Konteyner komutu başarısız oldu." : ContainerCliHelper.SanitizeSensitiveOutput(stderr.Trim());
             return (false, $"'{cleanName}' işlemi başarısız: {errMsg}");
+        }
+
+        if (act is "stop" or "remove")
+        {
+            await _orchestrator.InvalidateSessionIfMatchesAsync(cleanName, $"AdminMaintenance:{act}", ct);
         }
 
         await _auditLogService.LogAsync(

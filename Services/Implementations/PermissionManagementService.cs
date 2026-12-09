@@ -132,7 +132,7 @@ public sealed class PermissionManagementService : IPermissionManagementService
                                  roles.Contains(DivanPermissions.RoleLegacyNoteContributor) ||
                                  legacyDivanClaims.Contains(DivanPermissions.CanAccessJournal);
 
-            var effective = ComputeEffectivePermissions(isFullAdmin, isLegacyWriter, grantedClaims, deniedClaims);
+            var effective = ComputeEffectivePermissions(isSuperAdmin, isFullAdmin, isLegacyWriter, grantedClaims, deniedClaims);
 
             var isLocked = user.LockoutEnd.HasValue && user.LockoutEnd.Value > nowUtc;
             var hasElevatedCustomPerm = !isFullAdmin && effective.Any(p => !Permissions.DefaultMemberPermissions.Contains(p));
@@ -238,14 +238,35 @@ public sealed class PermissionManagementService : IPermissionManagementService
         var isSelf = string.Equals(user.Id, actorUserId, StringComparison.Ordinal);
 
         var requestedAdminMode = string.Equals(input.RoleMode, "Admin", StringComparison.OrdinalIgnoreCase);
-        var requestedGrants = (input.GrantedPermissions ?? new List<string>())
-            .Where(p => !string.IsNullOrWhiteSpace(p) && Permissions.AllPermissions.Contains(p))
-            .ToHashSet(StringComparer.Ordinal);
+        var rawRequestedList = (input.GrantedPermissions ?? new List<string>())
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p.Trim())
+            .ToList();
 
-        // 1. Güvenlik Koruması: SuperAdmin hesabı koruması
+        if (rawRequestedList.Any(p => !Permissions.AllPermissions.Contains(p)))
+        {
+            return (false, "Geçersiz veya katalogda tanımlı olmayan izin kodu gönderildi.");
+        }
+
+        var requestedGrants = rawRequestedList.ToHashSet(StringComparer.Ordinal);
+
+        // 1. Güvenlik Koruması: SuperAdmin ve Admin rol atama/değiştirme koruması
         if (targetIsSuperAdmin && !actorIsSuperAdmin)
         {
             return (false, "Kurucu SuperAdmin hesabının yetkileri yalnızca SuperAdmin tarafından yönetilebilir.");
+        }
+
+        if (!actorIsSuperAdmin)
+        {
+            if (targetWasAdmin && !isSelf)
+            {
+                return (false, "Diğer yönetici (Admin) hesaplarının yetkileri yalnızca SuperAdmin tarafından değiştirilebilir.");
+            }
+
+            if (requestedAdminMode && !(isSelf && targetWasAdmin))
+            {
+                return (false, "Tam Yönetici (Admin) rolü yalnızca SuperAdmin tarafından atanabilir.");
+            }
         }
 
         // 2. Güvenlik Koruması: Kendi Kendini Kilitleme (Self-Lockout) Engeli
@@ -492,15 +513,28 @@ public sealed class PermissionManagementService : IPermissionManagementService
     }
 
     private static HashSet<string> ComputeEffectivePermissions(
+        bool isSuperAdmin,
         bool isFullAdmin,
         bool isLegacyWriter,
         HashSet<string> grantedClaims,
         HashSet<string> deniedClaims)
     {
         var effective = new HashSet<string>(StringComparer.Ordinal);
-        if (isFullAdmin)
+        if (isSuperAdmin)
         {
             effective.UnionWith(Permissions.AllPermissions);
+            return effective;
+        }
+
+        if (isFullAdmin)
+        {
+            foreach (var perm in Permissions.AllPermissions)
+            {
+                if (!deniedClaims.Contains(perm))
+                {
+                    effective.Add(perm);
+                }
+            }
             return effective;
         }
 

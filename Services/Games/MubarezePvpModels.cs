@@ -121,7 +121,9 @@ public sealed class PvpClientStateDto
     public int TurnRemainingSeconds { get; set; }
     public int TurnTimeoutSeconds { get; set; }
     public string MyUserName { get; set; } = string.Empty;
+    public string? MyAvatarImagePath { get; set; }
     public string OpponentUserName { get; set; } = string.Empty;
+    public string? OpponentAvatarImagePath { get; set; }
     public string? WinnerUserName { get; set; }
     public bool? DidIWin { get; set; }
     public bool IsDraw { get; set; }

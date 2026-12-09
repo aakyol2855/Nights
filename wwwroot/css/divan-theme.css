@@ -390,6 +390,8 @@ input, textarea, select {
 .divan-user-avatar {
     width: 36px;
     height: 36px;
+    padding: 0;
+    overflow: hidden;
     border-radius: 50%;
     border: 1px solid var(--gold-border);
     background: var(--bg-glass);
@@ -399,6 +401,27 @@ input, textarea, select {
     justify-content: center;
     cursor: pointer;
     transition: var(--transition-smooth);
+}
+.divan-user-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+.divan-nav-avatar-mini {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--gold-border);
+    display: inline-block;
+}
+.user-dropdown-avatar-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
 }
 .divan-user-avatar:hover {
     border-color: var(--gold-bright);
@@ -1811,6 +1834,8 @@ table tbody tr:hover td {
 .divan-profile-hero-avatar {
     width: 84px;
     height: 84px;
+    padding: 0;
+    overflow: hidden;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -2409,7 +2434,8 @@ table tbody tr:hover td {
 }
 
 .avatar-choice-badge img,
-.divan-modal-avatar-circle img {
+.divan-modal-avatar-circle img,
+.divan-profile-hero-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;

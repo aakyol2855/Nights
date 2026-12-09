@@ -23,4 +23,5 @@ public interface IArticleNoteService
         string? sourceAuthor, IFormFile? scanImage, bool isPublished, string performedBy, CancellationToken ct = default);
     Task<(bool Success, string Message)> DeleteAsync(int id, string performedBy, CancellationToken ct = default);
     Task<int> GetPublishedCountAsync(CancellationToken ct = default);
+    Task<bool> IsPublishedScanImageAccessibleAsync(string fileName, CancellationToken ct = default);
 }

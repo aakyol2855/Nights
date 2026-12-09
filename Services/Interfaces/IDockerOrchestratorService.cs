@@ -49,8 +49,12 @@ public interface IDockerOrchestratorService
     Task<bool> StopActiveDemoAsync(string reason = "ManualStop", CancellationToken ct = default);
     Task CleanupIdleDemoAsync(CancellationToken ct = default);
     Task CleanupOrphanedContainersAsync(CancellationToken ct = default);
+    Task<int> CleanupOrphanedContainersExceptActiveAsync(CancellationToken ct = default);
+    Task InvalidateSessionIfMatchesAsync(string containerNameOrId, string reason = "AdminMaintenance", CancellationToken ct = default);
 
     ActiveDemoSnapshot? GetActiveSessionBySlug(string slug);
     ActiveDemoSnapshot? GetCurrentActiveSession();
+    Task<ActiveDemoSnapshot?> GetVerifiedActiveSessionAsync(CancellationToken ct = default);
+    Task<ActiveDemoSnapshot?> GetVerifiedActiveSessionBySlugAsync(string slug, bool forceInspect = true, CancellationToken ct = default);
     void TouchActivity(string slug);
 }

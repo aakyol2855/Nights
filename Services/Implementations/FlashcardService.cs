@@ -136,19 +136,27 @@ public sealed class FlashcardService : IFlashcardService
         return await query.Select(f => f.Category).Distinct().OrderBy(c => c).ToListAsync(ct);
     }
 
+    private static readonly HashSet<string> AllowedProgressStatuses = new(StringComparer.Ordinal)
+    {
+        "Mastered",
+        "Hard",
+        "Unknown"
+    };
+
     public async Task<(bool Success, string Message, string Status, DateTime NextReviewUtc)> RecordProgressAsync(string userId, int flashcardId, string status, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(userId))
             return (false, "İlerlemenizi kaydetmek için giriş yapmalısınız.", "Unknown", DateTime.UtcNow);
 
-        var normalized = status switch
-        {
-            "Mastered" => "Mastered",
-            "Hard" => "Hard",
-            _ => "Unknown"
-        };
+        var cleanStatus = (status ?? string.Empty).Trim();
+        if (!AllowedProgressStatuses.Contains(cleanStatus))
+            return (false, "Geçersiz ilerleme durumu gönderildi.", "Unknown", DateTime.UtcNow);
 
-        var exists = await _context.Flashcards.AsNoTracking().AnyAsync(f => f.Id == flashcardId, ct);
+        var normalized = cleanStatus;
+
+        var exists = await _context.Flashcards
+            .AsNoTracking()
+            .AnyAsync(f => f.Id == flashcardId && f.Language != null && f.Language.IsActive, ct);
         if (!exists) return (false, "Kart bulunamadı.", normalized, DateTime.UtcNow);
 
         var now = DateTime.UtcNow;

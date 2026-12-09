@@ -13,6 +13,7 @@ public sealed class NoteCommentDisplayDto
     public DateTime CreatedAtUtc { get; init; }
     public string? AvatarIcon { get; init; }
     public string? AvatarBg { get; init; }
+    public string? AvatarImagePath { get; init; }
     public string InitialLetter => string.IsNullOrWhiteSpace(AuthorName) ? "?" : AuthorName.Trim()[..1].ToUpperInvariant();
     public string TargetTitle { get; init; } = string.Empty;
     public string TargetUrl { get; init; } = string.Empty;

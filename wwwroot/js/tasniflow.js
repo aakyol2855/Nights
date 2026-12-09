@@ -132,6 +132,7 @@
             this.el.searchInput?.addEventListener('input', (e) => {
                 this.state.searchQuery = e.target.value || '';
                 this.renderTasks();
+                this.initDragAndDrop();
             });
 
             // Yeni liste oluşturma
@@ -421,9 +422,12 @@
 
         selectList(listKey) {
             this.state.selectedListKey = String(listKey || 'all');
+            this.recalculateListCounts();
             this.renderLists();
             this.renderHeaderAndStats();
             this.renderTasks();
+            this.renderSidebars();
+            this.initDragAndDrop();
 
             this.postJson('/Tasniflow/SelectList', { listKey: this.state.selectedListKey }).catch(() => {});
         }
@@ -889,9 +893,9 @@
                     this.setFormMsg(this.el.avatarMsg, res.message || 'Kaldırılamadı.', 'error');
                     return;
                 }
-                this.state.avatarUrl = null;
+                this.state.avatarUrl = res.avatarUrl || null;
                 this.renderAvatarAndProfile();
-                this.renderAvatarPreview(null);
+                this.renderAvatarPreview(this.state.avatarUrl);
                 this.setFormMsg(this.el.avatarMsg, res.message || 'Profil resmi kaldırıldı.', 'success');
                 setTimeout(() => this.closeModal('tfAvatarModal'), 800);
             } catch {
@@ -973,10 +977,14 @@
             this.initDragAndDrop();
         }
 
+        isTaskCompleted(task) {
+            return Boolean(task && (task.completed || task.status === 'completed'));
+        }
+
         recalculateListCounts() {
             const counts = new Map();
             this.state.tasks.forEach((t) => {
-                if (t.listId && !t.completed) {
+                if (t.listId && !this.isTaskCompleted(t)) {
                     counts.set(t.listId, (counts.get(t.listId) || 0) + 1);
                 }
             });
@@ -1024,7 +1032,7 @@
         renderLists() {
             // Sabit filtre aktifliği ve sayıları
             const nonDailyCount = this.state.tasks.length;
-            const importantCount = this.state.tasks.filter((t) => t.isImportant && !t.completed).length;
+            const importantCount = this.state.tasks.filter((t) => Boolean(t.isImportant || t.isStarred) && !this.isTaskCompleted(t)).length;
             if (this.el.countAll) this.el.countAll.textContent = String(nonDailyCount);
             if (this.el.countImportant) this.el.countImportant.textContent = String(importantCount);
 
@@ -1113,13 +1121,19 @@
 
         /** Seçili görünüm (Tümü / Önemli / Özel liste) filtresi; arama içermez. */
         matchesListFilter(task) {
-            if (this.state.selectedListKey === 'important' && !task.isImportant) {
-                return false;
-            } else if (this.state.selectedListKey !== 'all' && this.state.selectedListKey !== 'important') {
-                const targetListId = parseInt(this.state.selectedListKey, 10);
-                if (!Number.isNaN(targetListId) && task.listId !== targetListId) {
-                    return false;
-                }
+            if (this.state.selectedListKey === 'all') {
+                return true;
+            }
+            if (this.state.selectedListKey === 'important') {
+                return Boolean(task.isImportant || task.isStarred);
+            }
+            if (this.state.selectedListKey === 'daily') {
+                return Boolean(task.isDaily);
+            }
+
+            const targetListId = parseInt(this.state.selectedListKey, 10);
+            if (!Number.isNaN(targetListId)) {
+                return task.listId != null && Number(task.listId) === targetListId;
             }
 
             return true;
@@ -1291,7 +1305,7 @@
             }
 
             // Biten Görevler (varsayılan kompakt: son 3 özet; başlığa tıklanınca tamamı)
-            const completed = this.state.tasks.filter((t) => t.completed && this.matchesListFilter(t)).slice().reverse();
+            const completed = this.state.tasks.filter((t) => this.isTaskCompleted(t) && this.matchesListFilter(t)).slice().reverse();
             if (this.el.completedSideCount) this.el.completedSideCount.textContent = String(completed.length);
 
             const expanded = this.state.completedExpanded;

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
 
 namespace Nights.Infrastructure.Security;
 
@@ -21,31 +22,36 @@ public static partial class ConnectionStringResolver
                 "ConnectionStrings:DefaultConnection yapılandırılmamış.");
         }
 
-        if (!DbPassPlaceholderRegex().IsMatch(rawConnectionString))
-        {
-            return rawConnectionString;
-        }
-
-        return DbPassPlaceholderRegex().Replace(rawConnectionString, match =>
-        {
-            var varName = match.Groups["name"].Value.ToUpperInvariant();
-            var value = Environment.GetEnvironmentVariable(varName);
-
-            // ${DBPASS} için yalnızca projeye özel NIGHTS_DBPASS opsiyonel önceliği desteklenir;
-            // başka projelerin kullandığı DB_PASSWORD değişkenine sessiz fallback yapılmaz.
-            if (string.IsNullOrEmpty(value) && varName == "DBPASS")
+        var resolved = !DbPassPlaceholderRegex().IsMatch(rawConnectionString)
+            ? rawConnectionString
+            : DbPassPlaceholderRegex().Replace(rawConnectionString, match =>
             {
-                value = Environment.GetEnvironmentVariable("NIGHTS_DBPASS");
-            }
+                var varName = match.Groups["name"].Value.ToUpperInvariant();
+                var value = Environment.GetEnvironmentVariable(varName);
 
-            if (string.IsNullOrEmpty(value))
-            {
-                throw new InvalidOperationException(
-                    $"Veritabanı bağlantı dizesindeki ${{{varName}}} yer tutucusu çözülemedi. " +
-                    $"Lütfen '{varName}' ortam değişkenini tanımlayarak uygulamayı başlatın (örn: export {varName}='...').");
-            }
+                // ${DBPASS} için yalnızca projeye özel NIGHTS_DBPASS opsiyonel önceliği desteklenir;
+                // başka projelerin kullandığı DB_PASSWORD değişkenine sessiz fallback yapılmaz.
+                if (string.IsNullOrEmpty(value) && varName == "DBPASS")
+                {
+                    value = Environment.GetEnvironmentVariable("NIGHTS_DBPASS");
+                }
 
-            return value;
-        });
+                if (string.IsNullOrEmpty(value))
+                {
+                    throw new InvalidOperationException(
+                        $"Veritabanı bağlantı dizesindeki ${{{varName}}} yer tutucusu çözülemedi. " +
+                        $"Lütfen '{varName}' ortam değişkenini tanımlayarak uygulamayı başlatın (örn: export {varName}='...').");
+                }
+
+                return value;
+            });
+
+        // SEC-15: Ana veritabanı bağlantısında TLS şifrelemesini (Encrypt=True; TrustServerCertificate=True) zorunlu kıl
+        var sqlBuilder = new SqlConnectionStringBuilder(resolved)
+        {
+            Encrypt = true,
+            TrustServerCertificate = true
+        };
+        return sqlBuilder.ConnectionString;
     }
 }

@@ -66,4 +66,6 @@ public interface IMemoryService
     Task<(bool Success, string Message)> DeleteCommentAsync(int commentId, string currentUserId, string currentUserName, bool isAdmin);
 
     Task<(int pendingCount, int approvedCount)> GetCountsAsync();
+    Task<bool> IsApprovedImageAccessibleAsync(string fileName, CancellationToken ct = default);
+    Task<Dictionary<string, string>> GetAvatarPathsByUserIdsAsync(IEnumerable<string> userIds, CancellationToken ct = default);
 }

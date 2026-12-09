@@ -29,16 +29,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         entries.forEach((entry) => {
+            const rankVal = entry.rank ?? 0;
+            const displayName = entry.displayName || entry.playerDisplayName || L.player;
+            const isGuest = Boolean(entry.isGuest ?? entry.isGuestSession);
+            const levelTitle = entry.level || entry.tierTitle || 'Ehliyetli';
+            const gamesPlayed = entry.gamesPlayed ?? entry.gamesRankedCount ?? 0;
+            const scoreVal = entry.score ?? entry.totalTierPoints ?? 0;
+
             const row = document.createElement('div');
             row.className = 'tier-row';
-            if (entry.rank === 1) row.classList.add('is-top-1');
-            else if (entry.rank === 2) row.classList.add('is-top-2');
-            else if (entry.rank === 3) row.classList.add('is-top-3');
+            if (rankVal === 1) row.classList.add('is-top-1');
+            else if (rankVal === 2) row.classList.add('is-top-2');
+            else if (rankVal === 3) row.classList.add('is-top-3');
             if (entry.isCurrentUser) row.classList.add('is-current-player');
 
             const badge = document.createElement('span');
             badge.className = 'tier-rank-badge';
-            badge.textContent = String(entry.rank);
+            badge.textContent = String(rankVal);
 
             const meta = document.createElement('div');
             meta.className = 'tier-player-meta';
@@ -46,10 +53,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const nameRow = document.createElement('div');
             nameRow.className = 'tier-player-name';
             const nameSpan = document.createElement('span');
-            nameSpan.textContent = entry.playerDisplayName || L.player;
+            nameSpan.textContent = displayName;
             nameRow.appendChild(nameSpan);
 
-            if (entry.isGuestSession) {
+            if (isGuest) {
                 const guestPill = document.createElement('span');
                 guestPill.className = 'guest-pill';
                 guestPill.textContent = L.guest;
@@ -61,9 +68,9 @@ document.addEventListener('DOMContentLoaded', () => {
             subRow.appendChild(document.createTextNode(L.rankTitle));
             const titleStrong = document.createElement('strong');
             titleStrong.style.color = 'var(--gold-bright)';
-            titleStrong.textContent = entry.tierTitle || 'Ehliyetli';
+            titleStrong.textContent = levelTitle;
             subRow.appendChild(titleStrong);
-            subRow.appendChild(document.createTextNode(` • ${entry.gamesRankedCount}${L.rankedSuffix}`));
+            subRow.appendChild(document.createTextNode(` • ${gamesPlayed}${L.rankedSuffix}`));
 
             meta.appendChild(nameRow);
             meta.appendChild(subRow);
@@ -72,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
             ptsBox.className = 'tier-points-box';
             const ptsVal = document.createElement('div');
             ptsVal.className = 'tier-points-val';
-            ptsVal.textContent = String(entry.totalTierPoints);
+            ptsVal.textContent = String(scoreVal);
             const ptsLbl = document.createElement('div');
             ptsLbl.className = 'tier-points-lbl';
             ptsLbl.textContent = L.tierPts;

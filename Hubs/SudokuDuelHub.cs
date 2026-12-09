@@ -7,11 +7,18 @@ namespace Nights.Hubs;
 
 public sealed class SudokuDuelHub : Hub
 {
+    private const int MaxActiveRooms = 200;
+    private const int MaxOnlineLobbyUsers = 2000;
+    private static readonly TimeSpan RoomIdleTimeout = TimeSpan.FromMinutes(30);
+
+    private sealed record OnlineLobbyUser(string ConnectionId, DateTime LastActivityUtc);
+
     private sealed class DuelPlayer
     {
         public string ConnectionId { get; set; } = string.Empty;
         public string? UserId { get; set; }
         public string Name { get; set; } = "Oyuncu";
+        public string? AvatarImagePath { get; set; }
         public int ProgressPercent { get; set; }
         public int Mistakes { get; set; }
     }
@@ -26,10 +33,11 @@ public sealed class SudokuDuelHub : Hub
         public int[] Solution { get; set; } = Array.Empty<int>();
         public bool IsStarted { get; set; }
         public bool IsFinished { get; set; }
+        public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
     }
 
     private static readonly ConcurrentDictionary<string, DuelRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly ConcurrentDictionary<string, string> OnlineUsers = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, OnlineLobbyUser> OnlineUsers = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly IDailySudokuService _sudokuService;
     private readonly IServiceScopeFactory _scopeFactory;
@@ -38,6 +46,46 @@ public sealed class SudokuDuelHub : Hub
     {
         _sudokuService = sudokuService;
         _scopeFactory = scopeFactory;
+    }
+
+    private static void PruneExpiredState()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var kv in Rooms)
+        {
+            if ((now - kv.Value.LastActivityUtc) > RoomIdleTimeout)
+            {
+                Rooms.TryRemove(kv.Key, out _);
+            }
+        }
+
+        foreach (var kv in OnlineUsers)
+        {
+            if ((now - kv.Value.LastActivityUtc) > RoomIdleTimeout)
+            {
+                OnlineUsers.TryRemove(kv.Key, out _);
+            }
+        }
+    }
+
+    private static bool TryGetActiveRoom(string? roomCode, out string normalizedCode, out DuelRoom room)
+    {
+        PruneExpiredState();
+        normalizedCode = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (Rooms.TryGetValue(normalizedCode, out var found) &&
+            (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        {
+            found.LastActivityUtc = DateTime.UtcNow;
+            room = found;
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(normalizedCode))
+        {
+            Rooms.TryRemove(normalizedCode, out _);
+        }
+        room = null!;
+        return false;
     }
 
     private string CurrentDisplayName()
@@ -49,24 +97,52 @@ public sealed class SudokuDuelHub : Hub
 
     public override Task OnConnectedAsync()
     {
-        var name = CurrentDisplayName();
-        OnlineUsers[name] = Context.ConnectionId;
+        PruneExpiredState();
+        if (OnlineUsers.Count < MaxOnlineLobbyUsers)
+        {
+            var name = CurrentDisplayName();
+            OnlineUsers[name] = new OnlineLobbyUser(Context.ConnectionId, DateTime.UtcNow);
+        }
         return base.OnConnectedAsync();
     }
 
     public override Task OnDisconnectedAsync(Exception? exception)
     {
         var name = CurrentDisplayName();
-        OnlineUsers.TryRemove(name, out _);
+        if (OnlineUsers.TryGetValue(name, out var entry) && entry.ConnectionId == Context.ConnectionId)
+        {
+            OnlineUsers.TryRemove(name, out _);
+        }
+        PruneExpiredState();
         return base.OnDisconnectedAsync(exception);
+    }
+
+    private async Task<string?> ResolveCallerAvatarPathAsync(string? userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+            return null;
+
+        using var scope = _scopeFactory.CreateScope();
+        var profileService = scope.ServiceProvider.GetRequiredService<IProfileService>();
+        var avatarKey = await profileService.GetUserAvatarKeyAsync(userId);
+        return profileService.GetAvatarInfo(avatarKey).ImagePath;
     }
 
     public async Task CreateRoom(string difficulty, string? inviteUsername = null)
     {
+        PruneExpiredState();
+        if (Rooms.Count >= MaxActiveRooms)
+        {
+            await Clients.Caller.SendAsync("DuelError", "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
+            return;
+        }
+
         var diff = difficulty is "easy" or "hard" ? difficulty : "medium";
         var code = $"SD-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
         var seed = Random.Shared.Next(10_000, 999_999);
         var (puzzle, solution) = _sudokuService.GenerateDeterministicSudoku(diff, seed);
+        var hostUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var hostAvatarPath = await ResolveCallerAvatarPathAsync(hostUserId);
 
         var room = new DuelRoom
         {
@@ -74,11 +150,13 @@ public sealed class SudokuDuelHub : Hub
             Difficulty = diff,
             Puzzle = puzzle,
             Solution = solution,
+            LastActivityUtc = DateTime.UtcNow,
             Host = new DuelPlayer
             {
                 ConnectionId = Context.ConnectionId,
-                UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
-                Name = CurrentDisplayName()
+                UserId = hostUserId,
+                Name = CurrentDisplayName(),
+                AvatarImagePath = hostAvatarPath
             }
         };
 
@@ -91,9 +169,10 @@ public sealed class SudokuDuelHub : Hub
             var cleanTarget = inviteUsername.Trim();
             if (cleanTarget.Contains('@')) cleanTarget = cleanTarget.Split('@')[0];
 
-            if (OnlineUsers.TryGetValue(cleanTarget, out var targetConn))
+            if (OnlineUsers.TryGetValue(cleanTarget, out var targetUser) &&
+                (DateTime.UtcNow - targetUser.LastActivityUtc) <= RoomIdleTimeout)
             {
-                await Clients.Client(targetConn).SendAsync("InviteReceived", new
+                await Clients.Client(targetUser.ConnectionId).SendAsync("InviteReceived", new
                 {
                     code,
                     fromName = room.Host.Name,
@@ -109,8 +188,7 @@ public sealed class SudokuDuelHub : Hub
 
     public async Task RespondInvite(string roomCode, bool accept)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room))
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
             await Clients.Caller.SendAsync("DuelError", "Oda bulunamadı veya süresi doldu.");
             return;
@@ -131,10 +209,9 @@ public sealed class SudokuDuelHub : Hub
 
     public async Task JoinRoom(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room))
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await Clients.Caller.SendAsync("DuelError", "Bu davet koduna ait bir oda bulunamadı.");
+            await Clients.Caller.SendAsync("DuelError", "Bu davet koduna ait bir oda bulunamadı veya süresi doldu.");
             return;
         }
 
@@ -144,14 +221,19 @@ public sealed class SudokuDuelHub : Hub
             return;
         }
 
+        var guestUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var guestAvatarPath = await ResolveCallerAvatarPathAsync(guestUserId);
+
         room.Guest = new DuelPlayer
         {
             ConnectionId = Context.ConnectionId,
-            UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
-            Name = CurrentDisplayName()
+            UserId = guestUserId,
+            Name = CurrentDisplayName(),
+            AvatarImagePath = guestAvatarPath
         };
         room.IsStarted = true;
         room.IsFinished = false;
+        room.LastActivityUtc = DateTime.UtcNow;
 
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
         await BroadcastMatchStartAsync(room);
@@ -159,18 +241,21 @@ public sealed class SudokuDuelHub : Hub
 
     public async Task UpdateProgress(string roomCode, int percent, int mistakes)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || !room.IsStarted || room.IsFinished) return;
+        if (!TryGetActiveRoom(roomCode, out var code, out var room) || !room.IsStarted || room.IsFinished) return;
+
+        var isHostCaller = room.Host.ConnectionId == Context.ConnectionId;
+        var isGuestCaller = room.Guest != null && room.Guest.ConnectionId == Context.ConnectionId;
+        if (!isHostCaller && !isGuestCaller) return;
 
         var safePercent = Math.Clamp(percent, 0, 100);
         var safeMistakes = Math.Clamp(mistakes, 0, 3);
 
-        if (room.Host.ConnectionId == Context.ConnectionId)
+        if (isHostCaller)
         {
             room.Host.ProgressPercent = safePercent;
             room.Host.Mistakes = safeMistakes;
         }
-        else if (room.Guest?.ConnectionId == Context.ConnectionId)
+        else if (room.Guest != null)
         {
             room.Guest.ProgressPercent = safePercent;
             room.Guest.Mistakes = safeMistakes;
@@ -185,11 +270,28 @@ public sealed class SudokuDuelHub : Hub
 
     public async Task ReportFinish(string roomCode, bool wonBySolve, int elapsedSeconds, int mistakes)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.IsFinished) return;
+        if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
 
-        room.IsFinished = true;
+        // SEC-12: Context.ConnectionId sahiplik kontrolü (yalnızca odadaki Host veya Guest maçı sonlandırabilir)
         var isHostCaller = room.Host.ConnectionId == Context.ConnectionId;
+        var isGuestCaller = room.Guest != null && room.Guest.ConnectionId == Context.ConnectionId;
+        if (!isHostCaller && !isGuestCaller)
+        {
+            await Clients.Caller.SendAsync("DuelError", "Bu odada maç sonlandırma yetkiniz bulunmuyor.");
+            return;
+        }
+
+        lock (room)
+        {
+            if (!room.IsStarted || room.IsFinished)
+            {
+                return;
+            }
+
+            room.IsFinished = true;
+            room.LastActivityUtc = DateTime.UtcNow;
+        }
+
         var winner = wonBySolve ? (isHostCaller ? room.Host : room.Guest) : (isHostCaller ? room.Guest : room.Host);
         var loser = winner == room.Host ? room.Guest : room.Host;
 
@@ -217,8 +319,11 @@ public sealed class SudokuDuelHub : Hub
 
     public async Task RequestRematch(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.Guest == null) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Guest == null) return;
+
+        var isHostCaller = room.Host.ConnectionId == Context.ConnectionId;
+        var isGuestCaller = room.Guest.ConnectionId == Context.ConnectionId;
+        if (!isHostCaller && !isGuestCaller) return;
 
         var seed = Random.Shared.Next(10_000, 999_999);
         var (puzzle, solution) = _sudokuService.GenerateDeterministicSudoku(room.Difficulty, seed);
@@ -240,8 +345,11 @@ public sealed class SudokuDuelHub : Hub
         {
             code = room.Code,
             difficulty = room.Difficulty,
+            hostConnectionId = room.Host.ConnectionId,
             hostName = room.Host.Name,
+            hostAvatarImagePath = room.Host.AvatarImagePath,
             guestName = room.Guest?.Name ?? "Rakip",
+            guestAvatarImagePath = room.Guest?.AvatarImagePath,
             puzzle = room.Puzzle,
             solution = room.Solution
         });

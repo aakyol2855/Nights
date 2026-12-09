@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -85,43 +86,66 @@ public static class DbSeeder
             }
         }
 
-        // ---- SuperAdmin Kullanıcı Seeding ----
-        const string adminEmail = "admin@nights.local";
-        const string adminPassword = "Admin123!*";
-
-        var adminUser = await userManager.FindByEmailAsync(adminEmail);
-        if (adminUser == null)
+        // ---- SuperAdmin Kullanıcı Seeding (SEC-01: Sabit parola yok; yalnızca sistemde hiç SuperAdmin yoksa çalışır) ----
+        var existingSuperAdmins = await userManager.GetUsersInRoleAsync("SuperAdmin");
+        if (existingSuperAdmins.Count == 0)
         {
-            adminUser = new IdentityUser
-            {
-                UserName = adminEmail,
-                Email = adminEmail,
-                EmailConfirmed = true
-            };
+            var envEmail = Environment.GetEnvironmentVariable("NIGHTS_BOOTSTRAP_ADMIN_EMAIL")?.Trim();
+            var envPassword = Environment.GetEnvironmentVariable("NIGHTS_BOOTSTRAP_ADMIN_PASSWORD");
 
-            var createResult = await userManager.CreateAsync(adminUser, adminPassword);
-            if (createResult.Succeeded)
+            var bootstrapEmail = !string.IsNullOrWhiteSpace(envEmail) ? envEmail : "admin@nights.local";
+            var existingBootstrapUser = await userManager.FindByEmailAsync(bootstrapEmail);
+
+            if (existingBootstrapUser != null)
             {
-                logger.LogInformation("[DbSeeder] SuperAdmin kullanıcısı oluşturuldu: {Email}", adminEmail);
-                await userManager.AddToRoleAsync(adminUser, "SuperAdmin");
-                await userManager.AddToRoleAsync(adminUser, "Admin");
+                await userManager.AddToRoleAsync(existingBootstrapUser, "SuperAdmin");
+                if (!await userManager.IsInRoleAsync(existingBootstrapUser, "Admin"))
+                {
+                    await userManager.AddToRoleAsync(existingBootstrapUser, "Admin");
+                }
+                logger.LogInformation("[DbSeeder] Sistemde SuperAdmin bulunmadığından mevcut '{Email}' hesabına SuperAdmin rolü atandı.", bootstrapEmail);
             }
             else
             {
-                logger.LogError("[DbSeeder] SuperAdmin kullanıcısı oluşturulamadı: {Errors}",
-                    string.Join(", ", createResult.Errors.Select(e => e.Description)));
-            }
-        }
-        else
-        {
-            if (!await userManager.IsInRoleAsync(adminUser, "SuperAdmin"))
-            {
-                await userManager.AddToRoleAsync(adminUser, "SuperAdmin");
-                logger.LogInformation("[DbSeeder] Mevcut admin kullanıcısına 'SuperAdmin' rolü atandı.");
-            }
-            if (!await userManager.IsInRoleAsync(adminUser, "Admin"))
-            {
-                await userManager.AddToRoleAsync(adminUser, "Admin");
+                var isGeneratedPassword = string.IsNullOrWhiteSpace(envPassword);
+                var bootstrapPassword = isGeneratedPassword
+                    ? GenerateCryptographicPassword(24)
+                    : envPassword!;
+
+                var bootstrapUser = new IdentityUser
+                {
+                    UserName = bootstrapEmail,
+                    Email = bootstrapEmail,
+                    EmailConfirmed = true
+                };
+
+                var createResult = await userManager.CreateAsync(bootstrapUser, bootstrapPassword);
+                if (createResult.Succeeded)
+                {
+                    await userManager.AddToRoleAsync(bootstrapUser, "SuperAdmin");
+                    await userManager.AddToRoleAsync(bootstrapUser, "Admin");
+
+                    if (isGeneratedPassword)
+                    {
+                        logger.LogWarning(
+                            "[DbSeeder] Sistemde hiç SuperAdmin bulunamadı ve NIGHTS_BOOTSTRAP_ADMIN_PASSWORD tanımlı değil. " +
+                            "Başlangıç SuperAdmin hesabı oluşturuldu -> E-posta: {Email} | Tek Seferlik Parola: {Password} " +
+                            "(Bu parola yalnızca bir kez yazdırılır; ilk girişte derhal değiştiriniz!)",
+                            bootstrapEmail,
+                            bootstrapPassword);
+                    }
+                    else
+                    {
+                        logger.LogInformation(
+                            "[DbSeeder] Başlangıç SuperAdmin hesabı ortam değişkenleri üzerinden oluşturuldu: {Email}",
+                            bootstrapEmail);
+                    }
+                }
+                else
+                {
+                    logger.LogError("[DbSeeder] Başlangıç SuperAdmin kullanıcısı oluşturulamadı: {Errors}",
+                        string.Join(", ", createResult.Errors.Select(e => e.Description)));
+                }
             }
         }
 
@@ -261,5 +285,34 @@ public static class DbSeeder
             await context.SaveChangesAsync();
             logger.LogInformation("[DbSeeder] 120 adet Türkçe Tabu kartı veritabanına eklendi.");
         }
+    }
+
+    private static string GenerateCryptographicPassword(int length = 24)
+    {
+        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        const string lower = "abcdefghijkmnopqrstuvwxyz";
+        const string digits = "23456789";
+        const string symbols = "!@#$%*-_+=?";
+        const string all = upper + lower + digits + symbols;
+
+        var chars = new char[Math.Max(length, 24)];
+        chars[0] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
+        chars[1] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
+        chars[2] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
+        chars[3] = symbols[RandomNumberGenerator.GetInt32(symbols.Length)];
+
+        for (var i = 4; i < chars.Length; i++)
+        {
+            chars[i] = all[RandomNumberGenerator.GetInt32(all.Length)];
+        }
+
+        // Fisher-Yates kriptografik karıştırma
+        for (var i = chars.Length - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (chars[i], chars[j]) = (chars[j], chars[i]);
+        }
+
+        return new string(chars);
     }
 }

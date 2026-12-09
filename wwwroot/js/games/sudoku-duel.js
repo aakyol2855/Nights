@@ -24,8 +24,10 @@
 
     const activeCodeEl = document.getElementById('activeDuelCode');
     const timerEl = document.getElementById('duelTimer');
+    const myAvatarEl = document.getElementById('myDuelAvatar');
     const myPercentEl = document.getElementById('myDuelPercent');
     const myMistakesEl = document.getElementById('myDuelMistakes');
+    const oppAvatarEl = document.getElementById('oppDuelAvatar');
     const oppNameEl = document.getElementById('oppDuelName');
     const oppPercentEl = document.getElementById('oppDuelPercent');
     const oppMistakesEl = document.getElementById('oppDuelMistakes');
@@ -83,6 +85,23 @@
         showNotice(data.message || 'Rakip daveti reddetti.', true);
     });
 
+    function renderDuelAvatar(containerEl, avatarPath, name) {
+        if (!containerEl) return;
+        containerEl.innerHTML = '';
+        if (avatarPath) {
+            const img = document.createElement('img');
+            img.src = avatarPath;
+            img.alt = name || '';
+            img.width = 34;
+            img.height = 34;
+            img.decoding = 'async';
+            containerEl.appendChild(img);
+        } else {
+            const clean = (name || '?').trim();
+            containerEl.textContent = clean ? clean.charAt(0).toUpperCase() : '?';
+        }
+    }
+
     connection.on('MatchStarted', (data) => {
         roomCode = data.code;
         puzzle = data.puzzle || [];
@@ -96,8 +115,15 @@
         matchActive = true;
 
         const myName = root.dataset.playerName || '';
-        const opp = data.hostName === myName ? data.guestName : data.hostName;
+        const isHost = data.hostConnectionId
+            ? data.hostConnectionId === connection.connectionId
+            : data.hostName === myName;
+        const opp = isHost ? data.guestName : data.hostName;
+        const myAv = isHost ? data.hostAvatarImagePath : data.guestAvatarImagePath;
+        const oppAv = isHost ? data.guestAvatarImagePath : data.hostAvatarImagePath;
         if (oppNameEl) oppNameEl.textContent = opp || 'Rakip';
+        renderDuelAvatar(myAvatarEl, myAv || root.dataset.playerAvatar || '', myName);
+        renderDuelAvatar(oppAvatarEl, oppAv || '', opp || 'Rakip');
         if (activeCodeEl) activeCodeEl.textContent = roomCode;
         if (myPercentEl) myPercentEl.textContent = '%0';
         if (myMistakesEl) myMistakesEl.textContent = '0/3';

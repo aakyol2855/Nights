@@ -11,6 +11,7 @@ public class ImageService : IImageService
     private readonly string _approvedPath;
     private readonly string _trashPath;
     private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    private static readonly string[] AllowedContentTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
     public ImageService(IWebHostEnvironment env)
     {
@@ -48,6 +49,10 @@ public class ImageService : IImageService
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!AllowedExtensions.Contains(extension))
             throw new InvalidOperationException("Yalnızca JPG, PNG ve WebP formatları desteklenmektedir.");
+
+        var rawContentType = (file.ContentType ?? string.Empty).Split(';', 2)[0].Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(rawContentType) || !AllowedContentTypes.Contains(rawContentType))
+            throw new InvalidOperationException("Geçersiz görsel MIME türü. Yalnızca image/jpeg, image/png ve image/webp kabul edilmektedir.");
 
         using var stream = file.OpenReadStream();
         if (!IsValidImageHeader(stream, extension))

@@ -142,8 +142,8 @@ public sealed class ProfileService : IProfileService
             .FirstOrDefaultAsync(ct);
 
         var todayTrt = _dailySudokuService.GetTodayTurkeyDate();
-        var calYear = year ?? todayTrt.Year;
-        var calMonth = month ?? todayTrt.Month;
+        var calYear = Math.Clamp(year ?? todayTrt.Year, 2024, 2100);
+        var calMonth = Math.Clamp(month ?? todayTrt.Month, 1, 12);
         var calendar = await _dailySudokuService.GetMonthlyCalendarAsync(userId, calYear, calMonth, ct);
         var streak = await _dailySudokuService.GetCurrentStreakAsync(userId, ct);
 

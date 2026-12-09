@@ -225,7 +225,16 @@
                             <div style="display: flex; justify-content: space-between; align-items: center; gap:0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
                                 <span style="display:inline-flex; align-items:center; gap:0.35rem; min-width:0;">
                                     <strong style="color: var(--gold-bright);">#@ds.Rank</strong>
-                                    <span class="daily-lb-avatar" style="background:@ds.AvatarBg; width:22px; height:22px; font-size:0.78rem;" aria-hidden="true">@ds.AvatarIcon</span>
+                                    <span class="daily-lb-avatar" style="background:@ds.AvatarBg; width:22px; height:22px; font-size:0.78rem; overflow:hidden;" aria-hidden="true">
+                                        @if (!string.IsNullOrEmpty(ds.AvatarImagePath))
+                                        {
+                                            <img src="@ds.AvatarImagePath" alt="@ds.PlayerName" width="22" height="22" loading="lazy" decoding="async" />
+                                        }
+                                        else
+                                        {
+                                            @(string.IsNullOrWhiteSpace(ds.PlayerName) ? "?" : ds.PlayerName.Trim()[..1].ToUpperInvariant())
+                                        }
+                                    </span>
                                     <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@ds.PlayerName</span>
                                 </span>
                                 <span style="white-space:nowrap; color:var(--text-white);">

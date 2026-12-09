@@ -364,8 +364,8 @@ public partial class NoteService : INoteService
         return rows.Select(c =>
         {
             AvatarCatalogItemDto? av = null;
-            if (!string.IsNullOrWhiteSpace(c.UserId) && avatars.TryGetValue(c.UserId, out var key))
-                av = ProfileService.ResolveAvatarInfo(key);
+            if (!string.IsNullOrWhiteSpace(c.UserId))
+                av = ProfileService.ResolveAvatarInfo(avatars.GetValueOrDefault(c.UserId));
 
             return new NoteCommentDisplayDto
             {
@@ -377,7 +377,8 @@ public partial class NoteService : INoteService
                 IsApproved = c.IsApproved,
                 CreatedAtUtc = c.CreatedAtUtc,
                 AvatarIcon = av?.Icon,
-                AvatarBg = av?.BgGradient
+                AvatarBg = av?.BgGradient,
+                AvatarImagePath = av?.ImagePath
             };
         }).ToList();
     }
@@ -448,7 +449,7 @@ public partial class NoteService : INoteService
                 .Where(p => p.UserId == userId)
                 .Select(p => p.AvatarKey)
                 .FirstOrDefaultAsync(ct);
-            if (!string.IsNullOrWhiteSpace(avKey)) av = ProfileService.ResolveAvatarInfo(avKey);
+            av = ProfileService.ResolveAvatarInfo(avKey);
         }
 
         var dto = new NoteCommentDisplayDto
@@ -461,7 +462,8 @@ public partial class NoteService : INoteService
             IsApproved = entity.IsApproved,
             CreatedAtUtc = entity.CreatedAtUtc,
             AvatarIcon = av?.Icon,
-            AvatarBg = av?.BgGradient
+            AvatarBg = av?.BgGradient,
+            AvatarImagePath = av?.ImagePath
         };
 
         var msg = isAdmin

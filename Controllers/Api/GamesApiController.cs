@@ -56,7 +56,17 @@ public class GamesApiController : ControllerBase
     [HttpGet("top-tier")]
     public async Task<IActionResult> GetGlobalTopTier(CancellationToken ct)
     {
-        var entries = await _scoreService.GetGlobalTopTierListAsync(User, HttpContext.Session, ct);
+        var rawEntries = await _scoreService.GetGlobalTopTierListAsync(User, HttpContext.Session, ct);
+        var entries = rawEntries.Select(e => new
+        {
+            rank = e.Rank,
+            displayName = e.PlayerDisplayName,
+            level = e.TierTitle,
+            score = e.TotalTierPoints,
+            gamesPlayed = e.GamesRankedCount,
+            isGuest = e.IsGuestSession
+        });
+
         return Ok(new
         {
             success = true,

@@ -7,6 +7,9 @@ namespace Nights.Hubs;
 
 public sealed class TabooHub : Hub
 {
+    private const int MaxActiveRooms = 200;
+    private static readonly TimeSpan RoomIdleTimeout = TimeSpan.FromMinutes(30);
+
     private sealed class TabooRoom
     {
         public string Code { get; init; } = string.Empty;
@@ -23,6 +26,7 @@ public sealed class TabooHub : Hub
         public List<TabooCardDto> Deck { get; set; } = new();
         public int CardIndex { get; set; }
         public bool TurnRunning { get; set; }
+        public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
     }
 
     private static readonly ConcurrentDictionary<string, TabooRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
@@ -33,8 +37,51 @@ public sealed class TabooHub : Hub
         _scopeFactory = scopeFactory;
     }
 
+    private static void PruneExpiredRooms()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var kv in Rooms)
+        {
+            if ((now - kv.Value.LastActivityUtc) > RoomIdleTimeout)
+            {
+                Rooms.TryRemove(kv.Key, out _);
+            }
+        }
+    }
+
+    private static bool TryGetActiveRoom(string? roomCode, out string normalizedCode, out TabooRoom room)
+    {
+        PruneExpiredRooms();
+        normalizedCode = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (Rooms.TryGetValue(normalizedCode, out var found) &&
+            (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        {
+            found.LastActivityUtc = DateTime.UtcNow;
+            room = found;
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(normalizedCode))
+        {
+            Rooms.TryRemove(normalizedCode, out _);
+        }
+        room = null!;
+        return false;
+    }
+
+    private bool IsRoomParticipant(TabooRoom room) =>
+        Context.ConnectionId == room.NarratorConnectionId ||
+        Context.ConnectionId == room.RefereeConnectionId;
+
     public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses)
     {
+        PruneExpiredRooms();
+        if (Rooms.Count >= MaxActiveRooms)
+        {
+            await Clients.Caller.SendAsync("TabooError", "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
+            return;
+        }
+
         using var scope = _scopeFactory.CreateScope();
         var tabooService = scope.ServiceProvider.GetRequiredService<ITabooService>();
         var deck = await tabooService.GetShuffledDeckAsync(100);
@@ -49,7 +96,8 @@ public sealed class TabooHub : Hub
             MaxPasses = Math.Clamp(maxPasses, 1, 5),
             PassesLeft = Math.Clamp(maxPasses, 1, 5),
             NarratorConnectionId = Context.ConnectionId,
-            Deck = deck
+            Deck = deck,
+            LastActivityUtc = DateTime.UtcNow
         };
 
         Rooms[code] = room;
@@ -59,10 +107,9 @@ public sealed class TabooHub : Hub
 
     public async Task JoinRoom(string roomCode, string role)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room))
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await Clients.Caller.SendAsync("TabooError", "Oda bulunamadı.");
+            await Clients.Caller.SendAsync("TabooError", "Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.");
             return;
         }
 
@@ -81,8 +128,7 @@ public sealed class TabooHub : Hub
 
     public async Task StartTurn(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room)) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
 
         room.TurnRunning = true;
         room.PassesLeft = room.MaxPasses;
@@ -91,8 +137,7 @@ public sealed class TabooHub : Hub
 
     public async Task SubmitAction(string roomCode, string action)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || !room.TurnRunning) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || !room.TurnRunning || !IsRoomParticipant(room)) return;
 
         var act = (action ?? string.Empty).Trim().ToLowerInvariant();
         if (act == "correct")
@@ -116,8 +161,7 @@ public sealed class TabooHub : Hub
 
     public async Task EndTurn(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room)) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
 
         room.TurnRunning = false;
         room.ActiveTeam = room.ActiveTeam == 1 ? 2 : 1;

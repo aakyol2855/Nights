@@ -1,5 +1,5 @@
 @model Nights.Models.ViewModels.ProjectDetailViewModel
-@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     ViewData["Title"] = Model.Project.Title + " - Canlı Demo & Rehber";
@@ -7,8 +7,10 @@
     ViewData["OgDescription"] = Model.Project.Summary;
     ViewData["OgType"] = "article";
     var isDockerDemo = Model.Project.IsDemoEnabled && !string.IsNullOrWhiteSpace(Model.Project.DockerImageName);
-    var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User);
-    var turnstileSiteKey = Configuration["Turnstile:SiteKey"] ?? Configuration["CloudflareTurnstile:SiteKey"] ?? string.Empty;
+    var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User) &&
+                  Nights.Security.Permissions.HasPermission(User, Nights.Security.Permissions.Admin.Access);
+    var turnstileSiteKey = TurnstileService.SiteKey;
+    var showTurnstile = !isAdmin && !string.IsNullOrWhiteSpace(turnstileSiteKey);
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var projectJsonLd = System.Text.Json.JsonSerializer.Serialize(new
     {
@@ -47,7 +49,7 @@
             }
             @if (isDockerDemo)
             {
-                <a id="demoOpenNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-divan-primary" style="display: none;">
+                <a id="demoOpenNewTabTopBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-divan-primary js-demo-open-new-tab" style="display: none;">
                     Yeni Sekmede Aç &nearr;
                 </a>
             }
@@ -85,7 +87,7 @@
                 <div style="display: flex; gap: 0.5rem;">
                     @if (isDockerDemo)
                     {
-                        <a id="demoOpenNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ottoman-outline" style="display: none; min-height: 28px; padding: 0.15rem 0.6rem; font-size: 0.78rem; align-items: center;">
+                        <a id="demoOpenNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ottoman-outline js-demo-open-new-tab" style="display: none; min-height: 28px; padding: 0.15rem 0.6rem; font-size: 0.78rem; align-items: center;">
                             @L["Detail_OpenNewTab"]
                         </a>
                         <button type="button" id="demoReloadBtn" class="btn-ottoman-outline" style="display: none; min-height: 28px; padding: 0.15rem 0.6rem; font-size: 0.78rem;">
@@ -125,7 +127,7 @@
                         <span class="badge-ottoman" style="font-size: 0.75rem;">@L["Detail_BadgeSleep"]</span>
                     </div>
 
-                    @if (!isAdmin)
+                    @if (showTurnstile)
                     {
                         <div style="margin-bottom: 1.35rem;">
                             <div class="cf-turnstile" data-sitekey="@turnstileSiteKey" data-theme="dark"></div>
@@ -230,7 +232,7 @@
 </div>
 
 @section Scripts {
-    @if (isDockerDemo && !isAdmin)
+    @if (isDockerDemo && showTurnstile)
     {
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     }

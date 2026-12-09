@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Nights.Services.Games;
 
@@ -35,6 +36,7 @@ public sealed class GameScoreSubmissionDto
 public sealed class GameLeaderboardEntryDto
 {
     public int Rank { get; set; }
+    [JsonIgnore]
     public string PlayerKey { get; set; } = string.Empty;
     public string PlayerDisplayName { get; set; } = string.Empty;
     public string Difficulty { get; set; } = string.Empty;
@@ -51,6 +53,7 @@ public sealed class GameLeaderboardEntryDto
 public sealed class GlobalTierEntryDto
 {
     public int Rank { get; set; }
+    [JsonIgnore]
     public string PlayerKey { get; set; } = string.Empty;
     public string PlayerDisplayName { get; set; } = string.Empty;
     public int TotalTierPoints { get; set; }

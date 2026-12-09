@@ -69,7 +69,17 @@
             </button>
             @if (Model.IsAuthenticated)
             {
-                <span class="badge-ottoman">✦ @L["Games_RegisteredPlayer"] @Model.SafeCurrentUserName (@L["Games_PermanentScore"])</span>
+                <span class="badge-ottoman" style="display: inline-flex; align-items: center; gap: 0.45rem;">
+                    @if (!string.IsNullOrWhiteSpace(Model.CurrentUserAvatarPath))
+                    {
+                        <img src="@Model.CurrentUserAvatarPath" alt="@Model.SafeCurrentUserName" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid var(--gold-bright);" />
+                    }
+                    else
+                    {
+                        <span>✦</span>
+                    }
+                    <span>@L["Games_RegisteredPlayer"] @Model.SafeCurrentUserName (@L["Games_PermanentScore"])</span>
+                </span>
             }
             else
             {
@@ -83,7 +93,8 @@
          data-game-slug="@Model.Game.Slug"
          data-default-difficulty="@firstDiff"
          data-is-authenticated="@(Model.IsAuthenticated ? "true" : "false")"
-         data-player-name="@Model.SafeCurrentUserName">
+         data-player-name="@Model.SafeCurrentUserName"
+         data-player-avatar="@(Model.CurrentUserAvatarPath ?? string.Empty)">
 
         <!-- SOL: Modüler İstemci Oyun Sahnesi -->
         <section class="divan-corner-box ottoman-frame sudoku-stage-card">

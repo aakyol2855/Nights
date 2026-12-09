@@ -8,15 +8,19 @@ namespace Nights.Infrastructure.Security;
 /// </summary>
 public static class IpAddressExtensions
 {
+    public const string DefaultAllowedLanCidr = "192.168.1.0/24";
+
     /// <summary>
-    /// IP adresinin Tailscale CGNAT ağına (100.64.0.0/10), Localhost'a
-    /// veya ev sunucusu özel yerel ağına (LAN RFC 1918) ait olup olmadığını doğrular.
+    /// SEC-03: IP adresinin yalnızca Tailscale CGNAT ağına (100.64.0.0/10),
+    /// Loopback'e (127.0.0.0/8, ::1) veya yapılandırmadan okunan yerel LAN alt ağına
+    /// (varsayılan 192.168.1.0/24) ait olup olmadığını doğrular.
+    /// Geniş 10.0.0.0/8 ve 172.16.0.0/12 (Podman/Docker container ağları) kabul edilmez.
     /// </summary>
-    public static bool IsTailscaleOrLocalhost(this IPAddress? ip)
+    public static bool IsTailscaleOrLocalhost(this IPAddress? ip, string? allowedLanCidr = DefaultAllowedLanCidr)
     {
         if (ip == null) return false;
 
-        // 1. IPv6 veya IPv4 Loopback (127.0.0.1, ::1)
+        // 1. IPv6 veya IPv4 Loopback (127.0.0.0/8, ::1)
         if (IPAddress.IsLoopback(ip)) return true;
 
         // 2. IPv6 ile haritalanmış IPv4 adresi kontrolü (::ffff:100.x.x.x vb.)
@@ -25,6 +29,7 @@ public static class IpAddressExtensions
             if (ip.IsIPv4MappedToIPv6)
             {
                 ip = ip.MapToIPv4();
+                if (IPAddress.IsLoopback(ip)) return true;
             }
             else
             {
@@ -35,17 +40,22 @@ public static class IpAddressExtensions
         var bytes = ip.GetAddressBytes();
         if (bytes.Length != 4) return false;
 
+        // IPv4 Loopback (127.0.0.0/8)
+        if (bytes[0] == 127)
+            return true;
+
         // 3. Tailscale CGNAT (100.64.0.0/10): İlk bayt 100, ikinci bayt 64-127 arası
         if (bytes[0] == 100 && (bytes[1] >= 64 && bytes[1] <= 127))
             return true;
 
-        // 4. Özel Ev Ağı (LAN / RFC 1918): Ev sunucusuna Wi-Fi / yerel ağdan bağlanan yönetici cihazlar
-        // 10.0.0.0/8
-        if (bytes[0] == 10) return true;
-        // 172.16.0.0/12
-        if (bytes[0] == 172 && (bytes[1] >= 16 && bytes[1] <= 31)) return true;
-        // 192.168.0.0/16
-        if (bytes[0] == 192 && bytes[1] == 168) return true;
+        // 4. Yapılandırmadan okunan yerel LAN alt ağı (örn. 192.168.1.0/24)
+        if (!string.IsNullOrWhiteSpace(allowedLanCidr) &&
+            IPNetwork.TryParse(allowedLanCidr.Trim(), out var lanNetwork) &&
+            lanNetwork.BaseAddress.AddressFamily == AddressFamily.InterNetwork &&
+            lanNetwork.Contains(ip))
+        {
+            return true;
+        }
 
         return false;
     }

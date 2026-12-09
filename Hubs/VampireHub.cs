@@ -8,11 +8,15 @@ namespace Nights.Hubs;
 
 public sealed class VampireHub : Hub
 {
+    private const int MaxActiveRooms = 200;
+    private static readonly TimeSpan RoomIdleTimeout = TimeSpan.FromMinutes(30);
+
     private sealed class VampirePlayer
     {
         public string ConnectionId { get; set; } = string.Empty;
         public string? UserId { get; set; }
         public string Name { get; set; } = "Oyuncu";
+        public string? AvatarImagePath { get; set; }
         public bool IsReady { get; set; }
         public bool IsAlive { get; set; } = true;
         public string RealRole { get; set; } = "Koylu"; // Vampir | Koylu | Doktor | Gozcu | Deli
@@ -31,6 +35,7 @@ public sealed class VampireHub : Hub
         public Dictionary<string, string> DayVotes { get; } = new(); // voterConnId -> targetConnId
         public List<string> Logs { get; } = new();
         public string? WinnerSide { get; set; }
+        public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
     }
 
     private static readonly ConcurrentDictionary<string, VampireRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
@@ -41,6 +46,38 @@ public sealed class VampireHub : Hub
         _scopeFactory = scopeFactory;
     }
 
+    private static void PruneExpiredRooms()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var kv in Rooms)
+        {
+            if ((now - kv.Value.LastActivityUtc) > RoomIdleTimeout)
+            {
+                Rooms.TryRemove(kv.Key, out _);
+            }
+        }
+    }
+
+    private static bool TryGetActiveRoom(string? roomCode, out string normalizedCode, out VampireRoom room)
+    {
+        PruneExpiredRooms();
+        normalizedCode = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (Rooms.TryGetValue(normalizedCode, out var found) &&
+            (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        {
+            found.LastActivityUtc = DateTime.UtcNow;
+            room = found;
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(normalizedCode))
+        {
+            Rooms.TryRemove(normalizedCode, out _);
+        }
+        room = null!;
+        return false;
+    }
+
     private string ResolveName(string? customName)
     {
         if (!string.IsNullOrWhiteSpace(customName)) return customName.Trim()[..Math.Min(customName.Trim().Length, 24)];
@@ -49,19 +86,39 @@ public sealed class VampireHub : Hub
         return $"Oyuncu-{Context.ConnectionId[..4]}";
     }
 
+    private async Task<string?> ResolveAvatarPathAsync(string? userId)
+    {
+        if (string.IsNullOrWhiteSpace(userId)) return null;
+        using var scope = _scopeFactory.CreateScope();
+        var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
+        var key = await prof.GetUserAvatarKeyAsync(userId);
+        return prof.GetAvatarInfo(key).ImagePath;
+    }
+
     public async Task CreateRoom(string? playerName = null)
     {
+        PruneExpiredRooms();
+        if (Rooms.Count >= MaxActiveRooms)
+        {
+            await Clients.Caller.SendAsync("VampireError", "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
+            return;
+        }
+
+        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var avatarPath = await ResolveAvatarPathAsync(userId);
         var code = $"VK-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
         var room = new VampireRoom
         {
             Code = code,
-            HostConnectionId = Context.ConnectionId
+            HostConnectionId = Context.ConnectionId,
+            LastActivityUtc = DateTime.UtcNow
         };
         room.Players.Add(new VampirePlayer
         {
             ConnectionId = Context.ConnectionId,
-            UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
+            UserId = userId,
             Name = ResolveName(playerName),
+            AvatarImagePath = avatarPath,
             IsReady = true
         });
         room.Logs.Add("Oda kuruldu. 4–12 oyuncu katıldığında oyun başlatılabilir.");
@@ -73,10 +130,9 @@ public sealed class VampireHub : Hub
 
     public async Task JoinRoom(string roomCode, string? playerName = null)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room))
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await Clients.Caller.SendAsync("VampireError", "Oda bulunamadı.");
+            await Clients.Caller.SendAsync("VampireError", "Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.");
             return;
         }
         if (room.Phase != "Lobby")
@@ -91,11 +147,14 @@ public sealed class VampireHub : Hub
         }
         if (!room.Players.Any(p => p.ConnectionId == Context.ConnectionId))
         {
+            var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var avatarPath = await ResolveAvatarPathAsync(userId);
             var p = new VampirePlayer
             {
                 ConnectionId = Context.ConnectionId,
-                UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
+                UserId = userId,
                 Name = ResolveName(playerName),
+                AvatarImagePath = avatarPath,
                 IsReady = false
             };
             room.Players.Add(p);
@@ -108,8 +167,7 @@ public sealed class VampireHub : Hub
 
     public async Task ToggleReady(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Lobby") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Lobby") return;
 
         var player = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
         if (player == null) return;
@@ -119,8 +177,7 @@ public sealed class VampireHub : Hub
 
     public async Task StartGame(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room)) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
 
         if (room.HostConnectionId != Context.ConnectionId)
         {
@@ -169,8 +226,7 @@ public sealed class VampireHub : Hub
 
     public async Task SubmitNightAction(string roomCode, string targetConnectionId)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Night") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Night") return;
 
         var actor = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId && p.IsAlive);
         var target = room.Players.FirstOrDefault(p => p.ConnectionId == targetConnectionId && p.IsAlive);
@@ -188,8 +244,7 @@ public sealed class VampireHub : Hub
 
     public async Task ResolveNight(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Night") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Night") return;
         if (room.HostConnectionId != Context.ConnectionId) return;
 
         string? vampireTargetId = null;
@@ -250,8 +305,7 @@ public sealed class VampireHub : Hub
 
     public async Task SendChat(string roomCode, string message)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room)) return;
+        if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
 
         var sender = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
         if (sender == null || (!sender.IsAlive && room.Phase != "Lobby")) return;
@@ -270,8 +324,7 @@ public sealed class VampireHub : Hub
 
     public async Task CastVote(string roomCode, string targetConnectionId)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Day") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Day") return;
 
         var voter = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId && p.IsAlive);
         var target = room.Players.FirstOrDefault(p => p.ConnectionId == targetConnectionId && p.IsAlive);
@@ -284,8 +337,7 @@ public sealed class VampireHub : Hub
 
     public async Task ResolveDayVote(string roomCode)
     {
-        var code = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (!Rooms.TryGetValue(code, out var room) || room.Phase != "Day") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Day") return;
         if (room.HostConnectionId != Context.ConnectionId) return;
 
         if (room.DayVotes.Count > 0)
@@ -367,6 +419,7 @@ public sealed class VampireHub : Hub
             {
                 connectionId = p.ConnectionId,
                 name = p.Name,
+                avatarImagePath = p.AvatarImagePath,
                 isReady = p.IsReady,
                 isAlive = p.IsAlive,
                 revealedRole = room.Phase == "Ended" || !p.IsAlive ? p.RealRole : null

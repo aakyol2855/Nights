@@ -76,9 +76,17 @@ public class UserService : IUserService
                         : "User";
 
             var effectivePerms = new HashSet<string>(StringComparer.Ordinal);
-            if (isAdmin)
+            if (isSuperAdmin)
             {
                 effectivePerms.UnionWith(Permissions.AllPermissions);
+            }
+            else if (isAdmin)
+            {
+                foreach (var perm in Permissions.AllPermissions)
+                {
+                    if (!explicitDeniedPerms.Contains(perm))
+                        effectivePerms.Add(perm);
+                }
             }
             else
             {
@@ -278,9 +286,17 @@ public class UserService : IUserService
         // Evrensel İzin Matrisi (Permissions.*) — Admin/SuperAdmin zaten tüm izinlere otomatik sahiptir
         if (model.HasPermissionMatrix && normalizedRole is not (DivanPermissions.RoleSuperAdmin or DivanPermissions.RoleAdmin))
         {
-            var selectedSet = (model.GrantedPermissions ?? [])
-                .Where(p => Permissions.AllPermissions.Contains(p))
-                .ToHashSet(StringComparer.Ordinal);
+            var rawSelected = (model.GrantedPermissions ?? [])
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p.Trim())
+                .ToList();
+
+            if (rawSelected.Any(p => !Permissions.AllPermissions.Contains(p)))
+            {
+                return (false, "Geçersiz veya katalogda tanımlı olmayan izin kodu gönderildi.");
+            }
+
+            var selectedSet = rawSelected.ToHashSet(StringComparer.Ordinal);
 
             // Seçilen varsayılan dışı izinleri Permission claim olarak ekle
             foreach (var perm in selectedSet)

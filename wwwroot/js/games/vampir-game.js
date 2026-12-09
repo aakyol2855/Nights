@@ -158,12 +158,19 @@
                         ${state.players.map((p) => {
                             const canNightAct = state.phase === 'Night' && me?.isAlive && p.isAlive && p.connectionId !== myId && (myRole === 'Vampir' || myRole === 'Doktor' || myRole === 'Gozcu');
                             const canVote = state.phase === 'Day' && me?.isAlive && p.isAlive && p.connectionId !== myId;
+                            const initial = esc(((p.name || 'O').trim().charAt(0) || 'O').toUpperCase());
+                            const safeAvatar = typeof p.avatarImagePath === 'string' && /^\/images\/avatars\/[a-z0-9_-]+\.webp$/i.test(p.avatarImagePath)
+                                ? p.avatarImagePath
+                                : '';
                             return `
                                 <div style="display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0.75rem; border-radius:8px; background:${p.isAlive ? 'rgba(255,255,255,0.04)' : 'rgba(239,68,68,0.12)'}; border:1px solid rgba(255,255,255,0.09); opacity:${p.isAlive ? '1' : '0.6'};">
-                                    <div>
-                                        <strong>${esc(p.name)}</strong> ${p.connectionId === state.hostConnectionId ? '👑' : ''}
-                                        <div style="font-size:0.75rem; color:var(--text-muted);">
-                                            ${state.phase === 'Lobby' ? (p.isReady ? '✅ Hazır' : '⏳ Bekliyor') : (p.isAlive ? '❤️ Hayatta' : `💀 Elendi (${esc(p.revealedRole || '?')})`)}
+                                    <div style="display:flex; align-items:center; gap:0.55rem;">
+                                        <span class="vk-player-avatar" data-avatar="${esc(safeAvatar)}" data-initial="${initial}" style="width:30px; height:30px; border-radius:50%; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid rgba(197,160,89,0.55); background:rgba(197,160,89,0.16); color:var(--gold-bright); font-weight:700; font-size:0.82rem;">${initial}</span>
+                                        <div>
+                                            <strong>${esc(p.name)}</strong> ${p.connectionId === state.hostConnectionId ? '👑' : ''}
+                                            <div style="font-size:0.75rem; color:var(--text-muted);">
+                                                ${state.phase === 'Lobby' ? (p.isReady ? '✅ Hazır' : '⏳ Bekliyor') : (p.isAlive ? '❤️ Hayatta' : `💀 Elendi (${esc(p.revealedRole || '?')})`)}
+                                            </div>
                                         </div>
                                     </div>
                                     ${canNightAct ? `<button type="button" class="btn-ottoman-outline vk-night-btn" data-target="${esc(p.connectionId)}" style="padding:0.3rem 0.65rem; font-size:0.78rem;">🎯 Seç</button>` : ''}
@@ -213,6 +220,22 @@
                 };
             }
         }
+
+        // Oyuncu karakter avatarlarını yükle (kayıtlı değilse baş harf fallback korunur)
+        document.querySelectorAll('.vk-player-avatar').forEach((holder) => {
+            const avatarUrl = holder.getAttribute('data-avatar');
+            if (!avatarUrl) return;
+            const img = new Image();
+            img.src = avatarUrl;
+            img.alt = '';
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.objectFit = 'cover';
+            img.onload = () => {
+                holder.textContent = '';
+                holder.appendChild(img);
+            };
+        });
 
         document.getElementById('vkReadyBtn')?.addEventListener('click', () => hub.invoke('ToggleReady', state.code).catch(() => {}));
         document.getElementById('vkStartBtn')?.addEventListener('click', () => hub.invoke('StartGame', state.code).catch(() => {}));

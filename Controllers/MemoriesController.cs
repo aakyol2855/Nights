@@ -71,6 +71,11 @@ public class MemoriesController : Controller
 
         var orderedMemories = filtered.OrderByDescending(m => m.MemoryDate ?? m.CreatedAt).ToList();
         var commentsMap = await _memoryService.GetCommentsByMemoryIdsAsync(orderedMemories.Select(m => m.Id));
+        var commentUserIds = commentsMap.Values
+            .SelectMany(list => list)
+            .Where(c => !string.IsNullOrWhiteSpace(c.UserId))
+            .Select(c => c.UserId!);
+        var userAvatarPaths = await _memoryService.GetAvatarPathsByUserIdsAsync(commentUserIds);
 
         ViewData["OgTitle"] = "Albüm-i Hâtıra & Ziyaretçi Defteri — DİVAN";
         ViewData["OgDescription"] = "DİVAN dijital arşivinden onaylanmış ziyaretçi anıları, fotoğraflar ve zaman çizelgesi.";
@@ -80,6 +85,7 @@ public class MemoriesController : Controller
         {
             Memories = orderedMemories,
             CommentsByMemoryId = commentsMap,
+            UserAvatarPaths = userAvatarPaths,
             AvailableYears = availableYears,
             AvailableLocations = availableLocations,
             SelectedYear = year,
@@ -223,6 +229,13 @@ public class MemoriesController : Controller
         var userName = User.Identity?.Name ?? "Üye";
 
         var (success, message, comment) = await _memoryService.AddCommentAsync(model.MemoryId, model.Content, userId, userName);
+        string? avatarImagePath = null;
+        if (comment != null && !string.IsNullOrWhiteSpace(comment.UserId))
+        {
+            var avatarMap = await _memoryService.GetAvatarPathsByUserIdsAsync([comment.UserId]);
+            avatarMap.TryGetValue(comment.UserId, out avatarImagePath);
+        }
+
         return Json(new
         {
             success,
@@ -232,6 +245,8 @@ public class MemoriesController : Controller
                 id = comment.Id,
                 memoryId = comment.MemoryId,
                 authorName = comment.AuthorName,
+                avatarImagePath,
+                initialLetter = string.IsNullOrWhiteSpace(comment.AuthorName) ? "?" : comment.AuthorName.Trim()[..1].ToUpperInvariant(),
                 content = comment.Content,
                 createdAt = AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")
             }
@@ -253,9 +268,17 @@ public class MemoriesController : Controller
 
     [HttpGet]
     [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Client)]
-    public IActionResult Image(string f)
+    public async Task<IActionResult> Image(string f, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(f)) return NotFound();
+
+        if (User.Identity?.IsAuthenticated == true && !Permissions.HasPermission(User, Permissions.Hatiralar.Show))
+            return Forbid();
+
+        var canModerate = User.Identity?.IsAuthenticated == true &&
+                          Permissions.HasPermission(User, Permissions.Hatiralar.Moderate);
+        if (!canModerate && !await _memoryService.IsApprovedImageAccessibleAsync(f, ct))
+            return NotFound();
 
         var image = _imageService.GetImageStream(f, isPending: false);
         if (image == null) return NotFound();

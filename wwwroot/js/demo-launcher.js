@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const errorBox = document.getElementById('demoErrorBox');
     const iframeContainer = document.getElementById('demoIframeContainer');
     const iframe = document.getElementById('liveDemoIframe');
-    const openNewTabBtn = document.getElementById('demoOpenNewTabBtn');
+    const openNewTabBtns = document.querySelectorAll('.js-demo-open-new-tab, #demoOpenNewTabBtn');
     const reloadBtn = document.getElementById('demoReloadBtn');
     const fullscreenBtn = document.getElementById('demoFullscreenBtn');
     const statusDot = document.getElementById('demoStatusDot');
@@ -141,10 +141,10 @@ document.addEventListener('DOMContentLoaded', () => {
             iframe.setAttribute('src', safeRelativeUrl);
         }
 
-        if (openNewTabBtn) {
-            openNewTabBtn.setAttribute('href', safeRelativeUrl);
-            openNewTabBtn.style.display = 'inline-flex';
-        }
+        openNewTabBtns.forEach((btn) => {
+            btn.setAttribute('href', safeRelativeUrl);
+            btn.style.display = 'inline-flex';
+        });
         if (reloadBtn) reloadBtn.style.display = 'inline-flex';
         if (fullscreenBtn) fullscreenBtn.style.display = 'inline-flex';
 
@@ -214,8 +214,9 @@ document.addEventListener('DOMContentLoaded', () => {
         launchBtn.addEventListener('click', async () => {
             clearError();
 
+            const hasTurnstileWidget = Boolean(stage.querySelector('.cf-turnstile'));
             const turnstileToken = getTurnstileToken();
-            if (!isAdmin && !turnstileToken) {
+            if (!isAdmin && hasTurnstileWidget && !turnstileToken) {
                 showError(L.turnstileReq);
                 return;
             }

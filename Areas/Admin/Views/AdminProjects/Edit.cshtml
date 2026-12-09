@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Projeyi ve Rehberleri Düzenle";
     var tutorials = ViewBag.Tutorials as List<Nights.Models.Entities.ProjectTutorial> ?? new();
+    var isSuperAdmin = User.IsInRole(Nights.Infrastructure.Security.DivanPermissions.RoleSuperAdmin);
 }
 
 <div style="max-width: 950px; margin: 0 auto;">
@@ -65,46 +66,55 @@
                 <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--gold-bright); margin: 0;">
                     🐳 Docker On-Demand Canlı Demo &amp; Container Yükleme
                 </h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
-                    Container'lar <code>--memory=256m --cpus=0.40 --read-only</code> sınırlarıyla başlatılır, YARP üzerinden <code>/live-demo/@(string.IsNullOrWhiteSpace(Model.Slug) ? "slug" : Model.Slug)/</code> adresinde sunulur ve 15 dk hareketsizlikte otomatik silinir.
-                </p>
+                @if (isSuperAdmin)
+                {
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+                        Container'lar <code>--memory=256m --cpus=0.40 --read-only</code> sınırlarıyla başlatılır, YARP üzerinden <code>/live-demo/@(string.IsNullOrWhiteSpace(Model.Slug) ? "slug" : Model.Slug)/</code> adresinde sunulur ve 15 dk hareketsizlikte otomatik silinir.
+                    </p>
 
-                <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
-                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
-                        <input asp-for="IsDemoEnabled" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
-                        <span>On-Demand Docker Demosunu Aktifleştir</span>
-                    </label>
-                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
-                        <input asp-for="UseSharedDemoNetwork" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
-                        <span>Ortak İzole Ağa Bağla (divan_demo_net)</span>
-                    </label>
-                </div>
-
-                <div class="divan-form-row-2">
-                    <div class="form-group">
-                        <label asp-for="DockerImageName" class="form-label">Docker İmaj Adı</label>
-                        <input asp-for="DockerImageName" class="form-control" placeholder="Örn: ditib-demo:latest" />
-                        <span style="font-size: 0.78rem; color: var(--text-muted);">.tar yüklerseniz imaj adı otomatik doldurulur.</span>
+                    <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
+                            <input asp-for="IsDemoEnabled" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
+                            <span>On-Demand Docker Demosunu Aktifleştir</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600;">
+                            <input asp-for="UseSharedDemoNetwork" type="checkbox" style="width: 18px; height: 18px; accent-color: var(--gold-primary);" />
+                            <span>Ortak İzole Ağa Bağla (divan_demo_net)</span>
+                        </label>
                     </div>
-                    <div class="form-group">
-                        <label asp-for="ContainerInternalPort" class="form-label">Container İçi Port</label>
-                        <input asp-for="ContainerInternalPort" type="number" class="form-control" min="1" max="65535" />
+
+                    <div class="divan-form-row-2">
+                        <div class="form-group">
+                            <label asp-for="DockerImageName" class="form-label">Docker İmaj Adı</label>
+                            <input asp-for="DockerImageName" class="form-control" placeholder="Örn: ditib-demo:latest" />
+                            <span style="font-size: 0.78rem; color: var(--text-muted);">.tar yüklerseniz imaj adı otomatik doldurulur.</span>
+                        </div>
+                        <div class="form-group">
+                            <label asp-for="ContainerInternalPort" class="form-label">Container İçi Port</label>
+                            <input asp-for="ContainerInternalPort" type="number" class="form-control" min="1" max="65535" />
+                        </div>
                     </div>
-                </div>
 
-                <div class="form-group">
-                    <label asp-for="DockerImageTarFile" class="form-label">Yeni Container İmaj Arşivi Yükle (.tar - Max 500MB)</label>
-                    <input asp-for="DockerImageTarFile" type="file" class="form-control" accept=".tar" />
-                    <span style="font-size: 0.78rem; color: var(--text-muted);">
-                        <code>docker save -o proje.tar proje-imaji:latest</code> ile alınan arşiv sunucuda otomatik <code>docker load -i</code> ile kaydedilir ve geçici dosya silinir.
-                    </span>
-                </div>
+                    <div class="form-group">
+                        <label asp-for="DockerImageTarFile" class="form-label">Yeni Container İmaj Arşivi Yükle (.tar - Max 500MB)</label>
+                        <input asp-for="DockerImageTarFile" type="file" class="form-control" accept=".tar" />
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">
+                            <code>docker save -o proje.tar proje-imaji:latest</code> ile alınan arşiv sunucuda otomatik <code>docker load -i</code> ile kaydedilir ve geçici dosya silinir.
+                        </span>
+                    </div>
 
-                <div class="form-group">
-                    <label asp-for="EnvironmentVariables" class="form-label">Ortam Değişkenleri (Her satıra bir KEY=VALUE)</label>
-                    <textarea asp-for="EnvironmentVariables" class="form-control" rows="4" style="font-family: monospace; font-size: 0.85rem;"
-                              placeholder="ASPNETCORE_ENVIRONMENT=Demo&#10;ConnectionStrings__DefaultConnection=Server=nights-mssql;Database=DemoDb;..."></textarea>
-                </div>
+                    <div class="form-group">
+                        <label asp-for="EnvironmentVariables" class="form-label">Ortam Değişkenleri (Her satıra bir KEY=VALUE)</label>
+                        <textarea asp-for="EnvironmentVariables" class="form-control" rows="4" style="font-family: monospace; font-size: 0.85rem;"
+                                  placeholder="ASPNETCORE_ENVIRONMENT=Demo&#10;ConnectionStrings__DefaultConnection=Server=nights-mssql;Database=DemoDb;..."></textarea>
+                    </div>
+                }
+                else
+                {
+                    <p style="font-size: 0.86rem; color: var(--gold-bright); margin: 0;">
+                        🔒 Güvenlik politikası gereği <code>.tar</code> container imajı yükleme ve Podman/Docker çalışma ayarları yalnızca <strong>SuperAdmin</strong> yetkisiyle değiştirilebilir. Mevcut container ayarları korunacaktır.
+                    </p>
+                }
 
                 <div class="form-group">
                     <label asp-for="MarkdownGuide" class="form-label">Genel Kullanım Rehberi / Test Kılavuzu (Markdown)</label>

@@ -16,8 +16,11 @@ namespace Nights.Services.Implementations;
 /// </summary>
 public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
 {
+    private static readonly byte[] StartupFallbackKdfKey = RandomNumberGenerator.GetBytes(32);
+
     private readonly IConfiguration _configuration;
     private readonly ILogger<DemoDatabaseProvisioner> _logger;
+    private readonly byte[] _demoKdfKey;
 
     [GeneratedRegex(@"^[a-z0-9_]{3,40}$")]
     private static partial Regex SafeDbCoreRegex();
@@ -33,6 +36,25 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
     {
         _configuration = configuration;
         _logger = logger;
+
+        // SEC-04: Demo parola türetiminde ana sa parolası ASLA kullanılmaz;
+        // NIGHTS_DEMO_KDF_SECRET tanımlıysa o kullanılır, değilse başlangıçta üretilen 256-bit kriptografik rastgele anahtar kullanılır.
+        var envKdfSecret = Environment.GetEnvironmentVariable("NIGHTS_DEMO_KDF_SECRET");
+        if (string.IsNullOrWhiteSpace(envKdfSecret))
+        {
+            envKdfSecret = _configuration["NIGHTS_DEMO_KDF_SECRET"];
+        }
+
+        if (!string.IsNullOrWhiteSpace(envKdfSecret))
+        {
+            _demoKdfKey = SHA256.HashData(Encoding.UTF8.GetBytes($"divan-demo-kdf-v2:{envKdfSecret.Trim()}"));
+        }
+        else
+        {
+            _demoKdfKey = StartupFallbackKdfKey;
+            _logger.LogInformation(
+                "[DemoDbProvisioner] NIGHTS_DEMO_KDF_SECRET ortam değişkeni tanımlı değil; başlangıçta üretilen rastgele 256-bit KDF anahtarı kullanılıyor.");
+        }
     }
 
     public static bool TryBuildSafeIdentifiers(string? rawSlug, out string databaseName, out string loginName)
@@ -58,7 +80,7 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
         return true;
     }
 
-    public async Task<DemoDatabaseProvisionResult> EnsureDemoDatabaseAsync(string slug, CancellationToken ct = default)
+    public async Task<DemoDatabaseProvisionResult> EnsureDemoDatabaseAsync(string slug, bool useSharedDemoNetwork = true, CancellationToken ct = default)
     {
         if (!TryBuildSafeIdentifiers(slug, out var dbName, out var loginName))
         {
@@ -70,6 +92,9 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
             };
         }
 
+        var createdNewDb = false;
+        var createdNewLogin = false;
+
         try
         {
             var adminConnStr = ConnectionStringResolver.Resolve(
@@ -77,13 +102,13 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
 
             var masterBuilder = new SqlConnectionStringBuilder(adminConnStr)
             {
-                InitialCatalog = "master"
+                InitialCatalog = "master",
+                Encrypt = true,
+                TrustServerCertificate = true
             };
 
-            // Demo kullanıcısı için ana sa parolasından ayrı, HMAC-SHA256 ile türetilmiş güçlü izole parola
-            var isolatedPassword = DeriveIsolatedDemoPassword(masterBuilder.Password, dbName);
-
-            var createdNew = false;
+            // SEC-04: Ana sa parolasından tamamen bağımsız, NIGHTS_DEMO_KDF_SECRET (veya rastgele başlangıç anahtarı) ile türetilmiş parola
+            var isolatedPassword = DeriveIsolatedDemoPassword(_demoKdfKey, dbName);
 
             await using (var conn = new SqlConnection(masterBuilder.ConnectionString))
             {
@@ -104,7 +129,7 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
                     await using var createDbCmd = conn.CreateCommand();
                     createDbCmd.CommandText = $"CREATE DATABASE [{dbName}];";
                     await createDbCmd.ExecuteNonQueryAsync(ct);
-                    createdNew = true;
+                    createdNewDb = true;
                     _logger.LogInformation("[DemoDbProvisioner] İlk seferlik demo veritabanı oluşturuldu: {DbName}", dbName);
                 }
 
@@ -117,17 +142,28 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
                     loginExists = Convert.ToInt32(await checkLoginCmd.ExecuteScalarAsync(ct)) > 0;
                 }
 
+                // Parola yalnızca alfanümerik + güvenli semboller içerir; yine de tek tırnak kaçışı uygulanır
+                var escapedPwd = isolatedPassword.Replace("'", "''");
                 if (!loginExists)
                 {
-                    // Parola yalnızca alfanümerik + güvenli semboller içerir; yine de tek tırnak kaçışı uygulanır
-                    var escapedPwd = isolatedPassword.Replace("'", "''");
                     await using var createLoginCmd = conn.CreateCommand();
                     createLoginCmd.CommandText =
                         $"CREATE LOGIN [{loginName}] WITH PASSWORD = N'{escapedPwd}', DEFAULT_DATABASE = [{dbName}], CHECK_EXPIRATION = OFF, CHECK_POLICY = OFF;";
                     await createLoginCmd.ExecuteNonQueryAsync(ct);
+                    createdNewLogin = true;
+                }
+                else
+                {
+                    // SEC-04: Mevcut login varsa KDF anahtarı (veya yeni oturum rastgele anahtarı) ile üretilen parolayı senkronize et
+                    await using var syncLoginCmd = conn.CreateCommand();
+                    syncLoginCmd.CommandText =
+                        $"ALTER LOGIN [{loginName}] WITH PASSWORD = N'{escapedPwd}', DEFAULT_DATABASE = [{dbName}], CHECK_EXPIRATION = OFF, CHECK_POLICY = OFF; ALTER LOGIN [{loginName}] ENABLE;";
+                    await syncLoginCmd.ExecuteNonQueryAsync(ct);
+                }
 
-                    // Başka veritabanlarının metadata görünürlüğünü kapat (NightsDb & diğer demolar gizli)
-                    await using var denyViewCmd = conn.CreateCommand();
+                // Başka veritabanlarının metadata görünürlüğünü her zaman kapat (NightsDb & diğer demolar gizli)
+                await using (var denyViewCmd = conn.CreateCommand())
+                {
                     denyViewCmd.CommandText = $"DENY VIEW ANY DATABASE TO [{loginName}];";
                     await denyViewCmd.ExecuteNonQueryAsync(ct);
                 }
@@ -136,7 +172,9 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
             // 3. Hedef Demo_{slug} veritabanı içinde yalnızca bu kullanıcıya db_owner yetkisi tanımla
             var targetAdminBuilder = new SqlConnectionStringBuilder(adminConnStr)
             {
-                InitialCatalog = dbName
+                InitialCatalog = dbName,
+                Encrypt = true,
+                TrustServerCertificate = true
             };
 
             await using (var targetConn = new SqlConnection(targetAdminBuilder.ConnectionString))
@@ -155,16 +193,32 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
                 {
                     await using var createUserCmd = targetConn.CreateCommand();
                     createUserCmd.CommandText =
-                        $"CREATE USER [{loginName}] FOR LOGIN [{loginName}]; ALTER ROLE [db_owner] ADD MEMBER [{loginName}];";
+                        $"CREATE USER [{loginName}] FOR LOGIN [{loginName}];";
                     await createUserCmd.ExecuteNonQueryAsync(ct);
+                }
+                else
+                {
+                    await using var remapUserCmd = targetConn.CreateCommand();
+                    remapUserCmd.CommandText =
+                        $"ALTER USER [{loginName}] WITH LOGIN = [{loginName}];";
+                    await remapUserCmd.ExecuteNonQueryAsync(ct);
+                }
+
+                await using (var ensureOwnerCmd = targetConn.CreateCommand())
+                {
+                    ensureOwnerCmd.CommandText = $"ALTER ROLE [db_owner] ADD MEMBER [{loginName}];";
+                    await ensureOwnerCmd.ExecuteNonQueryAsync(ct);
                 }
             }
 
             // 4. Konteynerin kullanacağı izole bağlantı dizesini SqlConnectionStringBuilder ile oluştur
+            var defaultSqlHost = useSharedDemoNetwork
+                ? "nights-mssql,1433"
+                : "host.containers.internal,1433";
             var configuredDemoSqlHost = _configuration["DemoOrchestrator:DemoSqlServerHost"]?.Trim();
             var containerSqlHost = !string.IsNullOrWhiteSpace(configuredDemoSqlHost) && SafeSqlHostRegex().IsMatch(configuredDemoSqlHost)
                 ? configuredDemoSqlHost
-                : "host.containers.internal,1433";
+                : defaultSqlHost;
 
             var containerConnBuilder = new SqlConnectionStringBuilder
             {
@@ -172,8 +226,8 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
                 InitialCatalog = dbName,
                 UserID = loginName,
                 Password = isolatedPassword,
+                Encrypt = true,
                 TrustServerCertificate = true,
-                Encrypt = false,
                 MultipleActiveResultSets = true,
                 ConnectTimeout = 30
             };
@@ -181,11 +235,13 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
             return new DemoDatabaseProvisionResult
             {
                 Success = true,
-                CreatedNew = createdNew,
+                CreatedNew = createdNewDb,
+                CreatedNewDatabase = createdNewDb,
+                CreatedNewLogin = createdNewLogin,
                 DatabaseName = dbName,
                 LoginName = loginName,
                 ContainerConnectionString = containerConnBuilder.ConnectionString,
-                Message = createdNew
+                Message = createdNewDb
                     ? $"Demo veritabanı ilk kez oluşturuldu ({dbName})."
                     : $"Mevcut demo veritabanı korundu ({dbName})."
             };
@@ -194,6 +250,12 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
         {
             _logger.LogError("[DemoDbProvisioner] Demo veritabanı hazırlanırken hata oluştu (Db={DbName}): {Err}",
                 dbName, ContainerCliHelper.SanitizeSensitiveOutput(ex.Message, 240));
+
+            if (createdNewDb || createdNewLogin)
+            {
+                await CleanupOrphanedDemoDatabaseAsync(slug, createdNewDb, createdNewLogin, CancellationToken.None);
+            }
+
             return new DemoDatabaseProvisionResult
             {
                 Success = false,
@@ -203,11 +265,59 @@ public sealed partial class DemoDatabaseProvisioner : IDemoDatabaseProvisioner
         }
     }
 
-    private static string DeriveIsolatedDemoPassword(string masterSecret, string dbName)
+    public async Task CleanupOrphanedDemoDatabaseAsync(string slug, bool dropDatabase, bool dropLogin, CancellationToken ct = default)
     {
-        var keyBytes = Encoding.UTF8.GetBytes($"divan-demo-iso-v1:{masterSecret}");
-        var dataBytes = Encoding.UTF8.GetBytes(dbName);
-        using var hmac = new HMACSHA256(keyBytes);
+        if ((!dropDatabase && !dropLogin) || !TryBuildSafeIdentifiers(slug, out var dbName, out var loginName))
+        {
+            return;
+        }
+
+        try
+        {
+            var adminConnStr = ConnectionStringResolver.Resolve(
+                _configuration.GetConnectionString("DefaultConnection"));
+
+            var masterBuilder = new SqlConnectionStringBuilder(adminConnStr)
+            {
+                InitialCatalog = "master",
+                Encrypt = true,
+                TrustServerCertificate = true
+            };
+
+            await using var conn = new SqlConnection(masterBuilder.ConnectionString);
+            await conn.OpenAsync(ct);
+
+            if (dropDatabase)
+            {
+                await using var dropDbCmd = conn.CreateCommand();
+                dropDbCmd.CommandText =
+                    $"IF DB_ID(@dbName) IS NOT NULL BEGIN ALTER DATABASE [{dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{dbName}]; END";
+                dropDbCmd.Parameters.AddWithValue("@dbName", dbName);
+                await dropDbCmd.ExecuteNonQueryAsync(ct);
+                _logger.LogWarning("[DemoDbProvisioner] Başarısız demo başlatma sonrası yetim veritabanı temizlendi: {DbName}", dbName);
+            }
+
+            if (dropLogin)
+            {
+                await using var dropLoginCmd = conn.CreateCommand();
+                dropLoginCmd.CommandText =
+                    $"IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = @loginName AND type = 'S') DROP LOGIN [{loginName}];";
+                dropLoginCmd.Parameters.AddWithValue("@loginName", loginName);
+                await dropLoginCmd.ExecuteNonQueryAsync(ct);
+                _logger.LogWarning("[DemoDbProvisioner] Başarısız demo başlatma sonrası yetim SQL login temizlendi: {LoginName}", loginName);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning("[DemoDbProvisioner] Yetim demo DB/login temizliği sırasında uyarı (Db={DbName}): {Err}",
+                dbName, ContainerCliHelper.SanitizeSensitiveOutput(ex.Message, 200));
+        }
+    }
+
+    private static string DeriveIsolatedDemoPassword(byte[] kdfKeyBytes, string dbName)
+    {
+        var dataBytes = Encoding.UTF8.GetBytes($"divan-demo-db:{dbName}");
+        using var hmac = new HMACSHA256(kdfKeyBytes);
         var hash = hmac.ComputeHash(dataBytes);
         // MSSQL güçlü parola politikasına uyumlu, ayraç/tırnak içermeyen 28 karakterlik parola
         var b64 = Convert.ToBase64String(hash)

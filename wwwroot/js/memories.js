@@ -407,7 +407,26 @@ document.addEventListener('DOMContentLoaded', () => {
         wrap.dataset.commentItem = String(comment.id);
         wrap.style.cssText = 'display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;';
 
+        const leftRow = document.createElement('div');
+        leftRow.style.cssText = 'display: flex; align-items: flex-start; gap: 0.45rem; min-width: 0; flex: 1;';
+
+        const avSpan = document.createElement('span');
+        avSpan.style.cssText = 'width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; color: #fff; background: linear-gradient(135deg,#1e3a5f,#0f172a); border: 1px solid var(--gold-border); flex-shrink: 0;';
+        if (comment.avatarImagePath) {
+            const img = document.createElement('img');
+            img.src = comment.avatarImagePath;
+            img.alt = comment.authorName || '';
+            img.width = 24;
+            img.height = 24;
+            img.decoding = 'async';
+            img.style.cssText = 'width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;';
+            avSpan.appendChild(img);
+        } else {
+            avSpan.textContent = comment.initialLetter || (comment.authorName ? comment.authorName.trim().charAt(0).toUpperCase() : '?');
+        }
+
         const body = document.createElement('div');
+        body.style.cssText = 'min-width: 0; flex: 1;';
         const strong = document.createElement('strong');
         strong.style.color = 'var(--gold-primary)';
         strong.textContent = comment.authorName;
@@ -424,6 +443,9 @@ document.addEventListener('DOMContentLoaded', () => {
         body.appendChild(timeSpan);
         body.appendChild(textDiv);
 
+        leftRow.appendChild(avSpan);
+        leftRow.appendChild(body);
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'btn-ottoman-outline';
@@ -435,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
         delBtn.textContent = '✕';
         bindCommentDelete(delBtn);
 
-        wrap.appendChild(body);
+        wrap.appendChild(leftRow);
         wrap.appendChild(delBtn);
         return wrap;
     };

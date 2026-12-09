@@ -1,7 +1,18 @@
+@using System.Security.Claims
 @using Nights.Security
 @inject Nights.Services.Interfaces.ISettingService SettingService
+@inject Nights.Services.Interfaces.IProfileService ProfileService
 @{
     var adminSettings = await SettingService.GetSettingsAsync();
+    var adminUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var adminAvatarKey = !string.IsNullOrWhiteSpace(adminUserId)
+        ? await ProfileService.GetUserAvatarKeyAsync(adminUserId)
+        : null;
+    var adminAvatarPath = !string.IsNullOrWhiteSpace(adminAvatarKey)
+        ? ProfileService.GetAvatarInfo(adminAvatarKey).ImagePath
+        : null;
+    var adminDisplayName = User.Identity?.Name ?? "Yönetici";
+    var adminInitial = (!string.IsNullOrWhiteSpace(adminDisplayName) ? adminDisplayName.Trim()[0].ToString() : "Y").ToUpperInvariant();
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
     var canAdminRead = Permissions.HasPermission(User, Permissions.Admin.Read);
@@ -161,7 +172,17 @@
                     <span class="admin-topbar-title">@ViewData["Title"]</span>
                 </div>
                 <div class="admin-topbar-user">
-                    <span>👤 <strong class="admin-topbar-username">@User.Identity?.Name</strong></span>
+                    <span style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                        @if (!string.IsNullOrWhiteSpace(adminAvatarPath))
+                        {
+                            <img src="@adminAvatarPath" alt="@adminDisplayName" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid var(--gold-bright);" />
+                        }
+                        else
+                        {
+                            <span style="width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--gold-border); background: rgba(197,160,89,0.16); color: var(--gold-bright); font-weight: 700; font-size: 0.8rem;">@adminInitial</span>
+                        }
+                        <strong class="admin-topbar-username">@adminDisplayName</strong>
+                    </span>
                 </div>
             </header>
 

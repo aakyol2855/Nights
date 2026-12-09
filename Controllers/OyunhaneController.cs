@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Nights.Models.ViewModels;
@@ -138,18 +140,35 @@ public class OyunhaneController : Controller
 
     [HttpPost("Oyunhane/SolveDailyPuzzle")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("game-score-policy")]
     public async Task<IActionResult> SolveDailyPuzzle([FromBody] SolveDailyPuzzleRequest request, CancellationToken ct)
     {
         if (request == null || request.PuzzleId <= 0)
             return BadRequest(new { success = false, message = "Geçersiz bulmaca verisi." });
 
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        var sessionSolveKey = $"Divan.DailyPuzzleSolved.{DateTime.UtcNow:yyyyMMdd}";
+        if (string.IsNullOrWhiteSpace(userId) && HttpContext.Session.GetString(sessionSolveKey) == "1")
+        {
+            return BadRequest(new
+            {
+                success = false,
+                isSolved = false,
+                message = "Bugünün günlük bulmacasından bu oturumda zaten puan aldınız."
+            });
+        }
+
         var playerName = User.Identity?.IsAuthenticated == true
             ? (User.Identity?.Name ?? "Üye")
             : (!string.IsNullOrWhiteSpace(request.GuestName) ? request.GuestName.Trim() : "Misafir");
 
         var (success, isSolved, message, finalPower) = await _dailyPuzzleService.SubmitSolutionAsync(
             request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), request.ElapsedMs, userId, playerName, ct);
+
+        if (success && isSolved && string.IsNullOrWhiteSpace(userId))
+        {
+            HttpContext.Session.SetString(sessionSolveKey, "1");
+        }
 
         var leaderboard = isSolved ? await _dailyPuzzleService.GetFastestSolversAsync(10, ct) : null;
         return Ok(new { success, isSolved, message, finalPower, leaderboard });
@@ -183,6 +202,16 @@ public class OyunhaneController : Controller
         var defaultDiff = module.Difficulties.FirstOrDefault()?.Key ?? "all";
         var initialBoard = await _scoreService.GetGameLeaderboardAsync(module.Slug, defaultDiff, User, HttpContext.Session, ct);
         var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        string? currentUserAvatarPath = null;
+        if (isAuthenticated)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrWhiteSpace(currentUserId))
+            {
+                var avatarKey = await _profileService.GetUserAvatarKeyAsync(currentUserId, ct);
+                currentUserAvatarPath = _profileService.GetAvatarInfo(avatarKey).ImagePath;
+            }
+        }
 
         var localizedJson = "{}";
         if (string.Equals(module.Slug, "mubareze", StringComparison.OrdinalIgnoreCase))
@@ -217,6 +246,7 @@ public class OyunhaneController : Controller
             InitialLeaderboard = initialBoard,
             IsAuthenticated = isAuthenticated,
             SafeCurrentUserName = isAuthenticated ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : string.Empty,
+            CurrentUserAvatarPath = currentUserAvatarPath,
             LocalizedStringsJson = localizedJson
         };
 
@@ -228,8 +258,8 @@ public class OyunhaneController : Controller
     {
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         var todayTr = _dailySudokuService.GetTodayTurkeyDate();
-        var targetYear = year ?? todayTr.Year;
-        var targetMonth = month ?? todayTr.Month;
+        var targetYear = Math.Clamp(year ?? todayTr.Year, 2024, 2100);
+        var targetMonth = Math.Clamp(month ?? todayTr.Month, 1, 12);
 
         var todayPuzzle = await _dailySudokuService.GetTodayPuzzleAsync(userId, ct);
         var calendar = !string.IsNullOrWhiteSpace(userId)
@@ -254,41 +284,80 @@ public class OyunhaneController : Controller
 
     public sealed class SubmitDailySudokuRequest
     {
-        public bool IsCompleted { get; set; }
-        public bool IsFailed { get; set; }
+        public int[]? Board { get; set; }
         public int ElapsedSeconds { get; set; }
-        public int MistakeCount { get; set; }
-        public int Score { get; set; }
     }
 
     [HttpPost("Oyunhane/SubmitDailySudoku")]
-    [Authorize]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("game-score-policy")]
     public async Task<IActionResult> SubmitDailySudoku([FromBody] SubmitDailySudokuRequest request, CancellationToken ct)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(userId) || request == null)
-            return BadRequest(new { success = false, message = "Geçersiz istek." });
+        if (request?.Board == null || request.Board.Length != 81)
+            return BadRequest(new { success = false, message = "Geçersiz Sudoku tahtası verisi." });
 
-        var (success, message) = await _dailySudokuService.SubmitTodayAttemptAsync(
-            userId, request.IsCompleted, request.IsFailed, request.ElapsedSeconds, request.MistakeCount, request.Score, ct);
+        var userId = User.Identity?.IsAuthenticated == true
+            ? User.FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
 
-        if (success)
+        var sessionSudokuKey = $"Divan.DailySudokuPlayed.{_dailySudokuService.GetTodayTurkeyDate():yyyyMMdd}";
+        if (string.IsNullOrWhiteSpace(userId) && HttpContext.Session.GetString(sessionSudokuKey) == "1")
+        {
+            return BadRequest(new { success = false, message = "Bugünün Günlük Sudoku hakkını bu oturumda zaten kullandınız." });
+        }
+
+        var result = await _dailySudokuService.SubmitTodayAttemptAsync(
+            userId, request.Board, request.ElapsedSeconds, ct);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { success = false, message = result.Message });
+        }
+
+        if (string.IsNullOrWhiteSpace(userId) && (result.IsCompleted || result.IsFailed))
+        {
+            HttpContext.Session.SetString(sessionSudokuKey, "1");
+        }
+
+        if (result.IsSavedPermanently && !string.IsNullOrWhiteSpace(userId))
         {
             await _profileService.EvaluateAndUnlockAchievementsAsync(userId, ct);
         }
 
-        var streak = await _dailySudokuService.GetCurrentStreakAsync(userId, ct);
+        var streak = !string.IsNullOrWhiteSpace(userId)
+            ? await _dailySudokuService.GetCurrentStreakAsync(userId, ct)
+            : 0;
         var leaderboard = await _dailySudokuService.GetTodayLeaderboardAsync(10, userId, ct);
-        return Ok(new { success, message, streak, leaderboard });
+        return Ok(new
+        {
+            success = result.Success,
+            message = result.Message,
+            isCompleted = result.IsCompleted,
+            isFailed = result.IsFailed,
+            mistakeCount = result.MistakeCount,
+            score = result.Score,
+            isSavedPermanently = result.IsSavedPermanently,
+            streak,
+            leaderboard
+        });
     }
 
     [HttpGet("Oyunhane/Sudoku1v1")]
-    public IActionResult SudokuDuel()
+    public async Task<IActionResult> SudokuDuel(CancellationToken ct = default)
     {
         var isAuth = User.Identity?.IsAuthenticated == true;
+        var userId = isAuth ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        string? playerAvatarPath = null;
+        if (isAuth && !string.IsNullOrWhiteSpace(userId))
+        {
+            var avatarKey = await _profileService.GetUserAvatarKeyAsync(userId, ct);
+            playerAvatarPath = _profileService.GetAvatarInfo(avatarKey).ImagePath;
+        }
+
         ViewBag.IsAuthenticated = isAuth;
         ViewBag.PlayerName = isAuth ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : "Misafir";
+        ViewBag.PlayerAvatarPath = playerAvatarPath;
         ViewData["Title"] = "Sudoku 1v1 Canlı Yarış — Oyunhane";
         ViewData["OgTitle"] = "Sudoku 1v1 Canlı Düello — DİVAN Oyunhane";
         ViewData["OgDescription"] = "Arkadaşını davet kodu veya kullanıcı adıyla davet et, aynı Sudoku tahtasında canlı yarış!";

@@ -49,7 +49,7 @@ public sealed class DailySudokuService : IDailySudokuService
         var diff = diffPool[Math.Abs(seed) % diffPool.Length];
         var diffLabel = diff switch { "easy" => "Kolay", "hard" => "Zor", _ => "Orta" };
 
-        var (puzzle, solution) = GenerateDeterministicSudoku(diff, seed);
+        var (puzzle, _) = GenerateDeterministicSudoku(diff, seed);
 
         DailySudokuAttempt? existing = null;
         if (!string.IsNullOrWhiteSpace(userId))
@@ -65,7 +65,6 @@ public sealed class DailySudokuService : IDailySudokuService
             Difficulty = diff,
             DifficultyLabel = diffLabel,
             Puzzle = puzzle,
-            Solution = solution,
             AlreadyPlayed = existing != null,
             IsCompleted = existing?.IsCompleted ?? false,
             IsFailed = existing?.IsFailed ?? false,
@@ -75,42 +74,128 @@ public sealed class DailySudokuService : IDailySudokuService
         };
     }
 
-    public async Task<(bool Success, string Message)> SubmitTodayAttemptAsync(
-        string userId, bool isCompleted, bool isFailed, int elapsedSeconds, int mistakeCount, int score, CancellationToken ct = default)
+    public async Task<DailySudokuSubmitResultDto> SubmitTodayAttemptAsync(
+        string? userId, int[] board, int elapsedSeconds, CancellationToken ct = default)
     {
-        if (string.IsNullOrWhiteSpace(userId))
-            return (false, "Günlük Sudoku sonucunu kaydetmek için giriş yapmalısınız.");
+        if (board == null || board.Length != 81 || board.Any(v => v is < 0 or > 9))
+        {
+            return new DailySudokuSubmitResultDto
+            {
+                Success = false,
+                Message = "Geçersiz Sudoku tahtası gönderildi (81 hücre gereklidir)."
+            };
+        }
 
         var today = GetTodayTurkeyDate();
+        var seed = today.Year * 10000 + today.Month * 100 + today.Day;
+        var diff = new[] { "easy", "medium", "hard" }[Math.Abs(seed) % 3];
+        var (puzzle, solution) = GenerateDeterministicSudoku(diff, seed);
+
+        // Sabit ipucu hücrelerinin değiştirilmediğini sunucu tarafında doğrula
+        for (int i = 0; i < 81; i++)
+        {
+            if (puzzle[i] != 0 && board[i] != puzzle[i])
+            {
+                return new DailySudokuSubmitResultDto
+                {
+                    Success = false,
+                    Message = "Sabit başlangıç hücreleri değiştirilemez."
+                };
+            }
+        }
+
+        // Gerçek çözümle karşılaştırarak hata sayısını ve tamamlanma durumunu sunucuda hesapla
+        int wrongOrEmptyCount = 0;
+        for (int i = 0; i < 81; i++)
+        {
+            if (puzzle[i] == 0 && board[i] != solution[i])
+            {
+                wrongOrEmptyCount++;
+            }
+        }
+
+        var safeElapsed = Math.Clamp(elapsedSeconds, 10, 14400);
+        var isCompleted = wrongOrEmptyCount == 0;
+        var isFailed = !isCompleted;
+        var baseScore = diff switch
+        {
+            "hard" => 1800,
+            "medium" => 1200,
+            _ => 800
+        };
+        var verifiedMistakes = Math.Min(3, wrongOrEmptyCount);
+        var verifiedScore = isCompleted
+            ? Math.Max(100, baseScore - (safeElapsed / 2) + 300)
+            : 0;
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return new DailySudokuSubmitResultDto
+            {
+                Success = true,
+                IsCompleted = isCompleted,
+                IsFailed = isFailed,
+                MistakeCount = wrongOrEmptyCount,
+                Score = verifiedScore,
+                IsSavedPermanently = false,
+                Message = isCompleted
+                    ? "Tebrikler! Bugünün Günlük Sudokusunu doğru çözdünüz. Serinizi kaydetmek için giriş yapabilirsiniz."
+                    : $"Çözüm doğrulanamadı ({wrongOrEmptyCount} hatalı veya boş hücre bulunuyor)."
+            };
+        }
+
         var alreadyExists = await _context.DailySudokuAttempts
             .AsNoTracking()
             .AnyAsync(a => a.UserId == userId && a.PuzzleDate == today, ct);
 
         if (alreadyExists)
-            return (false, "Bugünün Günlük Sudoku hakkınızı zaten kullandınız.");
-
-        var seed = today.Year * 10000 + today.Month * 100 + today.Day;
-        var diff = new[] { "easy", "medium", "hard" }[Math.Abs(seed) % 3];
+        {
+            return new DailySudokuSubmitResultDto
+            {
+                Success = false,
+                Message = "Bugünün Günlük Sudoku hakkınızı zaten kullandınız."
+            };
+        }
 
         var attempt = new DailySudokuAttempt
         {
             UserId = userId,
             PuzzleDate = today,
             Difficulty = diff,
-            IsCompleted = isCompleted && !isFailed,
+            IsCompleted = isCompleted,
             IsFailed = isFailed,
-            ElapsedSeconds = Math.Clamp(elapsedSeconds, 1, 14400),
-            MistakeCount = Math.Clamp(mistakeCount, 0, 3),
-            Score = isCompleted && !isFailed ? Math.Clamp(score, 0, 5000) : 0,
+            ElapsedSeconds = safeElapsed,
+            MistakeCount = verifiedMistakes,
+            Score = verifiedScore,
             PlayedAtUtc = DateTime.UtcNow
         };
 
         _context.DailySudokuAttempts.Add(attempt);
-        await _context.SaveChangesAsync(ct);
+        try
+        {
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            return new DailySudokuSubmitResultDto
+            {
+                Success = false,
+                Message = "Bugünün Günlük Sudoku hakkınızı zaten kullandınız."
+            };
+        }
 
-        return (true, attempt.IsCompleted
-            ? "Tebrikler! Bugünün Günlük Sudoku bulmacası takviminize işlendi."
-            : "Bugünün Günlük Sudoku hakkınız tamamlandı. Yarın yeni bulmacada görüşmek üzere!");
+        return new DailySudokuSubmitResultDto
+        {
+            Success = true,
+            IsCompleted = attempt.IsCompleted,
+            IsFailed = attempt.IsFailed,
+            MistakeCount = wrongOrEmptyCount,
+            Score = attempt.Score,
+            IsSavedPermanently = true,
+            Message = attempt.IsCompleted
+                ? "Tebrikler! Bugünün Günlük Sudoku bulmacası doğrulandı ve takviminize işlendi."
+                : $"Bugünün Günlük Sudoku deneme hakkınız tamamlandı ({wrongOrEmptyCount} hatalı/boş hücre). Yarın yeni bulmacada görüşmek üzere!"
+        };
     }
 
     public async Task<List<DailySudokuCalendarDayDto>> GetMonthlyCalendarAsync(string userId, int year, int month, CancellationToken ct = default)
@@ -236,6 +321,7 @@ public sealed class DailySudokuService : IDailySudokuService
                 PlayerName = safeName,
                 AvatarIcon = avatar.Icon,
                 AvatarBg = avatar.BgGradient,
+                AvatarImagePath = avatar.ImagePath,
                 Difficulty = att.Difficulty,
                 DifficultyLabel = diffLabel,
                 MistakeCount = att.MistakeCount,

@@ -222,6 +222,9 @@ public static class Permissions
     /// <summary>
     /// Kullanıcının belirtilen izne sahip olup olmadığını kontrol eder.
     /// Hem PermissionAuthorizationHandler hem de Razor View UI görünürlük kararları bu tek metodu kullanır.
+    /// Tasarım Kuralı:
+    /// - SuperAdmin kurucu hesabı kilitlenemez; tüm izinlere daima sahiptir.
+    /// - Açıkça tanımlanmış PermissionDeny claim'i, Admin rolü dahil tüm diğer izin kaynaklarından önce gelir.
     /// </summary>
     public static bool HasPermission(ClaimsPrincipal? user, string permission)
     {
@@ -231,19 +234,32 @@ public static class Permissions
         if (user?.Identity?.IsAuthenticated != true)
             return false;
 
-        // SuperAdmin ve Admin rolleri tüm Permissions.* yetkilerine otomatik sahiptir (kilitlenmez).
-        if (user.IsInRole(DivanPermissions.RoleSuperAdmin) || user.IsInRole(DivanPermissions.RoleAdmin))
+        // 1. Kurucu SuperAdmin rolü kilitlenemez; tüm Permissions.* yetkilerine daima sahiptir.
+        if (user.IsInRole(DivanPermissions.RoleSuperAdmin))
             return true;
 
-        // Açıkça reddedilmiş (revoked) bir izin varsa engelle
+        // 2. Açıkça reddedilmiş (PermissionDeny) bir izin varsa Admin rolünde dahi öncelikle engelle.
         if (user.HasClaim(DenyClaimType, permission))
             return false;
 
-        // Kullanıcıda doğrudan Permission claim'i tanımlıysa izin ver
+        // 3. Admin rolü (açıkça PermissionDeny ile kısıtlanmamış) tüm sistem izinlerine sahiptir.
+        if (user.IsInRole(DivanPermissions.RoleAdmin))
+            return true;
+
+        // 4. Kullanıcıda doğrudan Permission claim'i tanımlıysa izin ver.
         if (user.HasClaim(ClaimType, permission))
             return true;
 
-        // Geriye dönük uyumluluk: JournalWriter / NoteContributor veya divan_perm:CanAccessJournal
+        // 5. Geriye dönük uyumluluk: Eski divan_perm claim'leri ve JournalWriter / NoteContributor rolleri.
+        if (HasLegacyMappedPermission(user, permission))
+            return true;
+
+        // 6. Standart giriş yapmış üye varsayılan izinleri.
+        return DefaultMemberPermissions.Contains(permission);
+    }
+
+    private static bool HasLegacyMappedPermission(ClaimsPrincipal user, string permission)
+    {
         if (permission is Notlar.Read or Notlar.Write &&
             (user.IsInRole(DivanPermissions.RoleJournalWriter) ||
              user.IsInRole(DivanPermissions.RoleLegacyNoteContributor) ||
@@ -252,7 +268,24 @@ public static class Permissions
             return true;
         }
 
-        // Standart giriş yapmış üye varsayılan izinleri
-        return DefaultMemberPermissions.Contains(permission);
+        if (user.HasClaim(DivanPermissions.ClaimType, DivanPermissions.CanManageUsers) &&
+            permission is Admin.Access or Admin.Read or Admin.UsersManage)
+        {
+            return true;
+        }
+
+        if (user.HasClaim(DivanPermissions.ClaimType, DivanPermissions.CanManageGamesAndSettings) &&
+            permission is Admin.Access or Admin.Read or Admin.Maintenance or Oyunhane.Manage)
+        {
+            return true;
+        }
+
+        if (user.HasClaim(DivanPermissions.ClaimType, DivanPermissions.CanManageContent) &&
+            permission is Admin.Access or Admin.Read or Admin.Write or Hatiralar.Moderate or Sohbetler.Moderate or Projeler.Manage or DilKartlari.Manage)
+        {
+            return true;
+        }
+
+        return false;
     }
 }

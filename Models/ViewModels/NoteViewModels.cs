@@ -24,6 +24,7 @@ public class NoteCreateInputModel
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Not içeriği boş bırakılamaz.")]
+    [StringLength(100_000, MinimumLength = 1, ErrorMessage = "Not içeriği en fazla 100.000 karakter olabilir.")]
     public string Content { get; set; } = string.Empty;
 
     [StringLength(250)]
@@ -42,6 +43,7 @@ public class NoteEditInputModel
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Not içeriği boş bırakılamaz.")]
+    [StringLength(100_000, MinimumLength = 1, ErrorMessage = "Not içeriği en fazla 100.000 karakter olabilir.")]
     public string Content { get; set; } = string.Empty;
 
     [StringLength(250)]

@@ -15,7 +15,6 @@
     var monthName = monthDate.ToString("MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
     var firstDayOffset = ((int)monthDate.DayOfWeek + 6) % 7;
     var puzzleJson = JsonSerializer.Serialize(Model.Puzzle);
-    var solutionJson = JsonSerializer.Serialize(Model.Solution);
 }
 
 <link rel="stylesheet" href="~/css/games/oyunhane.css" asp-append-version="true" />
@@ -50,7 +49,6 @@
         <section class="divan-corner-box ottoman-frame sudoku-stage-card"
                  id="dailySudokuHost"
                  data-puzzle="@puzzleJson"
-                 data-solution="@solutionJson"
                  data-difficulty="@Model.Difficulty"
                  data-already-played="@(Model.AlreadyPlayed ? "true" : "false")"
                  data-is-completed="@(Model.IsCompleted ? "true" : "false")"
@@ -100,6 +98,12 @@
                 <div id="dailySudokuBoard" class="sudoku-board" style="margin:0 auto 1rem;"></div>
 
                 <div id="dailyNumpad" class="sudoku-numpad" style="display:flex; justify-content:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.85rem;"></div>
+
+                <div style="display:flex; justify-content:center; margin-bottom:0.65rem;">
+                    <button type="button" id="dailySubmitBoardBtn" class="btn-divan-primary" style="padding:0.6rem 1.45rem; cursor:pointer;">
+                        <span>✔ Çözümü Kontrol Et &amp; Gönder</span>
+                    </button>
+                </div>
 
                 <div id="dailyResultBanner" style="display:none; padding:1rem; border-radius:10px; text-align:center; margin-top:0.75rem;"></div>
             }
@@ -215,7 +219,9 @@
                                 <td><strong style="color:var(--gold-bright);">#@row.Rank</strong></td>
                                 <td>
                                     <div style="display:flex; align-items:center; gap:0.55rem;">
-                                        <span class="daily-lb-avatar" style="background:@row.AvatarBg;" aria-hidden="true">@row.AvatarIcon</span>
+                                        <span class="daily-lb-avatar" style="background:@row.AvatarBg; overflow:hidden;" aria-hidden="true">
+                                            <img src="@row.AvatarImagePath" alt="@row.PlayerName" width="28" height="28" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
+                                        </span>
                                         <span style="font-weight:600;">@row.PlayerName</span>
                                         @if (row.IsFlawless)
                                         {

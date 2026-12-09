@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isAuthenticated = hostEl.dataset.isAuthenticated === 'true';
     const currentPlayerDisplayName = hostEl.dataset.playerName || '';
+    const currentPlayerAvatarPath = hostEl.dataset.playerAvatar || '';
 
     let I18N = {};
     try {
@@ -780,19 +781,41 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
-    const renderCommanderBox = (box, title, totalPower, gems, handCount, deckCount, graveCount, passed, isPlayer, isActiveTurn) => {
+    const renderCommanderBox = (box, title, totalPower, gems, handCount, deckCount, graveCount, passed, isPlayer, isActiveTurn, avatarPath = '') => {
         box.textContent = '';
         box.classList.toggle('is-active-turn', isActiveTurn);
 
         const head = document.createElement('div');
         head.className = 'mub-cmd-head';
+        const nameGroup = document.createElement('span');
+        nameGroup.style.cssText = 'display:inline-flex; align-items:center; gap:0.45rem; min-width:0;';
+
+        const avatarWrap = document.createElement('span');
+        avatarWrap.style.cssText = 'width:26px; height:26px; border-radius:50%; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid rgba(197,160,89,0.55); background:rgba(197,160,89,0.16); color:var(--gold-bright); font-weight:700; font-size:0.75rem;';
+        const initialChar = ((String(title || 'M').trim().charAt(0)) || 'M').toUpperCase();
+        avatarWrap.textContent = initialChar;
+
+        if (typeof avatarPath === 'string' && /^\/images\/avatars\/[a-z0-9_-]+\.webp$/i.test(avatarPath)) {
+            const img = document.createElement('img');
+            img.src = avatarPath;
+            img.alt = '';
+            img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+            img.addEventListener('load', () => {
+                avatarWrap.textContent = '';
+                avatarWrap.appendChild(img);
+            });
+        }
+
         const nameSpan = document.createElement('span');
         nameSpan.className = 'mub-cmd-name';
         nameSpan.textContent = title;
+        nameGroup.appendChild(avatarWrap);
+        nameGroup.appendChild(nameSpan);
+
         const pwrSpan = document.createElement('span');
         pwrSpan.className = 'mub-total-power';
         pwrSpan.textContent = String(totalPower);
-        head.appendChild(nameSpan);
+        head.appendChild(nameGroup);
         head.appendChild(pwrSpan);
 
         const gemsRow = document.createElement('div');
@@ -1497,11 +1520,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const playerLabel = currentPlayerDisplayName || t('Mubareze_Title', 'Mübareze');
         renderCommanderBox(oppCmdBox, `AI (${diffCfg.label})`, aiTotal,
-            state.ai.gems, state.ai.hand.length, state.ai.deck.length, state.ai.graveyard.length, state.ai.passed, false, !state.isMatchOver && state.phase === 'playing' && state.turn === 'ai');
+            state.ai.gems, state.ai.hand.length, state.ai.deck.length, state.ai.graveyard.length, state.ai.passed, false, !state.isMatchOver && state.phase === 'playing' && state.turn === 'ai', '');
         renderWeatherBox(state.weather);
         renderBattleLog(state.battleLog);
         renderCommanderBox(playerCmdBox, playerLabel, plTotal,
-            state.player.gems, state.player.hand.length, state.player.deck.length, state.player.graveyard.length, state.player.passed, true, !state.isMatchOver && state.phase === 'playing' && state.turn === 'player');
+            state.player.gems, state.player.hand.length, state.player.deck.length, state.player.graveyard.length, state.player.passed, true, !state.isMatchOver && state.phase === 'playing' && state.turn === 'player', currentPlayerAvatarPath);
         renderMobileHud(`AI (${diffCfg.label})`, aiTotal, state.ai.gems, state.ai.passed, playerLabel, plTotal, state.player.gems, state.player.passed, state.round);
 
         // 6 Savaş Şeridi
@@ -2164,11 +2187,11 @@ document.addEventListener('DOMContentLoaded', () => {
         syncNizamAndPassButtons(canAct, pvpState.myNizamActive, pvpState.myNizamUsedThisRound);
 
         renderCommanderBox(oppCmdBox, pvpState.opponentUserName, oppTotal,
-            pvpState.opponentGems, pvpState.opponentHandCount, pvpState.opponentDeckCount, pvpState.opponentGraveyardCount, pvpState.opponentPassed, false, !isOver && !pvpState.isMyTurn);
+            pvpState.opponentGems, pvpState.opponentHandCount, pvpState.opponentDeckCount, pvpState.opponentGraveyardCount, pvpState.opponentPassed, false, !isOver && !pvpState.isMyTurn, pvpState.opponentAvatarImagePath || '');
         renderWeatherBox(pvpState.weather);
         renderBattleLog(pvpState.battleLog);
         renderCommanderBox(playerCmdBox, pvpState.myUserName, myTotal,
-            pvpState.myGems, pvpState.myHand.length, pvpState.myDeckCount, pvpState.myGraveyard.length, pvpState.myPassed, true, !isOver && pvpState.isMyTurn);
+            pvpState.myGems, pvpState.myHand.length, pvpState.myDeckCount, pvpState.myGraveyard.length, pvpState.myPassed, true, !isOver && pvpState.isMyTurn, pvpState.myAvatarImagePath || currentPlayerAvatarPath);
         renderMobileHud(pvpState.opponentUserName, oppTotal, pvpState.opponentGems, pvpState.opponentPassed,
             pvpState.myUserName, myTotal, pvpState.myGems, pvpState.myPassed, pvpState.currentRound);
 

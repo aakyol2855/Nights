@@ -229,6 +229,17 @@ public sealed partial class ArticleNoteService : IArticleNoteService
     public Task<int> GetPublishedCountAsync(CancellationToken ct = default)
         => _context.ArticleNotes.AsNoTracking().CountAsync(a => a.IsPublished, ct);
 
+    public async Task<bool> IsPublishedScanImageAccessibleAsync(string fileName, CancellationToken ct = default)
+    {
+        var safeName = Path.GetFileName(fileName);
+        if (string.IsNullOrWhiteSpace(safeName) || safeName is "." or "..")
+            return false;
+
+        return await _context.ArticleNotes
+            .AsNoTracking()
+            .AnyAsync(a => !a.IsDeleted && a.IsPublished && a.OptionalScanImagePath == safeName, ct);
+    }
+
     private static string GenerateSlug(string input)
     {
         var s = input.Trim().ToLowerInvariant()

@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Nights.Infrastructure.Security;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers.Api;
@@ -36,7 +38,16 @@ public class DemosController : ControllerBase
     [EnableRateLimiting("demo-start-policy")]
     public async Task<IActionResult> Start(int projectId, [FromBody] StartDemoRequest? request, CancellationToken ct)
     {
-        var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+        if (User.Identity?.IsAuthenticated == true && !Permissions.HasPermission(User, Permissions.Projeler.DemoStart))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                success = false,
+                message = "Canlı demo başlatma izniniz bulunmuyor."
+            });
+        }
+
+        var isAdmin = DivanPermissions.IsAnyAdmin(User) && Permissions.HasPermission(User, Permissions.Admin.Access);
 
         // Ziyaretçiler için Cloudflare Turnstile doğrulaması (Admin muaf tutulur)
         if (!isAdmin)
@@ -70,11 +81,21 @@ public class DemosController : ControllerBase
 
         if (!result.Success)
         {
+            // SEC-05: Ham CLI/container hata çıktısını HTTP yanıtında döndürme; maskelenmiş detayı yalnızca sunucu loguna yaz
+            _logger.LogWarning(
+                "[DemosController] Canlı demo başlatılamadı. ProjectId={ProjectId}, Detail={Detail}",
+                projectId,
+                ContainerCliHelper.SanitizeSensitiveOutput(result.Message, 400));
+
+            var safeGenericMessage = result.Message is "Proje bulunamadı." or "Bu proje için isteğe bağlı canlı demo yapılandırılmamış."
+                ? result.Message
+                : "Canlı demo ortamı şu anda başlatılamadı. Lütfen kısa bir süre sonra tekrar deneyin.";
+
             return BadRequest(new
             {
                 success = false,
                 isBusy = false,
-                message = result.Message
+                message = safeGenericMessage
             });
         }
 
@@ -101,9 +122,9 @@ public class DemosController : ControllerBase
 
     [HttpGet]
     [HttpGet("status")]
-    public IActionResult StatusSummary()
+    public async Task<IActionResult> StatusSummary(CancellationToken ct)
     {
-        var active = _orchestrator.GetCurrentActiveSession();
+        var active = await _orchestrator.GetVerifiedActiveSessionAsync(ct);
         if (active == null)
         {
             return Ok(new { hasActiveDemo = false, remainingSeconds = 0 });
@@ -124,9 +145,9 @@ public class DemosController : ControllerBase
     }
 
     [HttpGet("status/{projectId:int}")]
-    public IActionResult Status(int projectId)
+    public async Task<IActionResult> Status(int projectId, CancellationToken ct)
     {
-        var active = _orchestrator.GetCurrentActiveSession();
+        var active = await _orchestrator.GetVerifiedActiveSessionAsync(ct);
         if (active == null)
         {
             return Ok(new
@@ -153,7 +174,8 @@ public class DemosController : ControllerBase
     }
 
     [HttpPost("stop")]
-    [Authorize(Roles = "Admin,SuperAdmin")]
+    [Authorize(Policy = Permissions.Admin.Access)]
+    [Authorize(Policy = Permissions.Projeler.Manage)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Stop(CancellationToken ct)
     {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
@@ -82,9 +83,18 @@ public class ArticlesController : Controller
 
     [HttpGet("/yazilar/gorsel")]
     [ResponseCache(Duration = 604800, Location = ResponseCacheLocation.Client)]
-    public IActionResult ScanImage(string f)
+    public async Task<IActionResult> ScanImage(string f, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(f)) return NotFound();
+
+        if (User.Identity?.IsAuthenticated == true && !Permissions.HasPermission(User, Permissions.Sohbetler.Show))
+            return Forbid();
+
+        var canManage = User.Identity?.IsAuthenticated == true &&
+                        Permissions.HasPermission(User, Permissions.Sohbetler.Moderate);
+        if (!canManage && !await _articleService.IsPublishedScanImageAccessibleAsync(f, ct))
+            return NotFound();
+
         var image = _imageService.GetImageStream(f, isPending: false);
         if (image == null) return NotFound();
         return File(image.Value.fileBytes, image.Value.contentType);

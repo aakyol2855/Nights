@@ -33,11 +33,11 @@ public class AdminProjectsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(CancellationToken ct = default)
     {
         _logger.LogInformation("[AdminProjectsController] Yönetici proje listesi görüntülendi.");
         var projects = await _projectService.GetAllProjectsForAdminAsync();
-        ViewBag.ActiveDemo = _orchestrator.GetCurrentActiveSession();
+        ViewBag.ActiveDemo = await _orchestrator.GetVerifiedActiveSessionAsync(ct);
         return View(projects);
     }
 
@@ -69,9 +69,25 @@ public class AdminProjectsController : Controller
             return View(model);
         }
 
-        var dockerImageName = model.DockerImageName?.Trim();
+        var isSuperAdmin = User.IsInRole(DivanPermissions.RoleSuperAdmin);
+        var hasContainerConfigurationAttempt =
+            (model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0) ||
+            model.IsDemoEnabled ||
+            !string.IsNullOrWhiteSpace(model.DockerImageName) ||
+            !string.IsNullOrWhiteSpace(model.EnvironmentVariables);
 
-        if (model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0)
+        // SEC-09: .tar imaj yükleme ve konteyner ayarları yalnızca SuperAdmin yetkisine açıktır
+        if (!isSuperAdmin && hasContainerConfigurationAttempt)
+        {
+            _logger.LogWarning(
+                "[AdminProjectsController] SuperAdmin olmayan kullanıcı (.tar / container ayarları) yapılandırma denemesi reddedildi. User={User}",
+                User.Identity?.Name);
+            return Forbid();
+        }
+
+        var dockerImageName = isSuperAdmin ? model.DockerImageName?.Trim() : null;
+
+        if (isSuperAdmin && model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0)
         {
             if (!model.DockerImageTarFile.FileName.EndsWith(".tar", StringComparison.OrdinalIgnoreCase))
             {
@@ -108,11 +124,11 @@ public class AdminProjectsController : Controller
             DisplayOrder = model.DisplayOrder,
             IsActive = model.IsActive,
             IsFeatured = model.IsFeatured,
-            IsDemoEnabled = model.IsDemoEnabled,
-            DockerImageName = dockerImageName,
-            ContainerInternalPort = model.ContainerInternalPort is >= 1 and <= 65535 ? model.ContainerInternalPort : 8080,
-            EnvironmentVariables = model.EnvironmentVariables?.Trim(),
-            UseSharedDemoNetwork = model.UseSharedDemoNetwork,
+            IsDemoEnabled = isSuperAdmin && model.IsDemoEnabled,
+            DockerImageName = isSuperAdmin ? dockerImageName : null,
+            ContainerInternalPort = isSuperAdmin && model.ContainerInternalPort is >= 1 and <= 65535 ? model.ContainerInternalPort : 8080,
+            EnvironmentVariables = isSuperAdmin ? model.EnvironmentVariables?.Trim() : null,
+            UseSharedDemoNetwork = isSuperAdmin && model.UseSharedDemoNetwork,
             MarkdownGuide = model.MarkdownGuide?.Trim(),
             CreatedAt = DateTime.UtcNow
         };
@@ -188,9 +204,29 @@ public class AdminProjectsController : Controller
             return NotFound();
         }
 
-        var dockerImageName = model.DockerImageName?.Trim();
+        var isSuperAdmin = User.IsInRole(DivanPermissions.RoleSuperAdmin);
+        var hasSubmittedContainerFields =
+            (model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0) ||
+            (Request.HasFormContentType && (
+                Request.Form.ContainsKey(nameof(model.IsDemoEnabled)) ||
+                Request.Form.ContainsKey(nameof(model.UseSharedDemoNetwork)) ||
+                Request.Form.ContainsKey(nameof(model.DockerImageName)) ||
+                Request.Form.ContainsKey(nameof(model.ContainerInternalPort)) ||
+                Request.Form.ContainsKey(nameof(model.EnvironmentVariables))));
 
-        if (model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0)
+        // SEC-09: .tar yükleme ve konteyner ayarları yalnızca SuperAdmin tarafından değiştirilebilir
+        if (!isSuperAdmin && hasSubmittedContainerFields)
+        {
+            _logger.LogWarning(
+                "[AdminProjectsController] SuperAdmin olmayan kullanıcı proje #{Id} üzerinde .tar / container ayarı değiştirme denemesi reddedildi. User={User}",
+                id,
+                User.Identity?.Name);
+            return Forbid();
+        }
+
+        var dockerImageName = isSuperAdmin ? model.DockerImageName?.Trim() : existing.DockerImageName;
+
+        if (isSuperAdmin && model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0)
         {
             if (!model.DockerImageTarFile.FileName.EndsWith(".tar", StringComparison.OrdinalIgnoreCase))
             {
@@ -227,11 +263,14 @@ public class AdminProjectsController : Controller
         existing.DisplayOrder = model.DisplayOrder;
         existing.IsActive = model.IsActive;
         existing.IsFeatured = model.IsFeatured;
-        existing.IsDemoEnabled = model.IsDemoEnabled;
-        existing.DockerImageName = dockerImageName;
-        existing.ContainerInternalPort = model.ContainerInternalPort is >= 1 and <= 65535 ? model.ContainerInternalPort : 8080;
-        existing.EnvironmentVariables = model.EnvironmentVariables?.Trim();
-        existing.UseSharedDemoNetwork = model.UseSharedDemoNetwork;
+        if (isSuperAdmin)
+        {
+            existing.IsDemoEnabled = model.IsDemoEnabled;
+            existing.DockerImageName = dockerImageName;
+            existing.ContainerInternalPort = model.ContainerInternalPort is >= 1 and <= 65535 ? model.ContainerInternalPort : 8080;
+            existing.EnvironmentVariables = model.EnvironmentVariables?.Trim();
+            existing.UseSharedDemoNetwork = model.UseSharedDemoNetwork;
+        }
         existing.MarkdownGuide = model.MarkdownGuide?.Trim();
 
         await _projectService.UpdateProjectAsync(existing);

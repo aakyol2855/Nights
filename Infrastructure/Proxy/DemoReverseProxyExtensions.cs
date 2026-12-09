@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Primitives;
 using Nights.Services.Interfaces;
 using Yarp.ReverseProxy.Forwarder;
 
@@ -114,7 +115,11 @@ public static partial class DemoReverseProxyExtensions
                 return;
             }
 
-            var session = orchestrator.GetActiveSessionBySlug(slug);
+            var isStaticSubAsset = HasStaticAssetExtension(rawPath);
+            var session = await orchestrator.GetVerifiedActiveSessionBySlugAsync(
+                slug,
+                forceInspect: !isStaticSubAsset,
+                ct: httpContext.RequestAborted);
             if (session == null)
             {
                 httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -130,7 +135,7 @@ public static partial class DemoReverseProxyExtensions
 
             var destinationPrefix = $"http://127.0.0.1:{session.HostPort}";
             var accept = httpContext.Request.Headers.Accept.ToString();
-            var mightBeHtml = accept.Contains("text/html", StringComparison.OrdinalIgnoreCase) && !HasStaticAssetExtension(rawPath);
+            var mightBeHtml = accept.Contains("text/html", StringComparison.OrdinalIgnoreCase) && !isStaticSubAsset;
             var transformer = new DemoSubpathTransformer(exactPrefix, destinationPrefix, stripAcceptEncodingForHtml: mightBeHtml);
 
             if (!mightBeHtml)
@@ -140,6 +145,7 @@ public static partial class DemoReverseProxyExtensions
                 if (directError != ForwarderError.None)
                 {
                     LogForwarderError(loggerFactory, httpContext, slug, session.HostPort, directError);
+                    await orchestrator.GetVerifiedActiveSessionAsync(CancellationToken.None);
                 }
                 return;
             }
@@ -156,6 +162,18 @@ public static partial class DemoReverseProxyExtensions
                 if (error != ForwarderError.None)
                 {
                     LogForwarderError(loggerFactory, httpContext, slug, session.HostPort, error);
+                    var stillAlive = await orchestrator.GetVerifiedActiveSessionAsync(CancellationToken.None);
+                    if (stillAlive == null && !httpContext.Response.HasStarted)
+                    {
+                        httpContext.Response.Body = originalBody;
+                        httpContext.Response.Clear();
+                        httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                        httpContext.Response.ContentType = "text/html; charset=utf-8";
+                        httpContext.Response.Headers.Remove("X-Frame-Options");
+                        httpContext.Response.Headers["Content-Security-Policy"] = "frame-ancestors 'self'";
+                        await httpContext.Response.WriteAsync(BuildSleepingDemoHtml(slug));
+                        return;
+                    }
                 }
 
                 buffer.Position = 0;
@@ -268,6 +286,14 @@ public static partial class DemoReverseProxyExtensions
 
     private sealed class DemoSubpathTransformer : HttpTransformer
     {
+        private static readonly HashSet<string> StrippedHostCookieNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".Nights.Auth",
+            ".Nights.Antiforgery",
+            ".Nights.GuestSession",
+            ".Nights.TempData"
+        };
+
         private readonly string _prefix;
         private readonly string _destinationPrefix;
         private readonly bool _stripAcceptEncodingForHtml;
@@ -286,6 +312,10 @@ public static partial class DemoReverseProxyExtensions
             CancellationToken cancellationToken)
         {
             await base.TransformRequestAsync(httpContext, proxyRequest, destinationPrefix, cancellationToken);
+
+            // SEC-02: Ana uygulamaya ait oturum/CSRF çerezlerini (.Nights.Auth, .Nights.Antiforgery, .Nights.GuestSession vb.)
+            // izole demo container'ına giden istekten kesinlikle temizle
+            SanitizeOutgoingCookies(proxyRequest);
 
             var incomingPath = httpContext.Request.Path.Value ?? "/";
             var strippedPath = incomingPath.StartsWith(_prefix, StringComparison.OrdinalIgnoreCase)
@@ -358,7 +388,105 @@ public static partial class DemoReverseProxyExtensions
                 }
             }
 
+            // 4. SEC-02: Container'dan dönen Set-Cookie başlıklarında Path=/live-demo/{slug} zorlaması uygula ve
+            // ana uygulamanın .Nights.* çerezlerinin ezilmesini engelle
+            if (httpContext.Response.Headers.TryGetValue("Set-Cookie", out var setCookies) && setCookies.Count > 0)
+            {
+                var scopedCookies = RewriteResponseSetCookies(setCookies, _prefix);
+                if (scopedCookies.Count > 0)
+                {
+                    httpContext.Response.Headers["Set-Cookie"] = new StringValues(scopedCookies.ToArray());
+                }
+                else
+                {
+                    httpContext.Response.Headers.Remove("Set-Cookie");
+                }
+            }
+
             return result;
+        }
+
+        private static void SanitizeOutgoingCookies(HttpRequestMessage proxyRequest)
+        {
+            if (!proxyRequest.Headers.TryGetValues("Cookie", out var rawHeaderValues))
+            {
+                return;
+            }
+
+            var allowedPairs = new List<string>();
+            foreach (var headerLine in rawHeaderValues)
+            {
+                if (string.IsNullOrWhiteSpace(headerLine))
+                    continue;
+
+                var pairs = headerLine.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                foreach (var pair in pairs)
+                {
+                    var eqIdx = pair.IndexOf('=');
+                    var cookieName = (eqIdx > 0 ? pair[..eqIdx] : pair).Trim();
+                    if (string.IsNullOrEmpty(cookieName))
+                        continue;
+
+                    if (StrippedHostCookieNames.Contains(cookieName) ||
+                        cookieName.StartsWith(".Nights.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    allowedPairs.Add(pair);
+                }
+            }
+
+            proxyRequest.Headers.Remove("Cookie");
+            if (allowedPairs.Count > 0)
+            {
+                proxyRequest.Headers.TryAddWithoutValidation("Cookie", string.Join("; ", allowedPairs));
+            }
+        }
+
+        private static List<string> RewriteResponseSetCookies(StringValues setCookies, string forcedPath)
+        {
+            var rewritten = new List<string>(setCookies.Count);
+            foreach (var raw in setCookies)
+            {
+                if (string.IsNullOrWhiteSpace(raw))
+                    continue;
+
+                var segments = raw.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (segments.Length == 0)
+                    continue;
+
+                var nameValue = segments[0];
+                var eqIdx = nameValue.IndexOf('=');
+                if (eqIdx <= 0)
+                    continue;
+
+                var cookieName = nameValue[..eqIdx].Trim();
+                if (StrippedHostCookieNames.Contains(cookieName) ||
+                    cookieName.StartsWith(".Nights.", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Demo container'ın ana site çerezlerini ezmesine izin verme
+                    continue;
+                }
+
+                var keptSegments = new List<string>(segments.Length + 1) { nameValue };
+                for (var i = 1; i < segments.Length; i++)
+                {
+                    var attr = segments[i];
+                    if (attr.StartsWith("path=", StringComparison.OrdinalIgnoreCase) ||
+                        attr.Equals("path", StringComparison.OrdinalIgnoreCase) ||
+                        attr.StartsWith("domain=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                    keptSegments.Add(attr);
+                }
+
+                keptSegments.Add($"Path={forcedPath}");
+                rewritten.Add(string.Join("; ", keptSegments));
+            }
+
+            return rewritten;
         }
 
         private static string RewriteLocationHeader(

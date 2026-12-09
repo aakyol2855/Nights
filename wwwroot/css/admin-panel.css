@@ -429,6 +429,8 @@ body.admin-body::after {
 .perm-avatar-chip {
     width: 38px;
     height: 38px;
+    padding: 0;
+    overflow: hidden;
     border-radius: 50%;
     background: linear-gradient(135deg, #1e3a5f, #0f172a);
     border: 1px solid rgba(197, 160, 89, 0.45);
@@ -437,6 +439,13 @@ body.admin-body::after {
     justify-content: center;
     font-size: 1.1rem;
     flex-shrink: 0;
+}
+.perm-avatar-chip img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
 }
 .perm-user-name {
     color: #f8fafc;

@@ -60,13 +60,13 @@
                 <li class="tf-list-item active" data-static-key="all">
                     <button type="button" class="tf-list-btn" data-select-list="all">
                         <span class="tf-list-btn-label">📋 <span>@L["Tasniflow_AllTasks"]</span></span>
-                        <span class="tf-count-pill" id="tfCountAll">0</span>
+                        <span class="tf-count-pill" id="tfCountAll">@Model.Stats.TotalTasks</span>
                     </button>
                 </li>
                 <li class="tf-list-item" data-static-key="important">
                     <button type="button" class="tf-list-btn" data-select-list="important">
                         <span class="tf-list-btn-label">⭐ <span>@L["Tasniflow_ImportantFilter"]</span></span>
-                        <span class="tf-count-pill" id="tfCountImportant">0</span>
+                        <span class="tf-count-pill" id="tfCountImportant">@Model.Stats.ImportantTasks</span>
                     </button>
                 </li>
             </ul>

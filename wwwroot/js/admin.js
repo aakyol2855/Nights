@@ -464,6 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const userName = btn.dataset.userName || 'Kullanıcı';
                 const userEmail = btn.dataset.userEmail || '';
                 const avatar = btn.dataset.userAvatar || '🧭';
+                const avatarImg = btn.dataset.userAvatarImg || '';
                 const roleMode = btn.dataset.roleMode === 'Admin' ? 'Admin' : 'Custom';
                 currentModalIsSelf = btn.dataset.isSelf === 'true';
                 currentModalWasFullAdmin = btn.dataset.isFullAdmin === 'true';
@@ -476,7 +477,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (modalUserIdInput) modalUserIdInput.value = userId;
                 if (modalTemplateKeyInput) modalTemplateKeyInput.value = roleMode === 'Admin' ? 'FullAdmin' : 'Custom';
-                if (modalAvatarEl) modalAvatarEl.textContent = avatar;
+                if (modalAvatarEl) {
+                    modalAvatarEl.innerHTML = '';
+                    if (avatarImg) {
+                        const img = document.createElement('img');
+                        img.src = avatarImg;
+                        img.alt = userName;
+                        img.width = 38;
+                        img.height = 38;
+                        img.decoding = 'async';
+                        modalAvatarEl.appendChild(img);
+                    } else {
+                        modalAvatarEl.textContent = avatar;
+                    }
+                }
                 if (modalUserNameEl) modalUserNameEl.textContent = `${userName} — Yetki Matrisi`;
                 if (modalUserEmailEl) modalUserEmailEl.textContent = userEmail;
                 if (modalRoleModeSelect) modalRoleModeSelect.value = roleMode;

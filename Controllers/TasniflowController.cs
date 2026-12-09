@@ -8,6 +8,7 @@ using Nights.Services.Interfaces;
 namespace Nights.Controllers;
 
 [Authorize(Policy = Permissions.Tasniflow.Access)]
+[AutoValidateAntiforgeryToken]
 public class TasniflowController : Controller
 {
     private readonly ITasniflowService _tasniflowService;
@@ -152,6 +153,7 @@ public class TasniflowController : Controller
     }
 
     [HttpPost]
+    [RequestSizeLimit(5 * 1024 * 1024)]
     public async Task<IActionResult> UploadAvatar(IFormFile? file, CancellationToken ct)
     {
         if (file == null)
@@ -174,8 +176,8 @@ public class TasniflowController : Controller
     [HttpPost]
     public async Task<IActionResult> RemoveAvatar(CancellationToken ct)
     {
-        var (success, message) = await _tasniflowService.RemoveAvatarAsync(CurrentUserId, ct);
-        return Json(new { success, message });
+        var (success, message, avatarUrl) = await _tasniflowService.RemoveAvatarAsync(CurrentUserId, ct);
+        return Json(new { success, message, avatarUrl });
     }
 
     [HttpGet]

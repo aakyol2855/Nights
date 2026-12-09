@@ -26,7 +26,7 @@ public interface ITasniflowService
     // Kullanıcı Profil & Avatar İşlemleri
     Task<(bool Success, string Message, string? AvatarUrl)> UpdateAvatarFileAsync(string userId, IFormFile file, CancellationToken ct = default);
     Task<(bool Success, string Message, string? AvatarUrl)> UpdateAvatarUrlAsync(string userId, string imageUrl, CancellationToken ct = default);
-    Task<(bool Success, string Message)> RemoveAvatarAsync(string userId, CancellationToken ct = default);
+    Task<(bool Success, string Message, string? FallbackAvatarUrl)> RemoveAvatarAsync(string userId, CancellationToken ct = default);
     Task<(byte[] Bytes, string ContentType)?> GetUserAvatarBytesAsync(string userId, CancellationToken ct = default);
     Task<(bool Success, string Message, string DisplayName)> UpdateProfileSettingsAsync(string userId, TasniflowProfileSettingsInput input, CancellationToken ct = default);
 }

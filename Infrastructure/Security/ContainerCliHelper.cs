@@ -30,7 +30,12 @@ public static partial class ContainerCliHelper
         "DOCKER_HOST", "PODMAN_HOST", "CONTAINER_HOST",
         "DOTNET_STARTUP_HOOKS", "COMPLUS_StartupHooks",
         "ASPNETCORE_HOSTINGSTARTUPASSEMBLIES",
-        "DBPASS", "NIGHTS_DBPASS", "DB_PASSWORD"
+        "CORECLR_ENABLE_PROFILING", "CORECLR_PROFILER", "CORECLR_PROFILER_PATH",
+        "CORECLR_PROFILER_PATH_32", "CORECLR_PROFILER_PATH_64",
+        "COMPLUS_EnableProfiling", "COMPLUS_Profiler", "COMPLUS_ProfilerPath",
+        "DOTNET_ADDITIONAL_DEPS", "DOTNET_SHARED_STORE",
+        "DBPASS", "NIGHTS_DBPASS", "DB_PASSWORD", "NIGHTS_DEMO_KDF_SECRET",
+        "NIGHTS_BOOTSTRAP_ADMIN_PASSWORD"
     };
 
     [GeneratedRegex(@"^[A-Za-z_][A-Za-z0-9_]{0,79}$")]
@@ -45,8 +50,12 @@ public static partial class ContainerCliHelper
     [GeneratedRegex(@"^\d+(\.\d{1,2})?$")]
     private static partial Regex ValidCpuLimitRegex();
 
-    [GeneratedRegex(@"(?i)(password|pwd|secret|apikey|api_key|token|connectionstring|bearer)\s*([=:])\s*([^\s;,'""]+)")]
+    // SEC-05: Düz metin, tek/çift tırnaklı (kaçışlı tırnaklar dahil) ve JSON formatındaki parolaları / bağlantı dizelerini yakalar
+    [GeneratedRegex(@"(?i)(?<key>(?:connectionstrings?__defaultconnection|connectionstring|defaultconnection|user\s*password|nights_dbpass|db_password|dbpass|password|pwd|client_secret|secret|apikey|api_key|access_token|refresh_token|token)(?:\\?[""'])?)\s*(?<sep>[=:])\s*(?<val>\\""(?:\\.|[^\\""])*\\""|\\'(?:\\.|[^\\'])*\\'|""(?:\\.|""""|[^""\\])*""|'(?:''|\\.|[^'\\])*'|[^\s;,'""\}\]]+)")]
     private static partial Regex SensitiveKeyValueRegex();
+
+    [GeneratedRegex(@"(?i)\b(Bearer)\s+([A-Za-z0-9\-._~+/]+=*)")]
+    private static partial Regex BearerTokenRegex();
 
     public static string ResolveSafeCliPath(string? configured)
     {
@@ -132,7 +141,9 @@ public static partial class ContainerCliHelper
             return string.Empty;
         }
 
-        var masked = SensitiveKeyValueRegex().Replace(raw, "$1$2***REDACTED***");
+        // Önce gömülü parola/token anahtarlarını, ardından bütün bağlantı dizesi bloklarını ve Bearer token'ları maskele
+        var masked = SensitiveKeyValueRegex().Replace(raw, "${key}${sep}***REDACTED***");
+        masked = BearerTokenRegex().Replace(masked, "$1 ***REDACTED***");
         if (masked.Length > maxLength)
         {
             masked = masked[^maxLength..];

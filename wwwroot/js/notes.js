@@ -357,8 +357,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     card.style.cssText = 'display:flex; gap:0.85rem; align-items:flex-start; padding:0.95rem 1.1rem; border-radius:var(--radius-sm); background:rgba(0,0,0,0.24); border:1px solid rgba(197,160,89,0.2);';
 
                     const av = document.createElement('div');
-                    av.style.cssText = `width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:${c.avatarIcon ? '1.25rem' : '0.95rem'}; font-weight:700; color:#fff; background:${c.avatarBg || 'linear-gradient(135deg,#1e3a5f,#0f172a)'}; border:1.5px solid var(--gold-border); flex-shrink:0;`;
-                    av.textContent = c.avatarIcon || c.initialLetter || '?';
+                    av.style.cssText = `width:40px; height:40px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:0.95rem; font-weight:700; color:#fff; background:${c.avatarBg || 'linear-gradient(135deg,#1e3a5f,#0f172a)'}; border:1.5px solid var(--gold-border); flex-shrink:0;`;
+                    if (c.avatarImagePath) {
+                        const img = document.createElement('img');
+                        img.src = c.avatarImagePath;
+                        img.alt = c.authorName || '';
+                        img.width = 40;
+                        img.height = 40;
+                        img.decoding = 'async';
+                        img.style.cssText = 'width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;';
+                        av.appendChild(img);
+                    } else {
+                        av.textContent = c.initialLetter || '?';
+                    }
 
                     const body = document.createElement('div');
                     body.style.cssText = 'min-width:0; flex:1;';

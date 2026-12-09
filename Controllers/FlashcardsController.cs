@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Nights.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
@@ -49,12 +50,18 @@ public class FlashcardsController : Controller
     }
 
     [HttpPost("/Flashcards/Progress")]
-    [Authorize]
+    [Authorize(Policy = Permissions.DilKartlari.Show)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RecordProgress([FromForm] int flashcardId, [FromForm] string status, CancellationToken ct = default)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized(new { success = false, message = "Geçersiz oturum." });
+
         var (success, message, normalizedStatus, nextReview) = await _flashcardService.RecordProgressAsync(userId, flashcardId, status, ct);
+        if (!success)
+            return BadRequest(new { success = false, message });
+
         return Json(new { success, message, status = normalizedStatus, nextReviewUtc = nextReview });
     }
 }

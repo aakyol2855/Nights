@@ -22,6 +22,7 @@ public sealed class TasniflowService : ITasniflowService
 
     private const long MaxAvatarSizeBytes = 5 * 1024 * 1024; // 5 MB
     private static readonly string[] AllowedAvatarExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+    private static readonly string[] AllowedAvatarContentTypes = ["image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp"];
 
     private static readonly string[] DefaultSuggestions =
     [
@@ -74,7 +75,7 @@ public sealed class TasniflowService : ITasniflowService
 
         var listNameMap = lists.ToDictionary(l => l.Id, l => l.Name);
         var taskCountByList = tasks
-            .Where(t => t.ListId.HasValue)
+            .Where(t => !t.IsCompleted && t.ListId.HasValue)
             .GroupBy(t => t.ListId!.Value)
             .ToDictionary(g => g.Key, g => g.Count());
 
@@ -93,7 +94,7 @@ public sealed class TasniflowService : ITasniflowService
         var completedTasks = taskDtos.Count(t => t.Completed);
         var ongoingTasks = taskDtos.Count(t => t.Status == "ongoing");
         var pendingTasks = taskDtos.Count(t => !t.Completed && t.Status == "pending");
-        var importantTasks = taskDtos.Count(t => t.IsImportant);
+        var importantTasks = taskDtos.Count(t => !t.Completed && t.IsImportant);
         var dailyTasks = taskDtos.Count(t => t.IsDaily);
         var emptyLists = listDtos.Count(l => l.TaskCount == 0);
         var mostActiveList = listDtos.Where(l => l.TaskCount > 0).OrderByDescending(l => l.TaskCount).FirstOrDefault();
@@ -110,13 +111,15 @@ public sealed class TasniflowService : ITasniflowService
             selectedKey = "all";
         }
 
+        var characterAvatarPath = await ResolveCharacterAvatarPathAsync(userId, ct);
+
         return new TasniflowWorkspaceViewModel
         {
             UserId = userId,
             DisplayName = displayName,
             Email = fallbackEmail,
             Initials = BuildInitials(displayName),
-            AvatarUrl = ResolveAvatarUrl(profile),
+            AvatarUrl = ResolveAvatarUrl(profile, characterAvatarPath),
             LastSelectedListKey = selectedKey,
             Lists = listDtos,
             Tasks = taskDtos,
@@ -207,7 +210,7 @@ public sealed class TasniflowService : ITasniflowService
 
         var taskCount = await _context.TasniflowTasks
             .AsNoTracking()
-            .CountAsync(t => t.UserId == userId && t.ListId == entity.Id, ct);
+            .CountAsync(t => t.UserId == userId && t.ListId == entity.Id && !t.IsCompleted, ct);
 
         return (true, "Liste adı güncellendi.", new TasniflowListDto
         {
@@ -597,6 +600,10 @@ public sealed class TasniflowService : ITasniflowService
         if (!AllowedAvatarExtensions.Contains(ext))
             return (false, "Yalnızca JPEG, PNG, GIF ve WebP formatları desteklenir.", null);
 
+        var rawMime = (file.ContentType ?? string.Empty).Split(';', 2)[0].Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(rawMime) || !AllowedAvatarContentTypes.Contains(rawMime))
+            return (false, "Geçersiz görsel MIME türü.", null);
+
         await using var stream = file.OpenReadStream();
         if (!IsValidImageHeader(stream, ext))
             return (false, "Dosya içeriği geçerli bir görsel imzasına sahip değil.", null);
@@ -670,7 +677,7 @@ public sealed class TasniflowService : ITasniflowService
         return (true, "Profil resmi URL üzerinden güncellendi.", ResolveAvatarUrl(profile));
     }
 
-    public async Task<(bool Success, string Message)> RemoveAvatarAsync(
+    public async Task<(bool Success, string Message, string? FallbackAvatarUrl)> RemoveAvatarAsync(
         string userId,
         CancellationToken ct = default)
     {
@@ -686,7 +693,8 @@ public sealed class TasniflowService : ITasniflowService
             await _context.SaveChangesAsync(ct);
         }
 
-        return (true, "Profil resmi kaldırıldı.");
+        var fallbackUrl = await ResolveCharacterAvatarPathAsync(userId, ct);
+        return (true, "Özel profil resmi kaldırıldı; karakter avatarınız aktif.", fallbackUrl);
     }
 
     public async Task<(byte[] Bytes, string ContentType)?> GetUserAvatarBytesAsync(
@@ -970,7 +978,18 @@ public sealed class TasniflowService : ITasniflowService
             : parts[0].ToUpperInvariant();
     }
 
-    private static string? ResolveAvatarUrl(TasniflowUserProfile profile)
+    private async Task<string> ResolveCharacterAvatarPathAsync(string userId, CancellationToken ct)
+    {
+        var avatarKey = await _context.UserProfiles
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .Select(p => p.AvatarKey)
+            .FirstOrDefaultAsync(ct);
+
+        return ProfileService.ResolveAvatarInfo(avatarKey).ImagePath;
+    }
+
+    private static string? ResolveAvatarUrl(TasniflowUserProfile profile, string? fallbackCharacterAvatarPath = null)
     {
         if (!string.IsNullOrWhiteSpace(profile.ProfileImageFileName))
         {
@@ -980,7 +999,7 @@ public sealed class TasniflowService : ITasniflowService
         {
             return profile.ExternalAvatarUrl;
         }
-        return null;
+        return fallbackCharacterAvatarPath;
     }
 
     private string? ResolveSafeAvatarPath(string fileName)

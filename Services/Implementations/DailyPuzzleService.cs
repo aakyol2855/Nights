@@ -215,15 +215,30 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
     public async Task<(bool Success, bool IsSolved, string Message, int FinalPower)> SubmitSolutionAsync(
         int puzzleId, int[] playedCardIds, int elapsedMs, string? userId, string playerName, CancellationToken ct = default)
     {
+        var todayUtc = DateTime.UtcNow.Date;
         var puzzle = await _context.DailyPuzzles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == puzzleId && p.IsActive, ct);
         if (puzzle == null)
             return (false, false, "Bulmaca bulunamadı.", 0);
 
+        if (puzzle.PuzzleDate.HasValue && puzzle.PuzzleDate.Value.Date != todayUtc)
+            return (false, false, "Yalnızca bugünün aktif günlük bulmacası çözülebilir.", 0);
+
         var cards = DeserializeCards(puzzle.CardsJson);
         var requiredPicks = Math.Min(3, cards.Count);
+        var validCardIds = cards.Select(c => c.Id).ToHashSet();
 
-        if (playedCardIds == null || playedCardIds.Length != requiredPicks || playedCardIds.Distinct().Count() != requiredPicks)
-            return (false, false, $"Lütfen elindeki kartlardan tam {requiredPicks} farklı kart seçerek sırayla oyna.", 0);
+        if (playedCardIds == null ||
+            playedCardIds.Length != requiredPicks ||
+            playedCardIds.Distinct().Count() != requiredPicks ||
+            !playedCardIds.All(validCardIds.Contains))
+        {
+            return (false, false, $"Lütfen elindeki geçerli kartlardan tam {requiredPicks} farklı kart seçerek sırayla oyna.", 0);
+        }
+
+        if (elapsedMs < 1000 || elapsedMs > 3_600_000)
+        {
+            return (false, false, "Geçersiz çözüm süresi tespit edildi (1 sn ile 60 dk arasında olmalıdır).", 0);
+        }
 
         var totalPower = SimulatePlayOrder(cards, playedCardIds);
         var isSolved = totalPower >= puzzle.EnemyPower;
@@ -233,7 +248,19 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
             return (true, false, $"Toplam gücün {totalPower} oldu, hedef güç ({puzzle.EnemyPower}) için kart seçimini veya sırasını değiştirmelisin! Tekrar dene.", totalPower);
         }
 
-        var safeMs = Math.Clamp(elapsedMs, 500, 3_600_000);
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            var alreadySolvedToday = await _context.DailyPuzzleAttempts
+                .AsNoTracking()
+                .AnyAsync(a => a.UserId == userId && (a.DailyPuzzleId == puzzle.Id || a.SolvedAtUtc >= todayUtc), ct);
+
+            if (alreadySolvedToday)
+            {
+                return (false, false, "Bugünün günlük bulmacasından zaten puan aldınız.", totalPower);
+            }
+        }
+
+        var safeMs = elapsedMs;
         var safeName = string.IsNullOrWhiteSpace(playerName) ? "Misafir" : playerName.Trim();
         if (safeName.Contains('@')) safeName = safeName.Split('@')[0];
         if (safeName.Length > 100) safeName = safeName[..100];

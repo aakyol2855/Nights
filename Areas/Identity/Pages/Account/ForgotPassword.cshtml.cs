@@ -10,6 +10,7 @@ namespace Nights.Areas.Identity.Pages.Account;
 
 [AllowAnonymous]
 [EnableRateLimiting("auth-policy")]
+[ValidateAntiForgeryToken]
 public class ForgotPasswordModel : PageModel
 {
     private readonly UserManager<IdentityUser> _userManager;

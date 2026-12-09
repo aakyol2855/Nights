@@ -7,13 +7,16 @@ namespace Nights.Controllers;
 public class ProjectsController : Controller
 {
     private readonly IProjectService _projectService;
+    private readonly IDockerOrchestratorService _orchestrator;
     private readonly ILogger<ProjectsController> _logger;
 
     public ProjectsController(
         IProjectService projectService,
+        IDockerOrchestratorService orchestrator,
         ILogger<ProjectsController> logger)
     {
         _projectService = projectService;
+        _orchestrator = orchestrator;
         _logger = logger;
     }
 
@@ -26,7 +29,7 @@ public class ProjectsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Detail(int id)
+    public async Task<IActionResult> Detail(int id, CancellationToken ct = default)
     {
         _logger.LogInformation("[ProjectsController] Proje detayı talep edildi. ProjectId={Id}", id);
         var viewModel = await _projectService.GetProjectDetailViewModelAsync(id);
@@ -34,6 +37,12 @@ public class ProjectsController : Controller
         {
             _logger.LogWarning("[ProjectsController] Proje bulunamadı veya pasif durumda. ProjectId={Id}", id);
             return NotFound();
+        }
+
+        if (viewModel.Project.IsDemoEnabled)
+        {
+            // Aktif demo kaydı varsa container gerçekten çalışıyor mu doğrula; çökmüş/silinmişse stale kaydı temizle
+            await _orchestrator.GetVerifiedActiveSessionAsync(ct);
         }
 
         var rawDesc = !string.IsNullOrWhiteSpace(viewModel.Project.Summary)

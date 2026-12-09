@@ -6,6 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Nights.Data;
 using Nights.Models.Entities;
+using Nights.Services.Interfaces;
 
 namespace Nights.Services.Games;
 
@@ -92,17 +93,20 @@ public sealed class MubarezePvpService : IMubarezePvpService
 
     private readonly ApplicationDbContext _context;
     private readonly UserManager<IdentityUser> _userManager;
+    private readonly IProfileService _profileService;
     private readonly IMemoryCache _cache;
     private readonly ILogger<MubarezePvpService> _logger;
 
     public MubarezePvpService(
         ApplicationDbContext context,
         UserManager<IdentityUser> userManager,
+        IProfileService profileService,
         IMemoryCache cache,
         ILogger<MubarezePvpService> logger)
     {
         _context = context;
         _userManager = userManager;
+        _profileService = profileService;
         _cache = cache;
         _logger = logger;
     }
@@ -255,7 +259,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         if (match.Status == "Active" && (match.ChallengerUserId == userId || match.OpponentUserId == userId))
         {
             var activeState = DeserializeState(match.StateJson);
-            return (true, "Aktif maça bağlanıldı.", ProjectClientState(match, activeState, userId));
+            return (true, "Aktif maça bağlanıldı.", await BuildClientStateAsync(match, activeState, userId, ct));
         }
 
         if (match.Status != "Pending")
@@ -322,7 +326,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
 
         var state = DeserializeState(match.StateJson);
         return (true, accept ? "Meydan okuma kabul edildi! Savaş başladı." : "Davet reddedildi.",
-            ProjectClientState(match, state, userId));
+            await BuildClientStateAsync(match, state, userId, ct));
     }
 
     public async Task<(bool Success, string Message, PvpClientStateDto? State)> GetMatchStateAsync(
@@ -343,7 +347,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
 
             if (!isTimedOut)
             {
-                return (true, string.Empty, ProjectClientState(cached.Match, cached.State, userId));
+                return (true, string.Empty, await BuildClientStateAsync(cached.Match, cached.State, userId, ct));
             }
         }
 
@@ -362,7 +366,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         }
 
         CacheMatch(match, internalState);
-        return (true, string.Empty, ProjectClientState(match, internalState, userId));
+        return (true, string.Empty, await BuildClientStateAsync(match, internalState, userId, ct));
     }
 
     public async Task<(bool Success, string Message, PvpClientStateDto? State)> SubmitMoveAsync(
@@ -391,18 +395,18 @@ public sealed class MubarezePvpService : IMubarezePvpService
             CacheMatch(match, state);
             if (match.Status != "Active" || match.CurrentTurnUserId != userId)
             {
-                return (false, "30 saniyelik hamle süresi dolduğu için sıra karşı tarafa geçti.", ProjectClientState(match, state, userId));
+                return (false, "30 saniyelik hamle süresi dolduğu için sıra karşı tarafa geçti.", await BuildClientStateAsync(match, state, userId, ct));
             }
         }
 
         // Çift tetiklenme / ağ gecikmesi koruması (TurnNumber / StateVersion kontrolü)
         if (request.ExpectedStateVersion.HasValue && request.ExpectedStateVersion.Value != match.StateVersion)
         {
-            return (false, "Tur durumu güncellendi, güncel hamle senkronize edildi.", ProjectClientState(match, state, userId));
+            return (false, "Tur durumu güncellendi, güncel hamle senkronize edildi.", await BuildClientStateAsync(match, state, userId, ct));
         }
 
         if (match.CurrentTurnUserId != userId)
-            return (false, "Şu anda hamle sırası rakibinizde.", ProjectClientState(match, state, userId));
+            return (false, "Şu anda hamle sırası rakibinizde.", await BuildClientStateAsync(match, state, userId, ct));
 
         var isChallenger = match.ChallengerUserId == userId;
         var actor = isChallenger ? state.Challenger : state.Opponent;
@@ -410,7 +414,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         var actorName = isChallenger ? match.ChallengerUserName : match.OpponentUserName;
 
         if (actor.Passed)
-            return (false, "Bu turda zaten pas geçtiniz.", ProjectClientState(match, state, userId));
+            return (false, "Bu turda zaten pas geçtiniz.", await BuildClientStateAsync(match, state, userId, ct));
 
         var moveType = (request.MoveType ?? "PlayCard").Trim();
         string moveSummary;
@@ -495,7 +499,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         await _context.SaveChangesAsync(ct);
         CacheMatch(match, state);
 
-        return (true, moveSummary, ProjectClientState(match, state, userId));
+        return (true, moveSummary, await BuildClientStateAsync(match, state, userId, ct));
     }
 
     private async Task<bool> CheckAndApplyTurnTimeoutAsync(MubarezeMatch match, PvpMatchInternalState state, CancellationToken ct)
@@ -972,6 +976,27 @@ public sealed class MubarezePvpService : IMubarezePvpService
             Summary = summary.Length > 300 ? summary[..300] : summary,
             CreatedAtUtc = DateTime.UtcNow
         });
+    }
+
+    private async Task<PvpClientStateDto> BuildClientStateAsync(MubarezeMatch match, PvpMatchInternalState state, string viewerUserId, CancellationToken ct)
+    {
+        var dto = ProjectClientState(match, state, viewerUserId);
+        var isChallenger = match.ChallengerUserId == viewerUserId;
+        var myUserId = isChallenger ? match.ChallengerUserId : match.OpponentUserId;
+        var oppUserId = isChallenger ? match.OpponentUserId : match.ChallengerUserId;
+
+        if (!string.IsNullOrWhiteSpace(myUserId))
+        {
+            var myKey = await _profileService.GetUserAvatarKeyAsync(myUserId, ct);
+            dto.MyAvatarImagePath = _profileService.GetAvatarInfo(myKey).ImagePath;
+        }
+        if (!string.IsNullOrWhiteSpace(oppUserId))
+        {
+            var oppKey = await _profileService.GetUserAvatarKeyAsync(oppUserId, ct);
+            dto.OpponentAvatarImagePath = _profileService.GetAvatarInfo(oppKey).ImagePath;
+        }
+
+        return dto;
     }
 
     private static PvpClientStateDto ProjectClientState(MubarezeMatch match, PvpMatchInternalState state, string viewerUserId)
