@@ -26,6 +26,7 @@ public sealed class TabooHub : Hub
         public List<TabooCardDto> Deck { get; set; } = new();
         public int CardIndex { get; set; }
         public bool TurnRunning { get; set; }
+        public DateTime TurnEndsAtUtc { get; set; }
         public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
     }
 
@@ -130,7 +131,10 @@ public sealed class TabooHub : Hub
     {
         if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
 
+        if (room.TurnRunning && DateTime.UtcNow < room.TurnEndsAtUtc) return;
+
         room.TurnRunning = true;
+        room.TurnEndsAtUtc = DateTime.UtcNow.AddSeconds(room.TurnSeconds);
         room.PassesLeft = room.MaxPasses;
         await BroadcastRoomStateAsync(room);
     }
@@ -138,6 +142,13 @@ public sealed class TabooHub : Hub
     public async Task SubmitAction(string roomCode, string action)
     {
         if (!TryGetActiveRoom(roomCode, out _, out var room) || !room.TurnRunning || !IsRoomParticipant(room)) return;
+
+        // Süre dolduktan sonra (küçük ağ gecikmesi payıyla) puan alınamaz
+        if (DateTime.UtcNow > room.TurnEndsAtUtc.AddSeconds(1.5))
+        {
+            await FinishTurnAsync(room);
+            return;
+        }
 
         var act = (action ?? string.Empty).Trim().ToLowerInvariant();
         if (act == "correct")
@@ -162,8 +173,25 @@ public sealed class TabooHub : Hub
     public async Task EndTurn(string roomCode)
     {
         if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
+        await FinishTurnAsync(room);
+    }
 
-        room.TurnRunning = false;
+    // Süre dolunca odadaki her cihaz çağırır; turu yalnızca ilk çağrı bitirir
+    public async Task TimeUp(string roomCode)
+    {
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
+        if (DateTime.UtcNow < room.TurnEndsAtUtc.AddSeconds(-1.5)) return;
+        await FinishTurnAsync(room);
+    }
+
+    private async Task FinishTurnAsync(TabooRoom room)
+    {
+        lock (room)
+        {
+            if (!room.TurnRunning) return;
+            room.TurnRunning = false;
+        }
+
         room.ActiveTeam = room.ActiveTeam == 1 ? 2 : 1;
         room.PassesLeft = room.MaxPasses;
         room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
@@ -193,6 +221,9 @@ public sealed class TabooHub : Hub
             turnSeconds = room.TurnSeconds,
             passesLeft = room.PassesLeft,
             turnRunning = room.TurnRunning,
+            remainingSeconds = room.TurnRunning
+                ? Math.Max(0, (int)Math.Ceiling((room.TurnEndsAtUtc - DateTime.UtcNow).TotalSeconds))
+                : room.TurnSeconds,
             narratorConnectionId = room.NarratorConnectionId,
             refereeConnectionId = room.RefereeConnectionId,
             card = room.TurnRunning ? currentCard : null

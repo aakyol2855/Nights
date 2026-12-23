@@ -541,13 +541,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (digit !== solutionGrid[selectedIdx]) {
             mistakes++;
-            errorCellIndex = selectedIdx;
+            const wrongIdx = selectedIdx;
+            errorCellIndex = wrongIdx;
             if (mistakes >= MAX_MISTAKES) {
                 onLoseByMistakes();
                 return;
             }
             setTimeout(() => {
-                if (errorCellIndex === selectedIdx) {
+                if (errorCellIndex === wrongIdx) {
                     errorCellIndex = -1;
                     renderBoard();
                 }
@@ -649,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Modal veya input içindeyken klavye kısayollarını devre dışı bırak
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-        if (isGameOver) return;
+        if (isGameOver || document.querySelector('#divanTutorialModal.show')) return;
 
         if (e.key >= '1' && e.key <= '9') {
             e.preventDefault();

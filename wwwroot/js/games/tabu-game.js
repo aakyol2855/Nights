@@ -61,8 +61,8 @@
 
         document.getElementById('tabuModePassBtn')?.addEventListener('click', () => {
             mode = 'passplay';
-            clearInterval(pp.timer);
             renderShell();
+            if (pp.state === 'playing') startPassTimer(); // yarıda bırakılan tur kaldığı saniyeden sürsün
         });
         document.getElementById('tabuModeMultiBtn')?.addEventListener('click', () => {
             mode = 'multi';
@@ -73,6 +73,22 @@
 
         if (mode === 'passplay') renderPassPlay();
         else renderMulti();
+    }
+
+    function startPassTimer() {
+        clearInterval(pp.timer);
+        pp.timer = setInterval(() => {
+            pp.timeLeft -= 1;
+            const tEl = document.getElementById('ppTimeLeft');
+            if (tEl) tEl.textContent = `${pp.timeLeft} sn`;
+            if (pp.timeLeft <= 0) {
+                clearInterval(pp.timer);
+                pp.activeTeam = pp.activeTeam === 1 ? 2 : 1;
+                cardIdx = (cardIdx + 1) % Math.max(1, deck.length);
+                pp.state = 'curtain';
+                renderPassPlay();
+            }
+        }, 1000);
     }
 
     function renderPassPlay() {
@@ -127,6 +143,24 @@
             </div>
         `;
 
+        if (pp.state === 'finished') {
+            const result = pp.score1 === pp.score2
+                ? '🤝 Berabere!'
+                : `🏆 Kazanan: ${esc(pp.score1 > pp.score2 ? pp.team1 : pp.team2)}`;
+            stage.innerHTML = `
+                ${scoreboardHtml}
+                <div style="padding:2rem 1.2rem; border-radius:14px; background:rgba(15,23,42,0.85); border:2px solid var(--gold-bright); text-align:center;">
+                    <h3 style="color:var(--gold-bright); margin:0 0 1rem; font-size:1.5rem;">${result}</h3>
+                    <button type="button" id="ppNewGameBtn" class="btn-divan-primary" style="padding:0.8rem 1.6rem;">↻ Yeni Oyun</button>
+                </div>
+            `;
+            document.getElementById('ppNewGameBtn')?.addEventListener('click', () => {
+                pp.state = 'setup';
+                renderPassPlay();
+            });
+            return;
+        }
+
         if (pp.state === 'curtain') {
             stage.innerHTML = `
                 ${scoreboardHtml}
@@ -135,25 +169,20 @@
                     <h3 style="color:var(--gold-bright); margin:0 0 0.5rem;">Sıra ${esc(activeName)} takımında!</h3>
                     <p style="color:var(--text-muted); margin:0 0 1.25rem;">Kart gizlendi. Cihazı anlatıcıya teslim edin ve hazır olduğunuzda dokunun.</p>
                     <button type="button" id="ppRevealBtn" class="btn-divan-primary" style="padding:0.9rem 1.8rem; font-size:1.05rem;">▶️ Hazırım — Turu Başlat (${pp.turnSeconds} sn)</button>
+                    <div style="margin-top:0.9rem;">
+                        <button type="button" id="ppFinishBtn" class="btn-ottoman-outline" style="padding:0.5rem 1.1rem;">🏁 Oyunu Bitir</button>
+                    </div>
                 </div>
             `;
             document.getElementById('ppRevealBtn')?.addEventListener('click', () => {
                 pp.state = 'playing';
                 pp.timeLeft = pp.turnSeconds;
                 pp.passesLeft = pp.maxPasses;
-                clearInterval(pp.timer);
-                pp.timer = setInterval(() => {
-                    pp.timeLeft -= 1;
-                    const tEl = document.getElementById('ppTimeLeft');
-                    if (tEl) tEl.textContent = `${pp.timeLeft} sn`;
-                    if (pp.timeLeft <= 0) {
-                        clearInterval(pp.timer);
-                        pp.activeTeam = pp.activeTeam === 1 ? 2 : 1;
-                        cardIdx = (cardIdx + 1) % Math.max(1, deck.length);
-                        pp.state = 'curtain';
-                        renderPassPlay();
-                    }
-                }, 1000);
+                startPassTimer();
+                renderPassPlay();
+            });
+            document.getElementById('ppFinishBtn')?.addEventListener('click', () => {
+                pp.state = 'finished';
                 renderPassPlay();
             });
             return;
@@ -213,24 +242,34 @@
         });
 
         hub.on('TabooStateUpdated', (state) => {
-            const wasRunning = multiState?.turnRunning;
             multiState = state;
-            if (state.turnRunning && !wasRunning) {
-                multiTimeLeft = state.turnSeconds || 60;
+            multiTimeLeft = state.remainingSeconds ?? state.turnSeconds ?? 60;
+            if (state.turnRunning) {
                 clearInterval(multiTimer);
                 multiTimer = setInterval(() => {
                     multiTimeLeft = Math.max(0, multiTimeLeft - 1);
                     const el = document.getElementById('multiTimeLeft');
                     if (el) el.textContent = `${multiTimeLeft} sn`;
-                    if (multiTimeLeft === 0) clearInterval(multiTimer);
+                    if (multiTimeLeft === 0) {
+                        clearInterval(multiTimer);
+                        hub.invoke('TimeUp', state.code).catch(() => {});
+                    }
                 }, 1000);
-            } else if (!state.turnRunning) {
+            } else {
                 clearInterval(multiTimer);
             }
             if (mode === 'multi') renderMulti();
         });
 
-        hub.start().catch(() => {});
+        // Yeniden bağlanınca kimlik değişir; aynı rolle odaya geri dön
+        hub.onreconnected(() => {
+            if (multiState?.code) hub.invoke('JoinRoom', multiState.code, multiRole).catch(() => {});
+        });
+
+        hub.start().catch(() => {
+            const err = document.getElementById('multiTabooErr');
+            if (err) { err.style.display = 'block'; err.textContent = 'Canlı oyun sunucusuna bağlanılamadı. Sayfayı yenileyip tekrar deneyin.'; }
+        });
     }
 
     function renderMulti() {
@@ -304,7 +343,7 @@
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.55rem; max-width:440px; margin:0 auto 0.75rem;">
                     <button type="button" id="mtTabooBtn" style="padding:0.9rem; border-radius:10px; border:none; background:#dc2626; color:#fff; font-weight:800; cursor:pointer;">🚫 TABU (-1)</button>
-                    <button type="button" id="mtPassBtn" style="padding:0.9rem; border-radius:10px; border:none; background:#d97706; color:#fff; font-weight:800; cursor:pointer;">⏭ PAS (${s.passesLeft})</button>
+                    <button type="button" id="mtPassBtn" ${s.passesLeft <= 0 ? 'disabled' : ''} style="opacity:${s.passesLeft <= 0 ? 0.45 : 1}; padding:0.9rem; border-radius:10px; border:none; background:#d97706; color:#fff; font-weight:800; cursor:pointer;">⏭ PAS (${s.passesLeft})</button>
                     <button type="button" id="mtCorrectBtn" style="padding:0.9rem; border-radius:10px; border:none; background:#16a34a; color:#fff; font-weight:800; cursor:pointer;">✅ DOĞRU (+1)</button>
                 </div>
                 <div style="text-align:center;">
