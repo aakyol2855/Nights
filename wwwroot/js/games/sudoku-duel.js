@@ -39,6 +39,7 @@
     const rematchBtn = document.getElementById('rematchDuelBtn');
 
     let roomCode = '';
+    let seatKey = '';
     let pendingInviteCode = '';
     let puzzle = [];
     let solution = [];
@@ -70,6 +71,26 @@
         if (waitingBox) waitingBox.style.display = 'block';
         if (createdCodeEl) createdCodeEl.textContent = data.code;
         showNotice(`Oda oluşturuldu (${data.code}). Rakibin bekleniyor...`);
+    });
+
+    connection.on('SeatAssigned', (data) => {
+        roomCode = data.code;
+        seatKey = data.key;
+    });
+
+    // Bağlantı kopup geri gelince kimlik değişir; sunucuya aynı oyuncu olduğumuzu bildir
+    connection.onreconnecting(() => {
+        if (connBadge) connBadge.textContent = '🟡 Yeniden Bağlanıyor...';
+    });
+    connection.onreconnected(() => {
+        if (connBadge) connBadge.textContent = '🟢 Canlı Bağlantı Hazır';
+        if (roomCode && seatKey) connection.invoke('ResumeSeat', roomCode, seatKey).then(() => {
+            if (matchActive) reportState();
+        }).catch(() => {});
+    });
+    connection.onclose(() => {
+        if (connBadge) connBadge.textContent = '🔴 Bağlantı Koptu';
+        showNotice('Canlı bağlantı koptu. Sayfayı yenileyip tekrar deneyin.', true);
     });
 
     connection.on('DuelNotice', (msg) => showNotice(msg, false));
@@ -113,6 +134,7 @@
         mistakes = 0;
         elapsedSeconds = 0;
         matchActive = true;
+        if (timerEl) timerEl.textContent = '00:00';
 
         const myName = root.dataset.playerName || '';
         const isHost = data.hostConnectionId
@@ -212,6 +234,10 @@
         return Math.min(100, Math.round((solvedFilled / totalEmpty) * 100));
     }
 
+    function reportState() {
+        connection.invoke('UpdateProgress', roomCode, computePercent(), mistakes).catch(() => {});
+    }
+
     function enterNumber(num) {
         if (!matchActive || selectedIdx < 0 || fixed[selectedIdx]) return;
         if (num === 0) {
@@ -219,6 +245,9 @@
             renderBoard();
             return;
         }
+
+        // Hücrede zaten bu rakam varsa ikinci dokunuş yeni bir hata sayılmasın
+        if (board[selectedIdx] === num) return;
 
         board[selectedIdx] = num;
         if (solution[selectedIdx] !== num) {

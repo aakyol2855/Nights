@@ -942,8 +942,8 @@ document.addEventListener('DOMContentLoaded', () => {
         rulesBtn.style.cssText = 'padding: 0.5rem 1rem; font-size: 0.88rem;';
         rulesBtn.textContent = `📖 ${t('Mubareze_Setup_RulesBtn', 'Kurallar & Rehber')}`;
         rulesBtn.addEventListener('click', () => {
-            if (window.DivanGameTutorial && typeof window.DivanGameTutorial.open === 'function') {
-                window.DivanGameTutorial.open('mubareze');
+            if (window.DivanGameTutorial && typeof window.DivanGameTutorial.openManual === 'function') {
+                window.DivanGameTutorial.openManual('mubareze');
             }
         });
 
@@ -1472,12 +1472,19 @@ document.addEventListener('DOMContentLoaded', () => {
         if (state.battleLog.length > 10) state.battleLog.pop();
     };
 
+    // Gücü zaten en düşük değerde (1) olan ya da kahraman olan kart topçudan etkilenmez
+    const canBeDamaged = (c, geo, rowName) =>
+        !c.isHero && c.power > 0 && getEffectiveCardPower(c, {}, state.weather, geo, rowName) > 1;
+
+    const hasArtilleryTarget = (enemySide, geo) =>
+        ROWS.some((r) => enemySide.rows[r].some((c) => canBeDamaged(c, geo, r)));
+
     const applyDamageToStrongestTarget = (enemySide, dmg, geo) => {
         let target = null;
         let bestPow = 0;
         ROWS.forEach((r) => {
             enemySide.rows[r].forEach((c) => {
-                if (c.isHero || c.power <= 0) return;
+                if (!canBeDamaged(c, geo, r)) return;
                 const eff = getEffectiveCardPower(c, enemySide.horns, state.weather, geo, r);
                 if (eff > bestPow) {
                     bestPow = eff;
@@ -1612,6 +1619,7 @@ document.addEventListener('DOMContentLoaded', () => {
         handHeaderEl.appendChild(hL);
         handHeaderEl.appendChild(hR);
 
+        const handScroll = handCardsEl.scrollLeft;
         handCardsEl.textContent = '';
         state.player.hand.forEach((c) => {
             handCardsEl.appendChild(createCardElement(c, {
@@ -1630,6 +1638,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }));
         });
+        handCardsEl.scrollLeft = handScroll;
     };
 
     const firePlayerArtillery = (cannon) => {
@@ -1642,6 +1651,13 @@ document.addEventListener('DOMContentLoaded', () => {
         cannon.cooldownLeft = cannon.maxCooldown + (state.geography === 'SwampMarsh' ? 1 : 0);
         appendAiLog(`🔥 ${cardName(cannon)} yaylım ateşi: ${hit || 'Hedef yok'} (CD: ${cannon.cooldownLeft})`);
         afterAiModeAction('player');
+    };
+
+    // Borunun en çok işe yarayacağı, henüz borusu olmayan hat
+    const bestHornRow = (side) => {
+        const gain = (r) => side.rows[r].reduce((sum, c) =>
+            sum + (c.isHero ? 0 : getEffectiveCardPower(c, {}, state.weather, state.geography, r)), 0);
+        return ROWS.filter((r) => !side.horns[r]).sort((a, b) => gain(b) - gain(a))[0];
     };
 
     const executeAiModeCardPlay = (actorKey, card, chosenHornRow = null) => {
@@ -1661,7 +1677,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (card.ability === 'weather_ranged') { state.weather.ranged = true; actor.graveyard.push(card); appendAiLog(`🌫 ${cardName(card)}`); return afterAiModeAction(actorKey); }
         if (card.ability === 'weather_siege') { state.weather.siege = true; actor.graveyard.push(card); appendAiLog(`🌧 ${cardName(card)}`); return afterAiModeAction(actorKey); }
         if (card.ability === 'clear_weather') { state.weather = { melee: false, ranged: false, siege: false }; actor.graveyard.push(card); appendAiLog(`☀ ${cardName(card)}`); return afterAiModeAction(actorKey); }
-        if (card.ability === 'horn') { actor.horns[chosenHornRow || 'melee'] = true; actor.graveyard.push(card); appendAiLog(`🎺 ${cardName(card)} (${rowLabel(chosenHornRow || 'melee')})`); return afterAiModeAction(actorKey); }
+        if (card.ability === 'horn') {
+            if (!chosenHornRow) chosenHornRow = bestHornRow(actor);
+            actor.horns[chosenHornRow || 'melee'] = true; actor.graveyard.push(card); appendAiLog(`🎺 ${cardName(card)} (${rowLabel(chosenHornRow || 'melee')})`); return afterAiModeAction(actorKey); }
         if (card.ability === 'spy') {
             enemy.rows[card.row].push(card);
             drawCards(actor, 2);
@@ -1779,7 +1797,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const plTotal = getTotalPower(pl.rows, pl.horns, state.weather, geo);
 
         const readyCannon = ai.rows.siege.find((c) => c.maxCooldown > 0 && c.cooldownLeft === 0);
-        if (readyCannon && !(pl.passed && aiTotal > plTotal)) {
+        // Hedef yokken ateş etme: oyuncu pas geçtiyse AI sonsuza dek boşa ateş eder ve tur hiç bitmezdi
+        if (readyCannon && hasArtilleryTarget(pl, geo) && !(pl.passed && aiTotal > plTotal)) {
             const hit = applyDamageToStrongestTarget(pl, readyCannon.critDamage, geo);
             readyCannon.cooldownLeft = readyCannon.maxCooldown + (geo === 'SwampMarsh' ? 1 : 0);
             appendAiLog(`🔥 AI ${cardName(readyCannon)} salvo: ${hit || '-'}`);
@@ -1801,7 +1820,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (currentDiffKey === 'apprentice') {
             const c = ai.hand[Math.floor(Math.random() * ai.hand.length)];
-            return executeAiModeCardPlay('ai', c, 'melee');
+            return executeAiModeCardPlay('ai', c);
         }
 
         const spy = ai.hand.find((c) => c.ability === 'spy' && ai.deck.length >= 2);
@@ -1812,7 +1831,7 @@ document.addEventListener('DOMContentLoaded', () => {
             val: c.power > 0 ? Math.max(1, c.power + getGeographyPowerMod(c, geo)) : (c.ability === 'horn' ? 9 : 4)
         })).sort((a, b) => b.val - a.val);
 
-        executeAiModeCardPlay('ai', ranked[0].card, 'melee');
+        executeAiModeCardPlay('ai', ranked[0].card);
     };
 
     // Merkezi Temiz Raunt Başlatıcı (StartNextRound)
@@ -2268,6 +2287,7 @@ document.addEventListener('DOMContentLoaded', () => {
         hL.textContent = `${t('Mubareze_Hand', 'Elinizdeki Kartlar')} (${pvpState.myHand.length})`;
         handHeaderEl.appendChild(hL);
 
+        const handScroll = handCardsEl.scrollLeft;
         handCardsEl.textContent = '';
         pvpState.myHand.forEach((c) => {
             handCardsEl.appendChild(createCardElement(c, {
@@ -2286,6 +2306,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }));
         });
+        handCardsEl.scrollLeft = handScroll;
     };
 
     const pollPvpMatch = async () => {
@@ -2295,6 +2316,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!resp.ok) return;
             const data = await resp.json();
             if (data.success && data.state) {
+                const sameMatch = pvpState && pvpState.matchId === data.state.matchId;
+                // Hamle yanıtından önce yola çıkmış eski sorgu, yeni durumu geri almasın
+                if (sameMatch && data.state.stateVersion < pvpState.stateVersion) return;
+                const unchanged = sameMatch && data.state.stateVersion === pvpState.stateVersion && data.state.status === pvpState.status;
+                if (unchanged && boardEl.childElementCount > 0) {
+                    pvpState.turnRemainingSeconds = data.state.turnRemainingSeconds;
+                    return;
+                }
                 pvpState = data.state;
                 renderPvpGame();
                 if (pvpState.status !== 'Active') {
@@ -2318,6 +2347,7 @@ document.addEventListener('DOMContentLoaded', () => {
         playMode = 'pvp';
         viewMode = 'game';
         activePvpMatchId = matchId;
+        pvpState = null;
         pvpPendingHornCard = null;
         selectedMobileCard = null;
         lastTimeoutPollVersion = -1;

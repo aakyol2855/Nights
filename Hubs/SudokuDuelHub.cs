@@ -15,6 +15,8 @@ public sealed class SudokuDuelHub : Hub
 
     private sealed class DuelPlayer
     {
+        // Yalnızca oyuncunun kendisine gönderilir; yeniden bağlanınca koltuğunu geri almasını sağlar
+        public string SeatKey { get; } = Guid.NewGuid().ToString("N");
         public string ConnectionId { get; set; } = string.Empty;
         public string? UserId { get; set; }
         public string Name { get; set; } = "Oyuncu";
@@ -33,6 +35,7 @@ public sealed class SudokuDuelHub : Hub
         public int[] Solution { get; set; } = Array.Empty<int>();
         public bool IsStarted { get; set; }
         public bool IsFinished { get; set; }
+        public object? LastResult { get; set; }
         public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
     }
 
@@ -106,7 +109,7 @@ public sealed class SudokuDuelHub : Hub
         return base.OnConnectedAsync();
     }
 
-    public override Task OnDisconnectedAsync(Exception? exception)
+    public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var name = CurrentDisplayName();
         if (OnlineUsers.TryGetValue(name, out var entry) && entry.ConnectionId == Context.ConnectionId)
@@ -114,7 +117,43 @@ public sealed class SudokuDuelHub : Hub
             OnlineUsers.TryRemove(name, out _);
         }
         PruneExpiredState();
-        return base.OnDisconnectedAsync(exception);
+
+        foreach (var room in Rooms.Values)
+        {
+            if (!room.IsStarted || room.IsFinished) continue;
+            if (room.Host.ConnectionId == Context.ConnectionId || room.Guest?.ConnectionId == Context.ConnectionId)
+            {
+                await Clients.OthersInGroup(room.Code).SendAsync("DuelNotice", "Rakibinin bağlantısı koptu. Oynamaya devam edebilirsin; tahtayı bitirirsen düelloyu kazanırsın.");
+            }
+        }
+
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    public async Task ResumeSeat(string roomCode, string seatKey)
+    {
+        if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
+
+        var me = room.Host.SeatKey == seatKey ? room.Host : room.Guest?.SeatKey == seatKey ? room.Guest : null;
+        if (me == null) return;
+
+        me.ConnectionId = Context.ConnectionId;
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        if (!room.IsStarted) return;
+
+        var opponent = me == room.Host ? room.Guest : room.Host;
+        if (opponent != null)
+        {
+            await Clients.Caller.SendAsync("OpponentProgress", new { percent = opponent.ProgressPercent, mistakes = opponent.Mistakes });
+        }
+        if (room.IsFinished && room.LastResult != null)
+        {
+            await Clients.Caller.SendAsync("MatchEnded", room.LastResult);
+        }
+        else
+        {
+            await Clients.OthersInGroup(code).SendAsync("DuelNotice", "Rakibin yeniden bağlandı.");
+        }
     }
 
     private async Task<string?> ResolveCallerAvatarPathAsync(string? userId)
@@ -162,6 +201,7 @@ public sealed class SudokuDuelHub : Hub
 
         Rooms[code] = room;
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await Clients.Caller.SendAsync("SeatAssigned", new { code, key = room.Host.SeatKey });
         await Clients.Caller.SendAsync("RoomCreated", new { code, difficulty = diff, hostName = room.Host.Name });
 
         if (!string.IsNullOrWhiteSpace(inviteUsername))
@@ -215,6 +255,12 @@ public sealed class SudokuDuelHub : Hub
             return;
         }
 
+        if (room.Host.ConnectionId == Context.ConnectionId)
+        {
+            await Clients.Caller.SendAsync("DuelError", "Kendi odana rakip olarak katılamazsın. Kodu rakibinle paylaş.");
+            return;
+        }
+
         if (room.IsStarted && room.Guest != null && room.Guest.ConnectionId != Context.ConnectionId)
         {
             await Clients.Caller.SendAsync("DuelError", "Bu oda zaten dolu.");
@@ -236,6 +282,7 @@ public sealed class SudokuDuelHub : Hub
         room.LastActivityUtc = DateTime.UtcNow;
 
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await Clients.Caller.SendAsync("SeatAssigned", new { code, key = room.Guest.SeatKey });
         await BroadcastMatchStartAsync(room);
     }
 
@@ -308,13 +355,14 @@ public sealed class SudokuDuelHub : Hub
             await prof.RecordRoomStatAsync(loser.UserId, "sudoku-duel", isWin: false);
         }
 
-        await Clients.Group(code).SendAsync("MatchEnded", new
+        room.LastResult = new
         {
             winnerName = winner?.Name ?? "Rakip",
             winnerConnectionId = winner?.ConnectionId,
             reason = wonBySolve ? "Tahtayı ilk tamamlayan kazandı!" : "Rakip 3 hata limitine ulaştı!",
             elapsedSeconds
-        });
+        };
+        await Clients.Group(code).SendAsync("MatchEnded", room.LastResult);
     }
 
     public async Task RequestRematch(string roomCode)

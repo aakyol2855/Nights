@@ -28,10 +28,41 @@
     let phaseSeconds = 0;
     let phaseTimer = null;
 
+    // Koltuk anahtarı: sayfa yenilense ya da bağlantı kopsa da oyuncu aynı rolle devam eder
+    const SEAT_STORE = 'divanVampirSeat';
+    const readSeat = () => {
+        try { return JSON.parse(sessionStorage.getItem(SEAT_STORE) || 'null'); } catch { return null; }
+    };
+    const clearSeat = () => {
+        try { sessionStorage.removeItem(SEAT_STORE); } catch { /* depolama kapalı */ }
+    };
+    const resumeSeat = () => {
+        const seat = readSeat();
+        if (seat?.code && seat?.key) return hub.invoke('ResumeSeat', seat.code, seat.key).catch(() => {});
+        return Promise.resolve();
+    };
+
     const hub = new signalR.HubConnectionBuilder()
         .withUrl('/hubs/vampir-koylu')
         .withAutomaticReconnect()
         .build();
+
+    hub.on('SeatAssigned', (seat) => {
+        try { sessionStorage.setItem(SEAT_STORE, JSON.stringify(seat)); } catch { /* depolama kapalı */ }
+    });
+
+    hub.on('SeatLost', () => {
+        clearSeat();
+        if (state) {
+            state = null;
+            myRole = null;
+            clearInterval(phaseTimer);
+            lastNotice = '⚠️ Oda kapandı veya süresi doldu.';
+            render();
+        }
+    });
+
+    hub.onreconnected(resumeSeat);
 
     hub.on('VampireError', (msg) => {
         lastNotice = `⚠️ ${msg}`;
@@ -70,8 +101,11 @@
     hub.on('VampireStateUpdated', (nextState) => {
         const prevPhase = state?.phase;
         state = nextState;
+        if (state.phase === 'Ended') clearSeat();
         if (state.phase !== prevPhase) {
             clearInterval(phaseTimer);
+            // Eski onay ve uyarılar yeni faza taşınmasın (Gözcü raporu kalır)
+            if (/^(✅|⚠️)/.test(lastNotice)) lastNotice = '';
             if (state.phase === 'Night' || state.phase === 'Day') {
                 phaseSeconds = state.phase === 'Night' ? 30 : 60;
                 phaseTimer = setInterval(() => {
@@ -123,6 +157,12 @@
         const me = state.players.find((p) => p.connectionId === myId);
         const info = myRole ? (roleMeta[myRole] || roleMeta.Koylu) : null;
 
+        // Ekran her güncellemede baştan çizilir; yazılmakta olan mesaj ve kaydırma konumu korunur
+        const oldInput = document.getElementById('vkChatInput');
+        const draft = oldInput ? oldInput.value : '';
+        const hadFocus = !!oldInput && document.activeElement === oldInput;
+        const caret = hadFocus ? oldInput.selectionStart : 0;
+
         mount.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
                 <span class="badge-ottoman">🔑 Oda: <strong>${esc(state.code)}</strong></span>
@@ -148,6 +188,7 @@
             ${state.phase === 'Ended' ? `
                 <div style="padding:1.25rem; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.5); text-align:center; margin-bottom:1rem;">
                     <h2 style="margin:0; color:#6ee7b7;">🏆 Kazanan Taraf: ${esc(state.winnerSide || '')}</h2>
+                    <button type="button" id="vkNewGameBtn" class="btn-divan-primary" style="margin-top:0.9rem;">↻ Yeni Oyun</button>
                 </div>
             ` : ''}
 
@@ -169,7 +210,7 @@
                                         <div>
                                             <strong>${esc(p.name)}</strong> ${p.connectionId === state.hostConnectionId ? '👑' : ''}
                                             <div style="font-size:0.75rem; color:var(--text-muted);">
-                                                ${state.phase === 'Lobby' ? (p.isReady ? '✅ Hazır' : '⏳ Bekliyor') : (p.isAlive ? '❤️ Hayatta' : `💀 Elendi (${esc(p.revealedRole || '?')})`)}
+                                                ${state.phase === 'Lobby' ? (p.isReady ? '✅ Hazır' : '⏳ Bekliyor') : (p.isAlive ? '❤️ Hayatta' : `💀 Elendi (${esc(p.revealedRole || '?')})`)}${p.isConnected === false ? ' • 📴 Bağlantı koptu' : ''}
                                             </div>
                                         </div>
                                     </div>
@@ -185,12 +226,13 @@
                         ${state.phase === 'Lobby' && isHost ? `<button type="button" id="vkStartBtn" class="btn-divan-primary">🌙 Oyunu Başlat (Min 4)</button>` : ''}
                         ${state.phase === 'Night' && isHost ? `<button type="button" id="vkResolveNightBtn" class="btn-divan-primary">☀️ Geceyi Bitir &amp; Sabahı Aç</button>` : ''}
                         ${state.phase === 'Day' && isHost ? `<button type="button" id="vkResolveDayBtn" class="btn-divan-primary">⚖️ Oylamayı Sonuçlandır</button>` : ''}
+                        ${state.phase !== 'Ended' ? `<button type="button" id="vkLeaveBtn" class="btn-ottoman-outline">🚪 Odadan Ayrıl</button>` : ''}
                     </div>
                 </div>
 
                 <div>
                     <h4 style="margin:0 0 0.55rem; color:var(--gold-bright);">📜 Köy Günlüğü &amp; Sohbet</h4>
-                    <div style="padding:0.65rem; border-radius:8px; background:rgba(0,0,0,0.28); max-height:150px; overflow-y:auto; font-size:0.82rem; margin-bottom:0.75rem;">
+                    <div id="vkLogBox" style="padding:0.65rem; border-radius:8px; background:rgba(0,0,0,0.28); max-height:150px; overflow-y:auto; font-size:0.82rem; margin-bottom:0.75rem;">
                         ${(state.logs || []).map((l) => `<div style="margin-bottom:0.3rem;">• ${esc(l)}</div>`).join('')}
                     </div>
                     <div id="vkChatBox" style="padding:0.65rem; border-radius:8px; background:rgba(0,0,0,0.28); height:150px; overflow-y:auto; font-size:0.84rem; margin-bottom:0.5rem;">
@@ -203,6 +245,19 @@
                 </div>
             </div>
         `;
+
+        const chatInput = document.getElementById('vkChatInput');
+        if (chatInput) {
+            chatInput.value = draft;
+            if (hadFocus) {
+                chatInput.focus({ preventScroll: true });
+                chatInput.setSelectionRange(caret, caret);
+            }
+        }
+        ['vkChatBox', 'vkLogBox'].forEach((id) => {
+            const box = document.getElementById(id);
+            if (box) box.scrollTop = box.scrollHeight;
+        });
 
         // Rol görseli varsa yüklemeyi dene, yoksa emoji fallback korunur
         if (myRoleImage && info) {
@@ -237,6 +292,13 @@
             };
         });
 
+        ['vkNewGameBtn', 'vkLeaveBtn'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('click', () => {
+                if (id === 'vkLeaveBtn' && state.phase !== 'Lobby' && !window.confirm('Oyundan ayrılmak istediğine emin misin? Geri dönemezsin.')) return;
+                clearSeat();
+                window.location.reload();
+            });
+        });
         document.getElementById('vkReadyBtn')?.addEventListener('click', () => hub.invoke('ToggleReady', state.code).catch(() => {}));
         document.getElementById('vkStartBtn')?.addEventListener('click', () => hub.invoke('StartGame', state.code).catch(() => {}));
         document.getElementById('vkResolveNightBtn')?.addEventListener('click', () => hub.invoke('ResolveNight', state.code).catch(() => {}));
@@ -268,7 +330,10 @@
         });
     }
 
-    hub.start().then(render).catch(() => {
+    hub.start().then(() => {
+        render();
+        return resumeSeat();
+    }).catch(() => {
         mount.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#fca5a5;">Canlı oyun sunucusuna bağlanılamadı.</div>';
     });
 })();
