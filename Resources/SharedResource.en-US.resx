@@ -496,7 +496,7 @@
     <value>Daily Sudoku &amp; Calendar</value>
   </data>
   <data name="Games_Sudoku1v1" xml:space="preserve">
-    <value>Sudoku 1v1 Live Race</value>
+    <value>Sudoku Arena (1v1 • Co-op • Battle Royale)</value>
   </data>
   <data name="Games_Tabu" xml:space="preserve">
     <value>Taboo (Single / Multi Device)</value>
@@ -556,10 +556,10 @@
     <value>No completed Daily Sudoku yet today. Claim the #1 spot!</value>
   </data>
   <data name="SudokuDuel_Title" xml:space="preserve">
-    <value>Sudoku 1v1 Live Race</value>
+    <value>Sudoku Arena — Live Multiplayer Stage</value>
   </data>
   <data name="SudokuDuel_Subtitle" xml:space="preserve">
-    <value>Race live on the exact same board! Track your opponent's progress and mistakes in real time.</value>
+    <value>1v1 Duel, 3–4 Player Battle Royale, or 2–4 Player Shared Board Co-op! Compete with server-authoritative combos and synergy bonuses.</value>
   </data>
   <data name="Profile_Eyebrow" xml:space="preserve">
     <value>USER PROFILE &amp; ACHIEVEMENTS</value>
@@ -725,5 +725,239 @@
   </data>
   <data name="Nav_Workspace" xml:space="preserve">
     <value>Workspace</value>
+  </data>
+  <data name="SudokuArena_BadgeConnecting" xml:space="preserve">
+    <value>Connecting...</value>
+  </data>
+  <data name="SudokuArena_BadgeConnected" xml:space="preserve">
+    <value>Live Arena Connected</value>
+  </data>
+  <data name="SudokuArena_BadgeError" xml:space="preserve">
+    <value>Connection Error</value>
+  </data>
+  <data name="SudokuArena_ConnFailedMsg" xml:space="preserve">
+    <value>Could not connect to the live server. Please refresh and try again.</value>
+  </data>
+  <data name="SudokuArena_AcceptBtn" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="SudokuArena_DeclineBtn" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="SudokuArena_InviteIncoming" xml:space="preserve">
+    <value>{0} invited you to a Sudoku Arena ({1} • {2}) room!</value>
+  </data>
+  <data name="SudokuArena_CreateRoomTitle" xml:space="preserve">
+    <value>Create Arena Room</value>
+  </data>
+  <data name="SudokuArena_SelectModeLabel" xml:space="preserve">
+    <value>Game Mode</value>
+  </data>
+  <data name="SudokuArena_Mode_Duel" xml:space="preserve">
+    <value>1v1 Duel</value>
+  </data>
+  <data name="SudokuArena_Mode_Duel_Desc" xml:space="preserve">
+    <value>2 Players • Isolated Board • First Finish +500p</value>
+  </data>
+  <data name="SudokuArena_Mode_BattleRoyale" xml:space="preserve">
+    <value>3–4 Player Battle Royale (FFA)</value>
+  </data>
+  <data name="SudokuArena_Mode_BattleRoyale_Desc" xml:space="preserve">
+    <value>3–4 Players • +500p Finish • Final 45s Countdown</value>
+  </data>
+  <data name="SudokuArena_Mode_Coop" xml:space="preserve">
+    <value>Co-op Shared Board</value>
+  </data>
+  <data name="SudokuArena_Mode_Coop_Desc" xml:space="preserve">
+    <value>2–4 Players • Live Cursors • 1.5x Team &amp; Synergy</value>
+  </data>
+  <data name="SudokuArena_DifficultyLabel" xml:space="preserve">
+    <value>Difficulty</value>
+  </data>
+  <data name="SudokuArena_MaxPlayersLabel" xml:space="preserve">
+    <value>Max Players</value>
+  </data>
+  <data name="SudokuArena_PlayersCountFmt" xml:space="preserve">
+    <value>{0} Players</value>
+  </data>
+  <data name="SudokuArena_AccessLabel" xml:space="preserve">
+    <value>Room Access</value>
+  </data>
+  <data name="SudokuArena_AccessPublic" xml:space="preserve">
+    <value>Public Lobby</value>
+  </data>
+  <data name="SudokuArena_AccessPrivate" xml:space="preserve">
+    <value>Private Room Code</value>
+  </data>
+  <data name="SudokuArena_DirectInviteLabel" xml:space="preserve">
+    <value>Direct Player Invite (Optional)</value>
+  </data>
+  <data name="SudokuArena_DirectInvitePlaceholder" xml:space="preserve">
+    <value>Online username...</value>
+  </data>
+  <data name="SudokuArena_CreateBtn" xml:space="preserve">
+    <value>Create Arena Room</value>
+  </data>
+  <data name="SudokuArena_JoinByCodeTitle" xml:space="preserve">
+    <value>Join with Room Code</value>
+  </data>
+  <data name="SudokuArena_RoomCodeLabel" xml:space="preserve">
+    <value>Room Code</value>
+  </data>
+  <data name="SudokuArena_RoomCodePlaceholder" xml:space="preserve">
+    <value>e.g. SD-A1B2C</value>
+  </data>
+  <data name="SudokuArena_JoinBtn" xml:space="preserve">
+    <value>Join Room</value>
+  </data>
+  <data name="SudokuArena_InvalidCodeMsg" xml:space="preserve">
+    <value>Please enter a valid room code.</value>
+  </data>
+  <data name="SudokuArena_PublicLobbyTitle" xml:space="preserve">
+    <value>Open Arena Rooms</value>
+  </data>
+  <data name="SudokuArena_RefreshBtn" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="SudokuArena_PublicLobbyEmpty" xml:space="preserve">
+    <value>No public rooms open right now. Be the first to create one!</value>
+  </data>
+  <data name="SudokuArena_QuickJoinBtn" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="SudokuArena_WaitingRoomTitle" xml:space="preserve">
+    <value>Waiting Room</value>
+  </data>
+  <data name="SudokuArena_CopyCodeBtn" xml:space="preserve">
+    <value>Copy Code</value>
+  </data>
+  <data name="SudokuArena_CodeCopied" xml:space="preserve">
+    <value>Copied!</value>
+  </data>
+  <data name="SudokuArena_WaitingPlayersHint" xml:space="preserve">
+    <value>Waiting for players... Starts automatically when full or when the host starts.</value>
+  </data>
+  <data name="SudokuArena_StartMatchBtn" xml:space="preserve">
+    <value>Start Match Now</value>
+  </data>
+  <data name="SudokuArena_LeaveRoomBtn" xml:space="preserve">
+    <value>Leave Room</value>
+  </data>
+  <data name="SudokuArena_HostBadge" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="SudokuArena_YouBadge" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="SudokuArena_RulesTitle" xml:space="preserve">
+    <value>High Risk – High Reward Scoring Engine</value>
+  </data>
+  <data name="SudokuArena_RuleMove" xml:space="preserve">
+    <value>Correct Move: +100p • Combo Multiplier: 1.0x (0-2) / 1.2x (3-5) / 1.5x (6-9) / 2.0x (10+)</value>
+  </data>
+  <data name="SudokuArena_RuleRegion" xml:space="preserve">
+    <value>Row / Column / 3×3 Box Completion: Instant +250p Bonus per region</value>
+  </data>
+  <data name="SudokuArena_RuleCoop" xml:space="preserve">
+    <value>Co-op Synergy: +150p Pass Bonus within 12s (both players) • 1.5x Team Multiplier on all positive points</value>
+  </data>
+  <data name="SudokuArena_RulePenalty" xml:space="preserve">
+    <value>Critical Penalty: 1st -300p • 2nd -600p &amp; 5s Lock • 3rd -1200p &amp; Eliminated (Co-op: -1500p &amp; 10s Lock)</value>
+  </data>
+  <data name="SudokuArena_HudRoom" xml:space="preserve">
+    <value>ROOM</value>
+  </data>
+  <data name="SudokuArena_HudTime" xml:space="preserve">
+    <value>TIME</value>
+  </data>
+  <data name="SudokuArena_HudScore" xml:space="preserve">
+    <value>SCORE</value>
+  </data>
+  <data name="SudokuArena_HudTeamScore" xml:space="preserve">
+    <value>TEAM SCORE</value>
+  </data>
+  <data name="SudokuArena_HudCombo" xml:space="preserve">
+    <value>COMBO</value>
+  </data>
+  <data name="SudokuArena_HudLives" xml:space="preserve">
+    <value>LIVES</value>
+  </data>
+  <data name="SudokuArena_HudProgress" xml:space="preserve">
+    <value>PROGRESS</value>
+  </data>
+  <data name="SudokuArena_NotesBtn" xml:space="preserve">
+    <value>Notes Mode</value>
+  </data>
+  <data name="SudokuArena_ClearNotesBtn" xml:space="preserve">
+    <value>Clear Note</value>
+  </data>
+  <data name="SudokuArena_SpectatorBanner" xml:space="preserve">
+    <value>Eliminated after 3 critical mistakes — watching the match as a live spectator.</value>
+  </data>
+  <data name="SudokuArena_FreezeTitle" xml:space="preserve">
+    <value>MOVE LOCKED (FROZEN)</value>
+  </data>
+  <data name="SudokuArena_FinalCountdownText" xml:space="preserve">
+    <value>{0} finished first (+500p)! Time left: {1}s</value>
+  </data>
+  <data name="SudokuArena_PopupRegion" xml:space="preserve">
+    <value>REGION BONUS!</value>
+  </data>
+  <data name="SudokuArena_PopupSynergy" xml:space="preserve">
+    <value>PASS SYNERGY!</value>
+  </data>
+  <data name="SudokuArena_PopupFirstFinish" xml:space="preserve">
+    <value>FIRST FINISH!</value>
+  </data>
+  <data name="SudokuArena_PopupFreeze" xml:space="preserve">
+    <value>FROZEN</value>
+  </data>
+  <data name="SudokuArena_PopupEliminated" xml:space="preserve">
+    <value>CRITICAL COLLAPSE!</value>
+  </data>
+  <data name="SudokuArena_ModalTitle" xml:space="preserve">
+    <value>Arena Match Summary</value>
+  </data>
+  <data name="SudokuArena_ColRank" xml:space="preserve">
+    <value>Rank</value>
+  </data>
+  <data name="SudokuArena_ColPlayer" xml:space="preserve">
+    <value>Player</value>
+  </data>
+  <data name="SudokuArena_ColScore" xml:space="preserve">
+    <value>Total Score</value>
+  </data>
+  <data name="SudokuArena_ColCorrect" xml:space="preserve">
+    <value>Correct Cells</value>
+  </data>
+  <data name="SudokuArena_ColMaxCombo" xml:space="preserve">
+    <value>Max Combo</value>
+  </data>
+  <data name="SudokuArena_ColMistakes" xml:space="preserve">
+    <value>Mistakes</value>
+  </data>
+  <data name="SudokuArena_MvpBadge" xml:space="preserve">
+    <value>MVP</value>
+  </data>
+  <data name="SudokuArena_StatusSolved" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="SudokuArena_StatusEliminated" xml:space="preserve">
+    <value>Eliminated</value>
+  </data>
+  <data name="SudokuArena_StatusAlive" xml:space="preserve">
+    <value>Survived</value>
+  </data>
+  <data name="SudokuArena_RematchBtn" xml:space="preserve">
+    <value>Rematch (Play Again)</value>
+  </data>
+  <data name="SudokuArena_BackToLobbyBtn" xml:space="preserve">
+    <value>Back to Arena Lobby</value>
+  </data>
+  <data name="SudokuArena_LeaderboardTitle" xml:space="preserve">
+    <value>Divan Sudoku — Global Top 10</value>
+  </data>
+  <data name="SudokuArena_SaveGuestBtn" xml:space="preserve">
+    <value>Save Score to Leaderboard</value>
   </data>
 </root>

@@ -19,6 +19,17 @@ public interface IGameScoreService
         ISession session,
         CancellationToken ct = default);
 
+    Task<GameScoreSubmitResultDto> RecordServerVerifiedScoreAsync(
+        string gameSlug,
+        string difficulty,
+        int verifiedScore,
+        int durationSeconds,
+        int mistakes,
+        string? userId,
+        string? displayName,
+        ISession? session = null,
+        CancellationToken ct = default);
+
     Task<IReadOnlyList<GameLeaderboardEntryDto>> GetGameLeaderboardAsync(
         string gameSlug,
         string? difficulty,
@@ -245,6 +256,191 @@ public sealed partial class GameScoreService : IGameScoreService
             IsGuestSession = true,
             DisplayName = guestName,
             Message = "Skorunuz bu misafir oturumu için sıralamaya işlendi."
+        };
+    }
+
+    public async Task<GameScoreSubmitResultDto> RecordServerVerifiedScoreAsync(
+        string gameSlug,
+        string difficulty,
+        int verifiedScore,
+        int durationSeconds,
+        int mistakes,
+        string? userId,
+        string? displayName,
+        ISession? session = null,
+        CancellationToken ct = default)
+    {
+        var module = _registry.GetBySlug(gameSlug);
+        if (module == null || verifiedScore <= 0)
+        {
+            return new GameScoreSubmitResultDto
+            {
+                Success = false,
+                Message = "Oyun modülü bulunamadı veya geçersiz puan."
+            };
+        }
+
+        var gameSetting = await _settingService.GetEffectiveSettingAsync(module.Slug, ct);
+        if (gameSetting != null && !gameSetting.IsEnabled)
+        {
+            return new GameScoreSubmitResultDto
+            {
+                Success = false,
+                Message = "Bu oyun yönetici tarafından geçici olarak devre dışı bırakılmıştır."
+            };
+        }
+
+        var normalizedDiff = module.Difficulties.FirstOrDefault(d =>
+            string.Equals(d.Key, difficulty, StringComparison.OrdinalIgnoreCase))
+            ?? module.Difficulties.First();
+
+        var safeDuration = Math.Clamp(durationSeconds, 5, 14400);
+        var safeMistakes = Math.Clamp(mistakes, 0, 99);
+        var now = DateTime.UtcNow;
+
+        if (!string.IsNullOrWhiteSpace(userId))
+        {
+            var safeUserName = SanitizeRegisteredUserName(displayName);
+            var existing = await _context.GameScores
+                .FirstOrDefaultAsync(g =>
+                    !g.IsDeleted &&
+                    g.UserId == userId &&
+                    g.GameSlug == module.Slug &&
+                    g.Difficulty == normalizedDiff.Key, ct);
+
+            bool isPersonalBest;
+            if (existing == null)
+            {
+                isPersonalBest = true;
+                _context.GameScores.Add(new GameScore
+                {
+                    GameSlug = module.Slug,
+                    Difficulty = normalizedDiff.Key,
+                    UserId = userId,
+                    PlayerDisplayName = safeUserName,
+                    Score = verifiedScore,
+                    DurationSeconds = safeDuration,
+                    Mistakes = safeMistakes,
+                    AchievedAtUtc = now
+                });
+                await _context.SaveChangesAsync(ct);
+                BumpCacheVersion();
+            }
+            else if (IsBetterPerformance(module.SortOrderType, verifiedScore, safeDuration, existing.Score, existing.DurationSeconds))
+            {
+                isPersonalBest = true;
+                existing.Score = verifiedScore;
+                existing.DurationSeconds = safeDuration;
+                existing.Mistakes = safeMistakes;
+                existing.PlayerDisplayName = safeUserName;
+                existing.AchievedAtUtc = now;
+                await _context.SaveChangesAsync(ct);
+                BumpCacheVersion();
+            }
+            else
+            {
+                isPersonalBest = false;
+            }
+
+            var permCandidates = await GetCachedPermanentGameCandidatesAsync(module, normalizedDiff.Key, ct);
+            var top10 = BuildFinalGameTop10(module, gameSetting, permCandidates, Array.Empty<GuestSessionScoreItem>(), userId);
+            var myEntry = top10.FirstOrDefault(e => e.IsCurrentUser && !e.IsGuestSession);
+
+            return new GameScoreSubmitResultDto
+            {
+                Success = true,
+                FinalScore = verifiedScore,
+                CurrentRank = myEntry?.Rank,
+                EarnedTierPoints = myEntry?.TierPoints ?? 0,
+                IsPersonalBest = isPersonalBest,
+                IsSavedPermanently = true,
+                IsGuestSession = false,
+                DisplayName = safeUserName,
+                Message = isPersonalBest
+                    ? "Tebrikler! Yeni kişisel Arena rekorunuz kalıcı olarak kaydedildi."
+                    : "Arena maçı tamamlandı! Mevcut en iyi rekorunuz korundu."
+            };
+        }
+
+        if (session == null)
+        {
+            return new GameScoreSubmitResultDto
+            {
+                Success = false,
+                IsGuestSession = true,
+                Message = "Misafir oturumu bulunamadı."
+            };
+        }
+
+        var guestName = SanitizeGuestDisplayName(displayName);
+        var guestScores = ReadGuestScores(session);
+        var existingGuest = guestScores.FirstOrDefault(x =>
+            string.Equals(x.GameSlug, module.Slug, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.Difficulty, normalizedDiff.Key, StringComparison.OrdinalIgnoreCase));
+
+        bool guestPersonalBest;
+        if (existingGuest == null)
+        {
+            guestPersonalBest = true;
+            if (guestScores.Count >= 30)
+            {
+                guestScores.RemoveAt(0);
+            }
+
+            guestScores.Add(new GuestSessionScoreItem
+            {
+                GameSlug = module.Slug,
+                Difficulty = normalizedDiff.Key,
+                DisplayName = guestName,
+                Score = verifiedScore,
+                DurationSeconds = safeDuration,
+                Mistakes = safeMistakes,
+                AchievedAtUtc = now
+            });
+        }
+        else
+        {
+            existingGuest.DisplayName = guestName;
+            if (IsBetterPerformance(module.SortOrderType, verifiedScore, safeDuration, existingGuest.Score, existingGuest.DurationSeconds))
+            {
+                guestPersonalBest = true;
+                existingGuest.Score = verifiedScore;
+                existingGuest.DurationSeconds = safeDuration;
+                existingGuest.Mistakes = safeMistakes;
+                existingGuest.AchievedAtUtc = now;
+            }
+            else
+            {
+                guestPersonalBest = false;
+            }
+        }
+
+        foreach (var item in guestScores)
+        {
+            item.DisplayName = guestName;
+        }
+
+        WriteGuestScores(session, guestScores);
+
+        var permForGuest = await GetCachedPermanentGameCandidatesAsync(module, normalizedDiff.Key, ct);
+        var guestFiltered = guestScores
+            .Where(g => string.Equals(g.GameSlug, module.Slug, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(g.Difficulty, normalizedDiff.Key, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var guestTop10 = BuildFinalGameTop10(module, gameSetting, permForGuest, guestFiltered, null);
+        var myGuest = guestTop10.FirstOrDefault(e => e.IsGuestSession);
+
+        return new GameScoreSubmitResultDto
+        {
+            Success = true,
+            FinalScore = verifiedScore,
+            CurrentRank = myGuest?.Rank,
+            EarnedTierPoints = myGuest?.TierPoints ?? 0,
+            IsPersonalBest = guestPersonalBest,
+            IsSavedPermanently = false,
+            IsGuestSession = true,
+            DisplayName = guestName,
+            Message = "Arena skorunuz bu misafir oturumu için sıralamaya işlendi."
         };
     }
 

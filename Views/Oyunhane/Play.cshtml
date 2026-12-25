@@ -64,6 +64,15 @@
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+            @if (string.Equals(Model.Game.Slug, "sudoku", StringComparison.OrdinalIgnoreCase))
+            {
+                <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
+                    <span>⚡ @L["Games_Sudoku1v1"]</span>
+                </a>
+                <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
+                    <span>📅 @L["DailySudoku_Title"]</span>
+                </a>
+            }
             <button type="button" id="openHowToPlayBtn" class="btn-ottoman-outline" style="padding: 0.45rem 1rem; font-size: 0.84rem;">
                 <span>📖 @(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "How to Play" : "Nasıl Oynanır?")</span>
             </button>

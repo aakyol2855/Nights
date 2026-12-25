@@ -496,7 +496,7 @@
     <value>Günlük Sudoku &amp; Takvim</value>
   </data>
   <data name="Games_Sudoku1v1" xml:space="preserve">
-    <value>Sudoku 1v1 Canlı Yarış</value>
+    <value>Sudoku Arena (1v1 • Co-op • Kapışma)</value>
   </data>
   <data name="Games_Tabu" xml:space="preserve">
     <value>Tabu (Tek / Çoklu Cihaz)</value>
@@ -556,10 +556,10 @@
     <value>Bugün henüz tamamlanmış Günlük Sudoku yok. İlk sırayı sen kap!</value>
   </data>
   <data name="SudokuDuel_Title" xml:space="preserve">
-    <value>Sudoku 1v1 Canlı Yarış</value>
+    <value>Sudoku Arena — Canlı Çok Oyunculu Meydan</value>
   </data>
   <data name="SudokuDuel_Subtitle" xml:space="preserve">
-    <value>Aynı tahtada canlı yarış! Rakibinin ilerleme yüzdesini ve hatalarını anlık takip et.</value>
+    <value>1v1 Düello, 3–4 Kişilik Kapışma (Battle Royale) veya 2–4 Kişilik Ortak Tahta (Co-op)! Sunucu doğrulamalı kombo ve sinerji puanlarıyla yarış.</value>
   </data>
   <data name="Profile_Eyebrow" xml:space="preserve">
     <value>KULLANICI PROFİLİ &amp; BAŞARIMLAR</value>
@@ -725,5 +725,239 @@
   </data>
   <data name="Nav_Workspace" xml:space="preserve">
     <value>Çalışma Alanım</value>
+  </data>
+  <data name="SudokuArena_BadgeConnecting" xml:space="preserve">
+    <value>Bağlanıyor...</value>
+  </data>
+  <data name="SudokuArena_BadgeConnected" xml:space="preserve">
+    <value>Canlı Arena Hazır</value>
+  </data>
+  <data name="SudokuArena_BadgeError" xml:space="preserve">
+    <value>Bağlantı Hatası</value>
+  </data>
+  <data name="SudokuArena_ConnFailedMsg" xml:space="preserve">
+    <value>Canlı sunucu bağlantısı kurulamadı. Sayfayı yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="SudokuArena_AcceptBtn" xml:space="preserve">
+    <value>Kabul Et</value>
+  </data>
+  <data name="SudokuArena_DeclineBtn" xml:space="preserve">
+    <value>Reddet</value>
+  </data>
+  <data name="SudokuArena_InviteIncoming" xml:space="preserve">
+    <value>{0} seni Sudoku Arena ({1} • {2}) odasına davet ediyor!</value>
+  </data>
+  <data name="SudokuArena_CreateRoomTitle" xml:space="preserve">
+    <value>Yeni Arena Odası Kur</value>
+  </data>
+  <data name="SudokuArena_SelectModeLabel" xml:space="preserve">
+    <value>Oyun Modu</value>
+  </data>
+  <data name="SudokuArena_Mode_Duel" xml:space="preserve">
+    <value>1v1 Düello</value>
+  </data>
+  <data name="SudokuArena_Mode_Duel_Desc" xml:space="preserve">
+    <value>2 Kişi • İzole Tahta • İlk Bitiren +500p</value>
+  </data>
+  <data name="SudokuArena_Mode_BattleRoyale" xml:space="preserve">
+    <value>3–4 Kişilik Kapışma (FFA)</value>
+  </data>
+  <data name="SudokuArena_Mode_BattleRoyale_Desc" xml:space="preserve">
+    <value>3–4 Kişi • +500p Bitiriş • Son 45sn Geri Sayım</value>
+  </data>
+  <data name="SudokuArena_Mode_Coop" xml:space="preserve">
+    <value>Co-op Ortak Tahta</value>
+  </data>
+  <data name="SudokuArena_Mode_Coop_Desc" xml:space="preserve">
+    <value>2–4 Kişi • Canlı İmleç • 1.5x Takım &amp; Sinerji</value>
+  </data>
+  <data name="SudokuArena_DifficultyLabel" xml:space="preserve">
+    <value>Zorluk Seviyesi</value>
+  </data>
+  <data name="SudokuArena_MaxPlayersLabel" xml:space="preserve">
+    <value>Maksimum Oyuncu</value>
+  </data>
+  <data name="SudokuArena_PlayersCountFmt" xml:space="preserve">
+    <value>{0} Oyuncu</value>
+  </data>
+  <data name="SudokuArena_AccessLabel" xml:space="preserve">
+    <value>Oda Erişimi</value>
+  </data>
+  <data name="SudokuArena_AccessPublic" xml:space="preserve">
+    <value>Herkese Açık Lobi</value>
+  </data>
+  <data name="SudokuArena_AccessPrivate" xml:space="preserve">
+    <value>Özel Oda Kodu</value>
+  </data>
+  <data name="SudokuArena_DirectInviteLabel" xml:space="preserve">
+    <value>Doğrudan Kullanıcı Daveti (Opsiyonel)</value>
+  </data>
+  <data name="SudokuArena_DirectInvitePlaceholder" xml:space="preserve">
+    <value>Çevrimiçi kullanıcı adı...</value>
+  </data>
+  <data name="SudokuArena_CreateBtn" xml:space="preserve">
+    <value>Arena Odası Oluştur</value>
+  </data>
+  <data name="SudokuArena_JoinByCodeTitle" xml:space="preserve">
+    <value>Oda Kodu ile Katıl</value>
+  </data>
+  <data name="SudokuArena_RoomCodeLabel" xml:space="preserve">
+    <value>Oda Kodu</value>
+  </data>
+  <data name="SudokuArena_RoomCodePlaceholder" xml:space="preserve">
+    <value>Örn: SD-A1B2C</value>
+  </data>
+  <data name="SudokuArena_JoinBtn" xml:space="preserve">
+    <value>Odaya Katıl</value>
+  </data>
+  <data name="SudokuArena_InvalidCodeMsg" xml:space="preserve">
+    <value>Lütfen geçerli bir oda kodu girin.</value>
+  </data>
+  <data name="SudokuArena_PublicLobbyTitle" xml:space="preserve">
+    <value>Açık Arena Odaları</value>
+  </data>
+  <data name="SudokuArena_RefreshBtn" xml:space="preserve">
+    <value>Yenile</value>
+  </data>
+  <data name="SudokuArena_PublicLobbyEmpty" xml:space="preserve">
+    <value>Şu anda herkese açık oda bulunmuyor. İlk odayı sen kur!</value>
+  </data>
+  <data name="SudokuArena_QuickJoinBtn" xml:space="preserve">
+    <value>Katıl</value>
+  </data>
+  <data name="SudokuArena_WaitingRoomTitle" xml:space="preserve">
+    <value>Bekleme Odası</value>
+  </data>
+  <data name="SudokuArena_CopyCodeBtn" xml:space="preserve">
+    <value>Kodu Kopyala</value>
+  </data>
+  <data name="SudokuArena_CodeCopied" xml:space="preserve">
+    <value>Kopyalandı!</value>
+  </data>
+  <data name="SudokuArena_WaitingPlayersHint" xml:space="preserve">
+    <value>Oyuncular bekleniyor... Kapasite dolduğunda otomatik başlar veya kurucu yeterli kişiyle başlatabilir.</value>
+  </data>
+  <data name="SudokuArena_StartMatchBtn" xml:space="preserve">
+    <value>Maçı Şimdi Başlat</value>
+  </data>
+  <data name="SudokuArena_LeaveRoomBtn" xml:space="preserve">
+    <value>Odadan Ayrıl</value>
+  </data>
+  <data name="SudokuArena_HostBadge" xml:space="preserve">
+    <value>Kurucu</value>
+  </data>
+  <data name="SudokuArena_YouBadge" xml:space="preserve">
+    <value>Sen</value>
+  </data>
+  <data name="SudokuArena_RulesTitle" xml:space="preserve">
+    <value>Yüksek Risk – Yüksek Ödül Puanlama Motoru</value>
+  </data>
+  <data name="SudokuArena_RuleMove" xml:space="preserve">
+    <value>Doğru Hamle: +100p • Kombo Çarpanı: 1.0x (0-2) / 1.2x (3-5) / 1.5x (6-9) / 2.0x (10+)</value>
+  </data>
+  <data name="SudokuArena_RuleRegion" xml:space="preserve">
+    <value>Satır / Sütun / 3×3 Kutu Tamamlama: Her bölge için anında +250p Bonus</value>
+  </data>
+  <data name="SudokuArena_RuleCoop" xml:space="preserve">
+    <value>Co-op Sinerjisi: 12sn içinde takım paslaşmasına +150p (iki oyuncuya) • Tüm pozitif puanlarda 1.5x Takım Katsayısı</value>
+  </data>
+  <data name="SudokuArena_RulePenalty" xml:space="preserve">
+    <value>Kritik Hata: 1. Hata -300p • 2. Hata -600p &amp; 5sn Kilit • 3. Hata -1200p &amp; Elenme (Co-op: -1500p &amp; 10sn Kilit)</value>
+  </data>
+  <data name="SudokuArena_HudRoom" xml:space="preserve">
+    <value>ODA</value>
+  </data>
+  <data name="SudokuArena_HudTime" xml:space="preserve">
+    <value>SÜRE</value>
+  </data>
+  <data name="SudokuArena_HudScore" xml:space="preserve">
+    <value>PUAN</value>
+  </data>
+  <data name="SudokuArena_HudTeamScore" xml:space="preserve">
+    <value>TAKIM PUANI</value>
+  </data>
+  <data name="SudokuArena_HudCombo" xml:space="preserve">
+    <value>KOMBO</value>
+  </data>
+  <data name="SudokuArena_HudLives" xml:space="preserve">
+    <value>CAN</value>
+  </data>
+  <data name="SudokuArena_HudProgress" xml:space="preserve">
+    <value>İLERLEME</value>
+  </data>
+  <data name="SudokuArena_NotesBtn" xml:space="preserve">
+    <value>Not Modu</value>
+  </data>
+  <data name="SudokuArena_ClearNotesBtn" xml:space="preserve">
+    <value>Notu Sil</value>
+  </data>
+  <data name="SudokuArena_SpectatorBanner" xml:space="preserve">
+    <value>3 kritik hataya ulaştığın için elendin — maçı canlı izleyici olarak takip ediyorsun.</value>
+  </data>
+  <data name="SudokuArena_FreezeTitle" xml:space="preserve">
+    <value>HAMLE KİLİDİ (BUZLANMA)</value>
+  </data>
+  <data name="SudokuArena_FinalCountdownText" xml:space="preserve">
+    <value>{0} tahtayı ilk bitirdi (+500p)! Kalan süre: {1} sn</value>
+  </data>
+  <data name="SudokuArena_PopupRegion" xml:space="preserve">
+    <value>BÖLGE BONUSU!</value>
+  </data>
+  <data name="SudokuArena_PopupSynergy" xml:space="preserve">
+    <value>PASLAŞMA SİNERJİSİ!</value>
+  </data>
+  <data name="SudokuArena_PopupFirstFinish" xml:space="preserve">
+    <value>İLK BİTİRİŞ!</value>
+  </data>
+  <data name="SudokuArena_PopupFreeze" xml:space="preserve">
+    <value>BUZLANMA</value>
+  </data>
+  <data name="SudokuArena_PopupEliminated" xml:space="preserve">
+    <value>KRİTİK ÇÖKÜŞ!</value>
+  </data>
+  <data name="SudokuArena_ModalTitle" xml:space="preserve">
+    <value>Arena Maç Özeti</value>
+  </data>
+  <data name="SudokuArena_ColRank" xml:space="preserve">
+    <value>Sıra</value>
+  </data>
+  <data name="SudokuArena_ColPlayer" xml:space="preserve">
+    <value>Oyuncu</value>
+  </data>
+  <data name="SudokuArena_ColScore" xml:space="preserve">
+    <value>Toplam Puan</value>
+  </data>
+  <data name="SudokuArena_ColCorrect" xml:space="preserve">
+    <value>Doğru Hücre</value>
+  </data>
+  <data name="SudokuArena_ColMaxCombo" xml:space="preserve">
+    <value>Maks. Kombo</value>
+  </data>
+  <data name="SudokuArena_ColMistakes" xml:space="preserve">
+    <value>Hata</value>
+  </data>
+  <data name="SudokuArena_MvpBadge" xml:space="preserve">
+    <value>MVP</value>
+  </data>
+  <data name="SudokuArena_StatusSolved" xml:space="preserve">
+    <value>Tamamladı</value>
+  </data>
+  <data name="SudokuArena_StatusEliminated" xml:space="preserve">
+    <value>Elendi</value>
+  </data>
+  <data name="SudokuArena_StatusAlive" xml:space="preserve">
+    <value>Hayatta</value>
+  </data>
+  <data name="SudokuArena_RematchBtn" xml:space="preserve">
+    <value>Rövanş (Tekrar Oyna)</value>
+  </data>
+  <data name="SudokuArena_BackToLobbyBtn" xml:space="preserve">
+    <value>Arena Lobisine Dön</value>
+  </data>
+  <data name="SudokuArena_LeaderboardTitle" xml:space="preserve">
+    <value>Divan Sudoku — Genel Top 10</value>
+  </data>
+  <data name="SudokuArena_SaveGuestBtn" xml:space="preserve">
+    <value>Skoru Sıralamaya Kaydet</value>
   </data>
 </root>

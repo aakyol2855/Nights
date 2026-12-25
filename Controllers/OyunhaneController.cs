@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Nights.Models.ViewModels;
+using Nights.Security;
 using Nights.Services.Games;
 using Nights.Services.Interfaces;
 
@@ -20,10 +21,44 @@ public class OyunhaneController : Controller
     private readonly ISeasonBadgeService _seasonBadgeService;
     private readonly IDailyPuzzleService _dailyPuzzleService;
     private readonly IDailySudokuService _dailySudokuService;
+    private readonly ISudokuArenaService _sudokuArenaService;
     private readonly ITabooService _tabooService;
     private readonly IProfileService _profileService;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly ILogger<OyunhaneController> _logger;
+
+    private static readonly string[] SudokuArenaI18nKeys =
+    [
+        "Games_Easy", "Games_Medium", "Games_Hard", "Games_Time", "Games_Mistakes",
+        "Games_GuestPill", "Games_EmptyLeaderboard",
+        "SudokuArena_BadgeConnecting", "SudokuArena_BadgeConnected", "SudokuArena_BadgeError",
+        "SudokuArena_ConnFailedMsg", "SudokuArena_AcceptBtn", "SudokuArena_DeclineBtn",
+        "SudokuArena_InviteIncoming", "SudokuArena_CreateRoomTitle", "SudokuArena_SelectModeLabel",
+        "SudokuArena_Mode_Duel", "SudokuArena_Mode_Duel_Desc",
+        "SudokuArena_Mode_BattleRoyale", "SudokuArena_Mode_BattleRoyale_Desc",
+        "SudokuArena_Mode_Coop", "SudokuArena_Mode_Coop_Desc",
+        "SudokuArena_DifficultyLabel", "SudokuArena_MaxPlayersLabel", "SudokuArena_PlayersCountFmt",
+        "SudokuArena_AccessLabel", "SudokuArena_AccessPublic", "SudokuArena_AccessPrivate",
+        "SudokuArena_DirectInviteLabel", "SudokuArena_DirectInvitePlaceholder", "SudokuArena_CreateBtn",
+        "SudokuArena_JoinByCodeTitle", "SudokuArena_RoomCodeLabel", "SudokuArena_RoomCodePlaceholder",
+        "SudokuArena_JoinBtn", "SudokuArena_InvalidCodeMsg", "SudokuArena_PublicLobbyTitle",
+        "SudokuArena_RefreshBtn", "SudokuArena_PublicLobbyEmpty", "SudokuArena_QuickJoinBtn",
+        "SudokuArena_WaitingRoomTitle", "SudokuArena_CopyCodeBtn", "SudokuArena_CodeCopied",
+        "SudokuArena_WaitingPlayersHint", "SudokuArena_StartMatchBtn", "SudokuArena_LeaveRoomBtn",
+        "SudokuArena_HostBadge", "SudokuArena_YouBadge", "SudokuArena_RulesTitle",
+        "SudokuArena_RuleMove", "SudokuArena_RuleRegion", "SudokuArena_RuleCoop", "SudokuArena_RulePenalty",
+        "SudokuArena_HudRoom", "SudokuArena_HudTime", "SudokuArena_HudScore", "SudokuArena_HudTeamScore",
+        "SudokuArena_HudCombo", "SudokuArena_HudLives", "SudokuArena_HudProgress",
+        "SudokuArena_NotesBtn", "SudokuArena_ClearNotesBtn", "SudokuArena_SpectatorBanner",
+        "SudokuArena_FreezeTitle", "SudokuArena_FinalCountdownText",
+        "SudokuArena_PopupRegion", "SudokuArena_PopupSynergy", "SudokuArena_PopupFirstFinish",
+        "SudokuArena_PopupFreeze", "SudokuArena_PopupEliminated",
+        "SudokuArena_ModalTitle", "SudokuArena_ColRank", "SudokuArena_ColPlayer", "SudokuArena_ColScore",
+        "SudokuArena_ColCorrect", "SudokuArena_ColMaxCombo", "SudokuArena_ColMistakes",
+        "SudokuArena_MvpBadge", "SudokuArena_StatusSolved", "SudokuArena_StatusEliminated",
+        "SudokuArena_StatusAlive", "SudokuArena_RematchBtn", "SudokuArena_BackToLobbyBtn",
+        "SudokuArena_LeaderboardTitle", "SudokuArena_SaveGuestBtn"
+    ];
 
     private static readonly string[] MubarezeI18nKeys =
     [
@@ -77,6 +112,7 @@ public class OyunhaneController : Controller
         ISeasonBadgeService seasonBadgeService,
         IDailyPuzzleService dailyPuzzleService,
         IDailySudokuService dailySudokuService,
+        ISudokuArenaService sudokuArenaService,
         ITabooService tabooService,
         IProfileService profileService,
         IStringLocalizer<SharedResource> localizer,
@@ -88,6 +124,7 @@ public class OyunhaneController : Controller
         _seasonBadgeService = seasonBadgeService;
         _dailyPuzzleService = dailyPuzzleService;
         _dailySudokuService = dailySudokuService;
+        _sudokuArenaService = sudokuArenaService;
         _tabooService = tabooService;
         _profileService = profileService;
         _localizer = localizer;
@@ -344,9 +381,15 @@ public class OyunhaneController : Controller
     }
 
     [HttpGet("Oyunhane/Sudoku1v1")]
+    [HttpGet("Oyunhane/SudokuArena")]
     public async Task<IActionResult> SudokuDuel(CancellationToken ct = default)
     {
         var isAuth = User.Identity?.IsAuthenticated == true;
+        if (isAuth && !Permissions.HasPermission(User, Permissions.Oyunhane.Play))
+        {
+            return Forbid();
+        }
+
         var userId = isAuth ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         string? playerAvatarPath = null;
         if (isAuth && !string.IsNullOrWhiteSpace(userId))
@@ -355,13 +398,84 @@ public class OyunhaneController : Controller
             playerAvatarPath = _profileService.GetAvatarInfo(avatarKey).ImagePath;
         }
 
+        var i18nDict = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var key in SudokuArenaI18nKeys)
+        {
+            i18nDict[key] = _localizer[key].Value;
+        }
+
+        var initialLeaderboard = await _scoreService.GetGameLeaderboardAsync("sudoku", "all", User, HttpContext.Session, ct);
+
         ViewBag.IsAuthenticated = isAuth;
         ViewBag.PlayerName = isAuth ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : "Misafir";
         ViewBag.PlayerAvatarPath = playerAvatarPath;
-        ViewData["Title"] = "Sudoku 1v1 Canlı Yarış — Oyunhane";
-        ViewData["OgTitle"] = "Sudoku 1v1 Canlı Düello — DİVAN Oyunhane";
-        ViewData["OgDescription"] = "Arkadaşını davet kodu veya kullanıcı adıyla davet et, aynı Sudoku tahtasında canlı yarış!";
+        ViewBag.ArenaI18nJson = JsonSerializer.Serialize(i18nDict);
+        ViewBag.InitialLeaderboard = initialLeaderboard;
+        ViewData["Title"] = $"{_localizer["SudokuDuel_Title"].Value} — Oyunhane";
+        ViewData["OgTitle"] = $"{_localizer["SudokuDuel_Title"].Value} — DİVAN Oyunhane";
+        ViewData["OgDescription"] = _localizer["SudokuDuel_Subtitle"].Value;
         return View();
+    }
+
+    public sealed class ClaimSudokuArenaScoreRequest
+    {
+        public string? ClaimToken { get; set; }
+        public string? DisplayName { get; set; }
+    }
+
+    [HttpPost("Oyunhane/ClaimSudokuArenaScore")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("game-score-policy")]
+    public async Task<IActionResult> ClaimSudokuArenaScore([FromBody] ClaimSudokuArenaScoreRequest request, CancellationToken ct)
+    {
+        if (User.Identity?.IsAuthenticated == true && !Permissions.HasPermission(User, Permissions.Oyunhane.Play))
+        {
+            return Forbid();
+        }
+
+        if (request == null || string.IsNullOrWhiteSpace(request.ClaimToken))
+        {
+            return BadRequest(new { success = false, message = "Geçersiz skor doğrulama anahtarı." });
+        }
+
+        if (!_sudokuArenaService.TryConsumeGuestClaimToken(request.ClaimToken, out var claim))
+        {
+            return BadRequest(new { success = false, message = "Bu maç skoru zaten işlendi veya doğrulama süresi doldu." });
+        }
+
+        var nick = string.IsNullOrWhiteSpace(request.DisplayName)
+            ? claim.DefaultDisplayName
+            : request.DisplayName;
+
+        var result = await _scoreService.RecordServerVerifiedScoreAsync(
+            "sudoku",
+            claim.Difficulty,
+            claim.VerifiedScore,
+            claim.DurationSeconds,
+            claim.Mistakes,
+            userId: null,
+            displayName: nick,
+            session: HttpContext.Session,
+            ct);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { success = false, message = result.Message });
+        }
+
+        var leaderboard = await _scoreService.GetGameLeaderboardAsync("sudoku", "all", User, HttpContext.Session, ct);
+        return Ok(new
+        {
+            success = true,
+            message = result.Message,
+            finalScore = result.FinalScore,
+            currentRank = result.CurrentRank,
+            earnedTierPoints = result.EarnedTierPoints,
+            isPersonalBest = result.IsPersonalBest,
+            displayName = result.DisplayName,
+            leaderboard
+        });
     }
 
     [HttpGet("api/games/tabu/deck")]
