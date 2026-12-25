@@ -197,6 +197,7 @@ builder.Services.AddScoped<IMubarezePvpService, MubarezePvpService>();
 builder.Services.AddScoped<ITabooService, TabooService>();
 builder.Services.AddScoped<IDailySudokuService, DailySudokuService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddSingleton<ISudokuArenaService, SudokuArenaService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
