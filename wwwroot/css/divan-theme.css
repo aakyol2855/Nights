@@ -41,8 +41,7 @@
 
     --card-thumb-opacity: 0.45;
     --card-thumb-hover-opacity: 0.75;
-    --bg-body-vignette: radial-gradient(circle at 50% 15%, rgba(14, 22, 34, 0.25) 0%, rgba(8, 13, 20, 0.78) 65%, #06090E 100%),
-                        linear-gradient(180deg, rgba(8, 13, 20, 0.4) 0%, rgba(8, 13, 20, 0.92) 100%);
+    --bg-body-vignette: linear-gradient(180deg, rgba(8, 13, 20, 0.05) 0%, rgba(8, 13, 20, 0.28) 60%, rgba(8, 13, 20, 0.5) 100%);
     --bg-body-filter: blur(6px) brightness(0.40) saturate(1.1);
     --box-shadow-elevated: 0 10px 30px rgba(0, 0, 0, 0.5);
     --hero-overlay-grad: linear-gradient(90deg, #070B10 32%, rgba(7, 11, 16, 0.82) 58%, rgba(7, 11, 16, 0.35) 100%),
@@ -62,7 +61,7 @@
     --bg-nav: rgba(248, 245, 238, 0.98);
     --bg-footer: #EDE7DC;
 
-    --site-bg-image: url('/images/brand/hero-bg.webp');
+    --site-bg-image: url('/images/brand/panaroma-day.webp');
     --site-bg-display: block;
 
     --gold-primary: #946922;
@@ -84,8 +83,7 @@
 
     --card-thumb-opacity: 0.60;
     --card-thumb-hover-opacity: 0.85;
-    --bg-body-vignette: radial-gradient(circle at 50% 15%, rgba(250, 247, 240, 0.45) 0%, rgba(245, 241, 232, 0.85) 65%, #EDE7D8 100%),
-                        linear-gradient(180deg, rgba(245, 241, 232, 0.55) 0%, rgba(237, 231, 216, 0.94) 100%);
+    --bg-body-vignette: linear-gradient(180deg, rgba(250, 247, 240, 0.22) 0%, rgba(245, 241, 232, 0.42) 60%, rgba(245, 241, 232, 0.6) 100%);
     --bg-body-filter: blur(8px) brightness(0.92) saturate(0.65) sepia(0.25);
     --box-shadow-elevated: 0 10px 30px rgba(18, 26, 36, 0.08);
     --hero-overlay-grad: linear-gradient(90deg, rgba(245, 241, 232, 0.95) 32%, rgba(245, 241, 232, 0.82) 58%, rgba(245, 241, 232, 0.35) 100%),
@@ -132,6 +130,7 @@ body::before {
     background-position: center 25%;
     background-repeat: no-repeat;
     filter: var(--bg-body-filter);
+    transform: scale(1.04); /* bulanık kenarlar ekran dışında kalsın */
     z-index: -2;
     pointer-events: none;
     transition: filter 0.3s ease, background-image 0.3s ease;
@@ -2107,3 +2106,6 @@ table tbody tr:hover td {
 }
 .pf-settings .pf-card > p { margin-bottom: 0.9rem; }
 [data-theme="dark"] { color-scheme: dark; }
+
+/* Duvar kağıdının üstünde doğrudan duran küçük parçalar da okunur kalsın */
+.btn-ottoman-outline, .badge-ottoman { background: var(--bg-card); }

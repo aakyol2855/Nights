@@ -5,7 +5,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UserSecretsId>aspnet-Nights-563985ef-2d01-41a2-a0d8-72b944bf1cab</UserSecretsId>
-        <Version>2.0.2</Version>
+        <Version>2.0.3</Version>
     </PropertyGroup>
 
     <ItemGroup>
@@ -21,6 +21,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16" />
+        <PackageReference Include="QuestPDF" Version="2026.9.2" />
         <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
         <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
     </ItemGroup>

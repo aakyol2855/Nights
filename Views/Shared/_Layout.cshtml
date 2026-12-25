@@ -119,11 +119,11 @@
         }
         else
         {
-            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/brand/hero-bg.webp";
-            var lightImg = !string.IsNullOrWhiteSpace(settings.LightBackgroundImageUrl) ? settings.LightBackgroundImageUrl : darkImg;
+            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/brand/panaroma-night.webp";
+            var lightImg = !string.IsNullOrWhiteSpace(settings.LightBackgroundImageUrl) ? settings.LightBackgroundImageUrl : "/images/brand/panaroma-day.webp";
             var blurPx = settings.BackgroundBlur + "px";
             var opacityVal = settings.BackgroundOpacity > 0 ? (settings.BackgroundOpacity / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0.75";
-            var darkBrightness = (0.20 + (settings.BackgroundOpacity / 100.0) * 0.70).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            var darkBrightness = (0.45 + (settings.BackgroundOpacity / 100.0) * 0.75).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             <text>
             :root, [data-theme="dark"] {
                 --site-bg-image: url('@darkImg') !important;
@@ -138,7 +138,7 @@
                 --hero-bg-image: url('@lightImg') !important;
                 --site-bg-display: block !important;
                 --hero-bg-display: block !important;
-                --bg-body-filter: blur(@blurPx) brightness(0.96) saturate(0.85) !important;
+                --bg-body-filter: blur(@blurPx) brightness(1.02) saturate(0.95) !important;
                 --bg-body-vignette-opacity: @opacityVal;
             }
             body::before {

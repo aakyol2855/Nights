@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -160,10 +161,16 @@ public class ProfileController : Controller
 
     public sealed record TwoFactorSetup(string Key, string OtpAuthUrl);
 
+    /// <summary>
+    /// Kurulum şimdilik kapalı; açmak için false'u true yapmak yeterli. Önceden açmış olanların girişi ve kapatması çalışır.
+    /// </summary>
+    public static readonly bool TwoFactorSetupVisible = false;
+
     [HttpGet("IkiAdimli")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> TwoFactor()
     {
+        if (!TwoFactorSetupVisible) return NotFound();
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized();
         if (user.TwoFactorEnabled) return RedirectToAction(nameof(Index), "Profile", null, "ayarlar");
@@ -189,6 +196,7 @@ public class ProfileController : Controller
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> EnableTwoFactor([FromForm] string? code)
     {
+        if (!TwoFactorSetupVisible) return NotFound();
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized();
 
@@ -252,7 +260,9 @@ public class ProfileController : Controller
     {
         var user = await _userManager.GetUserAsync(User);
         if (user == null) return Unauthorized();
-        return File(await _accountData.ExportAsync(user, ct), "application/json", $"divan-verilerim-{DateTime.UtcNow:yyyy-MM-dd}.json");
+        var english = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+        return File(await _accountData.ExportPdfAsync(user, english, ct), "application/pdf",
+            $"{(english ? "divan-my-data" : "divan-verilerim")}-{DateTime.UtcNow:yyyy-MM-dd}.pdf");
     }
 
     [HttpPost("HesabimiSil")]

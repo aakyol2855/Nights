@@ -1,6 +1,10 @@
 @inject Nights.Services.Interfaces.ISettingService SettingService
 @inject Nights.Services.Interfaces.ISeoService SeoService
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
 @{
+    // Kutu resmi: wwwroot/images/brand/projeler.webp (veya hatiralar.webp) konursa kendiliğinden kullanılır
+    string Cover(string name, string fallback)
+        => HostEnv.WebRootFileProvider.GetFileInfo($"images/brand/{name}.webp").Exists ? $"/images/brand/{name}.webp" : fallback;
     ViewData["Title"] = L["Home_Title"];
     ViewData["FullTitle"] = "aakyol | DİVAN";
     ViewData["OgTitle"] = "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv";
@@ -107,11 +111,11 @@
             <div><h2>@L["Home_Card3Title"]</h2><p>@L["Home_Card3Desc"]</p></div>
         </a>
         <a asp-controller="Projects" asp-action="Index" class="home-section">
-            <img src="~/images/brand/panaroma-night.webp" alt="" loading="lazy" decoding="async" />
+            <img src="@Cover("projeler", "/images/avatars/mimar.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
             <div><h2>@L["Home_Card1Title"]</h2><p>@L["Home_Card1Desc"]</p></div>
         </a>
         <a asp-controller="Memories" asp-action="Index" class="home-section">
-            <img src="~/images/brand/panaroma-day.webp" alt="" loading="lazy" decoding="async" />
+            <img src="@Cover("hatiralar", "/images/avatars/seyyah.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
             <div><h2>@L["Home_Card2Title"]</h2><p>@L["Home_Card2Desc"]</p></div>
         </a>
         <a href="/yazilar" class="home-section">

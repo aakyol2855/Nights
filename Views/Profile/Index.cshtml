@@ -502,6 +502,8 @@
             <button type="submit" class="btn-divan-primary">@T("Şifreyi güncelle", "Update password")</button>
         </form>
 
+        @if (ViewBag.TwoFactorEnabled == true || Nights.Controllers.ProfileController.TwoFactorSetupVisible)
+        {
         <div class="pf-card">
             <div class="pf-card-head"><h2>@T("İki adımlı doğrulama", "Two-step verification")</h2></div>
             @if (ViewBag.TwoFactorEnabled == true)
@@ -526,6 +528,7 @@
                 <a asp-action="TwoFactor" class="btn-divan-primary">@T("Kur", "Set up")</a>
             }
         </div>
+        }
 
         <form class="pf-card" asp-controller="Profile" asp-action="SignOutOthers" method="post">
             <div class="pf-card-head"><h2>@T("Oturumlar", "Sessions")</h2></div>
@@ -535,8 +538,8 @@
 
         <form class="pf-card" asp-controller="Profile" asp-action="ExportData" method="post">
             <div class="pf-card-head"><h2>@T("Verilerin", "Your data")</h2></div>
-            <p>@T("Notların, yorumların, hatıraların, görevlerin ve oyun kayıtların tek bir JSON dosyasında.", "Your notes, comments, memories, tasks and game records in one JSON file.")</p>
-            <button type="submit" class="btn-ottoman-outline">@T("Verilerimi indir", "Download my data")</button>
+            <p>@T("Notların, yorumların, hatıraların, görevlerin ve oyun kayıtların okunaklı bir PDF belgesinde.", "Your notes, comments, memories, tasks and game records in one readable PDF.")</p>
+            <button type="submit" class="btn-ottoman-outline">@T("PDF olarak indir", "Download as PDF")</button>
         </form>
 
         @if (ViewBag.CanDeleteAccount == true)
