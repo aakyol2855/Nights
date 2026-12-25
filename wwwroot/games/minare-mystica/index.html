@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minare-Mystica</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script type="module" crossorigin src="./bundle/index-Cj9kQld2.js"></script>
+    <link rel="stylesheet" crossorigin href="./bundle/index-Dy9vpOg_.css">
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+    <button id="btn-pause" class="pause-btn" type="button" aria-label="Duraklat" data-icon="pause" hidden></button>
+
+    <!-- Title -->
+    <main class="screen title-screen" data-screen="title" hidden>
+      <div class="title-col">
+        <h1 class="logo"><span>Minare</span><span>Mystica</span></h1>
+        <nav class="title-menu">
+          <button class="btn primary big" type="button" data-go="play">Oyna</button>
+          <button class="btn big" type="button" data-go="friends">Arkadaşınla oyna</button>
+          <button class="btn big" type="button" data-go="profile">Profil</button>
+          <button class="btn big" type="button" data-go="help">Nasıl oynanır</button>
+          <button class="btn big" type="button" data-go="settings">Ayarlar</button>
+        </nav>
+      </div>
+      <div class="title-wizard" id="title-wizard" aria-hidden="true"></div>
+    </main>
+
+    <!-- Match setup -->
+    <main class="screen" data-screen="play" hidden>
+      <header class="bar"><button class="back" type="button" data-back data-icon="back" aria-label="Geri"></button><h2>Oyun kur</h2></header>
+      <div class="setup">
+        <div class="modes" id="mode-list"></div>
+        <section class="panel detail">
+          <h3 id="mode-name"></h3>
+          <p id="mode-desc" class="lead"></p>
+          <div id="puzzle-box" hidden>
+            <div class="row-head"><span>Ada seç</span><button id="btn-unlock-all" class="link" type="button">Hepsini aç</button></div>
+            <div id="puzzle-grid" class="puzzle-grid"></div>
+          </div>
+          <div id="play-options" class="options"></div>
+          <div class="row-head"><span>Büyücün</span></div>
+          <div id="play-wizards" class="wizards"></div>
+          <button id="btn-start" class="btn primary big start" type="button">Başla</button>
+        </section>
+      </div>
+    </main>
+
+    <!-- Friends -->
+    <main class="screen" data-screen="friends" hidden>
+      <header class="bar"><button class="back" type="button" data-back data-icon="back" aria-label="Geri"></button><h2>Arkadaşınla oyna</h2></header>
+      <div class="friends">
+        <section class="panel me">
+          <p id="me-account" hidden></p>
+          <label id="me-name-field" class="field"><span>Adın</span><input id="inp-name" type="text" maxlength="18" autocomplete="off" spellcheck="false" /></label>
+          <div class="field"><span>Büyücün</span><div id="friend-wizards" class="wizards"></div></div>
+        </section>
+        <section class="panel choice rooms-panel">
+          <div class="row-head">
+            <h3>Açık odalar</h3>
+            <button id="btn-refresh" class="btn small refresh" type="button"><span data-icon="refresh"></span>Yenile</button>
+          </div>
+          <div id="rooms" class="rooms"></div>
+          <form id="join-form" class="join">
+            <input id="inp-join" type="text" autocomplete="off" spellcheck="false" placeholder="Oda kodu veya davet bağlantısı" aria-label="Oda kodu veya davet bağlantısı" />
+            <button id="btn-join" class="btn" type="submit">Katıl</button>
+          </form>
+        </section>
+        <form class="panel choice" id="create-form">
+          <h3>Oda kur</h3>
+          <label class="field"><span>Oda adı</span><input id="inp-title" type="text" maxlength="32" autocomplete="off" spellcheck="false" /></label>
+          <label class="field"><span>Şifre (istersen)</span><input id="inp-password" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Boş bırakırsan herkes girebilir" /></label>
+          <div id="create-where"></div>
+          <p id="create-text" class="muted"></p>
+          <button id="btn-create" class="btn primary" type="submit">Oda kur</button>
+        </form>
+      </div>
+      <p id="friends-status" class="status" role="status"></p>
+    </main>
+
+    <!-- Room -->
+    <main class="screen" data-screen="room" hidden>
+      <header class="bar">
+        <button class="back" type="button" data-back data-icon="back" aria-label="Odadan ayrıl"></button>
+        <h2 id="room-title">Oda</h2><strong id="room-code" class="room-code"></strong>
+        <span id="room-ping" class="ping"></span>
+      </header>
+      <div class="room">
+        <div class="room-main">
+          <div id="seats" class="seats"></div>
+          <section class="panel">
+            <div class="row-head"><span id="room-options-title">Maç ayarları</span></div>
+            <div id="room-options" class="options"></div>
+          </section>
+        </div>
+        <section class="panel invite" id="invite"></section>
+      </div>
+      <footer class="room-foot">
+        <span id="room-hint" class="status" role="status"></span>
+        <button id="btn-ready" class="btn primary big" type="button"></button>
+      </footer>
+    </main>
+
+    <!-- Profile -->
+    <main class="screen" data-screen="profile" hidden>
+      <header class="bar"><button class="back" type="button" data-back data-icon="back" aria-label="Geri"></button><h2>Profil</h2></header>
+      <div class="profile">
+        <section class="panel profile-stats" id="profile-stats"></section>
+        <section class="panel account" id="account"></section>
+      </div>
+    </main>
+
+    <!-- Help -->
+    <main class="screen" data-screen="help" hidden>
+      <header class="bar">
+        <button class="back" type="button" data-back data-icon="back" aria-label="Geri"></button><h2>Nasıl oynanır</h2>
+        <div class="tabs" id="help-tabs"></div>
+      </header>
+      <section class="panel help" id="help-body"></section>
+    </main>
+
+    <!-- Settings -->
+    <main class="screen" data-screen="settings" hidden>
+      <header class="bar"><button class="back" type="button" data-back data-icon="back" aria-label="Geri"></button><h2>Ayarlar</h2></header>
+      <section class="panel settings">
+        <label class="slider"><span>Müzik</span><input id="vol-music" type="range" min="0" max="100" /></label>
+        <label class="slider"><span>Efektler</span><input id="vol-sfx" type="range" min="0" max="100" /></label>
+        <label class="switch" id="full-field"><span>Tam ekran</span><input id="chk-full" type="checkbox" /></label>
+        <label class="switch"><span>Kare hızını göster</span><input id="chk-perf" type="checkbox" /></label>
+      </section>
+    </main>
+
+    <!-- Pause -->
+    <div class="screen modal" data-screen="pause" hidden>
+      <div class="panel dialog">
+        <h2 id="pause-title">Duraklatıldı</h2>
+        <p id="pause-text" hidden>Çevrimiçi maç sen buradayken devam ediyor.</p>
+        <button id="btn-resume" class="btn primary" type="button">Devam et</button>
+        <button id="btn-restart" class="btn" type="button">Yeniden başlat</button>
+        <button id="btn-pause-settings" class="btn" type="button">Ayarlar</button>
+        <button id="btn-quit" class="btn" type="button">Ana menü</button>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="screen modal" data-screen="end" hidden>
+      <div class="panel dialog wide">
+        <h2 id="end-title"></h2>
+        <p id="end-subtitle"></p>
+        <ol id="end-board" class="board"></ol>
+        <div id="end-earned" class="earned-list"></div>
+        <div class="dialog-row">
+          <button id="btn-next" class="btn primary" type="button">Sonraki ada</button>
+          <button id="btn-again" class="btn primary" type="button"></button>
+          <button id="btn-end-menu" class="btn" type="button"></button>
+        </div>
+      </div>
+    </div>
+
+    <dialog id="password-dialog" class="panel dialog">
+      <h2>Şifreli oda</h2>
+      <p id="password-room"></p>
+      <form id="password-form" class="account-form">
+        <label class="field"><span>Oda şifresi</span><input id="inp-room-password" type="password" maxlength="64" autocomplete="off" /></label>
+        <p id="password-error" class="status error" role="alert"></p>
+        <div class="dialog-row">
+          <button class="btn primary" type="submit">Katıl</button>
+          <button id="btn-password-cancel" class="btn" type="button">Vazgeç</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="join-dialog" class="panel dialog wide">
+      <h2>Odaya katıl</h2>
+      <p id="join-text"></p>
+      <form id="identity-form" class="account-form">
+        <label id="join-name-field" class="field"><span>Adın</span><input id="join-name" type="text" maxlength="18" autocomplete="off" spellcheck="false" /></label>
+        <div class="field"><span>Büyücünü seç</span><div id="join-wizards" class="wizards"></div></div>
+        <p id="join-error" class="status error" role="alert"></p>
+        <div class="dialog-row">
+          <button id="btn-join-room" class="btn primary" type="submit">Katıl</button>
+          <button id="btn-join-cancel" class="btn" type="button">Vazgeç</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="update-dialog" class="panel dialog wide">
+      <h2>Yeni sürüm var</h2>
+      <p id="update-text"></p>
+      <ul id="update-changes" class="changes"></ul>
+      <div class="dialog-row">
+        <button id="btn-update" class="btn primary" type="button">Güncelle</button>
+        <button id="btn-update-later" class="btn" type="button">Sonra</button>
+      </div>
+    </dialog>
+
+    <div id="toasts" class="toasts" role="status"></div>
+  </body>
+</html>

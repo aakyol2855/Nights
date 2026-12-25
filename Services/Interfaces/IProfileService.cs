@@ -1,4 +1,5 @@
 using Nights.Models.Entities;
+using Nights.Services.Games;
 
 namespace Nights.Services.Interfaces;
 
@@ -9,8 +10,19 @@ public sealed class AvatarCatalogItemDto
     public string Icon { get; init; } = "🧭";
     public string BgGradient { get; init; } = "linear-gradient(135deg,#1e3a5f,#0f172a)";
     public string ImagePath => $"/images/avatars/{Key}.webp";
+    /// <summary>240 piksellik kopya; tam boy resim tek başına 250 KB kadar.</summary>
+    public string SmallImagePath => $"/images/avatars/sm/{Key}.webp";
 }
 
+/// <summary>Son etkinlikler listesindeki bir satır.</summary>
+public sealed record ProfileActivityDto(DateTime AtUtc, string Icon, string Text, string Url);
+
+/// <summary>Bir oyunun bir zorluk veya modundaki en iyi skor.</summary>
+public sealed record ProfileRecordDto(string GameSlug, string GameTitle, string DifficultyLabel, int Score, int DurationSeconds, DateTime AchievedAtUtc);
+
+public sealed record WinLossDto(int Wins, int Played);
+
+/// <summary>Hesabım sayfasının verileri. Yalnızca sitenin gerçekten kaydettiği bilgileri içerir.</summary>
 public sealed class ProfileDashboardViewModel
 {
     public string UserId { get; init; } = string.Empty;
@@ -20,37 +32,51 @@ public sealed class ProfileDashboardViewModel
     public string? Bio { get; init; }
     public IReadOnlyList<AvatarCatalogItemDto> AvatarCatalog { get; init; } = Array.Empty<AvatarCatalogItemDto>();
 
-    // Sudoku İstatistikleri
-    public int SudokuEasyCount { get; init; }
-    public int SudokuMediumCount { get; init; }
-    public int SudokuHardCount { get; init; }
-    public int SudokuImpossibleCount { get; init; }
-    public int SudokuTotalMistakes { get; init; }
-    public int SudokuFlawlessCount { get; init; }
-    public int SudokuDuelWins { get; init; }
-    public int SudokuDuelLosses { get; init; }
-    public int DailySudokuStreak { get; init; }
+    /// <summary>Oyunhane genel sıralamasındaki yeri; ilk 10 dışındaysa null.</summary>
+    public GlobalTierEntryDto? Standing { get; set; }
+    /// <summary>Hesaptaki en eski kayıt; hesabın açılış tarihi tutulmadığı için bu gösterilir.</summary>
+    public DateTime? FirstSeenUtc { get; init; }
+    public int MatchesPlayed { get; init; }
+    public int MatchesWon { get; init; }
 
-    // Mübareze İstatistikleri
-    public int MubarezeWins { get; init; }
+    // Oyunlar
+    public IReadOnlyList<ProfileRecordDto> Records { get; init; } = [];
+    public WinLossDto SudokuDuel { get; init; } = new(0, 0);
+    public WinLossDto Taboo { get; init; } = new(0, 0);
+    public WinLossDto Vampire { get; init; } = new(0, 0);
+    public WinLossDto MubarezePvp { get; init; } = new(0, 0);
     public int? DailyPuzzleBestMs { get; init; }
+    public MinareMysticaStats MinareMystica { get; init; } = MinareMysticaStats.Read(null);
+    /// <summary>Minare-Mystica'da ya da yerini aldığı Kule-i Mimar'da skoru var mı?</summary>
+    public bool HasTowerScore { get; init; }
+    public bool HasFlawlessSudoku { get; init; }
 
-    // Vampir Köylü & Tabu İstatistikleri
-    public int VampirePlayed { get; init; }
-    public int VampireWins { get; init; }
-    public int TabooPlayed { get; init; }
-    public int TabooWins { get; init; }
-
-    // Kule-i Mimar & Genel Toplam
-    public int KuleMimarBestScore { get; init; }
-    public int KuleMimarPlayed { get; init; }
-    public int TotalGameScore { get; init; }
-
-    // Başarımlar & Günlük Sudoku Aylık Takvim
-    public List<UserAchievement> Achievements { get; init; } = new();
+    // Günlük Sudoku
+    public int DailySolved { get; init; }
+    public int? DailyBestSeconds { get; init; }
+    public int DailyStreak { get; init; }
+    public int DailyBestStreak { get; init; }
     public List<DailySudokuCalendarDayDto> MonthlyCalendar { get; init; } = new();
     public int CalendarYear { get; init; }
     public int CalendarMonth { get; init; }
+
+    // Oyun dışı
+    public int CardsStudied { get; init; }
+    public int CardsMastered { get; init; }
+    public int CardsDue { get; init; }
+    public int TasksOpen { get; init; }
+    public int TasksDone { get; init; }
+    public int MemoriesShared { get; init; }
+    public int CommentsWritten { get; init; }
+
+    // Rozetler
+    public IReadOnlyDictionary<string, DateTime> Badges { get; init; } = new Dictionary<string, DateTime>();
+    public IReadOnlyList<SeasonBadge> SeasonBadges { get; init; } = [];
+
+    // Etkinlik (Türkiye günü -> kayıt sayısı)
+    public DateOnly TodayTr { get; init; }
+    public IReadOnlyDictionary<DateOnly, int> ActivityByDay { get; init; } = new Dictionary<DateOnly, int>();
+    public IReadOnlyList<ProfileActivityDto> RecentActivity { get; init; } = [];
 }
 
 public interface IProfileService

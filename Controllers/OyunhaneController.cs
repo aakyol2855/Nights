@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using Nights.Models.ViewModels;
 using Nights.Security;
 using Nights.Services.Games;
+using Nights.Services.Games.Modules;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
@@ -222,6 +223,11 @@ public class OyunhaneController : Controller
     [HttpGet("Oyunhane/Play/{slug}")]
     public async Task<IActionResult> Play(string slug, CancellationToken ct)
     {
+        if (string.Equals(slug, MinareMysticaGameModule.OldSlug, StringComparison.OrdinalIgnoreCase))
+        {
+            return RedirectToActionPermanent(nameof(Play), new { slug = MinareMysticaGameModule.GameSlug });
+        }
+
         var module = _gameRegistry.GetBySlug(slug);
         if (module == null)
         {
@@ -271,9 +277,9 @@ public class OyunhaneController : Controller
         ViewData["OgTitle"] = $"{module.Title} — DİVAN Oyunhane";
         ViewData["OgDescription"] = cleanGameDesc;
         ViewData["OgType"] = "website";
-        if (string.Equals(module.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase))
+        if (module.Slug == MinareMysticaGameModule.GameSlug)
         {
-            ViewData["OgImage"] = "/images/games/covers/kule-mimar.webp";
+            ViewData["OgImage"] = "/images/games/covers/minare-mystica.webp";
         }
 
         var vm = new OyunhanePlayViewModel
@@ -283,6 +289,9 @@ public class OyunhaneController : Controller
             InitialLeaderboard = initialBoard,
             IsAuthenticated = isAuthenticated,
             SafeCurrentUserName = isAuthenticated ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : string.Empty,
+            PlayerKey = User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } id
+                ? Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id)))[..20]
+                : string.Empty,
             CurrentUserAvatarPath = currentUserAvatarPath,
             LocalizedStringsJson = localizedJson
         };

@@ -1,0 +1,53 @@
+/* ==========================================================================
+   MINARE-MYSTICA - OYUN ÇERÇEVESİ (oyunun kendi stilleri çerçevenin içindedir)
+   ========================================================================== */
+
+.mm-frame {
+    display: block;
+    width: 100%;
+    height: clamp(480px, calc(100vh - 210px), 860px);
+    height: clamp(480px, calc(100dvh - 210px), 860px);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: #0c081c;
+}
+
+.mm-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    margin-top: 0.8rem;
+    min-height: 2.4rem;
+}
+
+.mm-actions {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.mm-status {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+}
+
+@media (max-width: 767px) {
+    .mm-frame {
+        height: calc(100vh - 90px);
+        height: calc(100dvh - 90px);
+        /* Üstteki sabit menünün altında kalmasın */
+        scroll-margin-top: 64px;
+    }
+
+    /* Dar ekranda oyun bütün genişliği kullanır */
+    #divanGameHost[data-game-slug="minare-mystica"] .sudoku-stage-card {
+        padding: 0;
+        margin-inline: -16px;
+    }
+
+    .mm-bar {
+        padding: 0 16px 12px;
+    }
+}

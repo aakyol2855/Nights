@@ -188,7 +188,7 @@ builder.Services.AddSingleton<IGameModule, SudokuGameModule>();
 builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
 builder.Services.AddSingleton<IGameModule, TabooGameModule>();
 builder.Services.AddSingleton<IGameModule, VampireGameModule>();
-builder.Services.AddSingleton<IGameModule, KuleMimarGameModule>();
+builder.Services.AddSingleton<IGameModule, MinareMysticaGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
 builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
@@ -198,6 +198,8 @@ builder.Services.AddScoped<ITabooService, TabooService>();
 builder.Services.AddScoped<IDailySudokuService, DailySudokuService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddSingleton<ISudokuArenaService, SudokuArenaService>();
+builder.Services.AddSingleton<GameRoomHub>();
+builder.Services.AddScoped<GameProgressService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -262,6 +264,17 @@ builder.Services.AddRateLimiter(options =>
             factory: _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 12,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    // Oyun ilerlemesini hesaba kaydetme: maç başına bir okuma ve bir yazma
+    options.AddPolicy("game-progress-policy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous-progress",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 40,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
@@ -392,12 +405,28 @@ app.UseStaticFiles(new StaticFileOptions
             ext.Equals(".ico", StringComparison.OrdinalIgnoreCase) ||
             ext.Equals(".woff2", StringComparison.OrdinalIgnoreCase);
 
+        // Derlenmiş oyun: adında özet olan dosyalar hiç değişmez, diğerleri güncellemeden sonra yenilenmeli
+        if (ctx.Context.Request.Path.StartsWithSegments("/games/minare-mystica", out var gameFile))
+        {
+            if (gameFile.StartsWithSegments("/bundle"))
+            {
+                ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                return;
+            }
+            if (ext is ".html" or ".json")
+            {
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+                return;
+            }
+        }
+
         ctx.Context.Response.Headers.CacheControl = isLongLivedMedia
             ? "public, max-age=2592000, immutable"
             : "public, max-age=604800";
     }
 });
 
+app.UseWebSockets();
 app.UseRouting();
 app.UseCookiePolicy();
 app.UseRequestLocalization();
@@ -421,6 +450,9 @@ app.MapControllers();
 app.MapHub<SudokuDuelHub>("/hubs/sudoku-duel");
 app.MapHub<TabooHub>("/hubs/tabu");
 app.MapHub<VampireHub>("/hubs/vampir-koylu");
+
+// Minare-Mystica odaları (SignalR'sız, hafif WebSocket)
+app.Map("/api/games/ws", (HttpContext context, GameRoomHub hub) => hub.AcceptAsync(context));
 
 // 11. Gizli Admin Rotası (/yonetim-x9k2m)
 app.MapAreaControllerRoute(

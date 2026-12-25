@@ -21,6 +21,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
     public DbSet<SystemAuditLog> SystemAuditLogs => Set<SystemAuditLog>();
     public DbSet<GameScore> GameScores => Set<GameScore>();
+    public DbSet<GameProgress> GameProgresses => Set<GameProgress>();
     public DbSet<GameSetting> GameSettings => Set<GameSetting>();
     public DbSet<MubarezeMatch> MubarezeMatches => Set<MubarezeMatch>();
     public DbSet<MubarezeMatchMove> MubarezeMatchMoves => Set<MubarezeMatchMove>();
