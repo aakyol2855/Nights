@@ -5,6 +5,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UserSecretsId>aspnet-Nights-563985ef-2d01-41a2-a0d8-72b944bf1cab</UserSecretsId>
+        <Version>2.0.1</Version>
         <NoWarn>$(NoWarn);NU1900;NU1902;NU1903</NoWarn>
     </PropertyGroup>
 

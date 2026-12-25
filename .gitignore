@@ -18,3 +18,10 @@ Storage/uploads/approved/*
 !Storage/uploads/approved/.gitkeep
 appsettings.Development.json
 appsettings.json
+
+# Oturum çerezlerini imzalayan anahtarlar: asla depoya girmemeli
+App_Data/
+
+Storage/uploads/avatars/
+Storage/uploads/trash/
+Storage/temp-images/
