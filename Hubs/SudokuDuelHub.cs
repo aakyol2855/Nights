@@ -1,167 +1,357 @@
+using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
-using Nights.Security;
-using Nights.Services.Games;
+using Nights.Services.Interfaces;
 
 namespace Nights.Hubs;
 
-/// <summary>
-/// DİVAN Oyunhane — Tam Sunucu Otoriteli (SEC-12) Çok Oyunculu Sudoku Arena SignalR Hub'ı.
-/// Desteklenen Modlar: 1v1 Düello (Duel), 3-4 Kişilik Kapışma (BattleRoyale) ve 2-4 Kişilik Ortak Tahta (Coop).
-/// </summary>
 public sealed class SudokuDuelHub : Hub
 {
-    private readonly ISudokuArenaService _arenaService;
+    private const int MaxActiveRooms = 200;
+    private const int MaxOnlineLobbyUsers = 2000;
+    private static readonly TimeSpan RoomIdleTimeout = TimeSpan.FromMinutes(30);
 
-    public SudokuDuelHub(ISudokuArenaService arenaService)
+    private sealed record OnlineLobbyUser(string ConnectionId, DateTime LastActivityUtc);
+
+    private sealed class DuelPlayer
     {
-        _arenaService = arenaService;
+        public string ConnectionId { get; set; } = string.Empty;
+        public string? UserId { get; set; }
+        public string Name { get; set; } = "Oyuncu";
+        public string? AvatarImagePath { get; set; }
+        public int ProgressPercent { get; set; }
+        public int Mistakes { get; set; }
     }
 
-    private static bool CanCurrentUserPlay(ClaimsPrincipal? user)
+    private sealed class DuelRoom
     {
-        if (user?.Identity?.IsAuthenticated != true)
-            return true;
-
-        return Permissions.HasPermission(user, Permissions.Oyunhane.Play);
+        public string Code { get; init; } = string.Empty;
+        public string Difficulty { get; set; } = "medium";
+        public DuelPlayer Host { get; set; } = new();
+        public DuelPlayer? Guest { get; set; }
+        public int[] Puzzle { get; set; } = Array.Empty<int>();
+        public int[] Solution { get; set; } = Array.Empty<int>();
+        public bool IsStarted { get; set; }
+        public bool IsFinished { get; set; }
+        public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
     }
 
-    private async Task<bool> EnsureCanPlayAsync()
-    {
-        if (CanCurrentUserPlay(Context.User))
-            return true;
+    private static readonly ConcurrentDictionary<string, DuelRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, OnlineLobbyUser> OnlineUsers = new(StringComparer.OrdinalIgnoreCase);
 
-        await Clients.Caller.SendAsync("DuelError", "Oyunhane oynama yetkiniz kısıtlanmıştır.");
+    private readonly IDailySudokuService _sudokuService;
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public SudokuDuelHub(IDailySudokuService sudokuService, IServiceScopeFactory scopeFactory)
+    {
+        _sudokuService = sudokuService;
+        _scopeFactory = scopeFactory;
+    }
+
+    private static void PruneExpiredState()
+    {
+        var now = DateTime.UtcNow;
+        foreach (var kv in Rooms)
+        {
+            if ((now - kv.Value.LastActivityUtc) > RoomIdleTimeout)
+            {
+                Rooms.TryRemove(kv.Key, out _);
+            }
+        }
+
+        foreach (var kv in OnlineUsers)
+        {
+            if ((now - kv.Value.LastActivityUtc) > RoomIdleTimeout)
+            {
+                OnlineUsers.TryRemove(kv.Key, out _);
+            }
+        }
+    }
+
+    private static bool TryGetActiveRoom(string? roomCode, out string normalizedCode, out DuelRoom room)
+    {
+        PruneExpiredState();
+        normalizedCode = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (Rooms.TryGetValue(normalizedCode, out var found) &&
+            (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        {
+            found.LastActivityUtc = DateTime.UtcNow;
+            room = found;
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(normalizedCode))
+        {
+            Rooms.TryRemove(normalizedCode, out _);
+        }
+        room = null!;
         return false;
     }
 
-    private string? CurrentUserId() =>
-        Context.User?.Identity?.IsAuthenticated == true
-            ? Context.User.FindFirstValue(ClaimTypes.NameIdentifier)
-            : null;
-
     private string CurrentDisplayName()
     {
-        if (Context.User?.Identity?.IsAuthenticated == true)
+        var raw = Context.User?.Identity?.Name;
+        if (string.IsNullOrWhiteSpace(raw)) return $"Misafir-{Context.ConnectionId[..4]}";
+        return raw.Contains('@') ? raw.Split('@')[0] : raw;
+    }
+
+    public override Task OnConnectedAsync()
+    {
+        PruneExpiredState();
+        if (OnlineUsers.Count < MaxOnlineLobbyUsers)
         {
-            return GameScoreService.SanitizeRegisteredUserName(Context.User.Identity.Name);
+            var name = CurrentDisplayName();
+            OnlineUsers[name] = new OnlineLobbyUser(Context.ConnectionId, DateTime.UtcNow);
         }
-
-        var conn = Context.ConnectionId ?? string.Empty;
-        var suffix = conn.Length >= 4 ? conn[..4].ToUpperInvariant() : conn.ToUpperInvariant();
-        return $"Misafir-{suffix}";
+        return base.OnConnectedAsync();
     }
 
-    public override async Task OnConnectedAsync()
+    public override Task OnDisconnectedAsync(Exception? exception)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, SudokuArenaService.LobbyGroupName);
-
-        if (CanCurrentUserPlay(Context.User))
+        var name = CurrentDisplayName();
+        if (OnlineUsers.TryGetValue(name, out var entry) && entry.ConnectionId == Context.ConnectionId)
         {
-            _arenaService.RegisterOnlineUser(CurrentDisplayName(), Context.ConnectionId);
-            await Clients.Caller.SendAsync("PublicRoomsUpdated", _arenaService.GetPublicLobbyRooms());
+            OnlineUsers.TryRemove(name, out _);
         }
-
-        await base.OnConnectedAsync();
+        PruneExpiredState();
+        return base.OnDisconnectedAsync(exception);
     }
 
-    public override async Task OnDisconnectedAsync(Exception? exception)
+    private async Task<string?> ResolveCallerAvatarPathAsync(string? userId)
     {
-        await _arenaService.HandleDisconnectAsync(Context.ConnectionId, CurrentDisplayName());
-        await base.OnDisconnectedAsync(exception);
+        if (string.IsNullOrWhiteSpace(userId))
+            return null;
+
+        using var scope = _scopeFactory.CreateScope();
+        var profileService = scope.ServiceProvider.GetRequiredService<IProfileService>();
+        var avatarKey = await profileService.GetUserAvatarKeyAsync(userId);
+        return profileService.GetAvatarInfo(avatarKey).ImagePath;
     }
 
-    public async Task<IReadOnlyList<SudokuArenaPublicRoomDto>> GetPublicRooms()
+    public async Task CreateRoom(string difficulty, string? inviteUsername = null)
     {
-        var rooms = _arenaService.GetPublicLobbyRooms();
-        await Clients.Caller.SendAsync("PublicRoomsUpdated", rooms);
-        return rooms;
-    }
-
-    public async Task CreateArenaRoom(
-        string mode,
-        string difficulty,
-        int maxPlayers,
-        bool isPublic,
-        string? inviteUsername = null)
-    {
-        if (!await EnsureCanPlayAsync())
+        PruneExpiredState();
+        if (Rooms.Count >= MaxActiveRooms)
+        {
+            await Clients.Caller.SendAsync("DuelError", "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
             return;
+        }
 
-        await _arenaService.CreateRoomAsync(
-            Context.ConnectionId,
-            CurrentUserId(),
-            CurrentDisplayName(),
-            mode,
-            difficulty,
-            maxPlayers,
-            isPublic,
-            inviteUsername);
+        var diff = difficulty is "easy" or "hard" ? difficulty : "medium";
+        var code = $"SD-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
+        var seed = Random.Shared.Next(10_000, 999_999);
+        var (puzzle, solution) = _sudokuService.GenerateDeterministicSudoku(diff, seed);
+        var hostUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var hostAvatarPath = await ResolveCallerAvatarPathAsync(hostUserId);
+
+        var room = new DuelRoom
+        {
+            Code = code,
+            Difficulty = diff,
+            Puzzle = puzzle,
+            Solution = solution,
+            LastActivityUtc = DateTime.UtcNow,
+            Host = new DuelPlayer
+            {
+                ConnectionId = Context.ConnectionId,
+                UserId = hostUserId,
+                Name = CurrentDisplayName(),
+                AvatarImagePath = hostAvatarPath
+            }
+        };
+
+        Rooms[code] = room;
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await Clients.Caller.SendAsync("RoomCreated", new { code, difficulty = diff, hostName = room.Host.Name });
+
+        if (!string.IsNullOrWhiteSpace(inviteUsername))
+        {
+            var cleanTarget = inviteUsername.Trim();
+            if (cleanTarget.Contains('@')) cleanTarget = cleanTarget.Split('@')[0];
+
+            if (OnlineUsers.TryGetValue(cleanTarget, out var targetUser) &&
+                (DateTime.UtcNow - targetUser.LastActivityUtc) <= RoomIdleTimeout)
+            {
+                await Clients.Client(targetUser.ConnectionId).SendAsync("InviteReceived", new
+                {
+                    code,
+                    fromName = room.Host.Name,
+                    difficulty = diff
+                });
+            }
+            else
+            {
+                await Clients.Caller.SendAsync("DuelNotice", $"'{cleanTarget}' şu an lobide çevrimiçi değil; davet kodunu ({code}) paylaşabilirsiniz.");
+            }
+        }
     }
-
-    /// <summary>
-    /// Geriye dönük 1v1 Düello oda kurma uyumluluğu.
-    /// </summary>
-    public Task CreateRoom(string difficulty, string? inviteUsername = null) =>
-        CreateArenaRoom("Duel", difficulty, maxPlayers: 2, isPublic: false, inviteUsername);
 
     public async Task RespondInvite(string roomCode, bool accept)
     {
-        if (!await EnsureCanPlayAsync())
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
+        {
+            await Clients.Caller.SendAsync("DuelError", "Oda bulunamadı veya süresi doldu.");
             return;
+        }
 
-        await _arenaService.RespondInviteAsync(
-            Context.ConnectionId,
-            CurrentUserId(),
-            CurrentDisplayName(),
-            roomCode,
-            accept);
+        if (!accept)
+        {
+            await Clients.Client(room.Host.ConnectionId).SendAsync("InviteDeclined", new
+            {
+                code,
+                message = "Rakip daveti reddetti."
+            });
+            return;
+        }
+
+        await JoinRoom(code);
     }
 
     public async Task JoinRoom(string roomCode)
     {
-        if (!await EnsureCanPlayAsync())
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
+        {
+            await Clients.Caller.SendAsync("DuelError", "Bu davet koduna ait bir oda bulunamadı veya süresi doldu.");
             return;
+        }
 
-        await _arenaService.JoinRoomAsync(
-            Context.ConnectionId,
-            CurrentUserId(),
-            CurrentDisplayName(),
-            roomCode);
+        if (room.IsStarted && room.Guest != null && room.Guest.ConnectionId != Context.ConnectionId)
+        {
+            await Clients.Caller.SendAsync("DuelError", "Bu oda zaten dolu.");
+            return;
+        }
+
+        var guestUserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var guestAvatarPath = await ResolveCallerAvatarPathAsync(guestUserId);
+
+        room.Guest = new DuelPlayer
+        {
+            ConnectionId = Context.ConnectionId,
+            UserId = guestUserId,
+            Name = CurrentDisplayName(),
+            AvatarImagePath = guestAvatarPath
+        };
+        room.IsStarted = true;
+        room.IsFinished = false;
+        room.LastActivityUtc = DateTime.UtcNow;
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await BroadcastMatchStartAsync(room);
     }
 
-    public Task LeaveRoom(string roomCode) =>
-        _arenaService.LeaveRoomAsync(Context.ConnectionId, roomCode);
-
-    public async Task StartMatch(string roomCode)
+    public async Task UpdateProgress(string roomCode, int percent, int mistakes)
     {
-        if (!await EnsureCanPlayAsync())
-            return;
+        if (!TryGetActiveRoom(roomCode, out var code, out var room) || !room.IsStarted || room.IsFinished) return;
 
-        await _arenaService.StartMatchByHostAsync(Context.ConnectionId, roomCode);
+        var isHostCaller = room.Host.ConnectionId == Context.ConnectionId;
+        var isGuestCaller = room.Guest != null && room.Guest.ConnectionId == Context.ConnectionId;
+        if (!isHostCaller && !isGuestCaller) return;
+
+        var safePercent = Math.Clamp(percent, 0, 100);
+        var safeMistakes = Math.Clamp(mistakes, 0, 3);
+
+        if (isHostCaller)
+        {
+            room.Host.ProgressPercent = safePercent;
+            room.Host.Mistakes = safeMistakes;
+        }
+        else if (room.Guest != null)
+        {
+            room.Guest.ProgressPercent = safePercent;
+            room.Guest.Mistakes = safeMistakes;
+        }
+
+        await Clients.OthersInGroup(code).SendAsync("OpponentProgress", new
+        {
+            percent = safePercent,
+            mistakes = safeMistakes
+        });
     }
 
-    public async Task SubmitCellMove(string roomCode, int cellIndex, int value)
+    public async Task ReportFinish(string roomCode, bool wonBySolve, int elapsedSeconds, int mistakes)
     {
-        if (!await EnsureCanPlayAsync())
+        if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
+
+        // SEC-12: Context.ConnectionId sahiplik kontrolü (yalnızca odadaki Host veya Guest maçı sonlandırabilir)
+        var isHostCaller = room.Host.ConnectionId == Context.ConnectionId;
+        var isGuestCaller = room.Guest != null && room.Guest.ConnectionId == Context.ConnectionId;
+        if (!isHostCaller && !isGuestCaller)
+        {
+            await Clients.Caller.SendAsync("DuelError", "Bu odada maç sonlandırma yetkiniz bulunmuyor.");
             return;
+        }
 
-        await _arenaService.SubmitCellMoveAsync(Context.ConnectionId, roomCode, cellIndex, value);
-    }
+        lock (room)
+        {
+            if (!room.IsStarted || room.IsFinished)
+            {
+                return;
+            }
 
-    public Task BroadcastCursor(string roomCode, int cellIndex)
-    {
-        if (!CanCurrentUserPlay(Context.User))
-            return Task.CompletedTask;
+            room.IsFinished = true;
+            room.LastActivityUtc = DateTime.UtcNow;
+        }
 
-        return _arenaService.BroadcastCursorAsync(Context.ConnectionId, roomCode, cellIndex);
+        var winner = wonBySolve ? (isHostCaller ? room.Host : room.Guest) : (isHostCaller ? room.Guest : room.Host);
+        var loser = winner == room.Host ? room.Guest : room.Host;
+
+        if (winner != null && !string.IsNullOrWhiteSpace(winner.UserId))
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
+            await prof.RecordRoomStatAsync(winner.UserId, "sudoku-duel", isWin: true);
+        }
+        if (loser != null && !string.IsNullOrWhiteSpace(loser.UserId))
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
+            await prof.RecordRoomStatAsync(loser.UserId, "sudoku-duel", isWin: false);
+        }
+
+        await Clients.Group(code).SendAsync("MatchEnded", new
+        {
+            winnerName = winner?.Name ?? "Rakip",
+            winnerConnectionId = winner?.ConnectionId,
+            reason = wonBySolve ? "Tahtayı ilk tamamlayan kazandı!" : "Rakip 3 hata limitine ulaştı!",
+            elapsedSeconds
+        });
     }
 
     public async Task RequestRematch(string roomCode)
     {
-        if (!await EnsureCanPlayAsync())
-            return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Guest == null) return;
 
-        await _arenaService.RequestRematchAsync(Context.ConnectionId, roomCode);
+        var isHostCaller = room.Host.ConnectionId == Context.ConnectionId;
+        var isGuestCaller = room.Guest.ConnectionId == Context.ConnectionId;
+        if (!isHostCaller && !isGuestCaller) return;
+
+        var seed = Random.Shared.Next(10_000, 999_999);
+        var (puzzle, solution) = _sudokuService.GenerateDeterministicSudoku(room.Difficulty, seed);
+        room.Puzzle = puzzle;
+        room.Solution = solution;
+        room.IsFinished = false;
+        room.IsStarted = true;
+        room.Host.ProgressPercent = 0;
+        room.Host.Mistakes = 0;
+        room.Guest.ProgressPercent = 0;
+        room.Guest.Mistakes = 0;
+
+        await BroadcastMatchStartAsync(room);
+    }
+
+    private Task BroadcastMatchStartAsync(DuelRoom room)
+    {
+        return Clients.Group(room.Code).SendAsync("MatchStarted", new
+        {
+            code = room.Code,
+            difficulty = room.Difficulty,
+            hostConnectionId = room.Host.ConnectionId,
+            hostName = room.Host.Name,
+            hostAvatarImagePath = room.Host.AvatarImagePath,
+            guestName = room.Guest?.Name ?? "Rakip",
+            guestAvatarImagePath = room.Guest?.AvatarImagePath,
+            puzzle = room.Puzzle,
+            solution = room.Solution
+        });
     }
 }

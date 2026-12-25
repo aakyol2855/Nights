@@ -1,7 +1,7 @@
 /**
  * KULE-İ MİMAR — Geniş 16:9 (1120x630) "İstanbul'da Denge Kulesi"
- * - Saf doğal Matter.js fiziği (gravity.y = 0.85, friction: 0.98, frictionStatic: 15.0, restitution: 0.0)
- * - Yapay tork / Denge Tehlikesi kuvveti YOK — sıfır hoplama, yalnızca doğal ağırlıkla devrilme
+ * - Düşen taş ızgaraya bağlı (kinematik) iner; temas edince Matter.js'e gerçek kütle ve eylemsizlikle devredilir
+ * - Ağırlık merkezi desteklenen taş oturup kilitlenir, desteklenmeyen taş doğal olarak devrilir
  * - 4 Girintili Çıkıntılı Asimetrik Osmanlı Başlangıç Zemini:
  *   1) Üç Burçlu Kale Surları  2) Asimetrik Konak & Baca Çatısı  3) Çukur Avlu (U-Tipi)  4) Merdivenli Kemer Teras
  */
@@ -11,14 +11,15 @@
     const mount = document.getElementById('gameBoardMount');
     if (!mount || typeof Matter === 'undefined') return;
 
-    const { Engine, World, Bodies, Body, Composite, Events, Query } = Matter;
+    const { Engine, World, Bodies, Body, Composite, Events, Query, Vertices } = Matter;
 
     const W = 1120;
     const H = 630;
     const MOBILE_W = 420;
     const MOBILE_H = 640;
     const FIXED_STEP_MS = 1000 / 60;
-    const MAX_FRAME_DELTA_MS = 20;
+    const MAX_FRAME_DELTA_MS = 50;
+    const MAX_SUBSTEPS = 4;
     const COLS = 10;
     const BLOCK_SIZE = 34; // 10 sütun * 34px = 340px tam şaft genişliği
     const SHAFT_WIDTH = COLS * BLOCK_SIZE;
@@ -32,8 +33,8 @@
     let physicsAccumMs = 0;
 
     const CELL = BLOCK_SIZE;
-    const HITBOX_INSET = 1.5; // Fiziksel çarpışma kutusu BLOCK_SIZE - 3 (sıfır kenar sıkışması)
-    const GRID_STEP = BLOCK_SIZE;
+    const SIDE_GAP = 1; // Taşın yalnızca yan kenarlarındaki pay; dikeyde boşluk yok ki katlar ızgarayla hizalı kalsın
+    const LAND_TOL = 5; // Kenara bu kadar (px) değen taş takılmaz, yanından kayıp iner
     const HOLD_REPEAT_MS = 140;
 
     const PEDESTAL_Y = H - 52;
@@ -42,7 +43,14 @@
     const HOLD_REQUIRED_SEC = 3.0;
     const CALM_FOUNDATION_M = 4.0;
     const MAX_SPEED = 14;
+    const MAX_SPIN = 0.16;
     const SETTLE_LOCK_MS = 500;
+    const LEANING_LOCK_MS = 1800;
+    const DROP_SPEED = 15;
+    const SPAWN_DELAY_SEC = 0.28;
+    const LANDING_GRACE_SEC = 0.22; // Değdikten sonra son bir kaydırma / döndürme payı
+    const WIND_PUSH_LIMIT = 60;
+    const STONE_PHYSICS = { friction: 0.9, frictionStatic: 2.5, restitution: 0, slop: 0.05 };
     const BEST_SCORE_STORAGE_KEY = 'divan_kule_mimar_best';
 
     // 4 Mimari Zemin Tipi — 0..9 sütun indeksleriyle en az 2*BLOCK_SIZE belirgin girinti/çıkıntı!
@@ -99,6 +107,11 @@
     let pedestalBodies = [];
     let pedestalType = 'merdiven';
     let activeBody = null;
+    let activeFall = 0;
+    let activeDropping = false;
+    let landingTimer = 0;
+    let spawnDelay = 0;
+    let windPush = 0;
     let nextQueue = null;
     let settledBodies = [];
 
@@ -138,11 +151,11 @@
     let nextFogTriggerM = 12.0;
     let fogTimer = 0;
     let toastTimer = null;
-    let spawnTimerId = null;
 
     let clouds = [];
     let windStreaks = [];
     let splashes = [];
+    let dust = [];
     let lastTs = 0;
     let rafId = null;
 
@@ -345,6 +358,8 @@
         if (!running || gameOver) return;
         paused = !paused;
         stopStepRepeat();
+        stepHold.down = false;
+        pointer.active = false;
         document.getElementById('kmPauseOverlay')?.classList.toggle('is-hidden', !paused);
         const btn = document.getElementById('kmPauseBtn');
         if (btn) btn.textContent = paused ? '▶ Devam Et' : '⏸ Duraklat';
@@ -485,10 +500,6 @@
             cancelAnimationFrame(rafId);
             rafId = null;
         }
-        if (spawnTimerId) {
-            clearTimeout(spawnTimerId);
-            spawnTimerId = null;
-        }
         if (engine) {
             Events.off(engine);
             Composite.clear(engine.world, false);
@@ -504,10 +515,7 @@
     function createPedestalBlock(x, y, w, h, capStyle = 'iznik', arches = 0) {
         const b = Bodies.rectangle(x + w / 2, y + h / 2, w, h, {
             isStatic: true,
-            friction: 0.98,
-            frictionStatic: 15.0,
-            restitution: 0.0,
-            slop: 0.05,
+            ...STONE_PHYSICS,
             label: 'pedestal'
         });
         b.kmPedRect = { x, y, w, h, capStyle, arches };
@@ -556,84 +564,112 @@
         pedestalBodies = buildPedestalBodies(pedestalType);
         World.add(engine.world, pedestalBodies);
 
-        const clampSettledVelocities = () => {
-            const list = activeBody ? [...settledBodies, activeBody] : settledBodies;
-            for (const b of list) {
+        // Emniyet sınırı: normal oyunda devreye girmez, yalnızca uç durumlarda taşın fırlamasını önler
+        Events.on(engine, 'beforeUpdate', () => {
+            for (const b of settledBodies) {
                 if (b.isStatic) continue;
-                let vx = b.velocity.x;
-                let vy = b.velocity.y;
-                let changed = false;
-
-                if (vy < 0) {
-                    vx *= 0.8;
-                    vy = 0;
-                    changed = true;
+                if (b.speed > MAX_SPEED) {
+                    const k = MAX_SPEED / b.speed;
+                    Body.setVelocity(b, { x: b.velocity.x * k, y: b.velocity.y * k });
                 }
-                const spd = Math.hypot(vx, vy);
-                if (spd > MAX_SPEED) {
-                    const ratio = MAX_SPEED / spd;
-                    vx *= ratio;
-                    vy *= ratio;
-                    changed = true;
-                }
-                if (changed) Body.setVelocity(b, { x: vx, y: vy });
-            }
-        };
-
-        // Her fizik karesinde (beforeUpdate & afterUpdate) yukarı sıçrama ve aşırı hız kilidi
-        Events.on(engine, 'beforeUpdate', clampSettledVelocities);
-        Events.on(engine, 'afterUpdate', clampSettledVelocities);
-
-        Events.on(engine, 'collisionStart', (evt) => {
-            if (!running || paused || !activeBody) return;
-            for (const pair of evt.pairs) {
-                const bodyA = pair.bodyA.parent;
-                const bodyB = pair.bodyB.parent;
-                if (bodyA !== activeBody && bodyB !== activeBody) continue;
-
-                const other = bodyA === activeBody ? bodyB : bodyA;
-                if (pedestalBodies.includes(other) || settledBodies.includes(other)) {
-                    releaseActiveToTower();
-                    break;
+                if (Math.abs(b.angularVelocity) > MAX_SPIN) {
+                    Body.setAngularVelocity(b, Math.sign(b.angularVelocity) * MAX_SPIN);
                 }
             }
         });
     }
 
-    function createTetrominoBody(mat, style, spawnX, spawnY, isGiant, isHorasan) {
+    // Hücreleri olabildiğince az dikdörtgende birleştirir: hücre aralarındaki çentiklere köşe takılmaz
+    function mergeCells(mat) {
+        const rects = [];
+        mat.forEach((row, r) => {
+            for (let c = 0; c < row.length; c++) {
+                if (!row[c]) continue;
+                const c0 = c;
+                while (c + 1 < row.length && row[c + 1]) c += 1;
+                const above = rects.find((q) => q.c0 === c0 && q.c1 === c && q.r1 === r - 1);
+                if (above) above.r1 = r;
+                else rects.push({ c0, c1: c, r0: r, r1: r });
+            }
+        });
+        return rects;
+    }
+
+    // (centerX, centerY): şeklin sınır kutusunun merkezi (ağırlık merkezi değil)
+    function createTetrominoBody(mat, style, centerX, centerY, isGiant, isHorasan) {
         const rows = mat.length;
         const cols = mat[0].length;
-        const parts = [];
-        const cellGrid = [];
+        const left = centerX - (cols * CELL) / 2;
+        const top = centerY - (rows * CELL) / 2;
 
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                if (!mat[r][c]) continue;
-                const px = spawnX + (c - (cols - 1) / 2) * CELL;
-                const py = spawnY + (r - (rows - 1) / 2) * CELL;
-                parts.push(Bodies.rectangle(px, py, CELL - HITBOX_INSET * 2, CELL - HITBOX_INSET * 2, {
-                    friction: 0.98,
-                    frictionStatic: 15.0,
-                    restitution: 0.0,
-                    slop: 0.05
-                }));
-                cellGrid.push({ r, c });
-            }
-        }
-
-        const compound = Body.create({
-            parts,
-            friction: 0.98,
-            frictionStatic: 15.0,
-            restitution: 0.0,
-            frictionAir: 0.03,
-            slop: 0.05,
-            density: isGiant ? 0.0055 : 0.0024,
-            label: 'stone'
+        const parts = mergeCells(mat).map((q) => {
+            const x0 = left + q.c0 * CELL + SIDE_GAP;
+            const x1 = left + (q.c1 + 1) * CELL - SIDE_GAP;
+            const y0 = top + q.r0 * CELL;
+            const y1 = top + (q.r1 + 1) * CELL;
+            return Bodies.rectangle((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, {
+                ...STONE_PHYSICS,
+                density: isGiant ? 0.0034 : 0.0024
+            });
         });
 
-        compound.kmMeta = { style, mat, cellGrid, isGiant, horasan: isHorasan, welded: false, calmMs: 0 };
+        const compound = Body.create({ parts, ...STONE_PHYSICS, frictionAir: 0.02, label: 'stone' });
+
+        // Matter.js bileşik cisimde parçaların merkeze uzaklığını (paralel eksen terimi, m·d²) hesaba katmaz.
+        // Düzeltilmezse taşlar gerçekte olduğundan 5-25 kat kolay döner ve kuleden fırlar.
+        const com = compound.position;
+        Body.setInertia(compound, parts.reduce((sum, p) => sum + p.inertia
+            + 4 * p.mass * ((p.position.x - com.x) ** 2 + (p.position.y - com.y) ** 2), 0));
+
+        compound.kmMeta = {
+            style, mat, isGiant, horasan: isHorasan, welded: false, calmMs: 0,
+            offX: centerX - com.x, // ağırlık merkezinden şekil merkezine
+            offY: centerY - com.y
+        };
         return compound;
+    }
+
+    const solidParts = (b) => (b.parts.length > 1 ? b.parts.slice(1) : [b]);
+    const towerBodies = () => [...pedestalBodies, ...settledBodies];
+
+    // Dışbükey çokgenin [x0, x1] aralığındaki en üst noktası (eğik taşlarda da doğru)
+    function topWithin(verts, x0, x1) {
+        let top = Infinity;
+        for (let i = 0; i < verts.length; i++) {
+            const a = verts[i];
+            const b = verts[(i + 1) % verts.length];
+            const lo = Math.max(Math.min(a.x, b.x), x0);
+            const hi = Math.min(Math.max(a.x, b.x), x1);
+            if (lo > hi) continue;
+            const dx = b.x - a.x;
+            if (Math.abs(dx) < 1e-6) {
+                top = Math.min(top, a.y, b.y);
+            } else {
+                const yAt = (x) => a.y + ((x - a.x) / dx) * (b.y - a.y);
+                top = Math.min(top, yAt(lo), yAt(hi));
+            }
+        }
+        return top;
+    }
+
+    // Aktif taşın dümdüz aşağı inerse kat edeceği mesafe. Hem iniş hem hayalet önizleme bunu kullanır.
+    function freeDropDistance(body) {
+        let best = Infinity;
+        const obstacles = towerBodies().flatMap(solidParts);
+        for (const p of solidParts(body)) {
+            const x0 = p.bounds.min.x + LAND_TOL;
+            const x1 = p.bounds.max.x - LAND_TOL;
+            for (const o of obstacles) {
+                if (o.bounds.max.x < x0 || o.bounds.min.x > x1) continue;
+                const d = topWithin(o.vertices, x0, x1) - p.bounds.max.y;
+                if (d > -CELL * 0.6 && d < best) best = d;
+            }
+        }
+        return best;
+    }
+
+    function overlapsTower(body, maxDepth) {
+        return Query.collides(body, towerBodies()).some((hit) => hit.depth > maxDepth);
     }
 
     function getHighestStableSettledY() {
@@ -645,14 +681,19 @@
         return topY;
     }
 
-    function snapActiveToCol(col) {
-        if (!activeBody) return;
-        const pieceCols = Math.max(1, Math.round((activeBody.bounds.max.x - activeBody.bounds.min.x + HITBOX_INSET * 2) / BLOCK_SIZE));
-        const clampedCol = Math.max(0, Math.min(COLS - pieceCols, col));
-        const targetMinX = SHAFT_LEFT + clampedCol * BLOCK_SIZE + HITBOX_INSET;
-        const dx = targetMinX - activeBody.bounds.min.x;
-        Body.setPosition(activeBody, { x: activeBody.position.x + dx, y: activeBody.position.y });
-        activeCol = clampedCol;
+    const colToCenterX = (col, cols) => SHAFT_LEFT + (col + cols / 2) * BLOCK_SIZE;
+    const activeCenterY = () => activeBody.position.y + activeBody.kmMeta.offY;
+
+    // Aktif taşı (gerekirse yeni matrisle) verilen sütuna koyar; yer doluysa hiçbir şey değiştirmez
+    function tryPlaceActive(mat, col, centerY) {
+        const cols = mat[0].length;
+        const clamped = Math.max(0, Math.min(COLS - cols, col));
+        const { style, isGiant, horasan } = activeBody.kmMeta;
+        const candidate = createTetrominoBody(mat, style, colToCenterX(clamped, cols), centerY, isGiant, horasan);
+        if (overlapsTower(candidate, LAND_TOL)) return false;
+        activeBody = candidate;
+        activeCol = clamped;
+        return true;
     }
 
     function spawnPiece() {
@@ -663,81 +704,161 @@
 
         const isHorasan = nextHorasan;
         nextHorasan = false;
-        const spawnY = Math.min(68, getHighestStableSettledY() - 210);
         const cols = chosen.mat[0].length;
-        const startCol = Math.floor((COLS - cols) / 2);
-        const body = createTetrominoBody(chosen.mat, chosen.style, SHAFT_CENTER, spawnY, chosen.isGiant, isHorasan);
-        activeBody = body;
-        snapActiveToCol(startCol);
-        World.add(engine.world, body);
+        activeCol = Math.floor((COLS - cols) / 2);
+        activeFall = 0;
+        activeDropping = false;
+        landingTimer = 0;
+        windPush = 0;
+        const spawnY = Math.min(68, getHighestStableSettledY() - 210);
+        // Aktif taş fizik dünyasına ancak kuleye değince eklenir
+        activeBody = createTetrominoBody(chosen.mat, chosen.style, colToCenterX(activeCol, cols), spawnY, chosen.isGiant, isHorasan);
     }
 
     function releaseActiveToTower() {
         if (!activeBody) return;
         const landed = activeBody;
+        const impact = activeFall;
         activeBody = null;
+        spawnDelay = SPAWN_DELAY_SEC;
 
-        Body.setVelocity(landed, {
-            x: Math.max(-1.2, Math.min(1.2, landed.velocity.x * 0.2)),
-            y: Math.max(0, Math.min(2.0, landed.velocity.y * 0.2))
-        });
+        // Yandaki taşa birkaç piksel biniyorsa fizik itmesin diye en yakın boşluğa hizala
+        const base = { x: landed.position.x, y: landed.position.y };
+        for (const dx of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) {
+            Body.setPosition(landed, { x: base.x + dx, y: base.y - 0.5 });
+            if (!overlapsTower(landed, 0.4)) break;
+            Body.setPosition(landed, base);
+        }
 
-        if (landed.kmMeta?.horasan) {
+        World.add(engine.world, landed);
+        if (landed.kmMeta.horasan) {
             Body.setStatic(landed, true);
             landed.kmMeta.welded = true;
+        } else {
+            Body.setVelocity(landed, { x: 0, y: Math.min(1.6, impact * 0.3) });
         }
+        spawnDust(landed, impact);
 
         settledBodies.push(landed);
         placedCount += 1;
         if (fogTimer > 0) bonusScore += 60;
         energy = Math.min(100, energy + 26);
         updateTalismanUI();
-
-        clearTimeout(spawnTimerId);
-        spawnTimerId = setTimeout(() => {
-            if (running && !paused && !activeBody) spawnPiece();
-        }, 280);
     }
 
     function stepActiveHorizontal(dir) {
-        if (!running || paused || !activeBody) return;
-        const prevPos = { x: activeBody.position.x, y: activeBody.position.y };
-        const prevCol = activeCol;
-        snapActiveToCol(activeCol + dir);
-
-        if (activeCol === prevCol) return;
-        const obstacles = [...pedestalBodies, ...settledBodies];
-        const regionHits = Query.region(obstacles, activeBody.bounds);
-        if (regionHits.length > 0 && Query.collides(activeBody, regionHits).length > 0) {
-            Body.setPosition(activeBody, prevPos);
-            activeCol = prevCol;
-            return;
-        }
-        Body.setVelocity(activeBody, { x: 0, y: Math.max(0, activeBody.velocity.y) });
+        if (!running || paused || !activeBody) return false;
+        const target = activeCol + dir;
+        if (target < 0 || target > COLS - activeBody.kmMeta.mat[0].length) return false;
+        return tryPlaceActive(activeBody.kmMeta.mat, target, activeCenterY());
     }
 
     function rotateActive() {
-        if (!running || paused || !activeBody || activeBody.kmMeta?.isGiant) return;
-        const prevAngle = activeBody.angle;
-        const prevPos = { x: activeBody.position.x, y: activeBody.position.y };
-        const prevCol = activeCol;
-
-        Body.rotate(activeBody, Math.PI / 2);
-        snapActiveToCol(activeCol);
-
-        const obstacles = [...pedestalBodies, ...settledBodies];
-        if (Query.collides(activeBody, obstacles).length > 0) {
-            Body.setAngle(activeBody, prevAngle);
-            Body.setPosition(activeBody, prevPos);
-            activeCol = prevCol;
-            return;
+        if (!running || paused || !activeBody || activeBody.kmMeta.isGiant) return;
+        const mat = activeBody.kmMeta.mat;
+        const rotated = mat[0].map((_, c) => mat.map((row) => row[c]).reverse());
+        const col = activeCol + Math.trunc((mat[0].length - rotated[0].length) / 2);
+        const cy = activeCenterY();
+        // Duvar ya da taş dibinde dönüş kilitlenmesin: önce yana, sonra yarım/bir kat yukarı dene
+        for (const up of [0, CELL / 2, CELL]) {
+            for (const kick of [0, -1, 1, -2, 2]) {
+                if (tryPlaceActive(rotated, col + kick, cy - up)) return;
+            }
         }
-        Body.setAngularVelocity(activeBody, 0);
     }
 
     function fastDropActive() {
         if (!running || paused || !activeBody) return;
-        Body.setVelocity(activeBody, { x: 0, y: 8.5 });
+        activeDropping = true;
+    }
+
+    // Aktif taşın bir fizik adımı: ızgarada düz iniş, temas, kısa düzeltme payı, kuleye devir
+    function stepActive(dt) {
+        const baseFall = mode === 'endless'
+            ? 1.85 + Math.min(2.2, maxHeightM * 0.06)
+            : 1.85 + Math.min(1.5, placedCount * 0.045);
+        const target = activeDropping ? DROP_SPEED : stepHold.down ? 8.2 : baseFall;
+        activeFall = Math.min(target, activeFall + (activeDropping ? 1.6 : 0.3));
+
+        let free = freeDropDistance(activeBody);
+
+        // Rüzgâr havadaki taşı biriken itkiyle sütun sütun sürükler; inişe yakınken dokunmaz
+        if (Math.abs(windForce) > 4 && !activeDropping && free > CELL * 2.5) {
+            windPush += windForce * dt;
+            if (Math.abs(windPush) >= WIND_PUSH_LIMIT) {
+                stepActiveHorizontal(Math.sign(windPush));
+                windPush = 0;
+                free = freeDropDistance(activeBody);
+            }
+        }
+
+        const move = Math.max(0, Math.min(activeFall, free));
+        if (move > 0) {
+            Body.setPosition(activeBody, { x: activeBody.position.x, y: activeBody.position.y + move });
+        }
+        if (free > activeFall) {
+            landingTimer = 0;
+            return;
+        }
+        landingTimer += dt;
+        if (activeDropping || stepHold.down || landingTimer >= LANDING_GRACE_SEC) releaseActiveToTower();
+    }
+
+    // Oturan taşları kilitle: ağırlık merkezi desteğin üstünde, altındaki her şey sabit ve taş durgun olmalı
+    function lockRestingStones(dt) {
+        const contacts = new Map();
+        for (const pair of engine.pairs.list) {
+            if (!pair.isActive) continue;
+            const a = pair.bodyA.parent;
+            const b = pair.bodyB.parent;
+            for (let i = 0; i < pair.contactCount; i++) {
+                const v = pair.contacts[i].vertex;
+                for (const [me, other] of [[a, b], [b, a]]) {
+                    if (me.isStatic || !me.kmMeta) continue;
+                    // Temas noktasının hemen üstü bu taşın içindeyse alttan destekleniyordur
+                    const above = { x: v.x + Math.sign(me.position.x - v.x) * 2, y: v.y - 3 };
+                    if (!solidParts(me).some((p) => Vertices.contains(p.vertices, above))) continue;
+                    const rec = contacts.get(me) || { min: Infinity, max: -Infinity, firm: true };
+                    rec.min = Math.min(rec.min, v.x);
+                    rec.max = Math.max(rec.max, v.x);
+                    rec.firm = rec.firm && other.isStatic;
+                    contacts.set(me, rec);
+                }
+            }
+        }
+
+        for (const b of settledBodies) {
+            if (b.isStatic) continue;
+            const rec = contacts.get(b);
+            if (!rec || !rec.firm || b.speed > 0.3 || Math.abs(b.angularVelocity) > 0.01) {
+                b.kmMeta.calmMs = 0;
+                continue;
+            }
+            b.kmMeta.calmMs += dt * 1000;
+            const quarter = Math.round(b.angle / (Math.PI / 2)) * (Math.PI / 2);
+            const tilt = Math.abs(b.angle - quarter);
+            // Dengesiz ya da eğik taş ancak uzun süre kıpırdamazsa (bir yere yaslanmışsa) kilitlenir
+            const balanced = b.position.x >= rec.min - 0.5 && b.position.x <= rec.max + 0.5;
+            const quick = balanced && tilt < 0.05;
+            if (b.kmMeta.calmMs < (quick ? SETTLE_LOCK_MS : LEANING_LOCK_MS)) continue;
+            if (tilt < 0.02) Body.setAngle(b, quarter); // küçük sapmalar katlar boyunca birikmesin
+            Body.setStatic(b, true);
+        }
+    }
+
+    function spawnDust(body, impact) {
+        const n = Math.min(12, 4 + Math.round(impact));
+        for (let i = 0; i < n; i++) {
+            const t = Math.random();
+            dust.push({
+                x: body.bounds.min.x + t * (body.bounds.max.x - body.bounds.min.x),
+                y: body.bounds.max.y,
+                vx: (t - 0.5) * 90,
+                vy: -(10 + Math.random() * 34),
+                r: 1.6 + Math.random() * 2.4,
+                life: 0.45
+            });
+        }
     }
 
     function activateTalisman(kind) {
@@ -753,13 +874,18 @@
             else nextHorasan = true;
             showCanvasToast('🧱 Horasan Harcı aktif! Sıradaki taş olduğu yere sabitlenecek.');
         } else if (kind === 'giant') {
+            let swapped = false;
             if (activeBody && activeBody.position.y < getHighestStableSettledY() - 95) {
-                const pos = { x: activeBody.position.x, y: activeBody.position.y };
-                const wasHorasan = !!activeBody.kmMeta?.horasan;
-                World.remove(engine.world, activeBody);
-                activeBody = createTetrominoBody(GIANT_SHAPE, STONE_STYLES[4], pos.x, pos.y, true, wasHorasan);
-                World.add(engine.world, activeBody);
-            } else {
+                const cols = GIANT_SHAPE[0].length;
+                const col = Math.max(0, Math.min(COLS - cols, activeCol - Math.floor((cols - activeBody.kmMeta.mat[0].length) / 2)));
+                const giant = createTetrominoBody(GIANT_SHAPE, STONE_STYLES[4], colToCenterX(col, cols), activeCenterY(), true, activeBody.kmMeta.horasan);
+                if (!overlapsTower(giant, LAND_TOL)) {
+                    activeBody = giant;
+                    activeCol = col;
+                    swapped = true;
+                }
+            }
+            if (!swapped) {
                 nextQueue = { mat: GIANT_SHAPE, style: STONE_STYLES[4], isGiant: true };
             }
             showCanvasToast('🏛 Dev Kesme Taş hazır!');
@@ -824,7 +950,7 @@
         if (!running || paused || !engine) return;
         elapsedSec += dt;
 
-        // 1. İlk 4.0m boyunca sıfır rüzgâr; 4.0m üstünde rüzgâr yalnızca havadaki aktif parçaya etki eder!
+        // 1. İlk 4.0m boyunca sıfır rüzgâr; 4.0m üstünde rüzgâr yalnızca havadaki aktif parçayı sürükler
         if (currentHeightM < CALM_FOUNDATION_M || windCalmTimer > 0) {
             if (windCalmTimer > 0) windCalmTimer = Math.max(0, windCalmTimer - dt);
             windForce = 0;
@@ -843,62 +969,17 @@
             windForce += (windTarget - windForce) * Math.min(1, dt * 1.4);
         }
 
-        // 2. Aktif Düşen Parça İnişi (Yerleşik bloklara HİÇBİR yapay kuvvet uygulanmaz!)
+        // 2. Aktif taşın inişi
         if (activeBody) {
-            const baseFall = mode === 'endless'
-                ? 1.85 + Math.min(2.2, maxHeightM * 0.06)
-                : 1.85 + Math.min(1.5, placedCount * 0.045);
-            const targetVy = stepHold.down ? 8.2 : baseFall;
-
-            Body.setVelocity(activeBody, {
-                x: 0,
-                y: Math.min(targetVy, Math.max(0.5, activeBody.velocity.y + 0.3))
-            });
-            Body.setAngularVelocity(activeBody, 0);
-            snapActiveToCol(activeCol);
-
-            if (activeBody.position.y > WATER_Y + 30) {
-                const dropX = activeBody.position.x;
-                World.remove(engine.world, activeBody);
-                activeBody = null;
-                handleStoneFellIntoWater(dropX);
-                if (running) spawnPiece();
-            }
+            stepActive(dt);
+        } else {
+            spawnDelay -= dt;
+            if (spawnDelay <= 0) spawnPiece();
         }
 
-        // 3. Sabit Fizik Zaman Adımı (Fixed Timestep: 1000/60 ms — mobil delta sıçraması sıfır!)
+        // 3. Sabit fizik zaman adımı ve oturan taşların kilitlenmesi
         Engine.update(engine, FIXED_STEP_MS);
-
-        // 3b. Oturmuş Blok Kilidi (Anti-Explosion Lock):
-        //     Altında destek bulunan ve 500ms boyunca durgun (speed < 0.3) kalan blokları yapıya sabitle!
-        const supportPool = [...pedestalBodies, ...settledBodies];
-        for (const b of settledBodies) {
-            if (b.isStatic || !b.kmMeta) continue;
-            if (b.speed < 0.3 && Math.abs(b.angularVelocity) < 0.04) {
-                const probeY = b.bounds.max.y + 4;
-                const probeMinX = b.bounds.min.x + 4;
-                const probeMaxX = b.bounds.max.x - 4;
-                let hasSupport = false;
-                for (const s of supportPool) {
-                    if (s === b) continue;
-                    if (s.bounds.max.x > probeMinX && s.bounds.min.x < probeMaxX &&
-                        Math.abs(s.bounds.min.y - b.bounds.max.y) <= 7) {
-                        hasSupport = true;
-                        break;
-                    }
-                }
-                if (hasSupport && probeY <= PEDESTAL_Y + 24) {
-                    b.kmMeta.calmMs = (b.kmMeta.calmMs || 0) + dt * 1000;
-                    if (b.kmMeta.calmMs >= SETTLE_LOCK_MS) {
-                        Body.setStatic(b, true);
-                    }
-                } else {
-                    b.kmMeta.calmMs = 0;
-                }
-            } else {
-                b.kmMeta.calmMs = 0;
-            }
-        }
+        lockRestingStones(dt);
 
         // 4. Suya Düşen Blokları Temizle
         const survivors = [];
@@ -975,6 +1056,13 @@
             sp.life -= dt;
         }
         splashes = splashes.filter((sp) => sp.life > 0);
+
+        for (const d of dust) {
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+            d.life -= dt;
+        }
+        dust = dust.filter((d) => d.life > 0);
 
         updateHud();
     }
@@ -1117,11 +1205,18 @@
         ctx.beginPath();
         ctx.rect(SHAFT_LEFT, 0, SHAFT_RIGHT - SHAFT_LEFT, H);
         ctx.clip();
-        ctx.fillStyle = 'rgba(255, 226, 188, 0.16)';
         for (const cl of clouds) {
+            ctx.save();
+            ctx.translate(cl.x, cl.y);
+            ctx.scale(cl.rx * 1.35, cl.ry * 1.6);
+            const puff = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+            puff.addColorStop(0, 'rgba(255, 226, 188, 0.26)');
+            puff.addColorStop(1, 'rgba(255, 226, 188, 0)');
+            ctx.fillStyle = puff;
             ctx.beginPath();
-            ctx.ellipse(cl.x, cl.y, cl.rx, cl.ry, 0, 0, Math.PI * 2);
+            ctx.arc(0, 0, 1, 0, Math.PI * 2);
             ctx.fill();
+            ctx.restore();
         }
         ctx.restore();
     }
@@ -1260,122 +1355,157 @@
         }
     }
 
-    function drawUnifiedBlock(ctx, body) {
-        const meta = body.kmMeta;
-        if (!meta) return;
-        const st = meta.style;
-        const mat = meta.mat;
-        const grid = meta.cellGrid;
+    const SPRITE_SCALE = 2;
+    const SPRITE_PAD = 4;
+    const stoneSprites = new Map();
+
+    // Her taş şekli bir kez ayrı tuvale çizilip saklanır; her karede yalnızca resim olarak basılır
+    function getStoneSprite(meta) {
+        const key = `${meta.style.key}|${meta.horasan ? 1 : 0}|${meta.mat.map((r) => r.join('')).join('/')}`;
+        let sprite = stoneSprites.get(key);
+        if (sprite) return sprite;
+
+        const { mat, style: st, horasan } = meta;
         const rows = mat.length;
         const cols = mat[0].length;
-        const half = CELL / 2;
+        const has = (r, c) => r >= 0 && c >= 0 && r < rows && c < cols && !!mat[r][c];
+        sprite = document.createElement('canvas');
+        sprite.width = (cols * CELL + SPRITE_PAD * 2) * SPRITE_SCALE;
+        sprite.height = (rows * CELL + SPRITE_PAD * 2) * SPRITE_SCALE;
+        const g = sprite.getContext('2d');
+        g.scale(SPRITE_SCALE, SPRITE_SCALE);
+        g.translate(SPRITE_PAD, SPRITE_PAD);
 
-        for (let i = 1; i < body.parts.length; i++) {
-            const part = body.parts[i];
-            ctx.save();
-            ctx.translate(part.position.x, part.position.y);
-            ctx.rotate(body.angle);
-            ctx.fillStyle = st.base;
-            ctx.fillRect(-half - 0.5, -half - 0.5, CELL + 1, CELL + 1);
-            ctx.restore();
-        }
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (!has(r, c)) continue;
+                const x = c * CELL;
+                const y = r * CELL;
+                const l = has(r, c - 1) ? 0 : SIDE_GAP;
+                const rt = has(r, c + 1) ? 0 : SIDE_GAP;
 
-        for (let i = 1; i < body.parts.length; i++) {
-            const part = body.parts[i];
-            const cell = grid[i - 1];
-            const r = cell.r;
-            const c = cell.c;
+                // Gövde: üstten ışık alan kesme taş
+                const body = g.createLinearGradient(0, y, 0, y + CELL);
+                body.addColorStop(0, st.light);
+                body.addColorStop(0.22, st.base);
+                body.addColorStop(1, has(r + 1, c) ? st.base : st.dark);
+                g.fillStyle = has(r - 1, c) ? st.base : body;
+                g.fillRect(x + l, y, CELL - l - rt, CELL);
+                if (has(r - 1, c) && !has(r + 1, c)) {
+                    const low = g.createLinearGradient(0, y + CELL * 0.45, 0, y + CELL);
+                    low.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                    low.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
+                    g.fillStyle = low;
+                    g.fillRect(x + l, y, CELL - l - rt, CELL);
+                }
 
-            const hasTop = r > 0 && mat[r - 1][c] === 1;
-            const hasBottom = r < rows - 1 && mat[r + 1][c] === 1;
-            const hasLeft = c > 0 && mat[r][c - 1] === 1;
-            const hasRight = c < cols - 1 && mat[r][c + 1] === 1;
+                // Hücreler arası ince derz
+                g.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+                g.lineWidth = 1;
+                g.beginPath();
+                if (has(r, c + 1)) { g.moveTo(x + CELL, y + 3); g.lineTo(x + CELL, y + CELL - 3); }
+                if (has(r + 1, c)) { g.moveTo(x + 3, y + CELL); g.lineTo(x + CELL - 3, y + CELL); }
+                g.stroke();
 
-            ctx.save();
-            ctx.translate(part.position.x, part.position.y);
-            ctx.rotate(body.angle);
-
-            ctx.strokeStyle = st.arch;
-            ctx.lineWidth = 1.1;
-            if (st.key === 'firuze') {
-                ctx.beginPath();
-                ctx.moveTo(0, -half + 5);
-                ctx.lineTo(half - 5, 0);
-                ctx.lineTo(0, half - 5);
-                ctx.lineTo(-half + 5, 0);
-                ctx.closePath();
-                ctx.stroke();
-            } else {
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-                ctx.beginPath();
-                ctx.moveTo(-6, half - 4);
-                ctx.lineTo(-6, -1);
-                ctx.quadraticCurveTo(0, -half + 4, 6, -1);
-                ctx.lineTo(6, half - 4);
-                ctx.closePath();
-                ctx.fill();
-                ctx.stroke();
+                // Motif: firuzede İznik yıldızı, diğerlerinde sivri kemerli pencere
+                const mx = x + CELL / 2;
+                const my = y + CELL / 2;
+                g.strokeStyle = st.arch;
+                g.lineWidth = 1.2;
+                g.globalAlpha = 0.85;
+                if (st.key === 'firuze') {
+                    g.beginPath();
+                    for (let k = 0; k < 16; k++) {
+                        const rad = k % 2 ? 5.6 : 10;
+                        const an = (k * Math.PI) / 8;
+                        g.lineTo(mx + Math.cos(an) * rad, my + Math.sin(an) * rad);
+                    }
+                    g.closePath();
+                    g.stroke();
+                    g.fillStyle = st.gold;
+                    g.beginPath();
+                    g.arc(mx, my, 2.2, 0, Math.PI * 2);
+                    g.fill();
+                } else {
+                    g.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                    g.beginPath();
+                    g.moveTo(mx - 6, my + 10);
+                    g.lineTo(mx - 6, my - 2);
+                    g.quadraticCurveTo(mx - 5, my - 7, mx, my - 11);
+                    g.quadraticCurveTo(mx + 5, my - 7, mx + 6, my - 2);
+                    g.lineTo(mx + 6, my + 10);
+                    g.closePath();
+                    g.fill();
+                    g.stroke();
+                }
+                g.globalAlpha = 1;
             }
-
-            ctx.strokeStyle = meta.horasan ? '#fef08a' : st.gold;
-            ctx.lineWidth = meta.horasan ? 2.8 : 2.0;
-            ctx.beginPath();
-            if (!hasTop) { ctx.moveTo(-half, -half); ctx.lineTo(half, -half); }
-            if (!hasBottom) { ctx.moveTo(-half, half); ctx.lineTo(half, half); }
-            if (!hasLeft) { ctx.moveTo(-half, -half); ctx.lineTo(-half, half); }
-            if (!hasRight) { ctx.moveTo(half, -half); ctx.lineTo(half, half); }
-            ctx.stroke();
-
-            ctx.restore();
         }
+
+        // Yalnızca dış kenarda altın çerçeve (Horasan harçlı taşta kalın ve parlak)
+        g.strokeStyle = horasan ? '#fef08a' : st.gold;
+        g.lineWidth = horasan ? 3 : 1.8;
+        g.lineCap = 'square';
+        const e = g.lineWidth / 2;
+        g.beginPath();
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (!has(r, c)) continue;
+                const x0 = c * CELL + (has(r, c - 1) ? 0 : SIDE_GAP + e);
+                const x1 = (c + 1) * CELL - (has(r, c + 1) ? 0 : SIDE_GAP + e);
+                const y0 = r * CELL + (has(r - 1, c) ? 0 : e);
+                const y1 = (r + 1) * CELL - (has(r + 1, c) ? 0 : e);
+                if (!has(r - 1, c)) { g.moveTo(x0, y0); g.lineTo(x1, y0); }
+                if (!has(r + 1, c)) { g.moveTo(x0, y1); g.lineTo(x1, y1); }
+                if (!has(r, c - 1)) { g.moveTo(x0, y0); g.lineTo(x0, y1); }
+                if (!has(r, c + 1)) { g.moveTo(x1, y0); g.lineTo(x1, y1); }
+            }
+        }
+        g.stroke();
+
+        stoneSprites.set(key, sprite);
+        return sprite;
+    }
+
+    function drawStone(ctx, body) {
+        const meta = body.kmMeta;
+        if (!meta) return;
+        const sprite = getStoneSprite(meta);
+        const w = sprite.width / SPRITE_SCALE;
+        const h = sprite.height / SPRITE_SCALE;
+        ctx.save();
+        ctx.translate(body.position.x, body.position.y);
+        ctx.rotate(body.angle);
+        ctx.drawImage(sprite, meta.offX - w / 2, meta.offY - h / 2, w, h);
+        ctx.restore();
     }
 
     function drawGhostPreview(ctx) {
         if (!activeBody) return;
-        const activeParts = activeBody.parts.slice(1);
-        const obstacles = [...pedestalBodies, ...settledBodies];
+        const drop = freeDropDistance(activeBody);
+        if (!Number.isFinite(drop) || drop < 6) return;
 
-        let minDropDy = PEDESTAL_Y - activeBody.bounds.max.y;
-        for (const p of activeParts) {
-            const pLeft = p.bounds.min.x + 2.5;
-            const pRight = p.bounds.max.x - 2.5;
-            const pBottom = p.bounds.max.y;
-
-            for (const obs of obstacles) {
-                const oParts = obs.parts.length > 1 ? obs.parts.slice(1) : [obs];
-                for (const op of oParts) {
-                    if (pRight > op.bounds.min.x && pLeft < op.bounds.max.x) {
-                        const dy = op.bounds.min.y - pBottom;
-                        if (dy >= -2 && dy < minDropDy) minDropDy = dy;
-                    }
-                }
-            }
-        }
-
-        if (minDropDy < 6) return;
+        const { mat, offX, offY, style } = activeBody.kmMeta;
+        const left = activeBody.position.x + offX - (mat[0].length * CELL) / 2;
+        const top = activeBody.position.y + offY - (mat.length * CELL) / 2;
 
         ctx.save();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(activeBody.bounds.min.x + 4, activeBody.bounds.max.y);
-        ctx.lineTo(activeBody.bounds.min.x + 4, activeBody.bounds.max.y + minDropDy);
-        ctx.moveTo(activeBody.bounds.max.x - 4, activeBody.bounds.max.y);
-        ctx.lineTo(activeBody.bounds.max.x - 4, activeBody.bounds.max.y + minDropDy);
-        ctx.stroke();
+        // Taşın ineceği sütunları gösteren yumuşak ışık huzmesi
+        const beam = ctx.createLinearGradient(0, top, 0, top + drop + mat.length * CELL);
+        beam.addColorStop(0, 'rgba(255, 255, 255, 0.02)');
+        beam.addColorStop(1, 'rgba(255, 255, 255, 0.13)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(left, top + mat.length * CELL, mat[0].length * CELL, drop);
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 1.6;
-        for (const p of activeParts) {
-            ctx.save();
-            ctx.translate(p.position.x, p.position.y + minDropDy);
-            ctx.rotate(activeBody.angle);
-            const half = CELL / 2;
-            ctx.fillRect(-half, -half, CELL, CELL);
-            ctx.strokeRect(-half, -half, CELL, CELL);
-            ctx.restore();
-        }
+        ctx.globalAlpha = 0.55;
+        ctx.fillStyle = style.base;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        mat.forEach((row, r) => row.forEach((v, c) => {
+            if (!v) return;
+            ctx.fillRect(left + c * CELL + 1, top + drop + r * CELL + 1, CELL - 2, CELL - 2);
+            ctx.strokeRect(left + c * CELL + 1.5, top + drop + r * CELL + 1.5, CELL - 3, CELL - 3);
+        }));
         ctx.restore();
     }
 
@@ -1480,7 +1610,7 @@
         ctx.font = 'bold 11px sans-serif';
         ctx.fillStyle = '#f8fafc';
         ctx.fillText('⬅ ➡   1 Blok Hareket', cx + 14, cy + 92);
-        ctx.fillText('⬇      Hızlı İniş', cx + 14, cy + 120);
+        ctx.fillText('⬇ / Boşluk  Hızlı İniş', cx + 14, cy + 120);
         ctx.fillText('R / ⬆  90° Döndür', cx + 14, cy + 148);
         ctx.fillText('1-2-3  Tılsım Kullan', cx + 14, cy + 176);
         ctx.fillStyle = '#93c5fd';
@@ -1506,15 +1636,46 @@
         ctx.restore();
     }
 
+    function drawDust(ctx) {
+        ctx.save();
+        ctx.fillStyle = '#e8d9b8';
+        for (const d of dust) {
+            ctx.globalAlpha = Math.max(0, d.life / 0.45) * 0.7;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // Boğaz suyu: düşen taşların kaybolduğu yer görünür olsun
     function drawWaterAndSplashes(ctx) {
+        const level = WATER_Y - 14;
+        const wave = (x, phase, amp) => Math.sin(x * 0.045 + elapsedSec * 1.7 + phase) * amp;
+        ctx.save();
+        [['rgba(14, 74, 110, 0.72)', 0, 0], ['rgba(8, 47, 73, 0.82)', 1.9, 6]].forEach(([fill, phase, dy]) => {
+            ctx.fillStyle = fill;
+            ctx.beginPath();
+            ctx.moveTo(0, H + 60);
+            for (let x = 0; x <= W; x += 14) ctx.lineTo(x, level + dy + wave(x, phase, 2.6));
+            ctx.lineTo(W, H + 60);
+            ctx.closePath();
+            ctx.fill();
+        });
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 14) ctx.lineTo(x, level + wave(x, 0, 2.6));
+        ctx.stroke();
+
         ctx.fillStyle = '#bae6fd';
         for (const sp of splashes) {
-            ctx.globalAlpha = Math.max(0, sp.life);
+            ctx.globalAlpha = Math.max(0, Math.min(1, sp.life));
             ctx.beginPath();
             ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2);
             ctx.fill();
         }
-        ctx.globalAlpha = 1;
+        ctx.restore();
     }
 
     function render() {
@@ -1548,15 +1709,14 @@
         drawIznikSideColumns(ctx);
         drawPedestals(ctx);
 
-        for (const b of settledBodies) {
-            drawUnifiedBlock(ctx, b);
-        }
+        for (const b of settledBodies) drawStone(ctx, b);
+        drawDust(ctx);
 
         drawBosphorusFog(ctx);
         drawGhostPreview(ctx);
 
         if (activeBody) {
-            drawUnifiedBlock(ctx, activeBody);
+            drawStone(ctx, activeBody);
         }
 
         drawWaterAndSplashes(ctx);
@@ -1577,11 +1737,12 @@
         physicsAccumMs += clampedMs;
 
         let substeps = 0;
-        while (physicsAccumMs >= FIXED_STEP_MS && substeps < 2) {
+        while (physicsAccumMs >= FIXED_STEP_MS && substeps < MAX_SUBSTEPS) {
             stepSimulation(FIXED_STEP_MS / 1000);
             physicsAccumMs -= FIXED_STEP_MS;
             substeps += 1;
         }
+        if (substeps === MAX_SUBSTEPS) physicsAccumMs = 0; // yavaş cihazda gecikme birikmesin
         render();
 
         if (running && !paused) rafId = requestAnimationFrame(loop);
@@ -1617,6 +1778,9 @@
         nextQueue = pickRandomNextPiece();
         windStreaks = [];
         splashes = [];
+        dust = [];
+        spawnDelay = 0;
+        stepHold.down = false;
         clouds = Array.from({ length: 5 }, (_, i) => ({
             x: SHAFT_LEFT + (i * 85) % (SHAFT_RIGHT - SHAFT_LEFT),
             y: 70 + (i * 68) % 240,
@@ -1678,6 +1842,9 @@
             e.preventDefault();
         } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === 'r' || e.key === 'R') {
             if (!e.repeat) rotateActive();
+            e.preventDefault();
+        } else if (e.key === ' ') {
+            if (!e.repeat) fastDropActive();
             e.preventDefault();
         } else if (e.key === '1') {
             activateTalisman('horasan');

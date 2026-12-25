@@ -13,6 +13,9 @@ public sealed class VampireHub : Hub
 
     private sealed class VampirePlayer
     {
+        // Yalnızca oyuncunun kendisine gönderilir; yeniden bağlanınca koltuğunu geri almasını sağlar
+        public string SeatKey { get; } = Guid.NewGuid().ToString("N");
+        public bool IsConnected { get; set; } = true;
         public string ConnectionId { get; set; } = string.Empty;
         public string? UserId { get; set; }
         public string Name { get; set; } = "Oyuncu";
@@ -28,6 +31,7 @@ public sealed class VampireHub : Hub
     {
         public string Code { get; init; } = string.Empty;
         public string HostConnectionId { get; set; } = string.Empty;
+        public string FounderSeatKey { get; set; } = string.Empty;
         public string Phase { get; set; } = "Lobby"; // Lobby | Night | Day | Ended
         public int DayNumber { get; set; }
         public List<VampirePlayer> Players { get; } = new();
@@ -121,10 +125,12 @@ public sealed class VampireHub : Hub
             AvatarImagePath = avatarPath,
             IsReady = true
         });
+        room.FounderSeatKey = room.Players[0].SeatKey;
         room.Logs.Add("Oda kuruldu. 4–12 oyuncu katıldığında oyun başlatılabilir.");
 
         Rooms[code] = room;
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await Clients.Caller.SendAsync("SeatAssigned", new { code, key = room.FounderSeatKey });
         await BroadcastRoomStateAsync(room);
     }
 
@@ -159,11 +165,68 @@ public sealed class VampireHub : Hub
             };
             room.Players.Add(p);
             room.Logs.Add($"{p.Name} odaya katıldı.");
+            await Clients.Caller.SendAsync("SeatAssigned", new { code, key = p.SeatKey });
         }
 
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
         await BroadcastRoomStateAsync(room);
     }
+
+    // Telefon ekranı kapanınca ya da sayfa yenilenince bağlantı kimliği değişir; oyuncu aynı rolle devam eder
+    public async Task ResumeSeat(string roomCode, string seatKey)
+    {
+        var player = TryGetActiveRoom(roomCode, out var code, out var room)
+            ? room.Players.FirstOrDefault(p => p.SeatKey == seatKey)
+            : null;
+        if (player == null)
+        {
+            await Clients.Caller.SendAsync("SeatLost");
+            return;
+        }
+
+        var oldId = player.ConnectionId;
+        var newId = Context.ConnectionId;
+        player.ConnectionId = newId;
+        player.IsConnected = true;
+
+        foreach (var map in new[] { room.NightActions, room.DayVotes })
+        {
+            if (map.Remove(oldId, out var target)) map[newId] = target;
+            foreach (var key in map.Where(kv => kv.Value == oldId).Select(kv => kv.Key).ToList()) map[key] = newId;
+        }
+        foreach (var p in room.Players.Where(p => p.LastProtectedTargetId == oldId)) p.LastProtectedTargetId = newId;
+        if (room.HostConnectionId == oldId || room.FounderSeatKey == seatKey) room.HostConnectionId = newId;
+
+        await Groups.AddToGroupAsync(newId, code);
+        if (room.Phase != "Lobby") await SendRoleAsync(player);
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        foreach (var room in Rooms.Values)
+        {
+            var player = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
+            if (player == null) continue;
+
+            player.IsConnected = false;
+            // Kurucu düşerse oyun kilitlenmesin; geri dönerse yetkisini geri alır
+            if (room.HostConnectionId == Context.ConnectionId)
+            {
+                var next = room.Players.FirstOrDefault(p => p.IsConnected);
+                if (next != null) room.HostConnectionId = next.ConnectionId;
+            }
+            await BroadcastRoomStateAsync(room);
+        }
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    private Task SendRoleAsync(VampirePlayer p) =>
+        Clients.Client(p.ConnectionId).SendAsync("RoleAssigned", new
+        {
+            role = p.PerceivedRole,
+            imagePath = $"/images/games/vampir-koylu/{p.PerceivedRole.ToLowerInvariant()}.webp"
+        });
 
     public async Task ToggleReady(string roomCode)
     {
@@ -184,8 +247,12 @@ public sealed class VampireHub : Hub
             await Clients.Caller.SendAsync("VampireError", "Oyunu yalnızca oda kurucusu başlatabilir.");
             return;
         }
+        if (room.Phase != "Lobby") return;
+
+        room.Players.RemoveAll(p => !p.IsConnected);
         if (room.Players.Count < 4)
         {
+            await BroadcastRoomStateAsync(room);
             await Clients.Caller.SendAsync("VampireError", "Vampir Köylü için en az 4 oyuncu gereklidir.");
             return;
         }
@@ -214,11 +281,7 @@ public sealed class VampireHub : Hub
         // Her oyuncuya kendi gördüğü rolü (Deli kendini Gözcü görür!) gizlice gönder
         foreach (var p in room.Players)
         {
-            await Clients.Client(p.ConnectionId).SendAsync("RoleAssigned", new
-            {
-                role = p.PerceivedRole,
-                imagePath = $"/images/games/vampir-koylu/{p.PerceivedRole.ToLowerInvariant()}.webp"
-            });
+            await SendRoleAsync(p);
         }
 
         await BroadcastRoomStateAsync(room);
@@ -342,13 +405,18 @@ public sealed class VampireHub : Hub
 
         if (room.DayVotes.Count > 0)
         {
-            var topGroup = room.DayVotes.Values
+            var tally = room.DayVotes.Values
                 .GroupBy(id => id)
                 .OrderByDescending(g => g.Count())
-                .First();
+                .ToList();
+            var isTie = tally.Count > 1 && tally[0].Count() == tally[1].Count();
 
-            var eliminated = room.Players.FirstOrDefault(p => p.ConnectionId == topGroup.Key);
-            if (eliminated != null)
+            var eliminated = isTie ? null : room.Players.FirstOrDefault(p => p.ConnectionId == tally[0].Key);
+            if (isTie)
+            {
+                room.Logs.Add("⚖ Oylar eşit çıktı; bu gün kimse asılmadı.");
+            }
+            else if (eliminated != null)
             {
                 eliminated.IsAlive = false;
                 room.Logs.Add($"⚖ Köy oylaması sonucu {eliminated.Name} asıldı! (Gerçek Rolü: {eliminated.RealRole})");
@@ -422,6 +490,7 @@ public sealed class VampireHub : Hub
                 avatarImagePath = p.AvatarImagePath,
                 isReady = p.IsReady,
                 isAlive = p.IsAlive,
+                isConnected = p.IsConnected,
                 revealedRole = room.Phase == "Ended" || !p.IsAlive ? p.RealRole : null
             }).ToList(),
             logs = room.Logs.TakeLast(12).ToList()
