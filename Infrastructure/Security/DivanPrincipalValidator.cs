@@ -70,6 +70,15 @@ public static class DivanPrincipalValidator
 
         if (!string.Equals(principalStamp, dbStamp, StringComparison.Ordinal))
         {
+            // Parola değiştiyse veya oturumlar kapatıldıysa eski çerez yenilenmez, düşürülür
+            var expected = await SessionCredential.ComputeAsync(userManager, user);
+            if (!string.Equals(principal.FindFirstValue(SessionCredential.ClaimType), expected, StringComparison.Ordinal))
+            {
+                context.RejectPrincipal();
+                await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+                return;
+            }
+
             var refreshedPrincipal = await signInManager.CreateUserPrincipalAsync(user);
             context.ReplacePrincipal(refreshedPrincipal);
             context.ShouldRenew = true;

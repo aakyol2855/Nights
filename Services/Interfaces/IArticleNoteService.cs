@@ -7,7 +7,9 @@ public interface IArticleNoteService
     Task<List<ArticleNote>> GetPublishedArticlesAsync(string? category = null, string? tag = null, string? q = null, CancellationToken ct = default);
     Task<List<string>> GetPublishedCategoriesAsync(CancellationToken ct = default);
     Task<List<string>> GetPublishedTagsAsync(CancellationToken ct = default);
-    Task<ArticleNote?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default);
+    Task<ArticleNote?> GetPublishedBySlugAsync(string slug, bool includeDrafts = false, CancellationToken ct = default);
+    Task<List<ArticleNote>> GetLatestAsync(int count, CancellationToken ct = default);
+    Task<List<ArticleNote>> GetRelatedAsync(ArticleNote article, int count, CancellationToken ct = default);
     Task<ArticleNote?> GetDailyFeaturedAsync(CancellationToken ct = default);
     string RenderSafeMarkdownHtml(string markdown);
     int EstimateReadingMinutes(string markdown);

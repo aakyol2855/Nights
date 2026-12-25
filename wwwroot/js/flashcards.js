@@ -30,9 +30,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const nextBtn = document.getElementById('fcNextBtn');
 
     const lblCard = dataEl.dataset.lblCard || 'Kart';
-    const lblMastered = dataEl.dataset.lblMastered || '✓ Öğrenildi';
-    const lblHard = dataEl.dataset.lblHard || '⚡ Zorlandım';
-    const lblReview = dataEl.dataset.lblReview || '✦ Tekrar Listesi';
+    const lblMastered = dataEl.dataset.lblMastered || 'Öğrenildi';
+    const lblHard = dataEl.dataset.lblHard || 'Zorlandım';
+    const lblReview = dataEl.dataset.lblReview || 'Tekrar Listesi';
     const lblSaveFailed = dataEl.dataset.lblSaveFailed || 'Kayıt başarısız.';
     const lblConnError = dataEl.dataset.lblConnError || 'Sunucuya bağlanılamadı.';
 

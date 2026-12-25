@@ -37,14 +37,14 @@
                 </a>
                 <span style="color:rgba(197,160,89,0.35);">|</span>
                 <a href="/Oyunhane/GunlukSudoku" style="font-size:0.84rem; color:var(--text-muted); text-decoration:none;">
-                    📅 @L["DailySudoku_Title"]
+                    @Icon("calendar") @L["DailySudoku_Title"]
                 </a>
                 <a href="/Oyunhane/Play/sudoku" style="font-size:0.84rem; color:var(--text-muted); text-decoration:none;">
-                    🧩 Divan Sudoku
+                    @Icon("puzzle") Divan Sudoku
                 </a>
             </div>
             <h1 style="font-family:var(--font-serif); font-size:clamp(1.75rem, 3vw, 2.3rem); color:var(--text-white); margin:0.15rem 0 0.25rem;">
-                ⚡ @L["SudokuDuel_Title"]
+                @L["SudokuDuel_Title"]
             </h1>
             <p style="color:var(--text-muted); margin:0; max-width:840px; font-size:0.95rem;">
                 @L["SudokuDuel_Subtitle"]
@@ -62,7 +62,7 @@
                     <span>@playerName</span>
                 </span>
             }
-            <span class="badge-ottoman" id="duelConnectionBadge">🔌 @L["SudokuArena_BadgeConnecting"]</span>
+            <span class="badge-ottoman" id="duelConnectionBadge">@L["SudokuArena_BadgeConnecting"]</span>
         </div>
     </div>
 
@@ -72,7 +72,7 @@
             <span id="duelInviteText" style="font-weight:600; color:var(--gold-bright);"></span>
             <div style="display:flex; gap:0.5rem;">
                 <button type="button" id="acceptInviteBtn" class="btn-divan-primary" style="padding:0.42rem 0.95rem;">
-                    <span>✅ @L["SudokuArena_AcceptBtn"]</span>
+                    <span>@Icon("check") @L["SudokuArena_AcceptBtn"]</span>
                 </button>
                 <button type="button" id="declineInviteBtn" class="btn-ottoman-outline" style="padding:0.42rem 0.95rem;">
                     <span>✕ @L["SudokuArena_DeclineBtn"]</span>
@@ -98,24 +98,24 @@
                 <span class="divan-corner c-br"></span>
 
                 <h2 style="font-family:var(--font-serif); color:var(--gold-bright); margin:0 0 1rem; font-size:1.35rem;">
-                    🏟️ @L["SudokuArena_CreateRoomTitle"]
+                    @L["SudokuArena_CreateRoomTitle"]
                 </h2>
 
                 <!-- Oyun Modu Seçici Kartlar -->
                 <label class="arena-field-label">@L["SudokuArena_SelectModeLabel"]</label>
                 <div class="arena-mode-cards" id="arenaModeSelector" role="radiogroup" aria-label="@L["SudokuArena_SelectModeLabel"]">
                     <button type="button" class="arena-mode-card is-active" data-mode="Duel">
-                        <span class="mode-card-icon">⚔</span>
+                        <span class="mode-card-icon">@Icon("swords")</span>
                         <span class="mode-card-title">@L["SudokuArena_Mode_Duel"]</span>
                         <span class="mode-card-desc">@L["SudokuArena_Mode_Duel_Desc"]</span>
                     </button>
                     <button type="button" class="arena-mode-card" data-mode="BattleRoyale">
-                        <span class="mode-card-icon">🔥</span>
+                        <span class="mode-card-icon">@Icon("flame")</span>
                         <span class="mode-card-title">@L["SudokuArena_Mode_BattleRoyale"]</span>
                         <span class="mode-card-desc">@L["SudokuArena_Mode_BattleRoyale_Desc"]</span>
                     </button>
                     <button type="button" class="arena-mode-card" data-mode="Coop">
-                        <span class="mode-card-icon">🤝</span>
+                        <span class="mode-card-icon">@Icon("users")</span>
                         <span class="mode-card-title">@L["SudokuArena_Mode_Coop"]</span>
                         <span class="mode-card-desc">@L["SudokuArena_Mode_Coop_Desc"]</span>
                     </button>
@@ -142,8 +142,8 @@
                     <div>
                         <label for="arenaVisibilitySelect" class="arena-field-label">@L["SudokuArena_AccessLabel"]</label>
                         <select id="arenaVisibilitySelect" class="divan-input">
-                            <option value="public" selected>🌐 @L["SudokuArena_AccessPublic"]</option>
-                            <option value="private">🔒 @L["SudokuArena_AccessPrivate"]</option>
+                            <option value="public" selected>@L["SudokuArena_AccessPublic"]</option>
+                            <option value="private">@L["SudokuArena_AccessPrivate"]</option>
                         </select>
                     </div>
                 </div>
@@ -154,7 +154,7 @@
                         <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
                             <input type="text" id="duelInviteUsername" class="divan-input" style="flex:1; min-width:170px;" maxlength="32" placeholder="@L["SudokuArena_DirectInvitePlaceholder"]" />
                             <button type="button" id="createDuelRoomBtn" class="btn-divan-primary">
-                                <span>⚡ @L["SudokuArena_CreateBtn"]</span>
+                                <span>@L["SudokuArena_CreateBtn"]</span>
                             </button>
                         </div>
                     </div>
@@ -174,7 +174,7 @@
                         <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
                             <span id="createdRoomCode" class="arena-room-code-big">-</span>
                             <button type="button" id="copyRoomCodeBtn" class="btn-ottoman-outline" style="padding:0.28rem 0.7rem; font-size:0.78rem;">
-                                📋 @L["SudokuArena_CopyCodeBtn"]
+                                @Icon("tasks") @L["SudokuArena_CopyCodeBtn"]
                             </button>
                         </div>
                     </div>
@@ -191,10 +191,10 @@
 
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.65rem; flex-wrap:wrap;">
                     <button type="button" id="leaveWaitingRoomBtn" class="btn-ottoman-outline" style="padding:0.48rem 1rem; font-size:0.85rem;">
-                        🚪 @L["SudokuArena_LeaveRoomBtn"]
+                        @Icon("logout") @L["SudokuArena_LeaveRoomBtn"]
                     </button>
                     <button type="button" id="startArenaMatchBtn" class="btn-divan-primary" style="display:none; padding:0.55rem 1.25rem;">
-                        <span>🚀 @L["SudokuArena_StartMatchBtn"]</span>
+                        <span>@L["SudokuArena_StartMatchBtn"]</span>
                     </button>
                 </div>
             </section>
@@ -208,13 +208,13 @@
                     <span class="divan-corner c-br"></span>
 
                     <h3 style="font-family:var(--font-serif); color:var(--gold-bright); margin:0 0 0.75rem; font-size:1.15rem;">
-                        🔑 @L["SudokuArena_JoinByCodeTitle"]
+                        @Icon("key") @L["SudokuArena_JoinByCodeTitle"]
                     </h3>
                     <label for="joinDuelCodeInput" class="arena-field-label">@L["SudokuArena_RoomCodeLabel"]</label>
                     <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
                         <input type="text" id="joinDuelCodeInput" class="divan-input" maxlength="12" placeholder="@L["SudokuArena_RoomCodePlaceholder"]" style="flex:1; min-width:140px; text-transform:uppercase; font-weight:700; letter-spacing:1px;" />
                         <button type="button" id="joinDuelRoomBtn" class="btn-ottoman-outline">
-                            <span>🚀 @L["SudokuArena_JoinBtn"]</span>
+                            <span>@L["SudokuArena_JoinBtn"]</span>
                         </button>
                     </div>
                 </section>
@@ -226,12 +226,12 @@
                     <span class="divan-corner c-br"></span>
 
                     <h3 style="font-family:var(--font-serif); color:var(--gold-bright); margin:0 0 0.65rem; font-size:1.15rem;">
-                        ⚖ @L["SudokuArena_RulesTitle"]
+                        @L["SudokuArena_RulesTitle"]
                     </h3>
                     <ul class="arena-rules-list">
-                        <li><span>✦</span> @L["SudokuArena_RuleMove"]</li>
-                        <li><span>🏆</span> @L["SudokuArena_RuleRegion"]</li>
-                        <li><span>🤝</span> @L["SudokuArena_RuleCoop"]</li>
+                        <li>@L["SudokuArena_RuleMove"]</li>
+                        <li><span>@Icon("trophy")</span> @L["SudokuArena_RuleRegion"]</li>
+                        <li><span>@Icon("users")</span> @L["SudokuArena_RuleCoop"]</li>
                         <li><span>❄️</span> @L["SudokuArena_RulePenalty"]</li>
                     </ul>
                 </section>
@@ -250,7 +250,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.9rem; padding-bottom:0.65rem; border-bottom:1px solid var(--gold-border);">
                     <div style="display:flex; align-items:center; gap:0.5rem;">
                         <h2 style="font-family:var(--font-serif); font-size:1.25rem; color:var(--gold-bright); margin:0;">
-                            🌐 @L["SudokuArena_PublicLobbyTitle"]
+                            @Icon("globe") @L["SudokuArena_PublicLobbyTitle"]
                         </h2>
                         <span class="badge-ottoman" id="publicRoomsCountBadge" style="padding:0.15rem 0.55rem; font-size:0.75rem;">0</span>
                     </div>
@@ -273,7 +273,7 @@
 
                 <div style="margin-bottom:0.85rem; padding-bottom:0.6rem; border-bottom:1px solid var(--gold-border);">
                     <h2 style="font-family:var(--font-serif); font-size:1.2rem; color:var(--gold-bright); margin:0;">
-                        🏆 @L["SudokuArena_LeaderboardTitle"]
+                        @Icon("trophy") @L["SudokuArena_LeaderboardTitle"]
                     </h2>
                 </div>
 
@@ -335,7 +335,7 @@
 
         <!-- Elenen Oyuncu İzleyici Bandı -->
         <div id="arenaSpectatorBanner" class="arena-spectator-banner" style="display:none;">
-            💀 @L["SudokuArena_SpectatorBanner"]
+            @L["SudokuArena_SpectatorBanner"]
         </div>
 
         <div class="arena-active-layout">
@@ -389,13 +389,13 @@
                 <!-- Araçlar (Not Modu, Not Sil, Ayrıl) -->
                 <div class="arena-toolbar">
                     <button type="button" id="arenaNotesToggleBtn" class="sudoku-tool-btn">
-                        <span>✎ @L["SudokuArena_NotesBtn"]</span>
+                        <span>@Icon("pen") @L["SudokuArena_NotesBtn"]</span>
                     </button>
                     <button type="button" id="arenaClearNoteBtn" class="sudoku-tool-btn">
                         <span>⌫ @L["SudokuArena_ClearNotesBtn"]</span>
                     </button>
                     <button type="button" id="leaveActiveMatchBtn" class="sudoku-tool-btn arena-leave-tool">
-                        <span>🚪 @L["SudokuArena_LeaveRoomBtn"]</span>
+                        <span>@Icon("logout") @L["SudokuArena_LeaveRoomBtn"]</span>
                     </button>
                 </div>
 
@@ -413,7 +413,7 @@
                 <!-- Co-op Ortak Takım Skor Kutusu (yalnızca Coop modunda görünür) -->
                 <div id="coopTeamBanner" class="arena-coop-team-banner" style="display:none;">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span class="arena-coop-team-lbl">🤝 @L["SudokuArena_HudTeamScore"] (1.5x)</span>
+                        <span class="arena-coop-team-lbl">@Icon("users") @L["SudokuArena_HudTeamScore"] (1.5x)</span>
                         <span id="coopTeamProgressText" style="font-size:0.82rem; color:var(--gold-bright); font-weight:700;">%0</span>
                     </div>
                     <div id="coopTeamScoreBig" class="arena-coop-team-val">0</div>
@@ -438,7 +438,7 @@
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
 
-        <div class="arena-modal-crest" id="arenaModalIcon">🏆</div>
+        <div class="arena-modal-crest" id="arenaModalIcon">@Icon("trophy")</div>
         <div class="badge-ottoman" style="margin-bottom:0.5rem;" id="arenaModalSubtitleBadge">@L["SudokuArena_ModalTitle"]</div>
         <h2 id="arenaModalTitle" style="font-family:var(--font-serif); font-size:1.75rem; color:var(--gold-bright); margin:0 0 0.3rem;"></h2>
         <p id="arenaModalReason" style="color:var(--text-muted); font-size:0.92rem; margin:0 0 1rem;"></p>
@@ -469,17 +469,17 @@
             <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
                 <input type="text" id="arenaGuestNickInput" class="divan-input" maxlength="24" style="flex:1; min-width:160px;" placeholder="@L["Games_GuestNickPlaceholder"]" />
                 <button type="button" id="arenaClaimGuestScoreBtn" class="btn-divan-primary" style="padding:0.48rem 1rem;">
-                    <span>💾 @L["SudokuArena_SaveGuestBtn"]</span>
+                    <span>@Icon("save") @L["SudokuArena_SaveGuestBtn"]</span>
                 </button>
             </div>
         </div>
 
         <div style="display:flex; justify-content:center; gap:0.65rem; flex-wrap:wrap; margin-top:1.15rem;">
             <button type="button" id="rematchDuelBtn" class="btn-divan-primary">
-                <span>🔁 @L["SudokuArena_RematchBtn"]</span>
+                <span>@Icon("refresh") @L["SudokuArena_RematchBtn"]</span>
             </button>
             <button type="button" id="backToArenaLobbyBtn" class="btn-ottoman-outline">
-                <span>🏟️ @L["SudokuArena_BackToLobbyBtn"]</span>
+                <span>@L["SudokuArena_BackToLobbyBtn"]</span>
             </button>
             <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline">
                 <span>&larr; @L["Games_BackToHub"]</span>

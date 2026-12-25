@@ -862,3 +862,60 @@ body.admin-body::after {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   DİVAN 2.0 yönetim paneli
+   ========================================================================== */
+.admin-body .divan-corner-box, .admin-body .ottoman-frame { box-shadow: none !important; }
+.admin-body .panel { background: #1e293b; border-color: #334155; }
+.admin-nav { display: flex; flex-direction: column; gap: 0.15rem; }
+.admin-nav h2 { font-family: var(--font-sans); font-size: 0.82rem; font-weight: 600; color: #94a3b8; margin: 1rem 0.7rem 0.25rem; }
+.admin-nav-link.active { border-left: 0; }
+.admin-nav-count { margin-left: auto; min-width: 1.5rem; padding: 0 0.4rem; border-radius: 4px; background: #c5a059; color: #0b1120; font-size: 0.78rem; font-weight: 700; text-align: center; }
+.admin-brand-sub { text-transform: none; letter-spacing: 0; font-size: 0.8rem; }
+.admin-version { color: #7c8aa0; padding: 0 0.7rem; }
+.admin-content h1 { font-family: var(--font-sans); font-size: 1.6rem; font-weight: 700; color: #f8fafc; margin-bottom: 0.25rem; }
+.admin-content h2, .admin-content h3 { font-family: var(--font-sans) !important; }
+.admin-content .panel h2 { font-size: 1.05rem; color: #f1f5f9; }
+
+.settings-head { font-size: 1.1rem; font-weight: 700; color: #f1f5f9; padding-bottom: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid #334155; }
+.settings-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+
+.dash-todo { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0; }
+.dash-todo a { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border: 1px solid #c5a059; border-radius: 8px; color: #f8fafc; }
+.dash-todo a:hover { background: rgba(197, 160, 89, 0.14); }
+.dash-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
+.dash-grid > * { min-width: 0; }
+.dash-chart { display: flex; align-items: flex-end; gap: 2px; height: 150px; border-bottom: 1px solid #475569; }
+.dash-chart > span { flex: 1; min-height: 1px; height: var(--h); background: #c5a059; border-radius: 3px 3px 0 0; }
+.dash-chart > span:hover { background: #f3d285; }
+.dash-axis { display: flex; justify-content: space-between; color: #94a3b8; font-size: 0.8rem; margin-top: 0.35rem; }
+.dash-list { list-style: none; }
+.dash-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-top: 1px solid #334155; font-size: 0.92rem; }
+.dash-list li:first-child { border-top: 0; }
+.dash-list span:first-child { overflow-wrap: anywhere; color: #cbd5e1; }
+.dash-list span:last-child { color: #f8fafc; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dash-event { display: block !important; }
+.dash-event small { display: block; color: #94a3b8; }
+.dash-pending { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 0.8rem 0; border-top: 1px solid #334155; }
+.dash-pending img { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; }
+.dash-pending p { flex: 1; min-width: 200px; }
+
+.inbox-item { margin-bottom: 0.75rem; }
+.inbox-item.is-unread { border-left: 4px solid #c5a059; }
+.inbox-item header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 0.6rem; }
+.inbox-item header small { color: #94a3b8; }
+.inbox-item > p { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.inline-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.inline-actions .btn-ottoman-outline, .btn-small { padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+.admin-tabs { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.admin-tabs a { padding: 0.4rem 0.9rem; border-radius: 6px; color: #cbd5e1; }
+.admin-tabs a[aria-current] { background: #1e293b; color: #f3d285; }
+.admin-filter { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1rem; }
+.admin-filter .form-control { width: auto; min-width: 180px; }
+.table-wrap { overflow-x: auto; }
+.table-wrap td { white-space: nowrap; padding: 0.6rem 0.9rem; }
+.table-wrap th { padding: 0.6rem 0.9rem; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
+@media (max-width: 960px) { .dash-grid { grid-template-columns: 1fr; } }
+html:has(body.admin-body) { color-scheme: dark; }

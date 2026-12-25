@@ -23,7 +23,7 @@
 
     <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1.25rem; border-bottom:1px solid rgba(197,160,89,0.22); padding-bottom:0.75rem;">
         <h2 style="font-family:var(--font-serif); font-size:1.45rem; color:var(--gold-bright); margin:0;">
-            💬 @L["Comment_SectionTitle"] (<span id="noteCommentCount">@comments.Count</span>)
+            @Icon("comment") @L["Comment_SectionTitle"] (<span id="noteCommentCount">@comments.Count</span>)
         </h2>
     </div>
 
@@ -51,7 +51,7 @@
                     <div style="min-width:0; flex:1;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.3rem;">
                             <strong style="color:var(--gold-bright); font-size:0.92rem;">@c.AuthorName</strong>
-                            <span style="font-size:0.76rem; color:var(--text-muted);">🕒 @trTime</span>
+                            <span style="font-size:0.76rem; color:var(--text-muted);">@Icon("clock") @trTime</span>
                         </div>
                         <div style="color:var(--text-main); font-size:0.92rem; line-height:1.6; white-space:pre-wrap; word-break:break-word;">@c.Content</div>
                     </div>
@@ -62,7 +62,7 @@
 
     <div style="border-top:1px solid rgba(197,160,89,0.22); padding-top:1.35rem;">
         <h3 style="font-family:var(--font-serif); font-size:1.15rem; color:var(--text-white); margin:0 0 0.9rem;">
-            ✍ @L["Comment_FormHeading"]
+            @L["Comment_FormHeading"]
         </h3>
         @if (canComment)
         {
@@ -100,7 +100,7 @@
         {
             <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem; padding:1rem 1.15rem; border-radius:var(--radius-sm); background:rgba(197,160,89,0.08); border:1px dashed var(--gold-border);">
                 <span style="color:var(--text-main); font-size:0.9rem;">
-                    🔐 @(isEn ? "Sign in to leave a comment or join the discussion." : "Yorum yapmak veya hatıra paylaşmak için giriş yapın.")
+                    @Icon("lock") @(isEn ? "Sign in to leave a comment or join the discussion." : "Yorum yapmak veya hatıra paylaşmak için giriş yapın.")
                 </span>
                 <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@returnUrl" class="btn-divan-primary" style="padding:0.45rem 1.1rem; font-size:0.85rem;">
                     <span>@L["Nav_Login"]</span>

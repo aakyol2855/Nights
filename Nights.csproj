@@ -5,8 +5,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <UserSecretsId>aspnet-Nights-563985ef-2d01-41a2-a0d8-72b944bf1cab</UserSecretsId>
-        <Version>2.0.1</Version>
-        <NoWarn>$(NoWarn);NU1900;NU1902;NU1903</NoWarn>
+        <Version>2.0.2</Version>
     </PropertyGroup>
 
     <ItemGroup>
@@ -15,15 +14,28 @@
 
     <ItemGroup>
         <PackageReference Include="Markdig" Version="1.5.1" />
-        <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.14" />
-        <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
-        <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.14" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.14" />
-        <PackageReference Include="SixLabors.ImageSharp" Version="3.1.7" />
+        <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.16" />
+        <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+        <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16" />
+        <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
         <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
+    </ItemGroup>
+
+    <!-- ImageSharp 3.1 dalında kalan açıklar: beşi TIFF çözücü/kodlayıcı ve histogram işleminde; site görselleri
+         SafeImage üzerinden açar, orada TIFF yüklü değildir ve histogram kullanılmaz. gwg2 ise ICC profilinin
+         içeriği okunduğunda geçici ~115 MB ayırmadır; site profili okumaz, yalnızca taşır.
+         3.2+ sürümleri Release derlemesi için ücretli lisans ister. -->
+    <ItemGroup>
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v76p-62qx-wwq2" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />
+        <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
     </ItemGroup>
 
 </Project>

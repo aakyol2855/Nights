@@ -78,6 +78,10 @@ public sealed partial class AuditLogService : IAuditLogService
         _logger = logger;
     }
 
+    /// <summary>Panelde girilen Türkiye saatini UTC'ye çevirir.</summary>
+    public static DateTime FromTurkeyTime(DateTime local)
+        => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TurkeyTimeZone);
+
     public async Task LogAsync(
         string category,
         string summary,
@@ -125,7 +129,7 @@ public sealed partial class AuditLogService : IAuditLogService
     public async Task<AuditLogPagedResultDto> GetPagedLogsAsync(AuditLogFilterDto filter, CancellationToken ct = default)
     {
         var page = Math.Max(1, filter.Page);
-        var pageSize = Math.Clamp(filter.PageSize, 10, 100);
+        var pageSize = Math.Clamp(filter.PageSize, 10, 5000);
 
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

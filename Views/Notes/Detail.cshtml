@@ -20,7 +20,7 @@
             url = $"{siteBase}/Notes/Detail/{Model.Id}",
             keywords = string.Join(", ", parsedTags),
             wordCount = Model.WordCount,
-            author = new { @type = "Person", name = string.IsNullOrWhiteSpace(Model.AuthorName) ? "Abdulvahab Akyol" : Model.AuthorName }
+            author = new { @type = "Person", name = string.IsNullOrWhiteSpace(Model.AuthorName) ? "Abdulvahab Akyol" : Nights.Infrastructure.Security.PublicName.Of(Model.AuthorName) }
         })
         : null;
 }
@@ -48,17 +48,17 @@
             @if (Model.Visibility == Nights.Models.Entities.NoteVisibility.Public)
             {
                 <span class="badge-ottoman" style="background: rgba(46, 204, 113, 0.14); border-color: #2ecc71; color: #7bffb5; font-size: 0.74rem;">
-                    🌐 @L["Notes_Visibility_Public"]
+                    @Icon("globe") @L["Notes_Visibility_Public"]
                 </span>
             }
             else
             {
                 <span class="badge-ottoman" style="font-size: 0.74rem;">
-                    🔒 @L["Notes_Visibility_HalfPrivate"]
+                    @Icon("lock") @L["Notes_Visibility_HalfPrivate"]
                 </span>
             }
             <span class="badge-ottoman" style="font-size: 0.74rem;">
-                ⏱ @readingMinutes @L["Notes_ReadingMinutes"]
+                @Icon("clock") @readingMinutes @L["Notes_ReadingMinutes"]
             </span>
         </div>
 
@@ -82,8 +82,8 @@
         <div style="font-size: 1.02rem; color: var(--text-main); line-height: 1.85; white-space: pre-wrap; margin-bottom: 2rem;">@Model.Content</div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid rgba(197, 160, 89, 0.22); font-size: 0.84rem; color: var(--text-muted);">
-            <span>@L["Notes_Author"] <strong style="color: var(--gold-bright);">@Model.AuthorName</strong></span>
-            <span>🕒 @trCreated.ToString("dd MMMM yyyy, HH:mm", CultureInfo.CurrentUICulture)</span>
+            <span>@L["Notes_Author"] <strong style="color: var(--gold-bright);">@Nights.Infrastructure.Security.PublicName.Of(Model.AuthorName)</strong></span>
+            <span>@Icon("clock") @trCreated.ToString("dd MMMM yyyy, HH:mm", CultureInfo.CurrentUICulture)</span>
         </div>
     </article>
 
@@ -100,10 +100,10 @@
 
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.1rem; border-bottom: 1px solid rgba(197, 160, 89, 0.22); padding-bottom: 0.65rem;">
                     <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin: 0;">
-                        ✦ Diğer Sohbetler &amp; Yazılar
+                        Diğer Sohbetler &amp; Yazılar
                     </h2>
                     <a asp-controller="Notes" asp-action="Index" style="font-size: 0.82rem; color: var(--gold-primary); text-decoration: none;">
-                        Tümünü Gör &rarr;
+                        Tümünü Gör
                     </a>
                 </div>
 
@@ -117,7 +117,7 @@
                         <article class="divan-clickable-card" data-card-href="/Notes/Detail/@rel.Id"
                                  style="padding: 1rem 1.1rem; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(197, 160, 89, 0.24); display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem;">
                             <div>
-                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.35rem;">🕒 @relDate</div>
+                                <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.35rem;">@Icon("clock") @relDate</div>
                                 <h3 style="font-family: var(--font-serif); font-size: 1.05rem; margin: 0 0 0.45rem; line-height: 1.3;">
                                     <a asp-controller="Notes" asp-action="Detail" asp-route-id="@rel.Id" style="color: var(--text-white); text-decoration: none;">
                                         @rel.Title
@@ -125,7 +125,7 @@
                                 </h3>
                                 <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin: 0;">@relSnippet</p>
                             </div>
-                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">Devamını Oku &rarr;</span>
+                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">Devamını Oku</span>
                         </article>
                     }
                 </div>

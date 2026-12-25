@@ -501,6 +501,57 @@
             <input id="confirmPassInput" type="password" name="confirmPassword" class="form-control" required autocomplete="new-password" />
             <button type="submit" class="btn-divan-primary">@T("Şifreyi güncelle", "Update password")</button>
         </form>
+
+        <div class="pf-card">
+            <div class="pf-card-head"><h2>@T("İki adımlı doğrulama", "Two-step verification")</h2></div>
+            @if (ViewBag.TwoFactorEnabled == true)
+            {
+                <p>@T("Açık. Girişte şifrenden sonra telefonundaki uygulamanın ürettiği kod istenir.", "On. After your password, sign-in asks for the code from your phone's app.")
+                   @T($"Kalan kurtarma kodu: {ViewBag.RecoveryCodesLeft}.", $"Recovery codes left: {ViewBag.RecoveryCodesLeft}.")</p>
+                <form method="post" class="stack-form">
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <label for="tfPass" class="form-label">@T("Şifren", "Your password")</label>
+                        <input id="tfPass" type="password" name="password" class="form-control" required autocomplete="current-password" />
+                    </div>
+                    <div class="hero-actions">
+                        <button type="submit" asp-action="NewRecoveryCodes" class="btn-ottoman-outline">@T("Yeni kurtarma kodları", "New recovery codes")</button>
+                        <button type="submit" asp-action="DisableTwoFactor" class="btn-danger-soft">@T("Kapat", "Turn off")</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p>@T("Şifren ele geçirilse bile hesabına girilemesin: girişte telefonundaki bir uygulamanın ürettiği kod da istensin.", "Keep your account safe even if your password leaks: also ask for a code from an app on your phone.")</p>
+                <a asp-action="TwoFactor" class="btn-divan-primary">@T("Kur", "Set up")</a>
+            }
+        </div>
+
+        <form class="pf-card" asp-controller="Profile" asp-action="SignOutOthers" method="post">
+            <div class="pf-card-head"><h2>@T("Oturumlar", "Sessions")</h2></div>
+            <p>@T("Bu cihaz dışındaki bütün oturumlarını kapatır.", "Signs you out everywhere except this device.")</p>
+            <button type="submit" class="btn-ottoman-outline">@T("Diğer oturumları kapat", "Sign out other sessions")</button>
+        </form>
+
+        <form class="pf-card" asp-controller="Profile" asp-action="ExportData" method="post">
+            <div class="pf-card-head"><h2>@T("Verilerin", "Your data")</h2></div>
+            <p>@T("Notların, yorumların, hatıraların, görevlerin ve oyun kayıtların tek bir JSON dosyasında.", "Your notes, comments, memories, tasks and game records in one JSON file.")</p>
+            <button type="submit" class="btn-ottoman-outline">@T("Verilerimi indir", "Download my data")</button>
+        </form>
+
+        @if (ViewBag.CanDeleteAccount == true)
+        {
+            <form class="pf-card stack-form" asp-controller="Profile" asp-action="DeleteAccount" method="post">
+                <div class="pf-card-head"><h2>@T("Hesabı sil", "Delete account")</h2></div>
+                <p>@T("Hesabın ve sana ait veriler kalıcı olarak silinir. Geri alınamaz.", "Your account and your data are permanently deleted. This cannot be undone.")</p>
+                <div>
+                    <label for="delPass" class="form-label">@T("Şifren", "Your password")</label>
+                    <input id="delPass" type="password" name="password" class="form-control" required autocomplete="current-password" />
+                </div>
+                <label class="check-row"><input type="checkbox" name="understood" value="true" required /> <span>@T("Bunun geri alınamayacağını anladım", "I understand this cannot be undone")</span></label>
+                <button type="submit" class="btn-danger-soft" style="justify-self: start;">@T("Hesabımı kalıcı olarak sil", "Permanently delete my account")</button>
+            </form>
+        }
     </section>
 </div>
 

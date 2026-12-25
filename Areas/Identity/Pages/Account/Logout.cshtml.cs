@@ -41,6 +41,6 @@ public class LogoutModel : PageModel
             return LocalRedirect(returnUrl);
         }
 
-        return RedirectToPage("/Index", new { area = "" });
+        return LocalRedirect("~/");
     }
 }

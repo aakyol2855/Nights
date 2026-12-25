@@ -7,7 +7,7 @@
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
     <div>
         <h1 style="font-family: var(--font-serif); font-size: 2.2rem; color: var(--text-white); margin-bottom: 0.35rem;">
-            ✦ Proje ve Canlı Sistem Yönetimi
+            Proje ve Canlı Sistem Yönetimi
         </h1>
         <p style="color: var(--text-muted); font-size: 0.95rem;">On-Demand Docker container yükleme, YARP canlı yönlendirme ve test rehberleri</p>
     </div>
@@ -35,7 +35,7 @@
         <form asp-area="Admin" asp-action="StopActiveDemo" method="post" style="margin: 0;">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn-danger-soft">
-                ⏹ Demoyu Durdur &amp; Sil
+                Demoyu Durdur &amp; Sil
             </button>
         </form>
     </div>
@@ -68,7 +68,7 @@
                         <div style="font-size: 0.8rem; color: var(--text-muted);">@p.TechStack</div>
                     </td>
                     <td style="padding: 1rem 1.25rem;">
-                        <span class="badge-ottoman">✦ @p.BadgeText</span>
+                        <span class="badge-ottoman">@p.BadgeText</span>
                     </td>
                     <td style="padding: 1rem 1.25rem; color: var(--text-main);">
                         <span style="font-weight: 600; color: var(--gold-bright);">@p.Tutorials.Count</span> Adım

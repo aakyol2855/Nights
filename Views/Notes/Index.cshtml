@@ -8,9 +8,6 @@
     <!-- Başlık ve Üst Çerçeve -->
     <div class="divan-page-header-container">
         <div class="divan-page-header-center">
-            <span class="badge-ottoman">
-                <span>۞</span> @L["Notes_Badge"] <span>۞</span>
-            </span>
             <h1 class="divan-page-title" style="margin-top: 0.4rem; margin-bottom: 0.5rem;">
                 @L["Notes_Heading"]
             </h1>
@@ -23,7 +20,7 @@
         {
             <div class="divan-page-header-action">
                 <button type="button" id="openCreateNoteModalBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 14px rgba(197, 160, 89, 0.25);">
-                    <span>✦ @L["Notes_NewHeading"]</span>
+                    <span>@L["Notes_NewHeading"]</span>
                 </button>
             </div>
         }
@@ -32,13 +29,12 @@
     @if (!Model.CanCreate)
     {
         <div class="divan-corner-box" style="padding: 1.15rem 1.5rem; margin-bottom: 2.25rem; text-align: center; color: var(--text-muted); font-size: 0.92rem;">
-            🌐 @L["Notes_PublicReadOnlyNotice"]
+            @Icon("globe") @L["Notes_PublicReadOnlyNotice"]
         </div>
     }
 
     <div class="ottoman-divider">
         <div class="ottoman-divider-crest">
-            <span>✦</span> ۞ <span>✦</span>
         </div>
     </div>
 
@@ -81,13 +77,12 @@
             <span class="divan-corner c-tr"></span>
             <span class="divan-corner c-bl"></span>
             <span class="divan-corner c-br"></span>
-            <span style="font-size: 2.2rem; color: var(--gold-primary); display: block; margin-bottom: 0.5rem;">۞</span>
             <h3 style="color: var(--text-white); font-family: var(--font-serif); font-size: 1.4rem; margin-bottom: 0.4rem;">@L["Notes_EmptyTitle"]</h3>
             <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: @(Model.CanCreate ? "1.5rem" : "0");">@L["Notes_EmptyDesc"]</p>
             @if (Model.CanCreate)
             {
                 <button type="button" id="openCreateNoteFromEmptyBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer;">
-                    <span>✦ @L["Notes_NewHeading"]</span>
+                    <span>@L["Notes_NewHeading"]</span>
                 </button>
             }
         </div>
@@ -115,23 +110,23 @@
                             @if (note.IsPinned)
                             {
                                 <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.2); border-color: var(--gold-primary);">
-                                    📌 @L["Notes_PinnedBadge"]
+                                    @Icon("pin") @L["Notes_PinnedBadge"]
                                 </span>
                             }
                             @if (note.Visibility == Nights.Models.Entities.NoteVisibility.Public)
                             {
                                 <span class="badge-ottoman" style="background: rgba(46, 204, 113, 0.14); border-color: #2ecc71; color: #7bffb5; font-size: 0.74rem;">
-                                    🌐 @L["Notes_Visibility_Public"]
+                                    @Icon("globe") @L["Notes_Visibility_Public"]
                                 </span>
                             }
                             else
                             {
                                 <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.16); border-color: var(--gold-primary); font-size: 0.74rem;">
-                                    🔒 @L["Notes_Visibility_HalfPrivate"]
+                                    @Icon("lock") @L["Notes_Visibility_HalfPrivate"]
                                 </span>
                             }
                             <span class="badge-ottoman" style="font-size: 0.74rem;">
-                                ⏱ @readingMin @L["Notes_ReadingMinutes"]
+                                @Icon("clock") @readingMin @L["Notes_ReadingMinutes"]
                             </span>
                             <h3 style="font-family: var(--font-serif); font-size: 1.5rem; color: var(--text-white); margin: 0;">
                                 <a asp-action="Detail" asp-route-id="@note.Id" style="color: inherit; text-decoration: none;">@note.Title</a>
@@ -184,7 +179,7 @@
 
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.85rem; flex-wrap: wrap; gap: 0.5rem;">
                         <div style="display: flex; gap: 1rem; align-items: center;">
-                            <span>@L["Notes_Author"] <strong style="color: var(--gold-bright);">@note.AuthorName</strong></span>
+                            <span>@L["Notes_Author"] <strong style="color: var(--gold-bright);">@Nights.Infrastructure.Security.PublicName.Of(note.AuthorName)</strong></span>
                             @if (note.IsAdminNote)
                             {
                                 <span style="color: var(--gold-primary); font-weight: 600;">@L["Notes_AdminTag"]</span>
@@ -192,10 +187,10 @@
                         </div>
 
                         <div style="display: flex; gap: 1rem;">
-                            <span>🕒 @note.CreatedAt.ToString("dd MMMM yyyy, HH:mm")</span>
+                            <span>@Icon("clock") @note.CreatedAt.ToString("dd MMMM yyyy, HH:mm")</span>
                             @if (note.UpdatedAt.HasValue)
                             {
-                                <span style="color: #2ecc71;">✍ @L["Notes_Edited"] @note.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm")</span>
+                                <span style="color: #2ecc71;">@L["Notes_Edited"] @note.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm")</span>
                             }
                         </div>
                     </div>
@@ -223,7 +218,7 @@
                 @if (Model.CurrentPage < Model.TotalPages)
                 {
                     <a asp-action="Index" asp-route-page="@(Model.CurrentPage + 1)" class="btn-ottoman-outline" style="min-height: 38px; padding: 0.35rem 0.9rem;">
-                        @L["Notes_Next"] &rarr;
+                        @L["Notes_Next"]
                     </a>
                 }
             </div>
@@ -249,7 +244,7 @@
                     @if (Model.IsAdmin)
                     {
                         <span class="badge-ottoman" style="background: rgba(197, 160, 89, 0.15); border-color: var(--gold-primary);">
-                            <span>۞</span> @L["Notes_AdminUnlimited"]
+                            @L["Notes_AdminUnlimited"]
                         </span>
                     }
                     else
@@ -284,8 +279,8 @@
                         <div style="display: flex; align-items: center; gap: 0.5rem;">
                             <label for="noteVisibility" class="form-label" style="margin: 0; font-size: 0.88rem; color: var(--gold-bright);">@L["Notes_Visibility_Label"]</label>
                             <select id="noteVisibility" class="form-control" style="width: auto; min-width: 195px; padding: 0.38rem 0.75rem; font-size: 0.88rem;">
-                                <option value="0">🌐 @L["Notes_Visibility_Public"]</option>
-                                <option value="1" selected>🔒 @L["Notes_Visibility_HalfPrivate"]</option>
+                                <option value="0">@L["Notes_Visibility_Public"]</option>
+                                <option value="1" selected>@L["Notes_Visibility_HalfPrivate"]</option>
                             </select>
                         </div>
 
@@ -354,8 +349,8 @@
             <div class="form-group" style="margin-bottom: 1.25rem;">
                 <label for="editNoteVisibility" class="form-label">@L["Notes_Visibility_Label"]</label>
                 <select id="editNoteVisibility" class="form-control">
-                    <option value="0">🌐 @L["Notes_Visibility_Public"]</option>
-                    <option value="1">🔒 @L["Notes_Visibility_HalfPrivate"]</option>
+                    <option value="0">@L["Notes_Visibility_Public"]</option>
+                    <option value="1">@L["Notes_Visibility_HalfPrivate"]</option>
                 </select>
             </div>
 

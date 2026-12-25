@@ -14,6 +14,7 @@ using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
+[RequireModule(Permissions.Oyunhane.Play)]
 public class OyunhaneController : Controller
 {
     private readonly IGameRegistryService _gameRegistry;
@@ -132,6 +133,15 @@ public class OyunhaneController : Controller
         _logger = logger;
     }
 
+    // Süreyi istemci bildirir; sayfanın açılışından beri geçen süreden kısa olamaz
+    private void MarkOpened(string game)
+        => HttpContext.Session.SetString($"Divan.Opened.{game}", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+
+    private int SinceOpenedMs(string game)
+        => long.TryParse(HttpContext.Session.GetString($"Divan.Opened.{game}"), out var at)
+            ? (int)Math.Clamp(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at, 0, 3_600_000)
+            : 0;
+
     [HttpGet("Oyunhane")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -168,6 +178,7 @@ public class OyunhaneController : Controller
     [HttpGet("Oyunhane/GunlukBulmaca")]
     public async Task<IActionResult> DailyPuzzle(CancellationToken ct)
     {
+        MarkOpened("puzzle");
         var puzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
         ViewBag.FastestSolvers = await _dailyPuzzleService.GetFastestSolversAsync(10, ct);
         ViewData["Title"] = "Günlük Bulmaca — Mübareze";
@@ -201,7 +212,7 @@ public class OyunhaneController : Controller
             : (!string.IsNullOrWhiteSpace(request.GuestName) ? request.GuestName.Trim() : "Misafir");
 
         var (success, isSolved, message, finalPower) = await _dailyPuzzleService.SubmitSolutionAsync(
-            request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), request.ElapsedMs, userId, playerName, ct);
+            request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), Math.Max(request.ElapsedMs, SinceOpenedMs("puzzle")), userId, playerName, ct);
 
         if (success && isSolved && string.IsNullOrWhiteSpace(userId))
         {
@@ -307,6 +318,7 @@ public class OyunhaneController : Controller
         var targetYear = Math.Clamp(year ?? todayTr.Year, 2024, 2100);
         var targetMonth = Math.Clamp(month ?? todayTr.Month, 1, 12);
 
+        MarkOpened("sudoku");
         var todayPuzzle = await _dailySudokuService.GetTodayPuzzleAsync(userId, ct);
         var calendar = !string.IsNullOrWhiteSpace(userId)
             ? await _dailySudokuService.GetMonthlyCalendarAsync(userId, targetYear, targetMonth, ct)
@@ -354,7 +366,7 @@ public class OyunhaneController : Controller
         }
 
         var result = await _dailySudokuService.SubmitTodayAttemptAsync(
-            userId, request.Board, request.ElapsedSeconds, ct);
+            userId, request.Board, Math.Max(request.ElapsedSeconds, SinceOpenedMs("sudoku") / 1000), ct);
 
         if (!result.Success)
         {
@@ -488,6 +500,7 @@ public class OyunhaneController : Controller
     }
 
     [HttpGet("api/games/tabu/deck")]
+    [EnableRateLimiting("write-policy")]
     public async Task<IActionResult> GetTabooDeck([FromQuery] int count = 60, CancellationToken ct = default)
     {
         var cards = await _tabooService.GetShuffledDeckAsync(Math.Clamp(count, 10, 120), ct);

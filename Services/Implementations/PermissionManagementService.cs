@@ -25,6 +25,7 @@ public sealed class PermissionManagementService : IPermissionManagementService
     private readonly IProfileService _profileService;
     private readonly IAuditLogService _auditLogService;
     private readonly IMemoryCache _cache;
+    private readonly IAccountDataService _accountData;
     private readonly ILogger<PermissionManagementService> _logger;
 
     public PermissionManagementService(
@@ -34,6 +35,7 @@ public sealed class PermissionManagementService : IPermissionManagementService
         IProfileService profileService,
         IAuditLogService auditLogService,
         IMemoryCache cache,
+        IAccountDataService accountData,
         ILogger<PermissionManagementService> logger)
     {
         _context = context;
@@ -42,6 +44,7 @@ public sealed class PermissionManagementService : IPermissionManagementService
         _profileService = profileService;
         _auditLogService = auditLogService;
         _cache = cache;
+        _accountData = accountData;
         _logger = logger;
     }
 
@@ -285,6 +288,30 @@ public sealed class PermissionManagementService : IPermissionManagementService
             }
         }
 
+        // 3. Yetki Yükseltme Engeli: Admin olmayan bir yönetici, kendisinde bulunmayan bir izni
+        // ne kendisine ne de başkasına verebilir ya da başkasından alabilir
+        var actorPermissions = await GetEffectivePermissionsAsync(actorUserId, actorIsSuperAdmin);
+        if (!requestedAdminMode)
+        {
+            var currentPermissions = await GetEffectivePermissionsAsync(user.Id, targetIsSuperAdmin);
+            var changed = new HashSet<string>(requestedGrants, StringComparer.Ordinal);
+            changed.SymmetricExceptWith(currentPermissions);
+            var beyondActor = changed.Where(p => !actorPermissions.Contains(p)).ToList();
+            if (beyondActor.Count > 0)
+            {
+                await _auditLogService.LogAsync(
+                    category: "SecurityWarning",
+                    summary: $"'{actorUserName}', kendisinde olmayan izinleri değiştirmeye çalıştı: {string.Join(", ", beyondActor.Take(5).Select(p => p.Replace(Permissions.Prefix, "")))}",
+                    targetEntityType: "IdentityUser",
+                    targetEntityId: user.Id,
+                    logLevel: "Security",
+                    username: actorUserName,
+                    component: "PermissionManagementService",
+                    ct: ct);
+                return (false, "Yalnızca kendinizde bulunan izinleri verebilir veya kaldırabilirsiniz.");
+            }
+        }
+
         await EnsureRoleExistsAsync(DivanPermissions.RoleAdmin);
 
         var trtNow = $"{AuditLogService.ToTurkeyTime(DateTime.UtcNow):dd.MM.yyyy HH:mm} TRT";
@@ -431,10 +458,9 @@ public sealed class PermissionManagementService : IPermissionManagementService
             return (false, false, "Güvenlik koruması: Kendi hesabınızı kilitleyemez veya askıya alamazsınız.");
         }
 
-        var targetIsSuperAdmin = await _userManager.IsInRoleAsync(user, DivanPermissions.RoleSuperAdmin);
-        if (targetIsSuperAdmin && !actorIsSuperAdmin)
+        if (!actorIsSuperAdmin && await IsAnyAdminAsync(user))
         {
-            return (false, false, "Kurucu SuperAdmin hesabı askıya alınamaz.");
+            return (false, false, "Yönetici hesaplarını yalnızca SuperAdmin askıya alabilir.");
         }
 
         var currentlyLocked = await _userManager.IsLockedOutAsync(user);
@@ -476,6 +502,38 @@ public sealed class PermissionManagementService : IPermissionManagementService
         return (true, true, $"'{user.UserName}' hesabı askıya alındı ve aktif oturumu sonlandırıldı.");
     }
 
+    public async Task<(bool Success, string Message)> ForceSignOutAsync(
+        string targetUserId, string actorUserId, string actorUserName, bool actorIsSuperAdmin, CancellationToken ct = default)
+    {
+        var user = await _userManager.FindByIdAsync(targetUserId);
+        if (user == null) return (false, "Kullanıcı bulunamadı.");
+        if (user.Id == actorUserId) return (false, "Kendi oturumlarını Hesabım sayfasından kapatabilirsin.");
+        if (!actorIsSuperAdmin && await IsAnyAdminAsync(user))
+            return (false, "Yönetici oturumlarını yalnızca SuperAdmin kapatabilir.");
+
+        await SessionCredential.RevokeAllAsync(_userManager, user);
+        DivanPrincipalValidator.InvalidateUserStamp(_cache, user.Id);
+        await _auditLogService.LogAsync("SessionsRevoked", $"'{user.UserName}' hesabının bütün oturumları kapatıldı.",
+            "IdentityUser", user.Id, "Security", actorUserName, component: "PermissionManagementService", ct: ct);
+        return (true, $"'{user.UserName}' bütün cihazlarda oturumdan çıkarıldı.");
+    }
+
+    public async Task<(bool Success, string Message)> DeleteUserAsync(
+        string targetUserId, string confirmation, string actorUserId, string actorUserName, bool actorIsSuperAdmin, CancellationToken ct = default)
+    {
+        var user = await _userManager.FindByIdAsync(targetUserId);
+        if (user == null) return (false, "Kullanıcı bulunamadı.");
+        if (user.Id == actorUserId) return (false, "Kendi hesabını Hesabım sayfasından silebilirsin.");
+        if (!actorIsSuperAdmin && await IsAnyAdminAsync(user))
+            return (false, "Yönetici hesaplarını yalnızca SuperAdmin silebilir.");
+        if (!string.Equals(confirmation?.Trim(), user.Email, StringComparison.OrdinalIgnoreCase))
+            return (false, "Silinmedi: yazdığın e-posta adresi hesapla eşleşmiyor.");
+
+        var result = await _accountData.DeleteAccountAsync(user, actorUserName, ct);
+        if (result.Success) DivanPrincipalValidator.InvalidateUserStamp(_cache, user.Id);
+        return result;
+    }
+
     public async Task<(bool Success, string Message, string? ResetCode, string? TargetEmail)> GeneratePasswordResetTokenAsync(
         string targetUserId,
         string actorUserId,
@@ -489,10 +547,16 @@ public sealed class PermissionManagementService : IPermissionManagementService
             return (false, "Kullanıcı veya e-posta adresi bulunamadı.", null, null);
         }
 
-        var targetIsSuperAdmin = await _userManager.IsInRoleAsync(user, DivanPermissions.RoleSuperAdmin);
-        if (targetIsSuperAdmin && !actorIsSuperAdmin)
+        // Bağlantıyı üreten kişi hesabı ele geçirebileceği için yönetici hesapları ve
+        // üretenden daha yetkili hesaplar SuperAdmin'e bırakılır
+        if (!actorIsSuperAdmin && !string.Equals(user.Id, actorUserId, StringComparison.Ordinal))
         {
-            return (false, "Yalnızca SuperAdmin kurucu hesabın şifre sıfırlama bağlantısını üretebilir.", null, null);
+            var actorPermissions = await GetEffectivePermissionsAsync(actorUserId, false);
+            var targetPermissions = await GetEffectivePermissionsAsync(user.Id, false);
+            if (await IsAnyAdminAsync(user) || !targetPermissions.IsSubsetOf(actorPermissions))
+            {
+                return (false, "Bu hesabın şifre sıfırlama bağlantısını yalnızca SuperAdmin üretebilir.", null, null);
+            }
         }
 
         var rawToken = await _userManager.GeneratePasswordResetTokenAsync(user);
@@ -510,6 +574,25 @@ public sealed class PermissionManagementService : IPermissionManagementService
             ct: ct);
 
         return (true, $"'{user.UserName}' için tek kullanımlık şifre sıfırlama bağlantısı üretildi.", encodedCode, user.Email);
+    }
+
+    private async Task<bool> IsAnyAdminAsync(IdentityUser user)
+        => await _userManager.IsInRoleAsync(user, DivanPermissions.RoleSuperAdmin) ||
+           await _userManager.IsInRoleAsync(user, DivanPermissions.RoleAdmin);
+
+    /// <summary>Çerezdeki değil, veritabanındaki güncel izinler.</summary>
+    private async Task<HashSet<string>> GetEffectivePermissionsAsync(string userId, bool isSuperAdmin)
+    {
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user == null) return [];
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            (await _userManager.GetClaimsAsync(user))
+                .Concat((await _userManager.GetRolesAsync(user)).Select(r => new Claim(ClaimTypes.Role, r))),
+            authenticationType: "Permissions"));
+        return Permissions.AllPermissions
+            .Where(p => isSuperAdmin || Permissions.HasPermission(principal, p))
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     private static HashSet<string> ComputeEffectivePermissions(

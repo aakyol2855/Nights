@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
@@ -18,17 +19,23 @@ public class NotesController : Controller
     private readonly INoteService _noteService;
     private readonly IAuditLogService _auditLogService;
     private readonly ISeoService _seoService;
+    private readonly ISettingService _settings;
+    private readonly IArticleNoteService _articles;
     private readonly ILogger<NotesController> _logger;
 
     public NotesController(
         INoteService noteService,
         IAuditLogService auditLogService,
         ISeoService seoService,
+        ISettingService settings,
+        IArticleNoteService articles,
         ILogger<NotesController> logger)
     {
         _noteService = noteService;
         _auditLogService = auditLogService;
         _seoService = seoService;
+        _settings = settings;
+        _articles = articles;
         _logger = logger;
     }
 
@@ -126,6 +133,7 @@ public class NotesController : Controller
     [HttpPost("/Notes/AddComment")]
     [Authorize(Policy = Permissions.Sohbetler.Comment)]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("comment-policy")]
     public async Task<IActionResult> AddComment(
         [FromForm] int? noteId,
         [FromForm] int? articleNoteId,
@@ -137,10 +145,11 @@ public class NotesController : Controller
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("en", StringComparison.OrdinalIgnoreCase);
 
+        if (!isAdmin && !(await _settings.GetSettingsAsync()).CommentsEnabled)
+            return Json(new { success = false, message = isEn ? "Comments are currently closed." : "Yorumlar şu an kapalı." });
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var resolvedAuthor = User.Identity?.Name?.Contains('@') == true
-            ? User.Identity!.Name!.Split('@')[0]
-            : (User.Identity?.Name ?? "Üye");
+        var resolvedAuthor = PublicName.Of(User.Identity?.Name);
 
         var (success, isApproved, message, comment) = await _noteService.AddCommentAsync(
             noteId, articleNoteId, resolvedAuthor, content ?? string.Empty, userId, isAdmin, ip, ct);
@@ -182,28 +191,28 @@ public class NotesController : Controller
         var baseUrl = _seoService.GetCanonicalBaseUrl(Request);
 
         var channel = new XElement("channel",
-            new XElement("title", "DİVAN — Varaklar (Public Journal)"),
+            new XElement("title", "DİVAN: Yazılar ve notlar"),
             new XElement("link", $"{baseUrl}/Notes"),
-            new XElement("description", "DİVAN kişisel dijital arşivinden herkese açık teknik notlar ve yazılar."),
+            new XElement("description", "DİVAN'da yayımlanan yazılar ve herkese açık notlar."),
             new XElement("language", "tr-TR"),
             new XElement("lastBuildDate", DateTime.UtcNow.ToString("R")));
 
-        foreach (var note in publicNotes)
+        var noteItems = publicNotes.Select(n => (
+            Date: n.CreatedAt.ToUniversalTime(), n.Title, Url: $"{baseUrl}/Notes/Detail/{n.Id}",
+            Summary: n.Content.Length > 320 ? n.Content[..317] + "..." : n.Content, Tags: NoteService.ParseTags(n.Tags).ToArray()));
+        var articleItems = (await _articles.GetLatestAsync(25)).Select(a => (
+            Date: a.CreatedAtUtc, a.Title, Url: $"{baseUrl}/yazilar/{a.Slug}",
+            a.Summary, Tags: new[] { a.Category }));
+
+        foreach (var (date, title, itemUrl, summary, tags) in noteItems.Concat(articleItems).OrderByDescending(i => i.Date).Take(30))
         {
-            var itemUrl = $"{baseUrl}/Notes/Detail/{note.Id}";
-            var summary = note.Content.Length > 320 ? note.Content[..317] + "..." : note.Content;
             var item = new XElement("item",
-                new XElement("title", note.Title),
+                new XElement("title", title),
                 new XElement("link", itemUrl),
                 new XElement("guid", new XAttribute("isPermaLink", "true"), itemUrl),
-                new XElement("pubDate", note.CreatedAt.ToUniversalTime().ToString("R")),
+                new XElement("pubDate", date.ToString("R")),
                 new XElement("description", summary));
-
-            foreach (var tag in NoteService.ParseTags(note.Tags))
-            {
-                item.Add(new XElement("category", tag));
-            }
-
+            foreach (var tag in tags) item.Add(new XElement("category", tag));
             channel.Add(item);
         }
 
@@ -218,6 +227,7 @@ public class NotesController : Controller
     [HttpPost]
     [Authorize(Policy = Permissions.Notlar.Write)]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("write-policy")]
     public async Task<IActionResult> Create([FromForm] NoteCreateInputModel model)
     {
         var isAdmin = DivanPermissions.IsAnyAdmin(User);
@@ -243,7 +253,7 @@ public class NotesController : Controller
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        var authorName = User.Identity?.Name ?? "Misafir";
+        var authorName = PublicName.Of(User.Identity?.Name);
 
         var (success, message, note) = await _noteService.CreateNoteAsync(
             model.Title, model.Content, model.IsPinned, model.Visibility, model.Tags, userId, authorName, isAdmin);

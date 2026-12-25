@@ -1,9 +1,11 @@
+using Nights.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
+[RequireModule(Permissions.Projeler.Show)]
 public class ProjectsController : Controller
 {
     private readonly IProjectService _projectService;

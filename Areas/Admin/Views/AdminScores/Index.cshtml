@@ -1,0 +1,59 @@
+@model Nights.Areas.Admin.Controllers.AdminScoresController.ScoresViewModel
+@{
+    ViewData["Title"] = "Skorlar";
+}
+<h1>Skorlar</h1>
+<p class="page-lead">Hileli ya da hatalı görünen skoru liderlik tablosundan kaldırabilir, sonra geri alabilirsin.</p>
+<partial name="_Flash" />
+<nav class="admin-tabs" aria-label="Skor listesi">
+    <a asp-action="Index" aria-current="@(Model.Removed ? null : "page")">Tablodakiler</a>
+    <a asp-action="Index" asp-route-removed="true" aria-current="@(Model.Removed ? "page" : null)">Kaldırılanlar</a>
+</nav>
+<form method="get" class="admin-filter">
+    <input type="hidden" name="removed" value="@(Model.Removed ? "true" : "false")" />
+    <select name="game" class="form-control" aria-label="Oyun">
+        <option value="">Bütün oyunlar</option>
+        @foreach (var g in Model.Games) { <option value="@g" selected="@(g == Model.Game)">@g</option> }
+    </select>
+    <input type="search" name="player" value="@Model.Player" class="form-control" placeholder="Oyuncu adı" aria-label="Oyuncu adı" />
+    <button type="submit" class="btn-divan-primary btn-small">Filtrele</button>
+</form>
+@if (Model.Scores.Count == 0)
+{
+    <p class="page-lead">Bu filtreye uyan skor yok.</p>
+}
+else
+{
+    <div class="panel table-wrap">
+        <table>
+            <thead><tr><th>Oyuncu</th><th>Oyun</th><th>Zorluk</th><th>Puan</th><th>Süre</th><th>Hata</th><th>Tarih</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in Model.Scores)
+                {
+                    <tr>
+                        <td>@s.PlayerDisplayName</td>
+                        <td>@s.GameSlug</td>
+                        <td>@s.Difficulty</td>
+                        <td>@s.Score.ToString("N0")</td>
+                        <td>@(s.DurationSeconds / 60):@((s.DurationSeconds % 60).ToString("00"))</td>
+                        <td>@s.Mistakes</td>
+                        <td>@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(s.AchievedAtUtc).ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <form asp-action="SetRemoved" asp-route-id="@s.Id" asp-route-removed="@(Model.Removed ? "false" : "true")" method="post">
+                                <button type="submit" class="@(Model.Removed ? "btn-ottoman-outline" : "btn-danger-soft") btn-small">@(Model.Removed ? "Geri al" : "Kaldır")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Sayfalar">
+        @if (Model.Page > 1) { <a asp-action="Index" asp-route-game="@Model.Game" asp-route-player="@Model.Player" asp-route-removed="@Model.Removed" asp-route-page="@(Model.Page - 1)">Önceki</a> }
+        <span>@Model.Page / @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-game="@Model.Game" asp-route-player="@Model.Player" asp-route-removed="@Model.Removed" asp-route-page="@(Model.Page + 1)">Sonraki</a> }
+    </nav>
+}

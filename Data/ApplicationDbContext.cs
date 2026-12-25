@@ -45,6 +45,10 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<GameRoomStat> GameRoomStats => Set<GameRoomStat>();
     public DbSet<TabooCard> TabooCards => Set<TabooCard>();
 
+    // Site işletimi: ziyaret sayaçları ve iletişim gelen kutusu
+    public DbSet<DailyPageView> DailyPageViews => Set<DailyPageView>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

@@ -153,9 +153,9 @@ public class AdminMemoriesController : Controller
     {
         if (string.IsNullOrWhiteSpace(f)) return NotFound();
 
-        var image = _imageService.GetImageStream(f, isPending: true);
+        var image = _imageService.GetImageFile(f, isPending: true);
         if (image == null) return NotFound();
 
-        return File(image.Value.fileBytes, image.Value.contentType);
+        return PhysicalFile(image.Value.fullPath, image.Value.contentType);
     }
 }

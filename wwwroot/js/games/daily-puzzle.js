@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const timerId = setInterval(() => {
         if (solved) return;
         const sec = ((Date.now() - startTime) / 1000).toFixed(1);
-        if (timerEl) timerEl.textContent = `⏱ ${sec}s`;
+        if (timerEl) timerEl.textContent = `${sec}s`;
     }, 100);
 
     // Sunucu ile birebir aynı sıralı hesaplama motoru (index 0 -> 1 -> 2)
@@ -112,10 +112,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (res.success && res.isSolved) {
                 solved = true;
                 clearInterval(timerId);
-                showFeedback(`🏆 ${res.message}`, true);
+                showFeedback(`${res.message}`, true);
                 NightsApp.notify(res.message, false);
             } else {
-                showFeedback(`✕ ${res.message || 'Kart seçimi veya sıralaması yetersiz! Tekrar dene.'}`, false);
+                showFeedback(`${res.message || 'Kart seçimi veya sıralaması yetersiz! Tekrar dene.'}`, false);
                 submitting = false;
             }
         } catch {

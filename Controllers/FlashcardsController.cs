@@ -6,6 +6,7 @@ using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
+[RequireModule(Permissions.DilKartlari.Show)]
 public class FlashcardsController : Controller
 {
     private readonly IFlashcardService _flashcardService;

@@ -1,0 +1,44 @@
+@inject Nights.Services.Interfaces.ISettingService SettingService
+@{
+    ViewData["Title"] = T("Gizlilik", "Privacy");
+    var settings = await SettingService.GetSettingsAsync();
+}
+<article class="page-narrow prose">
+    <h1>@T("Gizlilik ve kişisel veriler", "Privacy and personal data")</h1>
+    @if (En)
+    {
+        <p>This is a personal site. It shows no ads, has no third-party analytics and does not sell or share data.</p>
+        <h2>What is stored</h2>
+        <ul>
+            <li><strong>Account:</strong> your email address and a hash of your password, never the password itself.</li>
+            <li><strong>What you add:</strong> notes, comments, memories, photos, tasks, flashcard progress and game scores.</li>
+            <li><strong>Contact form:</strong> the name, email and message you write.</li>
+            <li><strong>Security log:</strong> sign-ins, important account actions and the IP address they came from.</li>
+            <li><strong>Visit counts:</strong> daily totals per page. No IP address or visitor identity is saved with them.</li>
+        </ul>
+        <h2>Cookies and browser storage</h2>
+        <p>Only what the site needs: your session, protection against forged forms, language, theme and game progress on your device.</p>
+        <h2>Outside services</h2>
+        <p>Fonts are loaded from Google Fonts, and Cloudflare Turnstile may be used on forms to stop bots. Your browser contacts those services directly.</p>
+        <h2>Your rights</h2>
+        <p>You can download all your data or permanently delete your account under <a href="/Hesabim#ayarlar">account settings</a>. For anything else, <a href="/iletisim">send a message</a>.</p>
+    }
+    else
+    {
+        <p>Burası kişisel bir site. Reklam yok, üçüncü taraf ziyaretçi takibi yok; veriler satılmaz ve paylaşılmaz.</p>
+        <h2>Neler saklanır</h2>
+        <ul>
+            <li><strong>Hesap:</strong> e-posta adresin ve şifrenin özeti. Şifrenin kendisi saklanmaz.</li>
+            <li><strong>Eklediklerin:</strong> notlar, yorumlar, hatıralar, fotoğraflar, görevler, dil kartı ilerlemesi ve oyun skorları.</li>
+            <li><strong>İletişim formu:</strong> yazdığın ad, e-posta ve mesaj.</li>
+            <li><strong>Güvenlik kaydı:</strong> girişler, önemli hesap işlemleri ve bunların geldiği IP adresi.</li>
+            <li><strong>Ziyaret sayısı:</strong> sayfa başına günlük toplamlar. Yanında IP adresi ya da ziyaretçi kimliği tutulmaz.</li>
+        </ul>
+        <h2>Çerezler ve tarayıcı depolaması</h2>
+        <p>Yalnızca sitenin çalışması için gerekenler: oturumun, sahte form koruması, dil, tema ve cihazındaki oyun ilerlemesi.</p>
+        <h2>Dış hizmetler</h2>
+        <p>Yazı tipleri Google Fonts'tan yüklenir; formlarda botlara karşı Cloudflare Turnstile kullanılabilir. Tarayıcın bu hizmetlere doğrudan bağlanır.</p>
+        <h2>Hakların</h2>
+        <p>KVKK kapsamında verilerine erişebilir, düzeltilmesini ya da silinmesini isteyebilirsin. <a href="/Hesabim#ayarlar">Hesap ayarlarından</a> bütün verilerini indirebilir veya hesabını kalıcı olarak silebilirsin. Diğer istekler için <a href="/iletisim">mesaj gönder</a>.</p>
+    }
+</article>

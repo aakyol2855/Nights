@@ -96,7 +96,6 @@ public sealed class SeoService : ISeoService
             sb.AppendLine($"User-agent: {bot}");
             sb.AppendLine("Allow: /");
             sb.AppendLine("Disallow: /Admin");
-            sb.AppendLine("Disallow: /yonetim-x9k2m");
             sb.AppendLine("Disallow: /Identity");
             sb.AppendLine("Disallow: /api/");
             sb.AppendLine("Disallow: /Tasniflow");
@@ -145,7 +144,8 @@ public sealed class SeoService : ISeoService
             AddUrl("/DilKartlari", today, "weekly", "0.8");
             AddUrl("/Notes", today, "daily", "0.8");
             AddUrl("/Memories", today, "daily", "0.75");
-            AddUrl("/Journal/Rss", today, "daily", "0.6");
+            AddUrl("/iletisim", today, "yearly", "0.4");
+            AddUrl("/gizlilik", today, "yearly", "0.3");
 
             // Yayınlanmış Notlar & Yazılar (/yazilar/{slug})
             var articles = await _articleNoteService.GetPublishedArticlesAsync(ct: ct);

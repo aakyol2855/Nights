@@ -1,0 +1,25 @@
+@model int
+@{
+    var (title, text) = Model switch
+    {
+        403 => (T("Bu sayfa sana açık değil", "This page is not open to you"), T("Hesabının bu bölüm için izni yok.", "Your account does not have access to this section.")),
+        404 => (T("Aradığın sayfa burada yok", "That page isn't here"), T("Adres değişmiş ya da içerik kaldırılmış olabilir.", "The address may have changed or the content was removed.")),
+        429 => (T("Biraz yavaşlayalım", "Let's slow down"), T("Kısa sürede çok fazla istek geldi. Bir dakika sonra tekrar dene.", "Too many requests in a short time. Try again in a minute.")),
+        503 => (T("Bakımdayız", "Down for maintenance"), (string?)ViewBag.MaintenanceMessage is { Length: > 0 } m ? m : T("Kısa süre sonra yeniden açılacağız.", "We'll be back shortly.")),
+        >= 500 => (T("Bir şeyler ters gitti", "Something went wrong"), T("Hata bizde. Birkaç dakika sonra tekrar dene.", "It's on our side. Try again in a few minutes.")),
+        _ => (T("İstek tamamlanamadı", "The request could not be completed"), T("Sayfayı yenileyip tekrar dene.", "Refresh the page and try again."))
+    };
+    ViewData["Title"] = title;
+}
+<div class="status-page">
+    <p class="status-code">@Model</p>
+    <h1>@title</h1>
+    <p>@text</p>
+    @if (Model != 503)
+    {
+        <div class="status-actions">
+            <a href="/" class="btn-divan-primary">@T("Ana sayfa", "Home page")</a>
+            <a href="/ara" class="btn-ottoman-outline">@Icon("search") @T("Sitede ara", "Search the site")</a>
+        </div>
+    }
+</div>

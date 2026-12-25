@@ -8,9 +8,6 @@ namespace Nights.Controllers;
 
 public class HomeController : Controller
 {
-    private readonly IProjectService _projectService;
-    private readonly IMemoryService _memoryService;
-    private readonly ISystemHealthService _healthService;
     private readonly INoteService _noteService;
     private readonly IFlashcardService _flashcardService;
     private readonly IArticleNoteService _articleNoteService;
@@ -18,18 +15,12 @@ public class HomeController : Controller
     private readonly ILogger<HomeController> _logger;
 
     public HomeController(
-        IProjectService projectService,
-        IMemoryService memoryService,
-        ISystemHealthService healthService,
         INoteService noteService,
         IFlashcardService flashcardService,
         IArticleNoteService articleNoteService,
         IDailyPuzzleService dailyPuzzleService,
         ILogger<HomeController> logger)
     {
-        _projectService = projectService;
-        _memoryService = memoryService;
-        _healthService = healthService;
         _noteService = noteService;
         _flashcardService = flashcardService;
         _articleNoteService = articleNoteService;
@@ -37,30 +28,26 @@ public class HomeController : Controller
         _logger = logger;
     }
 
+    public sealed record RecentPost(string Title, string Summary, string Url, DateTime DateUtc);
+
+    private static string Shorten(string text) => text.Length > 140 ? text[..137].TrimEnd() + "…" : text;
+
     [HttpGet]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
-        _logger.LogInformation("[HomeController] Divan Ana Sayfası talep edildi.");
-
-        var featuredProjects = await _projectService.GetFeaturedProjectsAsync(3);
-        var memories = await _memoryService.GetApprovedMemoriesAsync();
-        var healthStats = await _healthService.GetHealthStatsAsync();
         var (notes, _, _) = await _noteService.GetNotesPagedAsync(1, 3, includeHalfPrivate: false);
 
-        ViewBag.FeaturedProjects = featuredProjects;
-        ViewBag.RecentMemories = memories.Take(4).ToList();
-        ViewBag.HealthStats = healthStats;
-        ViewBag.RecentNotes = notes;
+        var articles = await _articleNoteService.GetLatestAsync(4, ct);
+        ViewBag.RecentPosts = notes
+            .Select(n => new RecentPost(n.Title, Shorten(n.Content), $"/Notes/Detail/{n.Id}", n.CreatedAt))
+            .Concat(articles.Select(a => new RecentPost(a.Title, Shorten(a.Summary), $"/yazilar/{a.Slug}", a.CreatedAtUtc)))
+            .OrderByDescending(p => p.DateUtc)
+            .Take(4)
+            .ToList();
         ViewBag.DailyPhrases = await _flashcardService.GetDailyPhrasesAsync(ct);
         ViewBag.DailyArticle = await _articleNoteService.GetDailyFeaturedAsync(ct);
         ViewBag.DailyPuzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
 
-        return View();
-    }
-
-    [HttpGet]
-    public IActionResult Privacy()
-    {
         return View();
     }
 

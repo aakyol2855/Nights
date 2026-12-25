@@ -47,5 +47,19 @@ public class SiteSetting
     /// </summary>
     public int BackgroundOpacity { get; set; } = 75;
 
+    // --- Site işletimi (yönetim panelinden açılıp kapatılır) ---
+    public bool RegistrationEnabled { get; set; } = true;
+    public bool CommentsEnabled { get; set; } = true;
+    public bool MemorySubmissionsEnabled { get; set; } = true;
+    public bool ContactFormEnabled { get; set; } = true;
+
+    public bool MaintenanceMode { get; set; }
+    public string? MaintenanceMessage { get; set; }
+
+    /// <summary>Sitenin üstünde görünen duyuru; boşsa çubuk çizilmez.</summary>
+    public string? AnnouncementText { get; set; }
+    public string? AnnouncementUrl { get; set; }
+    public DateTime? AnnouncementEndsAtUtc { get; set; }
+
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

@@ -18,15 +18,18 @@
             <div class="divan-auth-crest">
                 <img src="~/images/brand/tugra.png" alt="Tuğra" class="divan-auth-tugra" />
             </div>
-            <span class="badge-ottoman" style="margin-bottom: 0.75rem;">
-                <span>۞</span> @L["Auth_RegisterBadge"] <span>۞</span>
-            </span>
             <h1 class="divan-auth-title">@L["Auth_RegisterHeading"]</h1>
             <p class="divan-auth-subtitle">
                 @L["Auth_RegisterSubtitle"]
             </p>
         </div>
 
+        @if (Model.RegistrationClosed)
+        {
+            <p class="notice">@T("Yeni üyelik şu an kapalı. Bir şey sormak istersen ", "New registrations are closed right now. If you have a question, ")<a href="/iletisim">@T("mesaj gönderebilirsin", "send a message")</a>.</p>
+        }
+        else
+        {
         <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="divan-auth-form" novalidate>
             <div asp-validation-summary="ModelOnly" class="divan-auth-alert" role="alert"></div>
 
@@ -108,10 +111,10 @@
                 </svg>
             </button>
         </form>
+        }
 
         <div class="ottoman-divider" style="margin: 1.75rem 0 1.25rem;">
             <div class="ottoman-divider-crest">
-                <span>✦</span> ۞ <span>✦</span>
             </div>
         </div>
 
@@ -122,7 +125,7 @@
             </p>
             <div class="divan-auth-actions">
                 <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl" class="btn-ottoman-outline" style="width: 100%; justify-content: center;">
-                    <span>@L["Auth_GoToLogin"] &rarr;</span>
+                    <span>@L["Auth_GoToLogin"]</span>
                 </a>
             </div>
         </div>

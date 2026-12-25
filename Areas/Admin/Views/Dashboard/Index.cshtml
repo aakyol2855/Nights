@@ -1,99 +1,113 @@
-@model Nights.Models.ViewModels.AdminDashboardViewModel
+@using Nights.Security
+@using Nights.Services.Implementations
+@model Nights.Services.Interfaces.AdminOverview
 @{
-    ViewData["Title"] = "Kontrol Paneli";
+    ViewData["Title"] = "Genel bakış";
+    var maxViews = Math.Max(1, Model.Visits.Max(v => v.Views));
+    var today = Model.Visits[^1];
+    var uptime = DateTime.UtcNow - Model.StartedAtUtc;
+    var canModerateMemories = Permissions.HasPermission(User, Permissions.Hatiralar.Moderate);
+    string Size(long b) => b >= 1L << 30 ? $"{b / (double)(1L << 30):0.0} GB" : $"{b / (double)(1L << 20):0} MB";
+    var b = Model.Badges;
+}
+<h1>Genel bakış</h1>
+<p class="page-lead">Bugün @today.Visitors.ToString("N0") ziyaretçi, @today.Views.ToString("N0") sayfa görüntüleme.</p>
+
+@if (b.PendingMemories + b.PendingComments + b.UnreadMessages > 0)
+{
+    <div class="dash-todo">
+        @if (b.UnreadMessages > 0) { <a asp-controller="AdminInbox" asp-action="Index">@Icon("mail") @b.UnreadMessages okunmamış mesaj</a> }
+        @if (b.PendingMemories > 0) { <a asp-controller="AdminMemories" asp-action="Index">@Icon("image") @b.PendingMemories hatıra onay bekliyor</a> }
+        @if (b.PendingComments > 0) { <a asp-controller="AdminArticles" asp-action="Index">@Icon("comment") @b.PendingComments yorum onay bekliyor</a> }
+    </div>
+}
+else
+{
+    <p class="notice is-ok" style="margin: 1.25rem 0;">Bekleyen iş yok.</p>
 }
 
-<div style="margin-bottom: 2rem;">
-    <h1 style="font-family: var(--font-serif); font-size: 2.2rem; color: var(--text-white); margin-bottom: 0.35rem;">
-        ✦ Yönetim Paneli Özeti
-    </h1>
-    <p style="color: var(--text-muted); font-size: 0.95rem;">Sistem istatistikleri ve onay bekleyen ziyaretçi katkıları</p>
-</div>
-
-<!-- İstatistik Kartları -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.15rem; margin-bottom: 1.75rem;">
-    <div class="divan-corner-box" style="padding: 1.35rem;">
-        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">ONAY BEKLEYEN ANILAR</span>
-        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@Model.PendingMemoriesCount</div>
-        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">İncele &rarr;</a>
-    </div>
-
-    <div class="divan-corner-box" style="padding: 1.35rem;">
-        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">YAYINDAKİ YAZILAR</span>
-        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@(ViewBag.PublishedArticlesCount ?? 0)</div>
-        <a asp-area="Admin" asp-controller="AdminArticles" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Yazıları Yönet &rarr;</a>
-    </div>
-
-    <div class="divan-corner-box" style="padding: 1.35rem;">
-        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">TOPLAM DİL KARTI</span>
-        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@(ViewBag.TotalFlashcardsCount ?? 0)</div>
-        <a asp-area="Admin" asp-controller="AdminFlashcards" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Kartları Yönet &rarr;</a>
-    </div>
-
-    <div class="divan-corner-box" style="padding: 1.35rem;">
-        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">BULMACA ÇÖZÜMLERİ</span>
-        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@(ViewBag.TotalPuzzleSolvesCount ?? 0)</div>
-        <a asp-area="Admin" asp-controller="AdminPuzzles" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Bulmacaları Yönet &rarr;</a>
-    </div>
-
-    <div class="divan-corner-box" style="padding: 1.35rem;">
-        <span style="font-size: 0.75rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.06em;">PROJELER &amp; ANILAR</span>
-        <div style="font-size: 2.2rem; font-weight: 700; color: #f8fafc; margin: 0.3rem 0;">@Model.ProjectsCount / @Model.ApprovedMemoriesCount</div>
-        <a asp-area="Admin" asp-controller="AdminProjects" asp-action="Index" style="font-size: 0.84rem; color: #f3d285;">Projeleri Yönet &rarr;</a>
-    </div>
-</div>
-
-<!-- Hızlı Aksiyonlar -->
-<div class="divan-corner-box" style="padding: 1.1rem 1.35rem; margin-bottom: 1.75rem; display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
-    <span style="font-size: 0.82rem; color: #94a3b8; font-weight: 600; margin-right: 0.4rem;">⚡ Hızlı Aksiyonlar:</span>
-    <a asp-area="Admin" asp-controller="AdminArticles" asp-action="Index" class="btn-divan-primary" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">+ Yeni Yazı Ekle</a>
-    <a asp-area="Admin" asp-controller="AdminFlashcards" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">+ Yeni Dil Kartı</a>
-    <a asp-area="Admin" asp-controller="AdminPuzzles" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">+ Yeni Bulmaca</a>
-    <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.82rem;">📷 Anıları İncele</a>
-</div>
-
-<!-- Onay Bekleyen Son Anılar -->
-<div class="divan-corner-box ottoman-frame" style="padding: 2.25rem;">
-    <span class="divan-corner c-tl"></span>
-    <span class="divan-corner c-tr"></span>
-    <span class="divan-corner c-bl"></span>
-    <span class="divan-corner c-br"></span>
-
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.85rem;">
-        <h2 style="font-family: var(--font-serif); font-size: 1.5rem; color: var(--text-white);">Onay Bekleyen Son Anılar</h2>
-        <a asp-area="Admin" asp-controller="AdminMemories" asp-action="Index" class="btn-ottoman-outline" style="font-size: 0.85rem; padding: 0.35rem 0.9rem;">
-            Tüm Onay Bekleyenler &rarr;
-        </a>
-    </div>
-
-    @if (!Model.RecentPendingMemories.Any())
-    {
-        <p style="color: var(--text-muted); font-size: 0.95rem;">Şu an onay bekleyen herhangi bir anı bulunmuyor.</p>
-    }
-    else
-    {
-        <div style="display: flex; flex-direction: column; gap: 1rem;">
-            @foreach (var memory in Model.RecentPendingMemories)
+<div class="dash-grid">
+    <section class="panel">
+        <div class="panel-head"><h2>Son 30 günde sayfa görüntüleme</h2><span class="page-lead">Toplam @Model.Visits.Sum(v => v.Views).ToString("N0")</span></div>
+        <div class="dash-chart" role="img" aria-label="Son 30 günün günlük görüntülenme sayıları. En yüksek gün @maxViews.">
+            @foreach (var v in Model.Visits)
             {
-                <div id="pending-card-@memory.Id" style="display: flex; align-items: center; gap: 1.25rem; padding: 1.15rem; background: var(--bg-surface); border-radius: var(--radius-sm); border: 1px solid var(--gold-border); flex-wrap: wrap;">
-                    <img src="@Url.Action("PreviewPendingImage", "AdminMemories", new { f = memory.ImageFileName, area = "Admin" })" 
-                         alt="Önizleme" style="width: 80px; height: 60px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--gold-border);" />
-                    
-                    <div style="flex: 1; min-width: 200px;">
-                        <p style="font-size: 0.95rem; font-weight: 500; color: var(--text-white);">@memory.Description</p>
-                        <span style="font-size: 0.8rem; color: var(--gold-primary);">Gönderilme: @memory.CreatedAt.ToString("g")</span>
-                    </div>
-
-                    <div style="display: flex; gap: 0.5rem;">
-                        <button type="button" class="btn-divan-primary" data-admin-action="approve" data-id="@memory.Id" style="padding: 0.45rem 1rem; font-size: 0.85rem;">
-                            Onayla
-                        </button>
-                        <button type="button" class="btn-ottoman-outline" data-admin-action="reject" data-id="@memory.Id" style="padding: 0.45rem 1rem; font-size: 0.85rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
-                            Reddet
-                        </button>
-                    </div>
-                </div>
+                <span style="--h: @((v.Views * 100 / maxViews))%" title="@v.Day.ToString("d MMMM"): @v.Views görüntüleme, @v.Visitors ziyaretçi"></span>
             }
         </div>
-    }
+        <div class="dash-axis"><span>@Model.Visits[0].Day.ToString("d MMM")</span><span>En yüksek: @maxViews</span><span>@today.Day.ToString("d MMM")</span></div>
+    </section>
+
+    <section class="panel">
+        <h2>En çok açılan sayfalar</h2>
+        @if (Model.TopPages.Count == 0)
+        {
+            <p class="page-lead">Henüz kayıt yok.</p>
+        }
+        <ul class="dash-list">
+            @foreach (var p in Model.TopPages) { <li><span>@p.Path</span><span>@p.Views.ToString("N0")</span></li> }
+        </ul>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Güvenlik olayları</h2><a asp-controller="AdminAuditLogs" asp-action="Index" asp-route-level="Security">Tümü</a></div>
+        <ul class="dash-list">
+            @foreach (var e in Model.SecurityEvents)
+            {
+                <li class="dash-event">@e.Summary <small>@AuditLogService.ToTurkeyTime(e.TimestampUtc).ToString("d MMM HH:mm"), @e.Username, @e.IpAddress</small></li>
+            }
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2>Hesaplar</h2>
+        <ul class="dash-list">
+            <li><span>Üye</span><span>@Model.UserCount</span></li>
+            <li><span>İki adımlı doğrulama kullanan</span><span>@Model.TwoFactorUserCount</span></li>
+            <li><span>Kilitli hesap</span><span>@Model.LockedUserCount</span></li>
+            <li><span>Son 24 saatte hatalı giriş</span><span>@Model.FailedLogins24h</span></li>
+        </ul>
+        <h2 style="margin-top: 1.25rem;">Sunucu</h2>
+        <ul class="dash-list">
+            <li><span>Sürüm</span><span>@Model.Version</span></li>
+            <li><span>Çalışma süresi</span><span>@((int)uptime.TotalDays) gün @uptime.Hours sa @uptime.Minutes dk</span></li>
+            <li><span>Bellek</span><span>@Size(Model.MemoryBytes)</span></li>
+            <li><span>Yüklenen dosyalar</span><span>@Size(Model.UploadBytes)</span></li>
+            <li><span>Boş disk alanı</span><span>@Size(Model.DiskFreeBytes)</span></li>
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2>İçerik</h2>
+        <ul class="dash-list">
+            @foreach (var c in Model.Content) { <li><span>@c.Name</span><span>@c.Count.ToString("N0")</span></li> }
+        </ul>
+    </section>
+
+    <section class="panel">
+        <h2>Bu haftanın rekorları</h2>
+        @if (Model.GamesThisWeek.Count == 0)
+        {
+            <p class="page-lead">Son 7 günde yeni skor yok.</p>
+        }
+        <ul class="dash-list">
+            @foreach (var g in Model.GamesThisWeek) { <li><span>@g.Name</span><span>@g.Count</span></li> }
+        </ul>
+    </section>
 </div>
+
+@if (canModerateMemories && Model.RecentPendingMemories.Count > 0)
+{
+    <section class="panel" style="margin-top: 1rem;">
+        <div class="panel-head"><h2>Onay bekleyen son hatıralar</h2><a asp-controller="AdminMemories" asp-action="Index">Tümü</a></div>
+        @foreach (var memory in Model.RecentPendingMemories)
+        {
+            <div id="pending-card-@memory.Id" class="dash-pending">
+                <img src="@Url.Action("PreviewPendingImage", "AdminMemories", new { f = memory.ImageFileName, area = "Admin" })" alt="" loading="lazy" />
+                <p>@memory.Description</p>
+                <button type="button" class="btn-divan-primary btn-small" data-admin-action="approve" data-id="@memory.Id">Onayla</button>
+                <button type="button" class="btn-danger-soft btn-small" data-admin-action="reject" data-id="@memory.Id">Reddet</button>
+            </div>
+        }
+    </section>
+}

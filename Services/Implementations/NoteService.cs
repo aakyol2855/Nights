@@ -1,3 +1,4 @@
+using Nights.Infrastructure.Security;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -372,7 +373,7 @@ public partial class NoteService : INoteService
                 Id = c.Id,
                 NoteId = c.NoteId,
                 ArticleNoteId = c.ArticleNoteId,
-                AuthorName = c.AuthorName,
+                AuthorName = PublicName.Of(c.AuthorName),
                 Content = c.Content,
                 IsApproved = c.IsApproved,
                 CreatedAtUtc = c.CreatedAtUtc,
@@ -457,7 +458,7 @@ public partial class NoteService : INoteService
             Id = entity.Id,
             NoteId = entity.NoteId,
             ArticleNoteId = entity.ArticleNoteId,
-            AuthorName = entity.AuthorName,
+            AuthorName = PublicName.Of(entity.AuthorName),
             Content = entity.Content,
             IsApproved = entity.IsApproved,
             CreatedAtUtc = entity.CreatedAtUtc,
@@ -488,7 +489,7 @@ public partial class NoteService : INoteService
             Id = c.Id,
             NoteId = c.NoteId,
             ArticleNoteId = c.ArticleNoteId,
-            AuthorName = c.AuthorName,
+            AuthorName = PublicName.Of(c.AuthorName),
             Content = c.Content,
             IsApproved = c.IsApproved,
             CreatedAtUtc = c.CreatedAtUtc,

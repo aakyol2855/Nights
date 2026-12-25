@@ -12,6 +12,9 @@ namespace Nights.Services.Games;
 
 public interface IGameScoreService
 {
+    /// <summary>Skoru liderlik tablosundan kaldırır ya da geri alır.</summary>
+    Task<bool> SetScoreRemovedAsync(int scoreId, bool removed, string performedBy, CancellationToken ct = default);
+
     Task<GameScoreSubmitResultDto> SubmitScoreAsync(
         string gameSlug,
         GameScoreSubmissionDto submission,
@@ -823,6 +826,19 @@ public sealed partial class GameScoreService : IGameScoreService
     {
         var json = JsonSerializer.Serialize(items);
         session.SetString(GuestSessionKey, json);
+    }
+
+    public async Task<bool> SetScoreRemovedAsync(int scoreId, bool removed, string performedBy, CancellationToken ct = default)
+    {
+        var score = await _context.GameScores.IgnoreQueryFilters().FirstOrDefaultAsync(s => s.Id == scoreId, ct);
+        if (score == null) return false;
+
+        score.IsDeleted = removed;
+        score.DeletedAtUtc = removed ? DateTime.UtcNow : null;
+        score.DeletedBy = removed ? performedBy : null;
+        await _context.SaveChangesAsync(ct);
+        BumpCacheVersion();
+        return true;
     }
 
     private int GetCacheVersion()

@@ -85,23 +85,35 @@ public sealed partial class ArticleNoteService : IArticleNoteService
             .ToList();
     }
 
-    public Task<ArticleNote?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default)
+    public Task<ArticleNote?> GetPublishedBySlugAsync(string slug, bool includeDrafts = false, CancellationToken ct = default)
     {
         var clean = (slug ?? string.Empty).Trim().ToLowerInvariant();
         return _context.ArticleNotes.AsNoTracking()
-            .FirstOrDefaultAsync(a => a.IsPublished && a.Slug == clean, ct);
+            .FirstOrDefaultAsync(a => (a.IsPublished || includeDrafts) && a.Slug == clean, ct);
     }
+
+    public Task<List<ArticleNote>> GetLatestAsync(int count, CancellationToken ct = default)
+        => _context.ArticleNotes.AsNoTracking()
+            .Where(a => a.IsPublished)
+            .OrderByDescending(a => a.CreatedAtUtc)
+            .Take(count)
+            .ToListAsync(ct);
+
+    public Task<List<ArticleNote>> GetRelatedAsync(ArticleNote article, int count, CancellationToken ct = default)
+        => _context.ArticleNotes.AsNoTracking()
+            .Where(a => a.IsPublished && a.Id != article.Id)
+            .OrderByDescending(a => a.Category == article.Category)
+            .ThenByDescending(a => a.CreatedAtUtc)
+            .Take(count)
+            .ToListAsync(ct);
 
     public async Task<ArticleNote?> GetDailyFeaturedAsync(CancellationToken ct = default)
     {
-        var list = await _context.ArticleNotes.AsNoTracking()
-            .Where(a => a.IsPublished)
-            .OrderBy(a => a.Id)
-            .ToListAsync(ct);
-
-        if (list.Count == 0) return null;
+        var published = _context.ArticleNotes.AsNoTracking().Where(a => a.IsPublished);
+        var count = await published.CountAsync(ct);
+        if (count == 0) return null;
         var seed = DateTime.UtcNow.DayOfYear + DateTime.UtcNow.Year * 366;
-        return list[Math.Abs(seed) % list.Count];
+        return await published.OrderBy(a => a.Id).Skip(seed % count).FirstOrDefaultAsync(ct);
     }
 
     public string RenderSafeMarkdownHtml(string markdown)

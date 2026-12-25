@@ -16,6 +16,7 @@ public class RegisterModel : PageModel
     private readonly IUserStore<IdentityUser> _userStore;
     private readonly ITurnstileService _turnstileService;
     private readonly IAuditLogService _auditLogService;
+    private readonly ISettingService _settings;
     private readonly ILogger<RegisterModel> _logger;
 
     public RegisterModel(
@@ -24,6 +25,7 @@ public class RegisterModel : PageModel
         SignInManager<IdentityUser> signInManager,
         ITurnstileService turnstileService,
         IAuditLogService auditLogService,
+        ISettingService settings,
         ILogger<RegisterModel> logger)
     {
         _userManager = userManager;
@@ -31,6 +33,7 @@ public class RegisterModel : PageModel
         _signInManager = signInManager;
         _turnstileService = turnstileService;
         _auditLogService = auditLogService;
+        _settings = settings;
         _logger = logger;
     }
 
@@ -61,8 +64,12 @@ public class RegisterModel : PageModel
         public string? WebsiteUrl { get; set; }
     }
 
-    public void OnGet(string? returnUrl = null)
+    /// <summary>Yönetici yeni üyelikleri kapattıysa form yerine bilgi gösterilir.</summary>
+    public bool RegistrationClosed { get; private set; }
+
+    public async Task OnGetAsync(string? returnUrl = null)
     {
+        RegistrationClosed = !(await _settings.GetSettingsAsync()).RegistrationEnabled;
         returnUrl ??= Url.Content("~/");
         if (!Url.IsLocalUrl(returnUrl))
         {
@@ -79,6 +86,12 @@ public class RegisterModel : PageModel
             returnUrl = Url.Content("~/");
         }
         ReturnUrl = returnUrl;
+
+        if (!(await _settings.GetSettingsAsync()).RegistrationEnabled)
+        {
+            RegistrationClosed = true;
+            return Page();
+        }
 
         // 1. Honeypot Bot Koruması
         if (!string.IsNullOrWhiteSpace(Input.WebsiteUrl))

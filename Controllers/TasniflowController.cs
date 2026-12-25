@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +10,7 @@ namespace Nights.Controllers;
 
 [Authorize(Policy = Permissions.Tasniflow.Access)]
 [AutoValidateAntiforgeryToken]
+[EnableRateLimiting("tasniflow-policy")]
 public class TasniflowController : Controller
 {
     private readonly ITasniflowService _tasniflowService;

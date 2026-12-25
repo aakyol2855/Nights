@@ -53,21 +53,6 @@ public class NoteEditInputModel
     public NoteVisibility Visibility { get; set; } = NoteVisibility.HalfPrivate;
 }
 
-public class UserPermissionViewModel
-{
-    public string UserId { get; set; } = string.Empty;
-    public string UserName { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string PrimaryRole { get; set; } = "User"; // SuperAdmin, Admin, JournalWriter, User
-    public bool IsSuperAdmin { get; set; }
-    public bool IsAdmin { get; set; }
-    public bool HasNoteAccess { get; set; }
-    public bool CanAccessJournal { get; set; }
-    public bool CanManageUsers { get; set; }
-    public bool CanManageGamesAndSettings { get; set; }
-    public bool CanManageContent { get; set; }
-    public HashSet<string> EffectivePermissions { get; set; } = new(StringComparer.Ordinal);
-}
 
 public class UpdateUserPermissionsInputModel
 {

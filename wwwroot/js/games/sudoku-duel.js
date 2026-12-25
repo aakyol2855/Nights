@@ -77,7 +77,7 @@
 
     connection.on('InviteReceived', (data) => {
         pendingInviteCode = data.code;
-        if (inviteText) inviteText.textContent = `⚡ ${data.fromName} seni Sudoku 1v1 düellosuna (${data.difficulty}) davet ediyor!`;
+        if (inviteText) inviteText.textContent = `${data.fromName} seni Sudoku 1v1 düellosuna (${data.difficulty}) davet ediyor!`;
         if (inviteBanner) inviteBanner.style.display = 'block';
     });
 
@@ -157,7 +157,7 @@
         matchActive = false;
         clearInterval(timerHandle);
         if (resultPanel) resultPanel.style.display = 'block';
-        if (winnerTitle) winnerTitle.textContent = `🏆 Kazanan: ${data.winnerName}`;
+        if (winnerTitle) winnerTitle.textContent = `Kazanan: ${data.winnerName}`;
         if (winnerReason) winnerReason.textContent = data.reason || 'Düello sona erdi.';
     });
 
@@ -283,10 +283,10 @@
 
     connection.start()
         .then(() => {
-            if (connBadge) connBadge.textContent = '🟢 Canlı Bağlantı Hazır';
+            if (connBadge) connBadge.textContent = 'Canlı Bağlantı Hazır';
         })
         .catch(() => {
-            if (connBadge) connBadge.textContent = '🔴 Bağlantı Hatası';
+            if (connBadge) connBadge.textContent = 'Bağlantı Hatası';
             showNotice('Canlı sunucu bağlantısı kurulamadı. Sayfayı yenileyip tekrar deneyin.', true);
         });
 })();

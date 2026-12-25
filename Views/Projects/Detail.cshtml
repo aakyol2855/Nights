@@ -113,7 +113,6 @@
             {
                 <!-- 1. Başlatıcı Ekranı -->
                 <div id="demoLauncherState" style="min-height: 540px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem 2rem; background: var(--bg-card);">
-                    <span style="font-size: 2.8rem; color: var(--gold-bright); margin-bottom: 0.6rem;">۞</span>
                     <h3 style="font-family: var(--font-serif); font-size: 1.75rem; color: var(--text-white); margin-bottom: 0.6rem;">
                         @L["Detail_LauncherTitle"]
                     </h3>
@@ -143,7 +142,7 @@
 
                 <!-- 2. Osmanlı Temalı Yükleme Ekranı -->
                 <div id="demoLoadingState" style="display: none; min-height: 540px; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem 2rem; background: var(--bg-card);">
-                    <div class="divan-demo-spinner">۞</div>
+                    <div class="divan-demo-spinner"></div>
                     <h3 style="font-family: var(--font-serif); font-size: 1.65rem; color: var(--gold-bright); margin-top: 1.25rem; margin-bottom: 0.5rem;">
                         @L["Detail_LoadingTitle"]
                     </h3>
@@ -154,7 +153,7 @@
 
                 <!-- 3. Başka Demo Aktif (Bekleme Ekranı) -->
                 <div id="demoBusyState" style="display: none; min-height: 540px; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2.5rem 2rem; background: var(--bg-card);">
-                    <span style="font-size: 2.6rem; color: var(--gold-bright); margin-bottom: 0.75rem;">⏳</span>
+                    <span style="font-size: 2.6rem; color: var(--gold-bright); margin-bottom: 0.75rem;">@Icon("clock")</span>
                     <h3 style="font-family: var(--font-serif); font-size: 1.65rem; color: var(--text-white); margin-bottom: 0.6rem;">
                         @L["Detail_BusyTitle"]
                     </h3>
@@ -176,7 +175,6 @@
             else
             {
                 <div style="height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; background: var(--bg-card);">
-                    <span style="font-size: 2.5rem; color: var(--gold-primary); margin-bottom: 0.6rem;">۞</span>
                     <h3 style="color: var(--text-white); margin-bottom: 0.4rem; font-family: var(--font-serif); font-size: 1.4rem;">@L["Detail_NoDemoTitle"]</h3>
                     <p style="color: var(--text-muted); max-width: 420px; font-size: 0.92rem;">
                         @L["Detail_NoDemoDesc"]

@@ -24,21 +24,21 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
         <div>
             <a asp-controller="Oyunhane" asp-action="Index" style="font-size:0.9rem; color:var(--gold-bright); font-weight:600;">&larr; @L["Games_BackToHub"]</a>
-            <h1 style="font-family:var(--font-serif); font-size:2.1rem; color:var(--text-white); margin:0.25rem 0 0.2rem;">📅 @L["DailySudoku_Title"]</h1>
+            <h1 style="font-family:var(--font-serif); font-size:2.1rem; color:var(--text-white); margin:0.25rem 0 0.2rem;">@Icon("calendar") @L["DailySudoku_Title"]</h1>
             <p style="color:var(--text-muted); margin:0;">
                 @Model.PuzzleDate.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture) • @L["DailySudoku_ColDifficulty"]: <strong style="color:var(--gold-bright);">@Model.DifficultyLabel</strong> • @L["DailySudoku_OneAttemptRule"]
             </p>
         </div>
         <div style="display:flex; gap:0.65rem; align-items:center; flex-wrap:wrap;">
-            <span class="badge-ottoman">🔥 @L["DailySudoku_Streak"]: <strong id="dailyStreakVal">@streak</strong> @L["DailySudoku_Days"]</span>
-            <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem; font-size:0.85rem;">⚡ @L["Games_Sudoku1v1"]</a>
+            <span class="badge-ottoman">@Icon("flame") @L["DailySudoku_Streak"]: <strong id="dailyStreakVal">@streak</strong> @L["DailySudoku_Days"]</span>
+            <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem; font-size:0.85rem;">@L["Games_Sudoku1v1"]</a>
         </div>
     </div>
 
     @if (!isAuth)
     {
         <div class="divan-corner-box" style="padding:1rem 1.25rem; margin-bottom:1.25rem; border-color:rgba(212,175,55,0.45);">
-            💡 Günlük serini ve aylık takvimini kalıcı olarak kaydetmek için
+            @Icon("info") Günlük serini ve aylık takvimini kalıcı olarak kaydetmek için
             <a asp-area="Identity" asp-page="/Account/Login" style="color:var(--gold-bright); font-weight:700; text-decoration:underline;">giriş yapabilirsin</a>.
             Giriş yapmadan da bugünün tahtasını çözebilirsin.
         </div>
@@ -62,7 +62,7 @@
             @if (Model.AlreadyPlayed)
             {
                 <div style="padding:2rem 1rem; text-align:center;">
-                    <div style="font-size:3rem; margin-bottom:0.5rem;">@(Model.IsCompleted ? "🏆" : "❌")</div>
+                    <div style="font-size:3rem; margin-bottom:0.5rem; color:var(--gold-bright);">@Icon(Model.IsCompleted ? "trophy" : "close")</div>
                     <h2 style="color:var(--gold-bright); margin:0 0 0.5rem;">
                         @(Model.IsCompleted ? "Bugünün Günlük Sudokusunu Çözdün!" : "Bugünün Deneme Hakkı Tamamlandı")
                     </h2>
@@ -74,7 +74,7 @@
                     <p style="font-size:0.86rem; color:var(--text-dim);">Yeni Günlük Sudoku yarın Türkiye saatiyle 00:00'da açılır.</p>
                     <div style="display:flex; justify-content:center; gap:0.65rem; margin-top:1.25rem; flex-wrap:wrap;">
                         <a href="/Oyunhane/Play/sudoku" class="btn-divan-primary">Klasik Sudoku Oyna</a>
-                        <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline">⚡ @L["Games_Sudoku1v1"]</a>
+                        <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline">@L["Games_Sudoku1v1"]</a>
                     </div>
                 </div>
             }
@@ -101,7 +101,7 @@
 
                 <div style="display:flex; justify-content:center; margin-bottom:0.65rem;">
                     <button type="button" id="dailySubmitBoardBtn" class="btn-divan-primary" style="padding:0.6rem 1.45rem; cursor:pointer;">
-                        <span>✔ Çözümü Kontrol Et &amp; Gönder</span>
+                        <span>@Icon("check") Çözümü Kontrol Et &amp; Gönder</span>
                     </button>
                 </div>
 
@@ -118,14 +118,14 @@
 
             <div class="tier-header" style="margin-bottom:0.85rem;">
                 <div>
-                    <h2 style="font-size:1.25rem; color:var(--gold-bright); margin:0;">🗓️ @monthName</h2>
+                    <h2 style="font-size:1.25rem; color:var(--gold-bright); margin:0;">@Icon("calendar") @monthName</h2>
                     <span style="font-size:0.78rem; color:var(--text-muted);">Yeşil ✓ çözüldü • Kırmızı ✕ başarısız</span>
                 </div>
             </div>
 
             <div style="display:flex; justify-content:space-between; gap:0.4rem; margin-bottom:0.85rem;">
                 <a asp-controller="Oyunhane" asp-action="DailySudoku" asp-route-year="@prevMonth.Year" asp-route-month="@prevMonth.Month" class="btn-ottoman-outline" style="padding:0.3rem 0.65rem; font-size:0.78rem;">← Önceki</a>
-                <a asp-controller="Oyunhane" asp-action="DailySudoku" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month" class="btn-ottoman-outline" style="padding:0.3rem 0.65rem; font-size:0.78rem;">Sonraki →</a>
+                <a asp-controller="Oyunhane" asp-action="DailySudoku" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month" class="btn-ottoman-outline" style="padding:0.3rem 0.65rem; font-size:0.78rem;">Sonraki</a>
             </div>
 
             @if (!isAuth)
@@ -179,7 +179,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
             <div>
                 <h2 style="font-family:var(--font-serif); font-size:1.45rem; color:var(--gold-bright); margin:0;">
-                    🏆 @L["DailySudoku_LeaderboardTitle"]
+                    @Icon("trophy") @L["DailySudoku_LeaderboardTitle"]
                 </h2>
                 <p style="margin:0.2rem 0 0; font-size:0.84rem; color:var(--text-muted);">
                     @L["DailySudoku_LeaderboardSubtitle"]
@@ -225,7 +225,7 @@
                                         <span style="font-weight:600;">@row.PlayerName</span>
                                         @if (row.IsFlawless)
                                         {
-                                            <span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;" title="Kusursuz Çözüm">✦ 0 Hata</span>
+                                            <span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;" title="Kusursuz Çözüm">0 Hata</span>
                                         }
                                     </div>
                                 </td>

@@ -1,3 +1,4 @@
+using Nights.Infrastructure.Security;
 using Nights.Services.Interfaces;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Webp;
@@ -65,7 +66,7 @@ public class ImageService : IImageService
         var targetFilePath = ResolveSafePath(targetDir, safeFileName)
             ?? throw new InvalidOperationException("Güvenli dosya yolu oluşturulamadı.");
 
-        using (var image = await Image.LoadAsync(stream))
+        using (var image = await SafeImage.LoadAsync(stream))
         {
             // 1. ÖNCE mobil cihaz EXIF Orientation etiketine göre fiziksel pikselleri doğru açıya döndür
             image.Mutate(x => x.AutoOrient());
@@ -123,12 +124,12 @@ public class ImageService : IImageService
         }
     }
 
-    public (byte[] fileBytes, string contentType)? GetImageStream(string fileName, bool isPending)
+    public (string fullPath, string contentType)? GetImageFile(string fileName, bool isPending)
     {
         var path = ResolveSafePath(isPending ? _pendingPath : _approvedPath, fileName);
         if (path == null || !File.Exists(path)) return null;
 
-        return (File.ReadAllBytes(path), "image/webp");
+        return (path, "image/webp");
     }
 
     public bool MoveToTrash(string fileName, bool isPending)
@@ -168,12 +169,12 @@ public class ImageService : IImageService
         }
     }
 
-    public (byte[] fileBytes, string contentType)? GetTrashImageStream(string fileName)
+    public (string fullPath, string contentType)? GetTrashImageFile(string fileName)
     {
         var path = ResolveSafePath(_trashPath, fileName);
         if (path == null || !File.Exists(path)) return null;
 
-        return (File.ReadAllBytes(path), "image/webp");
+        return (path, "image/webp");
     }
 
     private static bool IsValidImageHeader(Stream stream, string extension)

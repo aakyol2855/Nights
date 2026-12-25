@@ -9,7 +9,7 @@
 <div class="oyunhane-container" style="max-width: 1020px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;">
         <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">← Oyunhane'ye Dön</a>
-        <span class="badge-ottoman">⏱ 1 Dakikalık Tek Tur Strateji Bulmacası</span>
+        <span class="badge-ottoman">@Icon("clock") 1 Dakikalık Tek Tur Strateji Bulmacası</span>
     </div>
 
     @if (Model == null)
@@ -30,14 +30,14 @@
 
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
                 <div>
-                    <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0 0 0.4rem;">🧩 @Model.Title</h1>
+                    <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0 0 0.4rem;">@Icon("puzzle") @Model.Title</h1>
                     <p style="color: var(--text-muted); margin: 0; max-width: 650px;">@Model.Description</p>
                 </div>
                 <div style="display: flex; gap: 0.75rem; align-items: center;">
                     <div class="badge-ottoman" style="font-size: 0.9rem; border-color: var(--danger-rose); color: #ffb3b3;">
-                        🎯 Hedef Güç: <strong>@Model.EnemyPower</strong>
+                        Hedef Güç: <strong>@Model.EnemyPower</strong>
                     </div>
-                    <div id="dpTimer" class="badge-ottoman" style="font-size: 0.9rem;">⏱ 0.0s</div>
+                    <div id="dpTimer" class="badge-ottoman" style="font-size: 0.9rem;">0.0s</div>
                 </div>
             </div>
 
@@ -64,7 +64,7 @@
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <strong style="font-family: var(--font-serif); font-size: 1.1rem; color: var(--text-white);">@card.Name</strong>
-                            <span class="badge-ottoman" style="font-size: 0.78rem;">⚔ @card.Power</span>
+                            <span class="badge-ottoman" style="font-size: 0.78rem;">@Icon("swords") @card.Power</span>
                         </div>
                         <div style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.45;">@card.Description</div>
                     </button>
@@ -76,7 +76,7 @@
             @if (!string.IsNullOrWhiteSpace(Model.Hint))
             {
                 <details style="margin-top: 1rem; font-size: 0.86rem; color: var(--text-muted);">
-                    <summary style="cursor: pointer; color: var(--gold-bright);">💡 İpucu Göster</summary>
+                    <summary style="cursor: pointer; color: var(--gold-bright);">@Icon("info") İpucu Göster</summary>
                     <p style="margin: 0.5rem 0 0;">@Model.Hint</p>
                 </details>
             }
@@ -85,7 +85,7 @@
         <!-- En Hızlı Çözenler (İlk 10) -->
         <div class="divan-corner-box" style="padding: 1.5rem;">
             <h2 style="font-family: var(--font-serif); font-size: 1.4rem; color: var(--gold-bright); margin: 0 0 1rem;">
-                ⚡ Günlük Bulmaca — En Hızlı Çözenler (İlk 10)
+                Günlük Bulmaca — En Hızlı Çözenler (İlk 10)
             </h2>
             @if (!solvers.Any())
             {

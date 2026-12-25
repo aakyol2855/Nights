@@ -38,9 +38,6 @@
     <!-- Başlık ve Üst Çerçeve -->
     <div class="divan-page-header-container">
         <div class="divan-page-header-center">
-            <span class="badge-ottoman">
-                <span>۞</span> @L["Memories_Badge"] <span>۞</span>
-            </span>
             <h1 class="divan-page-title" style="margin-top: 0.4rem; margin-bottom: 0.5rem;">
                 @L["Memories_Heading"]
             </h1>
@@ -53,13 +50,13 @@
             @if (canSubmitMemory)
             {
                 <button type="button" id="openMemoryModalBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 14px rgba(197, 160, 89, 0.25);">
-                    <span>✦ @L["Memories_FormTitle"]</span>
+                    <span>@L["Memories_FormTitle"]</span>
                 </button>
             }
             else if (User.Identity?.IsAuthenticated != true)
             {
                 <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Memories" class="btn-ottoman-outline" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1.15rem; font-size: 0.86rem;">
-                    <span>🔐 @(isEn ? "Sign in to share a memory" : "Hatıra paylaşmak için giriş yapın")</span>
+                    <span>@Icon("lock") @(isEn ? "Sign in to share a memory" : "Hatıra paylaşmak için giriş yapın")</span>
                 </a>
             }
         </div>
@@ -67,22 +64,21 @@
 
     <div class="ottoman-divider">
         <div class="ottoman-divider-crest">
-            <span>✦</span> ۞ <span>✦</span>
         </div>
     </div>
 
     <!-- Üst Başlık & Görünüm Modu (Zaman Çizelgesi vs Defter/Izgara) -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
         <h2 style="font-family: var(--font-serif); font-size: 1.85rem; color: var(--text-white); margin: 0;">
-            @L["Memories_ApprovedHeading"] (@Model.Memories.Count)
+            @L["Memories_ApprovedHeading"] (@Model.TotalCount)
         </h2>
 
         <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
             <button type="button" class="btn-divan-primary" data-memory-view="timeline" style="padding: 0.42rem 0.95rem; font-size: 0.84rem;">
-                🗓 @L["Memories_ViewTimeline"]
+                @Icon("calendar") @L["Memories_ViewTimeline"]
             </button>
             <button type="button" class="btn-ottoman-outline" data-memory-view="grid" style="padding: 0.42rem 0.95rem; font-size: 0.84rem;">
-                ▦ @L["Memories_ViewGrid"]
+                @L["Memories_ViewGrid"]
             </button>
         </div>
     </div>
@@ -90,8 +86,8 @@
     <!-- Tarih, Konum/Şehir & Anahtar Kelime Filtreleme Çubuğu -->
     <form asp-action="Index" method="get" class="divan-corner-box" style="padding: 1rem 1.25rem; margin-bottom: 2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; align-items: end;">
         <div>
-            <label class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterYear"]</label>
-            <select name="year" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;">
+            <label for="memYear" class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterYear"]</label>
+            <select id="memYear" name="year" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;">
                 <option value="">@L["Memories_FilterAll"]</option>
                 @foreach (var y in Model.AvailableYears)
                 {
@@ -101,24 +97,24 @@
         </div>
 
         <div>
-            <label class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterLocation"]</label>
-            <select name="location" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;">
+            <label for="memLoc" class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterLocation"]</label>
+            <select id="memLoc" name="location" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;">
                 <option value="">@L["Memories_FilterAll"]</option>
                 @foreach (var loc in Model.AvailableLocations)
                 {
-                    <option value="@loc" selected="@(string.Equals(Model.SelectedLocation, loc, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">📍 @loc</option>
+                    <option value="@loc" selected="@(string.Equals(Model.SelectedLocation, loc, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@loc</option>
                 }
             </select>
         </div>
 
         <div>
-            <label class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterSearch"]</label>
-            <input type="text" name="q" value="@Model.SearchQuery" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;" placeholder="@L["Memories_FilterSearchPlaceholder"]" />
+            <label for="memQ" class="form-label" style="font-size: 0.78rem;">@L["Memories_FilterSearch"]</label>
+            <input id="memQ" type="search" name="q" value="@Model.SearchQuery" class="form-control" style="padding: 0.42rem 0.65rem; font-size: 0.86rem;" placeholder="@L["Memories_FilterSearchPlaceholder"]" />
         </div>
 
         <div style="display: flex; gap: 0.45rem;">
             <button type="submit" class="btn-divan-primary" style="flex: 1; justify-content: center; padding: 0.46rem 0.9rem; font-size: 0.84rem;">
-                🔍 @L["Memories_FilterBtn"]
+                @Icon("search") @L["Memories_FilterBtn"]
             </button>
             @if (Model.SelectedYear.HasValue || !string.IsNullOrWhiteSpace(Model.SelectedLocation) || !string.IsNullOrWhiteSpace(Model.SearchQuery))
             {
@@ -136,7 +132,7 @@
             <span class="divan-corner c-br"></span>
             <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">@L["Memories_Empty"]</p>
             <button type="button" id="openMemoryModalFromEmptyBtn" class="btn-divan-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.3rem; font-size: 0.92rem; cursor: pointer;">
-                <span>✦ @L["Memories_FormTitle"]</span>
+                <span>@L["Memories_FormTitle"]</span>
             </button>
         </div>
     }
@@ -149,7 +145,7 @@
                 var groupDate = new DateTime(group.Key.Year, group.Key.Month, 1);
                 <div>
                     <div style="display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; margin-left: -2.4rem; padding: 0.25rem 0.9rem; border-radius: 20px; background: var(--bg-surface); border: 1.5px solid var(--gold-bright); color: var(--gold-bright); font-family: var(--font-serif); font-weight: 700; font-size: 1rem;">
-                        <span>۞</span> @groupDate.ToString("MMMM yyyy", CultureInfo.CurrentUICulture)
+                        @groupDate.ToString("MMMM yyyy", CultureInfo.CurrentUICulture)
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem;">
@@ -179,7 +175,7 @@
                                              loading="lazy" />
                                         <div class="memory-thumb-overlay">
                                             <span class="memory-thumb-badge">
-                                                🔍 @L["Memories_ViewLarge"]
+                                                @Icon("search") @L["Memories_ViewLarge"]
                                             </span>
                                         </div>
                                     </div>
@@ -189,8 +185,8 @@
                                     }
                                     <p style="font-size: 0.93rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.7rem;">@memory.Description</p>
                                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
-                                        <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : (!string.IsNullOrWhiteSpace(memory.AuthorName) ? $"✦ {memory.AuthorName}" : L["Memories_GuestMemory"].Value))</span>
-                                        <time datetime="@effectiveDate.ToString("yyyy-MM-dd")">🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                                        <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"{memory.Location}" : (!string.IsNullOrWhiteSpace(memory.AuthorName) ? $"{memory.AuthorName}" : L["Memories_GuestMemory"].Value))</span>
+                                        <time datetime="@effectiveDate.ToString("yyyy-MM-dd")">@Icon("calendar") @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                                     </div>
 
                                     @if (isOwner)
@@ -204,13 +200,13 @@
                                                     data-location="@(memory.Location ?? "")"
                                                     data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
                                                     style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
-                                                ✎ Düzenle
+                                                @Icon("pen") Düzenle
                                             </button>
                                             <button type="button" class="btn-ottoman-outline"
                                                     data-user-memory-delete
                                                     data-id="@memory.Id"
                                                     style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
-                                                🗑 Sil
+                                                @Icon("trash") Sil
                                             </button>
                                         </div>
                                     }
@@ -219,7 +215,7 @@
                                 <!-- Yorumlar Bölümü -->
                                 <div style="margin-top: 0.85rem; padding-top: 0.65rem; border-top: 1px dashed rgba(197, 160, 89, 0.22);">
                                     <div style="font-size: 0.76rem; color: var(--gold-bright); margin-bottom: 0.45rem;">
-                                        💬 Yorumlar (<span data-comment-count="@memory.Id">@comments.Count</span>)
+                                        @Icon("comment") Yorumlar (<span data-comment-count="@memory.Id">@comments.Count</span>)
                                     </div>
                                     <div data-comment-list="@memory.Id" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 150px; overflow-y: auto; margin-bottom: 0.55rem;">
                                         @foreach (var comment in comments)
@@ -230,13 +226,14 @@
                                             {
                                                 Model.UserAvatarPaths.TryGetValue(comment.UserId, out cAvatarPath);
                                             }
-                                            var cInitial = string.IsNullOrWhiteSpace(comment.AuthorName) ? "?" : comment.AuthorName.Trim()[..1].ToUpperInvariant();
+                                            var cName = Nights.Infrastructure.Security.PublicName.Of(comment.AuthorName);
+                                            var cInitial = cName[..1].ToUpperInvariant();
                                             <div data-comment-item="@comment.Id" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;">
                                                 <div style="display: flex; align-items: flex-start; gap: 0.45rem; min-width: 0; flex: 1;">
                                                     <span style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; color: #fff; background: linear-gradient(135deg,#1e3a5f,#0f172a); border: 1px solid var(--gold-border); flex-shrink: 0;">
                                                         @if (!string.IsNullOrEmpty(cAvatarPath))
                                                         {
-                                                            <img src="@cAvatarPath" alt="@comment.AuthorName" width="24" height="24" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
+                                                            <img src="@cAvatarPath" alt="@cName" width="24" height="24" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
                                                         }
                                                         else
                                                         {
@@ -244,7 +241,7 @@
                                                         }
                                                     </span>
                                                     <div style="min-width: 0; flex: 1;">
-                                                        <strong style="color: var(--gold-primary);">@comment.AuthorName</strong>
+                                                        <strong style="color: var(--gold-primary);">@cName</strong>
                                                         <span style="color: var(--text-muted); font-size: 0.7rem;">• @AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")</span>
                                                         <div style="color: var(--text-main); margin-top: 0.15rem; word-break: break-word;">@comment.Content</div>
                                                     </div>
@@ -270,7 +267,7 @@
                                     {
                                         <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
                                             <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Memories" style="color: var(--gold-bright); text-decoration: none;">
-                                                🔐 @(isEn ? "Sign in to leave a comment" : "Yorum yapmak için giriş yapın")
+                                                @Icon("lock") @(isEn ? "Sign in to leave a comment" : "Yorum yapmak için giriş yapın")
                                             </a>
                                         </div>
                                     }
@@ -310,7 +307,7 @@
                                  loading="lazy" />
                             <div class="memory-thumb-overlay">
                                 <span class="memory-thumb-badge">
-                                    🔍 @L["Memories_ViewLarge"]
+                                    @Icon("search") @L["Memories_ViewLarge"]
                                 </span>
                             </div>
                         </div>
@@ -320,8 +317,8 @@
                         }
                         <p style="font-size: 0.92rem; color: var(--text-white); line-height: 1.5; margin-bottom: 0.75rem;">@memory.Description</p>
                         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem; font-size: 0.78rem; color: var(--gold-primary); border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 0.5rem;">
-                            <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"📍 {memory.Location}" : (!string.IsNullOrWhiteSpace(memory.AuthorName) ? $"✦ {memory.AuthorName}" : L["Memories_GuestMemory"].Value))</span>
-                            <time datetime="@effectiveDate.ToString("yyyy-MM-dd")">🗓 @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                            <span>@(!string.IsNullOrWhiteSpace(memory.Location) ? $"{memory.Location}" : (!string.IsNullOrWhiteSpace(memory.AuthorName) ? $"{memory.AuthorName}" : L["Memories_GuestMemory"].Value))</span>
+                            <time datetime="@effectiveDate.ToString("yyyy-MM-dd")">@Icon("calendar") @effectiveDate.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                         </div>
 
                         @if (isOwner)
@@ -335,13 +332,13 @@
                                         data-location="@(memory.Location ?? "")"
                                         data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
                                         style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
-                                    ✎ Düzenle
+                                    @Icon("pen") Düzenle
                                 </button>
                                 <button type="button" class="btn-ottoman-outline"
                                         data-user-memory-delete
                                         data-id="@memory.Id"
                                         style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
-                                    🗑 Sil
+                                    @Icon("trash") Sil
                                 </button>
                             </div>
                         }
@@ -350,7 +347,7 @@
                     <!-- Yorumlar Bölümü -->
                     <div style="margin-top: 0.85rem; padding-top: 0.65rem; border-top: 1px dashed rgba(197, 160, 89, 0.22);">
                         <div style="font-size: 0.76rem; color: var(--gold-bright); margin-bottom: 0.45rem;">
-                            💬 Yorumlar (<span data-comment-count="@memory.Id">@comments.Count</span>)
+                            @Icon("comment") Yorumlar (<span data-comment-count="@memory.Id">@comments.Count</span>)
                         </div>
                         <div data-comment-list="@memory.Id" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 150px; overflow-y: auto; margin-bottom: 0.55rem;">
                             @foreach (var comment in comments)
@@ -361,13 +358,14 @@
                                 {
                                     Model.UserAvatarPaths.TryGetValue(comment.UserId, out cAvatarPath);
                                 }
-                                var cInitial = string.IsNullOrWhiteSpace(comment.AuthorName) ? "?" : comment.AuthorName.Trim()[..1].ToUpperInvariant();
+                                var cName = Nights.Infrastructure.Security.PublicName.Of(comment.AuthorName);
+                                            var cInitial = cName[..1].ToUpperInvariant();
                                 <div data-comment-item="@comment.Id" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.45rem; font-size: 0.8rem; background: rgba(0, 0, 0, 0.22); padding: 0.4rem 0.55rem; border-radius: 4px;">
                                     <div style="display: flex; align-items: flex-start; gap: 0.45rem; min-width: 0; flex: 1;">
                                         <span style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; color: #fff; background: linear-gradient(135deg,#1e3a5f,#0f172a); border: 1px solid var(--gold-border); flex-shrink: 0;">
                                             @if (!string.IsNullOrEmpty(cAvatarPath))
                                             {
-                                                <img src="@cAvatarPath" alt="@comment.AuthorName" width="24" height="24" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
+                                                <img src="@cAvatarPath" alt="@cName" width="24" height="24" loading="lazy" decoding="async" style="width:100%; height:100%; object-fit:cover; border-radius:50%; display:block;" />
                                             }
                                             else
                                             {
@@ -375,7 +373,7 @@
                                             }
                                         </span>
                                         <div style="min-width: 0; flex: 1;">
-                                            <strong style="color: var(--gold-primary);">@comment.AuthorName</strong>
+                                            <strong style="color: var(--gold-primary);">@cName</strong>
                                             <span style="color: var(--text-muted); font-size: 0.7rem;">• @AuditLogService.ToTurkeyTime(comment.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm")</span>
                                             <div style="color: var(--text-main); margin-top: 0.15rem; word-break: break-word;">@comment.Content</div>
                                         </div>
@@ -401,7 +399,7 @@
                         {
                             <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.2rem;">
                                 <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/Memories" style="color: var(--gold-bright); text-decoration: none;">
-                                    🔐 @(isEn ? "Sign in to leave a comment" : "Yorum yapmak için giriş yapın")
+                                    @Icon("lock") @(isEn ? "Sign in to leave a comment" : "Yorum yapmak için giriş yapın")
                                 </a>
                             </div>
                         }
@@ -411,6 +409,15 @@
         </div>
     }
 </div>
+
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="@T("Sayfalar", "Pages")">
+        @if (Model.Page > 1) { <a class="btn-ottoman-outline" asp-action="Index" asp-route-year="@Model.SelectedYear" asp-route-location="@Model.SelectedLocation" asp-route-q="@Model.SearchQuery" asp-route-page="@(Model.Page - 1)">@T("Önceki", "Previous")</a> }
+        <span>@Model.Page / @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages) { <a class="btn-ottoman-outline" asp-action="Index" asp-route-year="@Model.SelectedYear" asp-route-location="@Model.SelectedLocation" asp-route-q="@Model.SearchQuery" asp-route-page="@(Model.Page + 1)">@T("Sonraki", "Next")</a> }
+    </nav>
+}
 
 <!-- Hatıra Bırakma Modalı -->
 <div id="memoryUploadModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="memoryModalTitle">
@@ -483,9 +490,6 @@
         <!-- Lightbox Üst Bar -->
         <div class="memory-lightbox-header">
             <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
-                <span class="badge-ottoman" style="font-size: 0.78rem;">
-                    <span>۞</span> @L["Memories_Badge"] <span>۞</span>
-                </span>
                 <span id="lightboxLocation" class="badge-ottoman" style="font-size: 0.78rem; display: none;"></span>
                 <span id="lightboxDate" class="badge-ottoman" style="font-size: 0.78rem;"></span>
             </div>
@@ -517,7 +521,7 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
                 <div>
                     <h3 id="userEditMemoryModalTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.35rem;">
-                        ✎ Anımı Düzenle
+                        @Icon("pen") Anımı Düzenle
                     </h3>
                     <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.3rem 0 0;">
                         Güvenlik ve moderasyon gereği güncellenen anılar yeniden onay kuyruğuna alınır.

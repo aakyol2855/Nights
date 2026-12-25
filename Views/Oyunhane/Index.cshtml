@@ -23,9 +23,6 @@
 <div class="oyunhane-container">
     <!-- Başlık -->
     <div style="text-align: center; margin-bottom: 2rem;">
-        <span class="badge-ottoman">
-            <span>۞</span> @L["Games_Badge"] <span>۞</span>
-        </span>
         <h1 style="font-family: var(--font-serif); font-size: 2.5rem; color: var(--text-white); margin: 0.5rem 0;">
             @L["Games_Heading"]
         </h1>
@@ -36,7 +33,6 @@
 
     <div class="ottoman-divider">
         <div class="ottoman-divider-crest">
-            <span>✦</span> ۞ <span>✦</span>
         </div>
     </div>
 
@@ -46,9 +42,8 @@
         <section>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem;">
                 <h2 style="font-size: 1.45rem; color: var(--text-white); margin: 0;">
-                    ✦ @L["Games_ActiveModules"] (@Model.Games.Count)
+                    @L["Games_ActiveModules"] (@Model.Games.Count)
                 </h2>
-                <span style="font-size: 0.8rem; color: var(--gold-bright);">@L["Games_ModularTag"]</span>
             </div>
 
             <div class="oyunhane-games-grid">
@@ -74,15 +69,15 @@
                                     }
                                     else if (game.Slug == "tabu")
                                     {
-                                        <span style="font-size:1.35rem;">🎴</span>
+                                        <span style="font-size:1.35rem;">@Icon("cards")</span>
                                     }
                                     else if (game.Slug == "vampir-koylu")
                                     {
-                                        <span style="font-size:1.35rem;">🧛</span>
+                                        <span style="font-size:1.35rem;"></span>
                                     }
                                     else if (game.Slug == "minare-mystica")
                                     {
-                                        <span style="font-size:1.35rem;">🧙</span>
+                                        <span style="font-size:1.35rem;"></span>
                                     }
                                     else
                                     {
@@ -117,14 +112,14 @@
                             @if (game.Slug == "sudoku")
                             {
                                 <div class="oyunhane-submode-links">
-                                    <a href="/Oyunhane/GunlukSudoku" class="oyunhane-submode-link">📅 @L["DailySudoku_Title"]</a>
-                                    <a href="/Oyunhane/Sudoku1v1" class="oyunhane-submode-link">⚡ @L["Games_Sudoku1v1"]</a>
+                                    <a href="/Oyunhane/GunlukSudoku" class="oyunhane-submode-link">@Icon("calendar") @L["DailySudoku_Title"]</a>
+                                    <a href="/Oyunhane/Sudoku1v1" class="oyunhane-submode-link">@L["Games_Sudoku1v1"]</a>
                                 </div>
                             }
                             else if (game.Slug == "mubareze")
                             {
                                 <div class="oyunhane-submode-links">
-                                    <a asp-controller="Oyunhane" asp-action="DailyPuzzle" class="oyunhane-submode-link">🧩 @L["Footer_DailyPuzzle"]</a>
+                                    <a asp-controller="Oyunhane" asp-action="DailyPuzzle" class="oyunhane-submode-link">@Icon("puzzle") @L["Footer_DailyPuzzle"]</a>
                                 </div>
                             }
                         </div>
@@ -132,7 +127,7 @@
                         <div style="border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-size: 0.78rem; color: var(--gold-bright);">Top 1: <strong>@baseTop1</strong> Tier</span>
                             <a asp-controller="Oyunhane" asp-action="Play" asp-route-slug="@game.Slug" class="btn-divan-primary" style="padding: 0.55rem 1.25rem; font-size: 0.85rem;">
-                                <span>@L["Games_PlayBtn"] &rarr;</span>
+                                <span>@L["Games_PlayBtn"]</span>
                             </a>
                         </div>
                     </div>
@@ -149,7 +144,7 @@
                 <span class="divan-corner c-bl"></span>
                 <span class="divan-corner c-br"></span>
                 <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0 0 0.75rem;">
-                    🏆 @L["Games_MubarezeTopWinners"]
+                    @Icon("trophy") @L["Games_MubarezeTopWinners"]
                 </h3>
                 @if (!topWinners.Any())
                 {
@@ -177,9 +172,9 @@
                 <span class="divan-corner c-br"></span>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
                     <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0;">
-                        ⚡ @L["Games_DailyPuzzleFastest"]
+                        @L["Games_DailyPuzzleFastest"]
                     </h3>
-                    <a asp-controller="Oyunhane" asp-action="DailyPuzzle" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"] →</a>
+                    <a asp-controller="Oyunhane" asp-action="DailyPuzzle" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"]</a>
                 </div>
                 @if (!fastestSolvers.Any())
                 {
@@ -207,9 +202,9 @@
                 <span class="divan-corner c-br"></span>
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
                     <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0;">
-                        📅 @L["DailySudoku_LeaderboardTitle"]
+                        @Icon("calendar") @L["DailySudoku_LeaderboardTitle"]
                     </h3>
-                    <a href="/Oyunhane/GunlukSudoku" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"] →</a>
+                    <a href="/Oyunhane/GunlukSudoku" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"]</a>
                 </div>
                 @if (!dailySudokuTop.Any())
                 {

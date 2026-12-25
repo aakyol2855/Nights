@@ -33,13 +33,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (userBtn && userDropdown) {
             userBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                userDropdown.classList.toggle('show');
+                userBtn.setAttribute('aria-expanded', userDropdown.classList.toggle('show'));
             });
 
             // Sayfa dışına tıklandığında menüyü kapat
             document.addEventListener('click', (e) => {
-                if (!userDropdown.contains(e.target) && e.target !== userBtn) {
+                if (!userDropdown.contains(e.target) && !userBtn.contains(e.target)) {
                     userDropdown.classList.remove('show');
+                    userBtn.setAttribute('aria-expanded', 'false');
                 }
             });
 
@@ -47,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     userDropdown.classList.remove('show');
+                    userBtn.setAttribute('aria-expanded', 'false');
                 }
             });
         }
@@ -58,62 +60,28 @@ document.addEventListener('DOMContentLoaded', () => {
         const menu = document.querySelector('.divan-menu');
         if (mobileBtn && menu) {
             mobileBtn.addEventListener('click', () => {
-                menu.classList.toggle('show');
+                mobileBtn.setAttribute('aria-expanded', menu.classList.toggle('show'));
             });
         }
     };
 
-    // 4. Saf SVG Sparkline Çizici Fonksiyon (Gerekirse)
-    const renderSparkline = (svgElement, dataPoints) => {
-        if (!svgElement || !dataPoints || dataPoints.length < 2) return;
-
-        const width = 120;
-        const height = 22;
-        const min = 0;
-        const max = 100;
-        const step = width / (dataPoints.length - 1);
-
-        let pathD = '';
-        dataPoints.forEach((val, index) => {
-            const x = index * step;
-            const y = height - (Math.max(min, Math.min(max, val)) / (max - min)) * (height - 4) - 2;
-            pathD += (index === 0 ? `M ${x.toFixed(1)} ${y.toFixed(1)}` : ` L ${x.toFixed(1)} ${y.toFixed(1)}`);
+    // 4. Duyuru çubuğu: kapatılan duyuru, yönetici yenisini yazana kadar geri gelmez
+    const initAnnouncement = () => {
+        const bar = document.querySelector('[data-announcement]');
+        if (!bar) return;
+        const key = 'divan-announcement-closed';
+        if (localStorage.getItem(key) === bar.dataset.announcement) bar.hidden = true;
+        bar.querySelector('[data-announcement-close]')?.addEventListener('click', () => {
+            localStorage.setItem(key, bar.dataset.announcement);
+            bar.hidden = true;
         });
-
-        svgElement.innerHTML = `
-            <path d="${pathD}" fill="none" stroke="#2ECC71" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="${width}" cy="${height - (dataPoints[dataPoints.length - 1] / 100) * (height - 4) - 2}" r="2" fill="#2ECC71"/>
-        `;
-    };
-
-    const initSparklines = () => {
-        const cpuSvg = document.getElementById('sparkline-cpu');
-        const ramSvg = document.getElementById('sparkline-ram');
-        const diskSvg = document.getElementById('sparkline-disk');
-        const dataHolder = document.getElementById('divan-stats-data');
-
-        if (!cpuSvg && !ramSvg && !diskSvg) return;
-
-        let cpuData = [10, 18, 14, 22, 12, 16];
-        let ramData = [32, 33, 35, 34, 34, 34];
-        let diskData = [62, 62, 62, 62, 62, 62];
-
-        if (dataHolder) {
-            if (dataHolder.dataset.cpu) cpuData = dataHolder.dataset.cpu.split(',').map(Number);
-            if (dataHolder.dataset.ram) ramData = dataHolder.dataset.ram.split(',').map(Number);
-            if (dataHolder.dataset.disk) diskData = dataHolder.dataset.disk.split(',').map(Number);
-        }
-
-        if (cpuSvg) renderSparkline(cpuSvg, cpuData);
-        if (ramSvg) renderSparkline(ramSvg, ramData);
-        if (diskSvg) renderSparkline(diskSvg, diskData);
     };
 
     // Tüm modülleri başlat
     initThemeToggle();
     initUserDropdown();
     initMobileMenu();
-    initSparklines();
+    initAnnouncement();
 
     // 5. Parola Göster / Gizle Butonları (Giriş & Kayıt Ekranı)
     const initPasswordToggles = () => {

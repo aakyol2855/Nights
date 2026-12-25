@@ -74,6 +74,12 @@ public sealed class TabooHub : Hub
         Context.ConnectionId == room.NarratorConnectionId ||
         Context.ConnectionId == room.RefereeConnectionId;
 
+    private static string Shorten(string name)
+    {
+        var clean = name.Trim();
+        return clean.Length > 30 ? clean[..30] : clean;
+    }
+
     public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses)
     {
         PruneExpiredRooms();
@@ -91,8 +97,8 @@ public sealed class TabooHub : Hub
         var room = new TabooRoom
         {
             Code = code,
-            Team1Name = string.IsNullOrWhiteSpace(team1) ? "Takım 1" : team1.Trim(),
-            Team2Name = string.IsNullOrWhiteSpace(team2) ? "Takım 2" : team2.Trim(),
+            Team1Name = string.IsNullOrWhiteSpace(team1) ? "Takım 1" : Shorten(team1),
+            Team2Name = string.IsNullOrWhiteSpace(team2) ? "Takım 2" : Shorten(team2),
             TurnSeconds = Math.Clamp(turnSeconds, 30, 120),
             MaxPasses = Math.Clamp(maxPasses, 1, 5),
             PassesLeft = Math.Clamp(maxPasses, 1, 5),

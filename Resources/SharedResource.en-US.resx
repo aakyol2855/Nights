@@ -17,29 +17,29 @@
   <data name="Nav_Memories" xml:space="preserve"><value>Memories</value></data>
   <data name="Nav_Games" xml:space="preserve"><value>Arcade</value></data>
   <data name="Nav_Journal" xml:space="preserve"><value>Journal</value></data>
-  <data name="Nav_AdminPanel" xml:space="preserve"><value>✦ Admin Panel</value></data>
+  <data name="Nav_AdminPanel" xml:space="preserve"><value>Admin Panel</value></data>
   <data name="Nav_Login" xml:space="preserve"><value>Sign In</value></data>
   <data name="Nav_LoginTitle" xml:space="preserve"><value>Sign In</value></data>
-  <data name="Nav_Logout" xml:space="preserve"><value>🚪 Sign Out</value></data>
-  <data name="Nav_MyNotes" xml:space="preserve"><value>✍ My Journal</value></data>
-  <data name="Nav_SysAdmin" xml:space="preserve"><value>✦ System Administrator</value></data>
+  <data name="Nav_Logout" xml:space="preserve"><value>Sign Out</value></data>
+  <data name="Nav_MyNotes" xml:space="preserve"><value>My Journal</value></data>
+  <data name="Nav_SysAdmin" xml:space="preserve"><value>System Administrator</value></data>
   <data name="Nav_SignedIn" xml:space="preserve"><value>Signed In</value></data>
-  <data name="Nav_SiteSettings" xml:space="preserve"><value>⚙ Site Settings</value></data>
-  <data name="Nav_UserPermissions" xml:space="preserve"><value>👥 User Permissions</value></data>
-  <data name="Nav_ProjectsGuides" xml:space="preserve"><value>📁 Projects &amp; Guides</value></data>
-  <data name="Nav_PendingMemories" xml:space="preserve"><value>📷 Pending Memories</value></data>
+  <data name="Nav_SiteSettings" xml:space="preserve"><value>Site Settings</value></data>
+  <data name="Nav_UserPermissions" xml:space="preserve"><value>User Permissions</value></data>
+  <data name="Nav_ProjectsGuides" xml:space="preserve"><value>Projects &amp; Guides</value></data>
+  <data name="Nav_PendingMemories" xml:space="preserve"><value>Pending Memories</value></data>
   <data name="Nav_ThemeToggle" xml:space="preserve"><value>Dark / Light Mode</value></data>
   <data name="Nav_Menu" xml:space="preserve"><value>Menu</value></data>
   <data name="Nav_AccountMenu" xml:space="preserve"><value>Account Menu</value></data>
   <data name="Nav_LangSwitchTitle" xml:space="preserve"><value>Switch Language (Türkçe / English)</value></data>
-  <data name="Footer_Tagline" xml:space="preserve"><value>EST. 2026 • PRIVATE DIGITAL DOMAIN</value></data>
+  <data name="Footer_Tagline" xml:space="preserve"><value>A private digital space</value></data>
 
   <data name="Home_Title" xml:space="preserve"><value>Home</value></data>
   <data name="Home_HeroLine1" xml:space="preserve"><value>A bit of the past,</value></data>
   <data name="Home_HeroLine2" xml:space="preserve"><value>a glimpse of the future.</value></data>
   <data name="Home_HeroDesc" xml:space="preserve"><value>Welcome to my personal digital space where code, memories, thoughts, and small experiments come together.</value></data>
-  <data name="Home_EnterArchive" xml:space="preserve"><value>✦ ENTER ARCHIVE</value></data>
-  <data name="Home_LeaveMemory" xml:space="preserve"><value>Leave a Memory →</value></data>
+  <data name="Home_EnterArchive" xml:space="preserve"><value>Enter the archive</value></data>
+  <data name="Home_LeaveMemory" xml:space="preserve"><value>Leave a Memory</value></data>
   <data name="Home_Card1Title" xml:space="preserve"><value>Workshop</value></data>
   <data name="Home_Card1Sub" xml:space="preserve"><value>Projects</value></data>
   <data name="Home_Card1Desc" xml:space="preserve"><value>Explore the software projects, live demos, and source guides I built.</value></data>
@@ -52,11 +52,11 @@
   <data name="Home_Card4Title" xml:space="preserve"><value>Folios</value></data>
   <data name="Home_Card4Sub" xml:space="preserve"><value>Journal</value></data>
   <data name="Home_Card4Desc" xml:space="preserve"><value>My personal notes, writings, and inner reflections.</value></data>
-  <data name="Home_Explore" xml:space="preserve"><value>Explore →</value></data>
-  <data name="Home_RecentNotes" xml:space="preserve"><value>✍ Recent Notes</value></data>
-  <data name="Home_ViewAll" xml:space="preserve"><value>View All →</value></data>
+  <data name="Home_Explore" xml:space="preserve"><value>Explore</value></data>
+  <data name="Home_RecentNotes" xml:space="preserve"><value>Recent Notes</value></data>
+  <data name="Home_ViewAll" xml:space="preserve"><value>View All</value></data>
   <data name="Home_NoNotes" xml:space="preserve"><value>No published notes or articles yet.</value></data>
-  <data name="Home_QuickAccess" xml:space="preserve"><value>⚡ Quick Access</value></data>
+  <data name="Home_QuickAccess" xml:space="preserve"><value>Quick Access</value></data>
   <data name="Home_TerminalSoon" xml:space="preserve"><value>Terminal (Coming Soon)</value></data>
   <data name="Home_Presentations" xml:space="preserve"><value>Presentations</value></data>
   <data name="Home_Archive" xml:space="preserve"><value>Archive</value></data>
@@ -70,7 +70,7 @@
   <data name="Projects_Order" xml:space="preserve"><value>Order</value></data>
   <data name="Projects_LiveDemoGuide" xml:space="preserve"><value>Live Demo &amp; Guide</value></data>
 
-  <data name="Detail_BackToProjects" xml:space="preserve"><value>← Back to All Projects</value></data>
+  <data name="Detail_BackToProjects" xml:space="preserve"><value>Back to All Projects</value></data>
   <data name="Detail_OnDemandSleep" xml:space="preserve"><value>On-Demand Container (Sleeping)</value></data>
   <data name="Detail_LiveEnv" xml:space="preserve"><value>Live Environment</value></data>
   <data name="Detail_SleepLabel" xml:space="preserve"><value>⏱ Sleep:</value></data>
@@ -82,17 +82,17 @@
   <data name="Detail_BadgeRam" xml:space="preserve"><value>Isolated Container</value></data>
   <data name="Detail_BadgeReadOnly" xml:space="preserve"><value>Read-Only Root Filesystem</value></data>
   <data name="Detail_BadgeSleep" xml:space="preserve"><value>15-Min Auto Sleep</value></data>
-  <data name="Detail_LaunchBtn" xml:space="preserve"><value>🚀 Launch Live Demo</value></data>
+  <data name="Detail_LaunchBtn" xml:space="preserve"><value>Launch Live Demo</value></data>
   <data name="Detail_LoadingTitle" xml:space="preserve"><value>Preparing Isolated Demo Environment...</value></data>
   <data name="Detail_LoadingDesc" xml:space="preserve"><value>Starting container image, binding local port, and connecting secure YARP tunnel. This may take a few seconds.</value></data>
   <data name="Detail_BusyTitle" xml:space="preserve"><value>Another Demo Is Currently Active</value></data>
   <data name="Detail_BusyRemaining" xml:space="preserve"><value>Estimated Time Remaining:</value></data>
   <data name="Detail_NoDemoTitle" xml:space="preserve"><value>Live Demo Not Configured Yet</value></data>
   <data name="Detail_NoDemoDesc" xml:space="preserve"><value>No container image or external demo URL has been attached to this project yet. You can review the usage guide on the right.</value></data>
-  <data name="Detail_GuideTitle" xml:space="preserve"><value>✦ Usage &amp; Testing Guide</value></data>
+  <data name="Detail_GuideTitle" xml:space="preserve"><value>Usage &amp; Testing Guide</value></data>
   <data name="Detail_GuideSubtitle" xml:space="preserve"><value>Follow the steps and test scenarios below while exploring the project.</value></data>
   <data name="Detail_NoGuide" xml:space="preserve"><value>No guide steps have been added for this project yet.</value></data>
-  <data name="Detail_Step" xml:space="preserve"><value>✦ Step</value></data>
+  <data name="Detail_Step" xml:space="preserve"><value>Step</value></data>
   <data name="Demo_StatusActive" xml:space="preserve"><value>Live Container Active</value></data>
   <data name="Demo_StatusSleeping" xml:space="preserve"><value>Entered Sleep Mode</value></data>
   <data name="Demo_StatusBusy" xml:space="preserve"><value>Another Demo Active</value></data>
@@ -107,21 +107,21 @@
   <data name="Memories_Badge" xml:space="preserve"><value>CHERISHED MEMORIES</value></data>
   <data name="Memories_Heading" xml:space="preserve"><value>Memory Album &amp; Guestbook</value></data>
   <data name="Memories_Subtitle" xml:space="preserve"><value>Leave a photo and a short note to share a lasting memory from your visit.</value></data>
-  <data name="Memories_FormTitle" xml:space="preserve"><value>✦ Leave a Memory</value></data>
+  <data name="Memories_FormTitle" xml:space="preserve"><value>Leave a Memory</value></data>
   <data name="Memories_FormDesc" xml:space="preserve"><value>Your uploaded image is safely converted to WebP, stripped of metadata, and published after moderation. (Max 5MB)</value></data>
   <data name="Memories_NoteLabel" xml:space="preserve"><value>Short Memory Note (1-2 Sentences):</value></data>
   <data name="Memories_NotePlaceholder" xml:space="preserve"><value>e.g. I will always remember this wonderful day...</value></data>
   <data name="Memories_PhotoLabel" xml:space="preserve"><value>Photo (JPG, PNG, or WebP):</value></data>
-  <data name="Memories_SubmitBtn" xml:space="preserve"><value>✦ Save Memory</value></data>
+  <data name="Memories_SubmitBtn" xml:space="preserve"><value>Save Memory</value></data>
   <data name="Memories_ApprovedHeading" xml:space="preserve"><value>Approved Memories</value></data>
   <data name="Memories_Empty" xml:space="preserve"><value>No approved memories yet. Be the first to leave one using the form above!</value></data>
-  <data name="Memories_GuestMemory" xml:space="preserve"><value>✦ Guest Memory</value></data>
+  <data name="Memories_GuestMemory" xml:space="preserve"><value>Guest Memory</value></data>
 
   <data name="Notes_PageTitle" xml:space="preserve"><value>Private Journal</value></data>
   <data name="Notes_Badge" xml:space="preserve"><value>PRIVATE FOLIOS &amp; NOTES</value></data>
   <data name="Notes_Heading" xml:space="preserve"><value>Private Notebook &amp; Journal</value></data>
   <data name="Notes_Subtitle" xml:space="preserve"><value>A locally hosted personal note and idea space accessible only to authorized members.</value></data>
-  <data name="Notes_NewTitle" xml:space="preserve"><value>✦ Write a New Note</value></data>
+  <data name="Notes_NewTitle" xml:space="preserve"><value>Write a New Note</value></data>
   <data name="Notes_AdminUnlimited" xml:space="preserve"><value>Administrator: Unlimited Writing</value></data>
   <data name="Notes_WordCount" xml:space="preserve"><value>Word Count:</value></data>
   <data name="Notes_TitleLabel" xml:space="preserve"><value>Note Title:</value></data>
@@ -130,7 +130,7 @@
   <data name="Notes_ContentPlaceholderAdmin" xml:space="preserve"><value>Write detailed notes, code snippets, or server configurations of any length...</value></data>
   <data name="Notes_ContentPlaceholderUser" xml:space="preserve"><value>Write your note (up to 280 words)...</value></data>
   <data name="Notes_PinLabel" xml:space="preserve"><value>Pin this note to the top</value></data>
-  <data name="Notes_SaveBtn" xml:space="preserve"><value>✦ Save Note</value></data>
+  <data name="Notes_SaveBtn" xml:space="preserve"><value>Save Note</value></data>
   <data name="Notes_ListHeading" xml:space="preserve"><value>Saved Folios</value></data>
   <data name="Notes_Page" xml:space="preserve"><value>Page</value></data>
   <data name="Notes_EmptyTitle" xml:space="preserve"><value>No Saved Notes Yet</value></data>
@@ -149,7 +149,7 @@
   <data name="Auth_ShowHidePassword" xml:space="preserve"><value>Show/Hide Password</value></data>
   <data name="Auth_RememberMe" xml:space="preserve"><value>Remember Me</value></data>
   <data name="Auth_ProtectedSession" xml:space="preserve"><value>Protected Session</value></data>
-  <data name="Auth_LoginSubmit" xml:space="preserve"><value>✦ SIGN IN</value></data>
+  <data name="Auth_LoginSubmit" xml:space="preserve"><value>Sign in</value></data>
   <data name="Auth_AccessDeniedTitle" xml:space="preserve"><value>Access Denied</value></data>
   <data name="Auth_AccessDeniedBadge" xml:space="preserve"><value>ACCESS DENIED</value></data>
   <data name="Auth_AccessDeniedHeading" xml:space="preserve"><value>You Do Not Have Permission</value></data>
@@ -163,7 +163,7 @@
   <data name="Error_Heading" xml:space="preserve"><value>An Unexpected Error Occurred</value></data>
   <data name="Error_Desc" xml:space="preserve"><value>A temporary server issue occurred while processing your request.</value></data>
   <data name="Error_RequestId" xml:space="preserve"><value>Request ID:</value></data>
-  <data name="Common_BackHome" xml:space="preserve"><value>✦ Return Home</value></data>
+  <data name="Common_BackHome" xml:space="preserve"><value>Return Home</value></data>
   <data name="Common_BrowseProjects" xml:space="preserve"><value>Explore Projects</value></data>
 
   <data name="Games_Easy" xml:space="preserve"><value>Easy</value></data>
@@ -184,7 +184,7 @@
   <data name="Games_ActiveModules" xml:space="preserve"><value>Active Game Modules</value></data>
   <data name="Games_ModularTag" xml:space="preserve"><value>Plug-and-Play Modular Engine</value></data>
   <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Grand Prix Scored</value></data>
-  <data name="Games_PlayBtn" xml:space="preserve"><value>✦ Play</value></data>
+  <data name="Games_PlayBtn" xml:space="preserve"><value>Play</value></data>
   <data name="Games_TierSubtitle" xml:space="preserve"><value>Cumulative Championship Points Across All Games</value></data>
   <data name="Games_Refresh" xml:space="preserve"><value>↻ Refresh</value></data>
   <data name="Games_EmptyTier" xml:space="preserve"><value>No players ranked yet. Complete the first game to claim the top spot!</value></data>
@@ -210,10 +210,10 @@
   <data name="Games_Score" xml:space="preserve"><value>Score</value></data>
   <data name="Games_GuestNickLabel" xml:space="preserve"><value>Session Nickname (For Leaderboard):</value></data>
   <data name="Games_GuestNickPlaceholder" xml:space="preserve"><value>e.g. Traveler, Architect...</value></data>
-  <data name="Games_SubmitScore" xml:space="preserve"><value>✦ Submit Score</value></data>
+  <data name="Games_SubmitScore" xml:space="preserve"><value>Submit Score</value></data>
   <data name="Games_PlayAgain" xml:space="preserve"><value>Start New Game</value></data>
 
-  <data name="Notes_NewHeading" xml:space="preserve"><value>✦ Write a New Note</value></data>
+  <data name="Notes_NewHeading" xml:space="preserve"><value>Write a New Note</value></data>
   <data name="Notes_SavedHeading" xml:space="preserve"><value>Saved Notes</value></data>
   <data name="Notes_PinnedBadge" xml:space="preserve"><value>Pinned</value></data>
   <data name="Notes_EditBtn" xml:space="preserve"><value>Edit</value></data>
@@ -223,7 +223,7 @@
   <data name="Notes_Edited" xml:space="preserve"><value>Edited:</value></data>
   <data name="Notes_Prev" xml:space="preserve"><value>Previous</value></data>
   <data name="Notes_Next" xml:space="preserve"><value>Next</value></data>
-  <data name="Notes_EditModalTitle" xml:space="preserve"><value>✦ Edit Note</value></data>
+  <data name="Notes_EditModalTitle" xml:space="preserve"><value>Edit Note</value></data>
   <data name="Notes_ShortTitle" xml:space="preserve"><value>Title:</value></data>
   <data name="Notes_ShortContent" xml:space="preserve"><value>Content:</value></data>
   <data name="Notes_ShortWord" xml:space="preserve"><value>Words:</value></data>
@@ -247,7 +247,7 @@
   <data name="Auth_PasswordHint" xml:space="preserve"><value>Must be at least 8 characters with uppercase, lowercase, and a digit.</value></data>
   <data name="Auth_ConfirmPassword" xml:space="preserve"><value>Confirm Password</value></data>
   <data name="Auth_ConfirmPlaceholder" xml:space="preserve"><value>Re-enter your password</value></data>
-  <data name="Auth_RegisterSubmit" xml:space="preserve"><value>✦ COMPLETE REGISTRATION</value></data>
+  <data name="Auth_RegisterSubmit" xml:space="preserve"><value>Complete registration</value></data>
   <data name="Auth_HaveAccount" xml:space="preserve"><value>Already have an account?</value></data>
   <data name="Auth_GoToLogin" xml:space="preserve"><value>Back to Sign In</value></data>
 
@@ -325,18 +325,18 @@
   <data name="Mubareze_Role_ranged" xml:space="preserve"><value>Archers / Ranged</value></data>
   <data name="Mubareze_Role_siege" xml:space="preserve"><value>Artillery / Siege</value></data>
   <data name="Mubareze_Role_support" xml:space="preserve"><value>Support / Intel</value></data>
-  <data name="Mubareze_NizamBtn" xml:space="preserve"><value>✦ Nizam (Focus)</value></data>
+  <data name="Mubareze_NizamBtn" xml:space="preserve"><value>Nizam (Focus)</value></data>
   <data name="Mubareze_NizamActive" xml:space="preserve"><value>Focus Active: Guaranteed Crit!</value></data>
   <data name="Mubareze_NizamUsed" xml:space="preserve"><value>Focus Used</value></data>
   <data name="Mubareze_CooldownLabel" xml:space="preserve"><value>Cooldown</value></data>
-  <data name="Mubareze_ArtilleryReady" xml:space="preserve"><value>🔥 Fire Salvo</value></data>
+  <data name="Mubareze_ArtilleryReady" xml:space="preserve"><value>Fire Salvo</value></data>
   <data name="Mubareze_TurnTimer" xml:space="preserve"><value>Turn Timer</value></data>
   <data name="Mubareze_TimeoutNotice" xml:space="preserve"><value>30s turn timer expired! Auto-passed.</value></data>
   <data name="Mubareze_Mode_AI" xml:space="preserve"><value>Play vs AI</value></data>
   <data name="Mubareze_Mode_PvP" xml:space="preserve"><value>Turn-Based PvP (30s)</value></data>
   <data name="Mubareze_PvP_LoginRequired" xml:space="preserve"><value>Sign in to send turn-based PvP challenges by username.</value></data>
   <data name="Mubareze_PvP_UsernamePlaceholder" xml:space="preserve"><value>Opponent username (e.g. tactician)</value></data>
-  <data name="Mubareze_PvP_ChallengeBtn" xml:space="preserve"><value>⚔ Challenge</value></data>
+  <data name="Mubareze_PvP_ChallengeBtn" xml:space="preserve"><value>Challenge</value></data>
   <data name="Mubareze_PvP_Accept" xml:space="preserve"><value>Accept</value></data>
   <data name="Mubareze_PvP_Decline" xml:space="preserve"><value>Decline</value></data>
   <data name="Mubareze_PvP_OpenMatch" xml:space="preserve"><value>Enter Match</value></data>
@@ -403,13 +403,13 @@
   <data name="Memories_FilterAll" xml:space="preserve"><value>All</value></data>
   <data name="Memories_FilterBtn" xml:space="preserve"><value>Filter</value></data>
   <data name="Memories_ViewLarge" xml:space="preserve"><value>View Full Size</value></data>
-  <data name="Memories_AddButton" xml:space="preserve"><value>✦ Leave a Memory</value></data>
-  <data name="Notes_AddButton" xml:space="preserve"><value>✦ Add New Note</value></data>
+  <data name="Memories_AddButton" xml:space="preserve"><value>Leave a Memory</value></data>
+  <data name="Notes_AddButton" xml:space="preserve"><value>Add New Note</value></data>
   <data name="Memories_CloseLightbox" xml:space="preserve"><value>Close</value></data>
   <data name="Nav_Tasniflow" xml:space="preserve"><value>Tasniflow</value></data>
-  <data name="Nav_MyTasniflow" xml:space="preserve"><value>📋 My Tasniflow Tasks</value></data>
+  <data name="Nav_MyTasniflow" xml:space="preserve"><value>My Tasniflow Tasks</value></data>
   <data name="Tasniflow_PageTitle" xml:space="preserve"><value>Tasniflow — Task &amp; Time Workspace</value></data>
-  <data name="Tasniflow_Badge" xml:space="preserve"><value>TASNIFLOW WORKSPACE</value></data>
+  <data name="Tasniflow_Badge" xml:space="preserve"><value>Tasniflow workspace</value></data>
   <data name="Tasniflow_SearchPlaceholder" xml:space="preserve"><value>Search tasks...</value></data>
   <data name="Tasniflow_AllTasks" xml:space="preserve"><value>All Tasks</value></data>
   <data name="Tasniflow_ImportantFilter" xml:space="preserve"><value>Important Tasks</value></data>
@@ -426,8 +426,8 @@
   <data name="Tasniflow_TaskContentLabel" xml:space="preserve"><value>Content / Description</value></data>
   <data name="Tasniflow_TaskListLabel" xml:space="preserve"><value>List</value></data>
   <data name="Tasniflow_NoListOption" xml:space="preserve"><value>General (No List)</value></data>
-  <data name="Tasniflow_ImportantCheck" xml:space="preserve"><value>⭐ Important</value></data>
-  <data name="Tasniflow_DailyCheck" xml:space="preserve"><value>🔄 Daily Task</value></data>
+  <data name="Tasniflow_ImportantCheck" xml:space="preserve"><value>Important</value></data>
+  <data name="Tasniflow_DailyCheck" xml:space="preserve"><value>Daily Task</value></data>
   <data name="Tasniflow_DurationLabel" xml:space="preserve"><value>Target Duration (minutes)</value></data>
   <data name="Tasniflow_DueDateLabel" xml:space="preserve"><value>Due Date (Optional)</value></data>
   <data name="Tasniflow_SaveTaskBtn" xml:space="preserve"><value>Save Task</value></data>
@@ -437,8 +437,8 @@
   <data name="Tasniflow_CurrentPasswordLabel" xml:space="preserve"><value>Current Password (To change password)</value></data>
   <data name="Tasniflow_NewPasswordLabel" xml:space="preserve"><value>New Password</value></data>
   <data name="Tasniflow_AvatarModalTitle" xml:space="preserve"><value>Update Profile Image</value></data>
-  <data name="Tasniflow_UpdateAvatarBtn" xml:space="preserve"><value>📷 Update Profile Image</value></data>
-  <data name="Tasniflow_ChooseFileBtn" xml:space="preserve"><value>📁 Choose from Computer</value></data>
+  <data name="Tasniflow_UpdateAvatarBtn" xml:space="preserve"><value>Update Profile Image</value></data>
+  <data name="Tasniflow_ChooseFileBtn" xml:space="preserve"><value>Choose from Computer</value></data>
   <data name="Tasniflow_AvatarUrlLabel" xml:space="preserve"><value>Or HTTPS Image URL:</value></data>
   <data name="Tasniflow_RemoveAvatarBtn" xml:space="preserve"><value>Remove Image</value></data>
   <data name="Tasniflow_CancelBtn" xml:space="preserve"><value>Cancel</value></data>
@@ -505,7 +505,7 @@
     <value>Vampire Villager (4-12 Players)</value>
   </data>
   <data name="Games_DailyPuzzleBadge" xml:space="preserve">
-    <value>DAILY PUZZLE • 1 MINUTE</value>
+    <value>Daily puzzle</value>
   </data>
   <data name="Games_DailyPuzzleBtn" xml:space="preserve">
     <value>Solve Daily Puzzle</value>
@@ -611,13 +611,13 @@
     <value>New</value>
   </data>
   <data name="Fc_StatusMastered" xml:space="preserve">
-    <value>✓ Mastered</value>
+    <value>Mastered</value>
   </data>
   <data name="Fc_StatusHard" xml:space="preserve">
-    <value>⚡ Hard</value>
+    <value>Hard</value>
   </data>
   <data name="Fc_StatusReview" xml:space="preserve">
-    <value>✦ Review List</value>
+    <value>Review List</value>
   </data>
   <data name="Fc_FlipAria" xml:space="preserve">
     <value>Click to flip card</value>
@@ -629,19 +629,19 @@
     <value>MEANING</value>
   </data>
   <data name="Fc_PrevBtn" xml:space="preserve">
-    <value>← Previous</value>
+    <value>Previous</value>
   </data>
   <data name="Fc_NextBtn" xml:space="preserve">
-    <value>Next →</value>
+    <value>Next</value>
   </data>
   <data name="Fc_RateAgain" xml:space="preserve">
     <value>↺ Ask Again</value>
   </data>
   <data name="Fc_RateHard" xml:space="preserve">
-    <value>⚡ Hard</value>
+    <value>Hard</value>
   </data>
   <data name="Fc_RateMastered" xml:space="preserve">
-    <value>✓ I Know</value>
+    <value>I Know</value>
   </data>
   <data name="Fc_LoginToSave" xml:space="preserve">
     <value>Sign in to save progress</value>

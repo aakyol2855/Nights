@@ -1,0 +1,15 @@
+@model List<string>
+@{
+    ViewData["Title"] = T("Kurtarma kodların", "Your recovery codes");
+}
+<div class="page-narrow">
+    <h1>@ViewData["Title"]</h1>
+    <p class="notice" style="margin-bottom: 1.25rem;">@T("Bu kodlar yalnızca şimdi gösterilir. Telefonuna ulaşamazsan hesabına bunlarla girersin; güvenli bir yere kaydet. Her kod bir kez kullanılır.", "These codes are shown only now. Use them if you lose your phone; keep them somewhere safe. Each code works once.")</p>
+    <div class="panel" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.6rem;">
+        @foreach (var code in Model)
+        {
+            <code style="font-size: 1.1rem; color: var(--text-white);">@code</code>
+        }
+    </div>
+    <p style="margin-top: 1.25rem;"><a href="/Hesabim#ayarlar" class="btn-divan-primary">@T("Kaydettim", "I saved them")</a></p>
+</div>
