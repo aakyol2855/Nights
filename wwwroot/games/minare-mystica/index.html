@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Minare-Mystica</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <script type="module" crossorigin src="./bundle/index-Cj9kQld2.js"></script>
-    <link rel="stylesheet" crossorigin href="./bundle/index-Dy9vpOg_.css">
+    <script type="module" crossorigin src="./bundle/index-BRFb5a3c.js"></script>
+    <link rel="stylesheet" crossorigin href="./bundle/index-BVZYXJ3W.css">
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
@@ -126,6 +126,11 @@
       <section class="panel settings">
         <label class="slider"><span>Müzik</span><input id="vol-music" type="range" min="0" max="100" /></label>
         <label class="slider"><span>Efektler</span><input id="vol-sfx" type="range" min="0" max="100" /></label>
+        <div id="touch-field" hidden></div>
+        <div>
+          <label class="switch"><span>Kolay kontrol</span><input id="chk-easy" type="checkbox" /></label>
+          <p class="setting-note">Bloklar tuşlara daha sakin uyar. Hızlı indirme her blokta biter, yön tuşuna çift basmak bloğu fırlatmaz.</p>
+        </div>
         <label class="switch" id="full-field"><span>Tam ekran</span><input id="chk-full" type="checkbox" /></label>
         <label class="switch"><span>Kare hızını göster</span><input id="chk-perf" type="checkbox" /></label>
       </section>
@@ -195,6 +200,7 @@
       </div>
     </dialog>
 
+    <div id="hint" class="hint" hidden></div>
     <div id="toasts" class="toasts" role="status"></div>
   </body>
 </html>
