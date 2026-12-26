@@ -1,3 +1,4 @@
+using Nights.Infrastructure.Security;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +24,7 @@ public class MemoryService : IMemoryService
     private readonly IMemoryCache _cache;
     private readonly IAuditLogService _auditLogService;
     private readonly ILogger<MemoryService> _logger;
-    private const string ApprovedMemoriesCacheKey = "cache_approved_memories";
+    internal const string ApprovedMemoriesCacheKey = "cache_approved_memories";
 
     public MemoryService(
         ApplicationDbContext context,
@@ -47,11 +48,10 @@ public class MemoryService : IMemoryService
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
 
             // IQueryable: Tüm filtre SQL tarafında çalışır, AsNoTracking ve Projeksiyon ile IP gizlenir
-            return await _context.Memories
+            var list = await _context.Memories
                 .AsNoTracking()
                 .Where(m => m.IsApproved)
                 .OrderByDescending(m => m.MemoryDate ?? m.CreatedAt)
-                .Take(60)
                 .Select(m => new Memory
                 {
                     Id = m.Id,
@@ -68,6 +68,11 @@ public class MemoryService : IMemoryService
                     SubmitterIpHash = string.Empty // Güvenlik & Projeksiyon: UI'a sızdırılmaz
                 })
                 .ToListAsync();
+
+            // Eski kayıtlarda yazar adı olarak e-posta adresi duruyor olabilir
+            foreach (var m in list.Where(m => !string.IsNullOrWhiteSpace(m.AuthorName)))
+                m.AuthorName = PublicName.Of(m.AuthorName);
+            return list;
         }) ?? new List<Memory>();
     }
 

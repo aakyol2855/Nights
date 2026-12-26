@@ -16,12 +16,12 @@
 
 <!-- Otomatik Üretim Bilgi Notu -->
 <div class="divan-corner-box" style="padding: 1rem 1.35rem; margin-bottom: 1.25rem; font-size: 0.88rem; color: #cbd5e1;">
-    ✨ <strong>Otomatik Günlük Bulmaca Aktif:</strong> Belirli bir tarih için aşağıdan özel bulmaca tanımlamazsanız sistem her gün otomatik olarak 4 kartlık (3 seçimli) ve matematiksel olarak tek en iyi sıralamalı yeni bir bulmaca üretir.
+    <strong>Otomatik Günlük Bulmaca Aktif:</strong> Belirli bir tarih için aşağıdan özel bulmaca tanımlamazsanız sistem her gün otomatik olarak 4 kartlık (3 seçimli) ve matematiksel olarak tek en iyi sıralamalı yeni bir bulmaca üretir.
 </div>
 
 <!-- Form Tabanlı Özel Bulmaca Ekleme (Sıfır Manuel JSON) -->
 <div class="divan-corner-box" style="padding: 1.5rem; margin-bottom: 1.75rem;">
-    <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0 0 0.9rem;">🧩 Özel Günlük Bulmaca Ekle (Opsiyonel)</h2>
+    <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0 0 0.9rem;">@Icon("puzzle") Özel Günlük Bulmaca Ekle (Opsiyonel)</h2>
     <form asp-action="Create" method="post" style="display: flex; flex-direction: column; gap: 0.8rem;">
         <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.65rem;">
             <input type="text" name="title" class="form-control" placeholder="Bulmaca Başlığı (örn: Estergon Kalesi)" maxlength="150" required />
@@ -74,7 +74,7 @@
             {
                 <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
                     <td style="padding: 0.55rem; font-weight: 600; color: #f8fafc;">@p.Title</td>
-                    <td style="padding: 0.55rem;">⚔ @p.EnemyPower</td>
+                    <td style="padding: 0.55rem;">@Icon("swords") @p.EnemyPower</td>
                     <td style="padding: 0.55rem; font-family: monospace;">@p.SolutionOrderCsv</td>
                     <td style="padding: 0.55rem; color: #94a3b8;">@(p.PuzzleDate?.ToString("dd.MM.yyyy") ?? "Havuz")</td>
                     <td style="padding: 0.55rem; color: @(p.IsActive ? "#4ade80" : "#94a3b8");">@(p.IsActive ? "Aktif" : "Pasif")</td>

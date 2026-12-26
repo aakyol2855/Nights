@@ -37,6 +37,10 @@
         </div>
     </div>
 
+    @if (!Model.IsPublished)
+    {
+        <p class="notice" style="margin-bottom: 1rem;">@T("Bu yazı taslak. Ziyaretçiler göremez.", "This article is a draft. Visitors can't see it.")</p>
+    }
     <article class="divan-corner-box ottoman-frame" style="padding: 2.25rem 2.5rem;">
         <span class="divan-corner c-tl"></span>
         <span class="divan-corner c-tr"></span>
@@ -45,7 +49,7 @@
 
         <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem;">
             <span class="badge-ottoman" style="font-size: 0.76rem;">@Model.Category</span>
-            <span class="badge-ottoman" style="font-size: 0.76rem;">⏱ @readingMinutes dk okuma</span>
+            <span class="badge-ottoman" style="font-size: 0.76rem;">@Icon("clock") @readingMinutes dk okuma</span>
             <time datetime="@Model.CreatedAtUtc.ToString("yyyy-MM-dd")" style="font-size: 0.82rem; color: var(--text-muted);">
                 @trCreated.ToString("dd MMMM yyyy, HH:mm", CultureInfo.CurrentUICulture)
             </time>
@@ -58,7 +62,7 @@
         @if (!string.IsNullOrWhiteSpace(Model.SourceAuthorOrReference))
         {
             <p style="font-size: 0.9rem; color: var(--gold-bright); margin: 0 0 1.4rem;">
-                ✍ Kaynak / Yazar: <strong>@Model.SourceAuthorOrReference</strong>
+                Kaynak / Yazar: <strong>@Model.SourceAuthorOrReference</strong>
             </p>
         }
 
@@ -103,10 +107,10 @@
 
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.1rem; border-bottom: 1px solid rgba(197, 160, 89, 0.22); padding-bottom: 0.65rem;">
                     <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin: 0;">
-                        ✦ Diğer Sohbetler &amp; Yazılar
+                        Diğer Sohbetler &amp; Yazılar
                     </h2>
                     <a href="/yazilar" style="font-size: 0.82rem; color: var(--gold-primary); text-decoration: none;">
-                        Tümünü Gör &rarr;
+                        Tümünü Gör
                     </a>
                 </div>
 
@@ -130,7 +134,7 @@
                                 </h3>
                                 <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin: 0;">@relSummary</p>
                             </div>
-                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">Devamını Oku &rarr;</span>
+                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">Devamını Oku</span>
                         </article>
                     }
                 </div>

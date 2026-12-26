@@ -6,6 +6,9 @@ namespace Nights.Models.ViewModels;
 public class MemoryListViewModel
 {
     public List<Memory> Memories { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
     public Dictionary<int, List<MemoryComment>> CommentsByMemoryId { get; set; } = new();
     public Dictionary<string, string> UserAvatarPaths { get; set; } = new();
     public List<int> AvailableYears { get; set; } = new();

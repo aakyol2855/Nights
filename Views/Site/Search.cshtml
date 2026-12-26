@@ -1,0 +1,48 @@
+@model Nights.Controllers.SiteController.SearchViewModel
+@{
+    ViewData["Title"] = T("Arama", "Search");
+    string Label(string key) => key switch
+    {
+        "articles" => T("Yazılar", "Articles"),
+        "notes" => T("Notlar", "Notes"),
+        "projects" => T("Projeler", "Projects"),
+        "memories" => T("Hatıralar", "Memories"),
+        "games" => T("Oyunlar", "Games"),
+        _ => key
+    };
+    var groups = Model.Groups.Where(g => g.Hits.Count > 0).ToList();
+}
+
+<div class="page-narrow">
+    <h1>@T("Ara", "Search")</h1>
+    <form method="get" action="/ara" class="search-form" role="search">
+        <label for="q" class="sr-only">@T("Aranacak kelime", "Search term")</label>
+        <input id="q" type="search" name="q" value="@Model.Query" class="form-control" minlength="2" maxlength="80" required autofocus
+               placeholder="@T("Yazı, not, proje, hatıra veya oyun", "Article, note, project, memory or game")" />
+        <button type="submit" class="btn-divan-primary">@Icon("search") @T("Ara", "Search")</button>
+    </form>
+
+    @if (Model.Query.Length == 1)
+    {
+        <p class="page-lead">@T("En az iki harf yaz.", "Type at least two letters.")</p>
+    }
+    else if (Model.Query.Length >= 2 && groups.Count == 0)
+    {
+        <p class="page-lead">@T($"“{Model.Query}” için sonuç bulunamadı. Daha kısa bir kelime dene.", $"Nothing found for “{Model.Query}”. Try a shorter word.")</p>
+    }
+
+    @foreach (var group in groups)
+    {
+        <section class="search-group">
+            <h2>@Label(group.Key)</h2>
+            @foreach (var hit in group.Hits)
+            {
+                <a class="search-hit" href="@hit.Url">
+                    <strong>@hit.Title</strong>
+                    @if (!string.IsNullOrWhiteSpace(hit.Snippet)) { <p>@hit.Snippet</p> }
+                    @if (hit.DateUtc is { } d) { <time datetime="@d.ToString("yyyy-MM-dd")">@d.ToString("d MMMM yyyy")</time> }
+                </a>
+            }
+        </section>
+    }
+</div>

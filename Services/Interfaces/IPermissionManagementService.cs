@@ -27,6 +27,14 @@ public interface IPermissionManagementService
         bool actorIsSuperAdmin,
         CancellationToken ct = default);
 
+    /// <summary>Hesabı askıya almadan bütün cihazlardaki oturumlarını kapatır.</summary>
+    Task<(bool Success, string Message)> ForceSignOutAsync(
+        string targetUserId, string actorUserId, string actorUserName, bool actorIsSuperAdmin, CancellationToken ct = default);
+
+    /// <summary>Hesabı ve ona bağlı verileri kalıcı olarak siler.</summary>
+    Task<(bool Success, string Message)> DeleteUserAsync(
+        string targetUserId, string confirmation, string actorUserId, string actorUserName, bool actorIsSuperAdmin, CancellationToken ct = default);
+
     Task<(bool Success, string Message, string? ResetCode, string? TargetEmail)> GeneratePasswordResetTokenAsync(
         string targetUserId,
         string actorUserId,

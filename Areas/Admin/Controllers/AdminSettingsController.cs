@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Nights.Infrastructure.Security;
 using Nights.Models.Entities;
 using Nights.Security;
+using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
@@ -16,15 +17,18 @@ public class AdminSettingsController : Controller
 {
     private readonly ISettingService _settingService;
     private readonly IWebHostEnvironment _environment;
+    private readonly IAuditLogService _audit;
     private readonly ILogger<AdminSettingsController> _logger;
 
     public AdminSettingsController(
         ISettingService settingService, 
         IWebHostEnvironment environment,
+        IAuditLogService audit,
         ILogger<AdminSettingsController> logger)
     {
         _settingService = settingService;
         _environment = environment;
+        _audit = audit;
         _logger = logger;
     }
 
@@ -39,8 +43,12 @@ public class AdminSettingsController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Index(SiteSetting model)
+    public async Task<IActionResult> Index(SiteSetting model, DateTime? announcementEndsLocal)
     {
+        // Tarayıcı saat dilimini göndermez; paneldeki bütün saatler gibi Türkiye saatidir
+        model.AnnouncementEndsAtUtc = announcementEndsLocal is { } local ? AuditLogService.FromTurkeyTime(local) : null;
+        ModelState.Remove(nameof(SiteSetting.AnnouncementEndsAtUtc));
+
         if (!ModelState.IsValid)
         {
             ViewBag.AvailableLogos = GetAvailableLogos();
@@ -50,7 +58,10 @@ public class AdminSettingsController : Controller
 
         await _settingService.UpdateSettingsAsync(model);
         _logger.LogInformation("[AdminSettingsController] Site ayarları güncellendi.");
-        TempData["SuccessMessage"] = "Site ayarları (arka plan, logo, sosyal linkler ve alıntı) başarıyla güncellendi.";
+        await _audit.LogAsync("SettingsUpdated",
+            $"Site ayarları güncellendi. Bakım modu: {(model.MaintenanceMode ? "açık" : "kapalı")}, üyelik: {(model.RegistrationEnabled ? "açık" : "kapalı")}.",
+            "SiteSetting", logLevel: "Security", username: User.Identity?.Name, component: "AdminSettingsController");
+        TempData["SuccessMessage"] = "Ayarlar kaydedildi.";
         return RedirectToAction(nameof(Index));
     }
 

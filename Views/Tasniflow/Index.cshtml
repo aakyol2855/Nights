@@ -35,7 +35,7 @@
                 <div class="tf-profile-info">
                     <div class="tf-profile-name-row">
                         <span class="tf-username" id="tfUsernameDisplay">@Model.DisplayName</span>
-                        <button type="button" class="tf-icon-btn" id="tfOpenSettingsBtn" title="@L["Tasniflow_SettingsTitle"]" aria-label="@L["Tasniflow_SettingsTitle"]">⚙️</button>
+                        <button type="button" class="tf-icon-btn" id="tfOpenSettingsBtn" title="@L["Tasniflow_SettingsTitle"]" aria-label="@L["Tasniflow_SettingsTitle"]">@Icon("settings")</button>
                     </div>
                     <div class="tf-progress-mini">
                         <div class="tf-progress-meta">
@@ -51,7 +51,7 @@
 
             <!-- Görev Arama -->
             <div class="tf-search-box">
-                <span class="tf-search-icon">🔍</span>
+                <span class="tf-search-icon">@Icon("search")</span>
                 <input type="search" id="tfSearchInput" class="tf-search-input" placeholder="@L["Tasniflow_SearchPlaceholder"]" autocomplete="off" />
             </div>
 
@@ -59,13 +59,13 @@
             <ul class="tf-list-ul" id="tfStaticLists">
                 <li class="tf-list-item active" data-static-key="all">
                     <button type="button" class="tf-list-btn" data-select-list="all">
-                        <span class="tf-list-btn-label">📋 <span>@L["Tasniflow_AllTasks"]</span></span>
+                        <span class="tf-list-btn-label">@Icon("tasks") <span>@L["Tasniflow_AllTasks"]</span></span>
                         <span class="tf-count-pill" id="tfCountAll">@Model.Stats.TotalTasks</span>
                     </button>
                 </li>
                 <li class="tf-list-item" data-static-key="important">
                     <button type="button" class="tf-list-btn" data-select-list="important">
-                        <span class="tf-list-btn-label">⭐ <span>@L["Tasniflow_ImportantFilter"]</span></span>
+                        <span class="tf-list-btn-label">@Icon("star") <span>@L["Tasniflow_ImportantFilter"]</span></span>
                         <span class="tf-count-pill" id="tfCountImportant">@Model.Stats.ImportantTasks</span>
                     </button>
                 </li>
@@ -96,7 +96,7 @@
             <header class="tf-main-header">
                 <div>
                     <span class="badge-ottoman" style="font-size: 0.7rem; padding: 0.15rem 0.55rem;">
-                        <span>۞</span> @L["Tasniflow_Badge"]
+                        @L["Tasniflow_Badge"]
                     </span>
                     <h1 class="tf-active-list-title" id="tfCurrentViewTitle">@L["Tasniflow_AllTasks"]</h1>
                     <p class="tf-today-date" id="tfTodayFormatted"></p>
@@ -104,9 +104,9 @@
 
                 <div class="tf-header-right">
                     <div class="tf-stats-pills">
-                        <span class="tf-stat-pill">⏳ <strong id="tfStatPending">0</strong></span>
-                        <span class="tf-stat-pill">▶️ <strong id="tfStatOngoing">0</strong></span>
-                        <span class="tf-stat-pill">✅ <strong id="tfStatCompleted">0</strong></span>
+                        <span class="tf-stat-pill">@Icon("clock") <strong id="tfStatPending">0</strong></span>
+                        <span class="tf-stat-pill">@Icon("play") <strong id="tfStatOngoing">0</strong></span>
+                        <span class="tf-stat-pill">@Icon("check") <strong id="tfStatCompleted">0</strong></span>
                     </div>
                     <button type="button" class="btn-divan-primary" id="tfShowAddTaskBtn" style="padding: 0.55rem 1.15rem; font-size: 0.88rem; cursor: pointer;">
                         <span>@L["Tasniflow_AddTaskBtn"]</span>
@@ -118,7 +118,7 @@
             <div class="tf-section-block">
                 <div class="tf-section-header">
                     <h2 class="tf-section-title">
-                        <span>🔄</span>
+                        <span>@Icon("refresh")</span>
                         <span>@L["Tasniflow_DailyTasksHeading"]</span>
                         <span class="tf-count-pill" id="tfDailyCountBadge">0</span>
                     </h2>
@@ -130,7 +130,7 @@
             <div class="tf-section-block" style="margin-bottom: 0;">
                 <div class="tf-section-header">
                     <h2 class="tf-section-title">
-                        <span>📌</span>
+                        <span>@Icon("pin")</span>
                         <span>@L["Tasniflow_MainTasksHeading"]</span>
                         <span class="tf-count-pill" id="tfMainCountBadge">0</span>
                     </h2>
@@ -148,7 +148,7 @@
 
             <div class="tf-side-group">
                 <h3 class="tf-side-title">
-                    <span>⚡ @L["Tasniflow_OngoingHeading"]</span>
+                    <span>@L["Tasniflow_OngoingHeading"]</span>
                     <span class="tf-count-pill" id="tfOngoingSideCount">0</span>
                 </h3>
                 <ul class="tf-side-list" id="tfOngoingTasksList"></ul>
@@ -156,7 +156,7 @@
 
             <div class="tf-side-group tf-completed-group" id="tfCompletedGroup">
                 <button type="button" class="tf-side-title tf-completed-toggle" id="tfCompletedToggle" data-toggle-completed aria-expanded="false" aria-controls="tfCompletedTasksList">
-                    <span>✔ @L["Tasniflow_CompletedHeading"]</span>
+                    <span>@Icon("check") @L["Tasniflow_CompletedHeading"]</span>
                     <span class="tf-completed-toggle-end">
                         <span class="tf-count-pill" id="tfCompletedSideCount">0</span>
                         <span class="tf-completed-caret" aria-hidden="true">▾</span>
@@ -170,7 +170,7 @@
 </div>
 
 <!-- Hızlı Görev Ekleme FAB Butonu -->
-<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]" aria-label="@L["Tasniflow_ModalAddTitle"]"><span class="tf-fab-plus">+</span><span class="tf-fab-label">@L["Tasniflow_AddTaskBtn"]</span></button>
+<button type="button" id="tfFabAddBtn" class="tf-fab" title="@L["Tasniflow_ModalAddTitle"]" aria-label="@L["Tasniflow_ModalAddTitle"]"><span class="tf-fab-plus">+</span><span class="tf-fab-label">@L["Tasniflow_AddTaskBtn"].Value.TrimStart('+', ' ')</span></button>
 
 <!-- MODAL 1: GÖREV EKLE / DÜZENLE -->
 <div id="tfTaskModal" class="tf-modal-backdrop" role="dialog" aria-modal="true">
@@ -279,10 +279,10 @@
         <div class="tf-detail-content" id="tfDetailContent"></div>
 
         <div class="tf-detail-actions">
-            <button type="button" class="btn-ottoman-outline" id="tfDetailEditBtn">✎ <span id="tfDetailEditLabel">Düzenle</span></button>
+            <button type="button" class="btn-ottoman-outline" id="tfDetailEditBtn">@Icon("pen") <span id="tfDetailEditLabel">Düzenle</span></button>
             <button type="button" class="btn-ottoman-outline" id="tfDetailTimerBtn">▶ Başlat</button>
-            <button type="button" class="btn-divan-primary" id="tfDetailCompleteBtn" style="cursor: pointer;">✔ Tamamlandı İşaretle</button>
-            <button type="button" class="btn-ottoman-outline" id="tfDetailDeleteBtn" style="border-color: var(--danger-rose); color: var(--danger-rose);">🗑 Sil</button>
+            <button type="button" class="btn-divan-primary" id="tfDetailCompleteBtn" style="cursor: pointer;">@Icon("check") Tamamlandı İşaretle</button>
+            <button type="button" class="btn-ottoman-outline" id="tfDetailDeleteBtn" style="border-color: var(--danger-rose); color: var(--danger-rose);">@Icon("trash") Sil</button>
         </div>
     </div>
 </div>
@@ -317,7 +317,7 @@
                 <label for="tfCurrentPassword" class="form-label">@L["Tasniflow_CurrentPasswordLabel"]</label>
                 <div class="tf-pwd-wrap">
                     <input type="password" id="tfCurrentPassword" class="form-control" autocomplete="current-password" />
-                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfCurrentPassword" aria-label="Mevcut şifreyi göster veya gizle">👁️</button>
+                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfCurrentPassword" aria-label="Mevcut şifreyi göster veya gizle">@Icon("eye")</button>
                 </div>
             </div>
 
@@ -325,7 +325,7 @@
                 <label for="tfNewPassword" class="form-label">@L["Tasniflow_NewPasswordLabel"]</label>
                 <div class="tf-pwd-wrap">
                     <input type="password" id="tfNewPassword" class="form-control" autocomplete="new-password" />
-                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfNewPassword" aria-label="Yeni şifreyi göster veya gizle">👁️</button>
+                    <button type="button" class="tf-pwd-toggle" data-toggle-pwd="tfNewPassword" aria-label="Yeni şifreyi göster veya gizle">@Icon("eye")</button>
                 </div>
             </div>
 

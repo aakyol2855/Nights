@@ -356,6 +356,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Oturumları kapatma ve hesap silme
+    document.querySelectorAll('[data-user-action]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const fd = new FormData();
+            if (btn.dataset.promptText) {
+                const typed = prompt(btn.dataset.promptText);
+                if (!typed) return;
+                fd.append('confirmation', typed);
+            } else if (!confirm(btn.dataset.confirmText)) {
+                return;
+            }
+            fd.append('userId', btn.dataset.userId);
+            fd.append('__RequestVerificationToken', NightsApp.getToken());
+
+            btn.disabled = true;
+            try {
+                const prefix = '/' + window.location.pathname.split('/')[1];
+                const resp = await fetch(`${prefix}/AdminUsers/${btn.dataset.userAction}`, { method: 'POST', body: fd });
+                const res = await resp.json();
+                NightsApp.notify(res.message, !res.success);
+                if (res.success && btn.dataset.userAction === 'DeleteUser') btn.closest('tr')?.remove();
+            } catch {
+                NightsApp.notify('İşlem tamamlanamadı, sayfayı yenileyip tekrar dene.', true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    });
+
     // Yetki Matrisi Modal Yönetimi
     const permModal = document.getElementById('permMatrixModal');
     if (permModal) {

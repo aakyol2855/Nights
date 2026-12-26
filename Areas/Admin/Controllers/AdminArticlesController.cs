@@ -38,7 +38,7 @@ public class AdminArticlesController : Controller
     public async Task<IActionResult> Save(
         int? id, string title, string category, string? tags, string summary,
         string contentMarkdown, string? sourceAuthorOrReference, IFormFile? scanImage,
-        bool isPublished = true, CancellationToken ct = default)
+        bool isPublished = false, CancellationToken ct = default)
     {
         var actor = User.Identity?.Name ?? "Admin";
         if (id.HasValue && id.Value > 0)

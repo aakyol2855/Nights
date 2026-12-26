@@ -128,12 +128,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     NightsApp.notify(result.message || 'Kayıt başarısız.', true);
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span>✦ Notu Kaydet</span>';
+                    submitBtn.innerHTML = '<span>Notu Kaydet</span>';
                 }
             } catch {
                 NightsApp.notify('Sunucuyla iletişim kurulurken hata oluştu.', true);
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<span>✦ Notu Kaydet</span>';
+                submitBtn.innerHTML = '<span>Notu Kaydet</span>';
             }
         });
     }
@@ -381,7 +381,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     strong.textContent = c.authorName;
                     const timeSpan = document.createElement('span');
                     timeSpan.style.cssText = 'font-size:0.76rem; color:var(--text-muted);';
-                    timeSpan.textContent = `🕒 ${c.createdAtTr}`;
+                    timeSpan.textContent = `${c.createdAtTr}`;
                     head.appendChild(strong);
                     head.appendChild(timeSpan);
 

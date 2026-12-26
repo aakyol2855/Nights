@@ -1,0 +1,26 @@
+@model Nights.Controllers.ProfileController.TwoFactorSetup
+@{
+    ViewData["Title"] = T("İki adımlı doğrulamayı kur", "Set up two-step verification");
+}
+<div class="page-narrow">
+    <h1>@ViewData["Title"]</h1>
+    <p class="page-lead" style="margin-bottom: 1.5rem;">@T("Google Authenticator, Microsoft Authenticator, Aegis veya benzeri bir uygulama gerekir.", "You need an app such as Google Authenticator, Microsoft Authenticator or Aegis.")</p>
+    @if (TempData["ErrorMessage"] is string error)
+    {
+        <p class="notice is-error" role="alert" style="margin-bottom: 1rem;">@error</p>
+    }
+    <div class="panel">
+        <h2>@T("Anahtarı uygulamana ekle", "Add the key to your app")</h2>
+        <p>@T("Uygulamada “kurulum anahtarı gir” seçeneğini aç ve bu anahtarı yaz. Tür: zamana bağlı.", "In the app choose “enter a setup key” and type this key. Type: time based.")</p>
+        <p style="margin: 0.9rem 0;"><code style="font-size: 1.15rem; word-break: break-word; color: var(--text-white);">@Model.Key</code></p>
+        <p><a href="@Model.OtpAuthUrl">@T("Bu cihazdaki uygulamada aç", "Open in the app on this device")</a></p>
+    </div>
+    <form method="post" action="/Hesabim/IkiAdimli" class="panel stack-form" style="margin-top: 1rem;">
+        @Html.AntiForgeryToken()
+        <div>
+            <label for="code" class="form-label">@T("Uygulamanın gösterdiği 6 haneli kod", "The 6-digit code shown in the app")</label>
+            <input id="code" name="code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required />
+        </div>
+        <button type="submit" class="btn-divan-primary">@T("Doğrula ve aç", "Verify and turn on")</button>
+    </form>
+</div>

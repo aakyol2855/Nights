@@ -6,6 +6,7 @@ using Nights.Services.Interfaces;
 namespace Nights.Controllers;
 
 [AllowAnonymous]
+[RequireModule(Permissions.Sohbetler.Show)]
 public class ArticlesController : Controller
 {
     private readonly IArticleNoteService _articleService;
@@ -43,7 +44,8 @@ public class ArticlesController : Controller
     [HttpGet("/yazilar/{slug}")]
     public async Task<IActionResult> Detail(string slug, CancellationToken ct = default)
     {
-        var article = await _articleService.GetPublishedBySlugAsync(slug, ct);
+        var article = await _articleService.GetPublishedBySlugAsync(
+            slug, includeDrafts: Permissions.HasPermission(User, Permissions.Sohbetler.Moderate), ct);
         if (article == null) return NotFound();
 
         ViewBag.RenderedHtml = _articleService.RenderSafeMarkdownHtml(article.ContentMarkdown);
@@ -54,13 +56,7 @@ public class ArticlesController : Controller
         ViewBag.NoteComments = await _noteService.GetApprovedCommentsForArticleAsync(article.Id, ct);
 
         // Aynı kategoriden veya en güncel 3 diğer herkese açık yazı (iç linkleme)
-        var allPublished = await _articleService.GetPublishedArticlesAsync(ct: ct);
-        ViewBag.RelatedArticles = allPublished
-            .Where(a => a.Id != article.Id)
-            .OrderByDescending(a => string.Equals(a.Category, article.Category, StringComparison.OrdinalIgnoreCase))
-            .ThenByDescending(a => a.CreatedAtUtc)
-            .Take(3)
-            .ToList();
+        ViewBag.RelatedArticles = await _articleService.GetRelatedAsync(article, 3, ct);
 
         var rawSummary = !string.IsNullOrWhiteSpace(article.Summary) ? article.Summary : article.ContentMarkdown;
         var cleanDesc = string.Join(" ", (rawSummary ?? string.Empty)
@@ -95,8 +91,8 @@ public class ArticlesController : Controller
         if (!canManage && !await _articleService.IsPublishedScanImageAccessibleAsync(f, ct))
             return NotFound();
 
-        var image = _imageService.GetImageStream(f, isPending: false);
+        var image = _imageService.GetImageFile(f, isPending: false);
         if (image == null) return NotFound();
-        return File(image.Value.fileBytes, image.Value.contentType);
+        return PhysicalFile(image.Value.fullPath, image.Value.contentType);
     }
 }

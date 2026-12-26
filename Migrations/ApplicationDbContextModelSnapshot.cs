@@ -17,7 +17,7 @@ namespace Nights.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -361,6 +361,84 @@ namespace Nights.Migrations
                     b.ToTable("ArticleNotes");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.ContactMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsArchived", "CreatedAtUtc");
+
+                    b.ToTable("ContactMessages");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.DailyPageView", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Views")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Visitors")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Day", "Path")
+                        .IsUnique();
+
+                    b.ToTable("DailyPageViews");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.DailyPuzzle", b =>
                 {
                     b.Property<int>("Id")
@@ -537,6 +615,43 @@ namespace Nights.Migrations
                     b.HasIndex("LanguageId", "Category");
 
                     b.ToTable("Flashcards");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.GameProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GameSlug")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "GameSlug")
+                        .IsUnique();
+
+                    b.ToTable("GameProgresses");
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.GameRoomStat", b =>
@@ -1313,6 +1428,15 @@ namespace Nights.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AnnouncementEndsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AnnouncementText")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AnnouncementUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("BackgroundBlur")
                         .HasColumnType("int");
 
@@ -1323,9 +1447,15 @@ namespace Nights.Migrations
                     b.Property<int>("BackgroundOpacity")
                         .HasColumnType("int");
 
+                    b.Property<bool>("CommentsEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ContactEmail")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("ContactFormEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<string>("CustomLogoUrl")
                         .HasColumnType("nvarchar(max)");
@@ -1358,6 +1488,15 @@ namespace Nights.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("MaintenanceMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("MaintenanceMode")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("MemorySubmissionsEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<string>("QuoteAuthor")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1365,6 +1504,9 @@ namespace Nights.Migrations
                     b.Property<string>("QuoteText")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("RegistrationEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");

@@ -19,5 +19,9 @@ Storage/uploads/approved/*
 appsettings.Development.json
 appsettings.json
 
-# Oturum anahtarları: her kurulum kendi anahtarını üretir
-App_Data/DataProtection-Keys/
+# Oturum çerezlerini imzalayan anahtarlar: asla depoya girmemeli
+App_Data/
+
+Storage/uploads/avatars/
+Storage/uploads/trash/
+Storage/temp-images/

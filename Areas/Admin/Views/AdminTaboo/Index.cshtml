@@ -6,19 +6,19 @@
 <div class="admin-card" style="margin-bottom:1.25rem;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
         <div>
-            <h2 style="margin:0; font-size:1.3rem;">🎴 Tabu Kart Yönetimi</h2>
+            <h2 style="margin:0; font-size:1.3rem;">@Icon("cards") Tabu Kart Yönetimi</h2>
             <p style="margin:0.2rem 0 0; color:#94a3b8; font-size:0.86rem;">Toplam @Model.Count kart kayıtlı. Yeni Türkçe Tabu kartları ekleyebilir veya mevcut kartları silebilirsiniz.</p>
         </div>
-        <a href="/Oyunhane/Play/tabu" target="_blank" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem; font-size:0.84rem;">🎮 Tabu Oyununu Aç ↗</a>
+        <a href="/Oyunhane/Play/tabu" target="_blank" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem; font-size:0.84rem;">@Icon("game") Tabu Oyununu Aç ↗</a>
     </div>
 
     @if (TempData["SuccessMessage"] is string ok)
     {
-        <div style="padding:0.75rem 1rem; border-radius:8px; background:rgba(16,185,129,0.16); color:#6ee7b7; margin-bottom:1rem;">✅ @ok</div>
+        <div style="padding:0.75rem 1rem; border-radius:8px; background:rgba(16,185,129,0.16); color:#6ee7b7; margin-bottom:1rem;">@Icon("check") @ok</div>
     }
     @if (TempData["ErrorMessage"] is string err)
     {
-        <div style="padding:0.75rem 1rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5; margin-bottom:1rem;">⚠️ @err</div>
+        <div style="padding:0.75rem 1rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5; margin-bottom:1rem;">@Icon("warning") @err</div>
     }
 
     <form asp-area="Admin" asp-controller="AdminTaboo" asp-action="Create" method="post" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0.65rem;">

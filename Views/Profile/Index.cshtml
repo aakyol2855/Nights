@@ -1,292 +1,561 @@
 @model Nights.Services.Interfaces.ProfileDashboardViewModel
+@using System.Globalization
+@using Microsoft.AspNetCore.Html
+@using Nights.Security
+@using Nights.Services.Games
 @using Nights.Services.Implementations
+@using Nights.Services.Interfaces
+@functions {
+    private static bool En => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en";
+    private static string T(string tr, string en) => En ? en : tr;
+
+    private static readonly Dictionary<string, string> Icons = new()
+    {
+        ["trophy"] = "<path d='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8'/>",
+        ["check"] = "<circle cx='12' cy='12' r='9'/><path d='m8 12 3 3 5-6'/>",
+        ["grid"] = "<rect x='4' y='4' width='16' height='16' rx='1'/><path d='M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16'/>",
+        ["swords"] = "<path d='m5 4 11 11M19 4 8 15M4 15l5 5M20 15l-5 5M7 17l-3 3M17 17l3 3'/>",
+        ["users"] = "<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5a6.5 6.5 0 0 1 3.5 5.5'/>",
+        ["medal"] = "<circle cx='12' cy='15' r='5'/><path d='M9 10.5 6 3h4l2 5 2-5h4l-3 7.5'/>",
+        ["image"] = "<rect x='3' y='5' width='18' height='14' rx='1.5'/><circle cx='8.5' cy='10' r='1.5'/><path d='m4 18 5.5-5 3.5 3 3-2.5 4.5 4'/>",
+        ["comment"] = "<path d='M4 5h16v11H10l-4 4v-4H4z'/>",
+        ["cards"] = "<rect x='3' y='7' width='12' height='14' rx='1.5'/><path d='M8 4h11a2 2 0 0 1 2 2v11'/>",
+        ["tasks"] = "<path d='m4 6 1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6.5h9M11 12.5h9M11 18.5h9'/>",
+        ["lock"] = "<rect x='5' y='11' width='14' height='9' rx='1.5'/><path d='M8 11V8a4 4 0 0 1 8 0v3'/>",
+        ["mind"] = "<path d='M12 5a3 3 0 0 0-5.5 1A3.5 3.5 0 0 0 5 12a3.5 3.5 0 0 0 2.5 5.5A2.7 2.7 0 0 0 12 18zM12 5a3 3 0 0 1 5.5 1A3.5 3.5 0 0 1 19 12a3.5 3.5 0 0 1-2.5 5.5A2.7 2.7 0 0 1 12 18z'/>",
+        ["moon"] = "<path d='M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10z'/>",
+        ["flame"] = "<path d='M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500.5 1.500 1.500 2 2.500 2C10 9 10.500 5.500 12 3z'/>",
+        ["tower"] = "<path d='M8 21V9l4-6 4 6v12M5 21h14M8 13h8M8 9h8M11 21v-4h2v4'/>",
+        ["star"] = "<path d='m12 3 2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z'/>",
+        ["crown"] = "<path d='m4 8 4 4 4-7 4 7 4-4-1.500 10h-13zM5.500 21h13'/>",
+    };
+
+    private static IHtmlContent Icon(string name) => new HtmlString(
+        $"<svg class='pf-icon' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>{Icons[name]}</svg>");
+
+    private static string Num(int n) => n.ToString("N0");
+    private static string Clock(double s) => s > 0 ? $"{(int)s / 60}:{(int)s % 60:00}" : "–";
+    private static string PlayTime(int s) => s < 3600
+        ? $"{(int)Math.Round(s / 60.0)} {T("dk", "min")}"
+        : $"{s / 3600} {T("sa", "h")} {s % 3600 / 60} {T("dk", "min")}";
+    private static string Day(DateTime utc) => AuditLogService.ToTurkeyTime(utc).ToString("d MMMM yyyy");
+
+    private static string Ago(DateTime utc, DateOnly today)
+    {
+        var tr = AuditLogService.ToTurkeyTime(utc);
+        return (today.DayNumber - DateOnly.FromDateTime(tr).DayNumber) switch
+        {
+            <= 0 => T("Bugün", "Today") + tr.ToString(" HH:mm"),
+            1 => T("Dün", "Yesterday"),
+            < 7 and var d => T($"{d} gün önce", $"{d} days ago"),
+            _ => tr.Year == today.Year ? tr.ToString("d MMMM") : tr.ToString("d MMMM yyyy")
+        };
+    }
+}
 @{
     ViewData["Title"] = L["Profile_Title"];
-    var currentAvatar = Model.AvatarCatalog.FirstOrDefault(a => a.Key == Model.AvatarKey) ?? Model.AvatarCatalog.First();
-    var monthDate = new DateTime(Model.CalendarYear, Model.CalendarMonth, 1);
-    var prevMonth = monthDate.AddMonths(-1);
-    var nextMonth = monthDate.AddMonths(1);
-    var monthName = monthDate.ToString("MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture);
-    var firstDayOffset = ((int)monthDate.DayOfWeek + 6) % 7;
-    var todayTr = AuditLogService.ToTurkeyTime(DateTime.UtcNow).Date;
+    var avatar = Model.AvatarCatalog.FirstOrDefault(a => a.Key == Model.AvatarKey) ?? Model.AvatarCatalog.First();
+    var mm = Model.MinareMystica;
+    var canTasniflow = Permissions.HasPermission(User, Permissions.Tasniflow.Access);
 
-    var totalSudokuSolved = Model.SudokuEasyCount + Model.SudokuMediumCount + Model.SudokuHardCount + Model.SudokuImpossibleCount;
-    var unlockedKeys = Model.Achievements.Select(a => a.BadgeKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-    var allBadges = new (string Key, string Icon, string Title, string Desc)[]
+    var badges = new (string Icon, string Title, string Desc, DateTime? At, bool Earned)[]
     {
-        ("kusursuz-zihin", "🧠", "Kusursuz Zihin", "Hiç hata yapmadan bir Sudoku tamamla."),
-        ("duello-ustasi", "⚔", "Düello Ustası", "Sudoku 1v1 canlı yarışında zafer kazan."),
-        ("gece-avcisi", "🦇", "Gece Avcısı", "Vampir Köylü oyununda kazanan tarafta yer al."),
-        ("kelime-buyucusu", "🎴", "Kelime Büyücüsü", "Tabu oyununda takımınla zafere ulaş."),
-        ("yedi-gunluk-seri", "🔥", "7 Günlük Seri", "7 gün üst üste Günlük Sudoku çöz."),
-        ("mimar-ustasi", "🕌", "Kule Mimarı", "Kule-i Mimar'da kule inşa ederek skor kaydet.")
+        Badge("flawless_mind", "mind", T("Kusursuz Zihin", "Flawless Mind"), T("Hiç hata yapmadan bir Sudoku tamamla.", "Finish a Sudoku without a mistake."), Model.HasFlawlessSudoku),
+        Badge("duel_master", "swords", T("Düello Ustası", "Duel Master"), T("Sudoku Arena'da bir maç kazan.", "Win a match in Sudoku Arena.")),
+        Badge("night_hunter", "moon", T("Gece Avcısı", "Night Hunter"), T("Vampir Köylü'de kazanan tarafta yer al.", "Be on the winning side in Vampire Village.")),
+        Badge("word_wizard", "users", T("Kelime Büyücüsü", "Word Wizard"), T("Tabu'da takımınla kazan.", "Win a Taboo match with your team.")),
+        Badge("streak_7", "flame", T("7 Günlük Seri", "7 Day Streak"), T("7 gün üst üste Günlük Sudoku çöz.", "Solve the Daily Sudoku 7 days in a row.")),
+        Badge("mimar-ustasi", "tower", T("Kule Mimarı", "Tower Architect"), T("Minare-Mystica'da skor kaydet.", "Set a score in Minare-Mystica."), Model.HasTowerScore),
     };
-    var kuleUnlocked = Model.KuleMimarBestScore > 0;
+    (string, string, string, DateTime?, bool) Badge(string key, string icon, string title, string desc, bool also = false) =>
+        Model.Badges.TryGetValue(key, out var at) ? (icon, title, desc, at, true) : (icon, title, desc, null, also);
+
+    var badgesEarned = badges.Count(b => b.Earned) + mm.EarnedCount + Model.SeasonBadges.Count;
+    var badgesTotal = badges.Length + mm.Achievements.Count + Model.SeasonBadges.Count;
+
+    // Etkinlik haritası: pazartesiden başlayan haftalar, sonuncusu bu hafta
+    var thisMonday = Model.TodayTr.AddDays(-(((int)Model.TodayTr.DayOfWeek + 6) % 7));
+    var firstMonday = thisMonday.AddDays(-7 * (ProfileService.ActivityWeeks - 1));
+    var activeDays = Model.ActivityByDay.Count(d => d.Key >= firstMonday);
+
+    var month = new DateTime(Model.CalendarYear, Model.CalendarMonth, 1);
+    var prev = month.AddMonths(-1);
+    var next = month.AddMonths(1);
+    var monthSolved = Model.MonthlyCalendar.Count(d => d.Status == "Completed");
+    var weekdays = En ? new[] { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" } : new[] { "Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz" };
+
+    (string Label, string Value)[] mmStats =
+    [
+        (T("Maç", "Matches"), Num(mm.Matches)),
+        (T("Galibiyet", "Wins"), Num(mm.Wins)),
+        (T("Çevrimiçi galibiyet", "Online wins"), Num(mm.OnlineWins)),
+        (T("Oyun süresi", "Time played"), PlayTime(mm.Seconds)),
+        (T("Dizilen blok", "Bricks placed"), Num(mm.Bricks)),
+        (T("Çözülen ada", "Islands solved"), $"{mm.SolvedPuzzles} / {MinareMysticaStats.PuzzleCount}"),
+        (T("Sonsuz kule", "Endless tower"), mm.BestEndless > 0 ? $"{mm.BestEndless:0.0} m" : "–"),
+        (T("Kristal terazisi", "Crystal scales"), mm.BestScales > 0 ? $"{mm.BestScales} {T("kristal", "crystals")}" : "–"),
+        (T("Hayatta kalma", "Survival"), mm.BestSurvival > 0 ? $"{mm.BestSurvival} {T("blok", "bricks")}" : "–"),
+        (T("Yarış, kolay", "Race, easy"), Clock(mm.BestRace[0])),
+        (T("Yarış, orta", "Race, normal"), Clock(mm.BestRace[1])),
+        (T("Yarış, zor", "Race, hard"), Clock(mm.BestRace[2])),
+    ];
+
+    int Best(string slug) => Model.Records.Where(r => r.GameSlug == slug).Select(r => r.Score).DefaultIfEmpty().Max();
+    string Score(int s) => s > 0 ? Num(s) : "–";
+    string Of(WinLossDto w) => w.Played > 0 ? $"{w.Wins} / {w.Played}" : "–";
+    var games = new (string Title, string Url, string? Image, (string Label, string Value)[] Stats)[]
+    {
+        ("Sudoku", "/Oyunhane/Play/sudoku", null,
+        [
+            (T("En iyi skor", "Best score"), Score(Best("sudoku"))),
+            (T("Günlük çözülen", "Dailies solved"), Num(Model.DailySolved)),
+            (T("Günlükte en hızlı", "Fastest daily"), Clock(Model.DailyBestSeconds ?? 0)),
+            (T("Arena galibiyeti", "Arena wins"), Of(Model.SudokuDuel)),
+        ]),
+        ("Mübareze", "/Oyunhane/Play/mubareze", "mubareze",
+        [
+            (T("En iyi skor", "Best score"), Score(Best("mubareze"))),
+            (T("Oyunculara karşı", "Against players"), Of(Model.MubarezePvp)),
+            (T("Günlük bulmaca", "Daily puzzle"), Model.DailyPuzzleBestMs is { } ms ? $"{ms / 1000.0:0.0} {T("sn", "s")}" : "–"),
+        ]),
+        (T("Tabu", "Taboo"), "/Oyunhane/Play/tabu", "tabu", [(T("Galibiyet", "Wins"), Of(Model.Taboo))]),
+        (T("Vampir Köylü", "Vampire Village"), "/Oyunhane/Play/vampir-koylu", "vampir-koylu", [(T("Galibiyet", "Wins"), Of(Model.Vampire))]),
+    };
 }
 
-<div class="divan-profile-shell">
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+<noscript><style>.pf-panel-tab { display: grid !important; }</style></noscript>
+
+<div class="pf">
+    <header class="pf-hero">
+        <div class="pf-hero-band" aria-hidden="true"></div>
+        <div class="pf-hero-main">
+            <img class="pf-avatar" src="@avatar.SmallImagePath" alt="@avatar.Label" width="120" height="120" decoding="async" />
+            <div class="pf-identity">
+                <h1>@Model.UserName</h1>
+                <p class="pf-role">
+                    @avatar.Label@(Model.Standing != null ? $", {Model.Standing.TierTitle}" : "")@if (Model.FirstSeenUtc is { } first)
+                    {<text>. @T("İlk etkinliğin", "First active on") @Day(first)</text>}
+                </p>
+                @if (!string.IsNullOrWhiteSpace(Model.Bio))
+                {
+                    <p class="pf-bio">@Model.Bio</p>
+                }
+                else
+                {
+                    <p class="pf-bio is-empty"><a href="#ayarlar">@T("Kendinden kısaca bahset", "Write a few words about yourself")</a></p>
+                }
+            </div>
+            <a href="#ayarlar" class="btn-ottoman-outline pf-edit">@T("Profili düzenle", "Edit profile")</a>
+        </div>
+        <dl class="pf-summary">
+            <div>
+                <dt>@T("Genel sıralama", "Overall rank")</dt>
+                <dd>@(Model.Standing != null ? T($"{Model.Standing.Rank}.", $"#{Model.Standing.Rank}") : "–")</dd>
+                <dd class="pf-note">@(Model.Standing != null ? $"{Num(Model.Standing.TotalTierPoints)} {T("puan", "points")}" : T("İlk 10'a girince görünür", "Shown once you reach the top 10"))</dd>
+            </div>
+            <div>
+                <dt>@T("Oyunlar", "Games played")</dt>
+                <dd>@Num(Model.MatchesPlayed)</dd>
+                <dd class="pf-note">@Num(Model.MatchesWon) @T("kazanılan", "won")</dd>
+            </div>
+            <div>
+                <dt>@T("Günlük Sudoku serisi", "Daily Sudoku streak")</dt>
+                <dd>@Model.DailyStreak @T("gün", Model.DailyStreak == 1 ? "day" : "days")</dd>
+                <dd class="pf-note">@T("En uzunu", "Longest") @Model.DailyBestStreak</dd>
+            </div>
+            <div>
+                <dt>@T("Rozet ve başarım", "Badges earned")</dt>
+                <dd>@badgesEarned</dd>
+                <dd class="pf-note">@T($"Toplam {badgesTotal}", $"Out of {badgesTotal}")</dd>
+            </div>
+        </dl>
+    </header>
+
+    <nav class="pf-tabs" aria-label="@T("Profil bölümleri", "Profile sections")">
+        <a href="#genel" class="is-active" aria-current="true">@T("Genel bakış", "Overview")</a>
+        <a href="#oyunlar">@T("Oyunlar", "Games")</a>
+        <a href="#rozetler">@T("Rozetler", "Badges")</a>
+        <a href="#ayarlar">@T("Ayarlar", "Settings")</a>
+    </nav>
+
     @if (TempData["SuccessMessage"] is string okMsg)
     {
-        <div class="divan-profile-alert is-success">✅ @okMsg</div>
+        <p class="pf-alert is-ok" role="status">@okMsg</p>
     }
     @if (TempData["ErrorMessage"] is string errMsg)
     {
-        <div class="divan-profile-alert is-error">⚠️ @errMsg</div>
+        <p class="pf-alert is-error" role="alert">@errMsg</p>
     }
 
-    <!-- 1. ÜST PROFİL BAŞLIK KARTI (BANNER) -->
-    <section class="divan-corner-box ottoman-frame divan-profile-banner">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span class="divan-corner c-bl"></span>
-        <span class="divan-corner c-br"></span>
-
-        <div class="divan-profile-banner-left">
-            <div class="divan-profile-hero-avatar" style="background:@currentAvatar.BgGradient;">
-                <img src="@currentAvatar.ImagePath" alt="@currentAvatar.Label" width="84" height="84" decoding="async" />
-            </div>
-            <div class="divan-profile-identity">
-                <div class="divan-profile-name-row">
-                    <h1>@Model.UserName</h1>
-                    <span class="badge-ottoman">@currentAvatar.Icon @currentAvatar.Label</span>
+    <!-- GENEL BAKIŞ -->
+    <section id="genel" class="pf-panel-tab pf-overview is-active" aria-label="@T("Genel bakış", "Overview")">
+        <div class="pf-col">
+            <div class="pf-card">
+                <div class="pf-card-head">
+                    <h2>@T("Etkinlik", "Activity")</h2>
+                    <span>@T($"Son 6 ayda {activeDays} gün", $"{activeDays} days in the last 6 months")</span>
                 </div>
-                <div class="divan-profile-email">@Model.Email</div>
-                <p class="divan-profile-bio">
-                    @(string.IsNullOrWhiteSpace(Model.Bio)
-                        ? "DİVAN Oyunhane oyuncusu — strateji, mantık ve mimari meydan okumalar."
-                        : Model.Bio)
-                </p>
-                <div class="divan-profile-meta-pills">
-                    <span class="profile-meta-pill">🏆 Toplam Skor: <strong>@Model.TotalGameScore</strong></span>
-                    <span class="profile-meta-pill">🏅 Rozetler: <strong>@(Model.Achievements.Count + (kuleUnlocked && !unlockedKeys.Contains("mimar-ustasi") ? 1 : 0)) / @allBadges.Length</strong></span>
-                    <span class="profile-meta-pill">🔥 Günlük Seri: <strong>@Model.DailySudokuStreak gün</strong></span>
-                </div>
-            </div>
-        </div>
-
-        <div class="divan-profile-banner-actions">
-            <button type="button" id="openEditProfileModalBtn" class="btn-divan-primary">
-                <span>✎ Profili Düzenle</span>
-            </button>
-            <button type="button" id="openChangePassModalBtn" class="btn-ottoman-outline">
-                <span>🔐 @L["Profile_ChangePassword"]</span>
-            </button>
-        </div>
-    </section>
-
-    <!-- 2. İSTATİSTİK ŞERİDİ (4'LÜ KOMPAKT KPI KARTLARI) -->
-    <section class="divan-profile-kpi-grid">
-        <div class="divan-corner-box divan-kpi-card">
-            <div class="divan-kpi-icon">🔢</div>
-            <div class="divan-kpi-label">Sudoku</div>
-            <div class="divan-kpi-value">@totalSudokuSolved <span class="divan-kpi-unit">çözüm</span></div>
-            <div class="divan-kpi-sub">Hatasız: <strong>@Model.SudokuFlawlessCount</strong> • Hata: @Model.SudokuTotalMistakes • 1v1: @Model.SudokuDuelWins G/@Model.SudokuDuelLosses M</div>
-        </div>
-
-        <div class="divan-corner-box divan-kpi-card">
-            <div class="divan-kpi-icon">⚔</div>
-            <div class="divan-kpi-label">Mübareze</div>
-            <div class="divan-kpi-value">@Model.MubarezeWins <span class="divan-kpi-unit">zafer</span></div>
-            <div class="divan-kpi-sub">
-                Günlük Bulmaca: <strong>@(Model.DailyPuzzleBestMs.HasValue ? $"{(Model.DailyPuzzleBestMs.Value / 1000.0):0.0} sn" : "Henüz yok")</strong>
-            </div>
-        </div>
-
-        <div class="divan-corner-box divan-kpi-card">
-            <div class="divan-kpi-icon">🎭</div>
-            <div class="divan-kpi-label">Tabu &amp; Vampir Köylü</div>
-            <div class="divan-kpi-value">@(Model.TabooWins + Model.VampireWins) <span class="divan-kpi-unit">galibiyet</span></div>
-            <div class="divan-kpi-sub">🎴 Tabu: @Model.TabooWins/@Model.TabooPlayed • 🧛 Vampir: @Model.VampireWins/@Model.VampirePlayed</div>
-        </div>
-
-        <div class="divan-corner-box divan-kpi-card">
-            <div class="divan-kpi-icon">🕌</div>
-            <div class="divan-kpi-label">Kule-i Mimar</div>
-            <div class="divan-kpi-value">@Model.KuleMimarBestScore <span class="divan-kpi-unit">puan</span></div>
-            <div class="divan-kpi-sub">
-                @(Model.KuleMimarPlayed > 0 ? $"{Model.KuleMimarPlayed} kule inşası" : "İlk kuleni hemen inşa et!")
-                • <a href="/Oyunhane/Play/kule-mimar" style="color:var(--gold-bright);">Oyna →</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. BAŞARIM KOLEKSİYONU & KOMPAKT GÜNLÜK SUDOKU TAKVİMİ (YAN YANA 2 SÜTUN) -->
-    <section class="divan-profile-lower-grid">
-        <!-- Sol Sütun: Başarım Koleksiyonu -->
-        <div class="divan-corner-box ottoman-frame divan-profile-panel">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-
-            <div class="divan-panel-head">
-                <h2>🏅 @L["Profile_Achievements"]</h2>
-                <span class="badge-ottoman">@(Model.Achievements.Count + (kuleUnlocked && !unlockedKeys.Contains("mimar-ustasi") ? 1 : 0)) / @allBadges.Length</span>
-            </div>
-
-            <div class="divan-achievements-grid">
-                @foreach (var b in allBadges)
-                {
-                    var isUnlocked = unlockedKeys.Contains(b.Key) || (b.Key == "mimar-ustasi" && kuleUnlocked);
-                    <div class="divan-ach-card @(isUnlocked ? "is-unlocked" : "is-locked")">
-                        <div class="divan-ach-icon" aria-hidden="true">@(isUnlocked ? b.Icon : "🔒")</div>
-                        <div class="divan-ach-body">
-                            <div class="divan-ach-title">@b.Title</div>
-                            <div class="divan-ach-desc">@b.Desc</div>
-                        </div>
+                <div class="pf-heat-clip">
+                    <div class="pf-heat">
+                        @for (var w = 0; w < ProfileService.ActivityWeeks; w++)
+                        {
+                            var monday = firstMonday.AddDays(7 * w);
+                            <span class="pf-heat-month">@(monday.Day <= 7 ? monday.ToString("MMM") : "")</span>
+                            @for (var i = 0; i < 7; i++)
+                            {
+                                var d = monday.AddDays(i);
+                                var n = Model.ActivityByDay.GetValueOrDefault(d);
+                                var level = n switch { 0 => 0, 1 => 1, <= 3 => 2, <= 6 => 3, _ => 4 };
+                                if (d > Model.TodayTr)
+                                {
+                                    <i class="is-future"></i>
+                                }
+                                else
+                                {
+                                    <i class="l@(level)" title="@d.ToString("d MMMM"): @(n == 0 ? T("etkinlik yok", "no activity") : $"{n} {T("etkinlik", "activities")}")"></i>
+                                }
+                            }
+                        }
                     </div>
+                </div>
+                <p class="pf-heat-legend" aria-hidden="true">@T("Az", "Less") <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> @T("Çok", "More")</p>
+            </div>
+
+            <div class="pf-card">
+                <div class="pf-card-head"><h2>@T("Son etkinlikler", "Recent activity")</h2></div>
+                @if (Model.RecentActivity.Count > 0)
+                {
+                    <ol class="pf-log">
+                        @foreach (var a in Model.RecentActivity)
+                        {
+                            <li>
+                                @Icon(a.Icon)
+                                <a href="@a.Url">@a.Text</a>
+                                <time datetime="@a.AtUtc.ToString("s")Z">@Ago(a.AtUtc, Model.TodayTr)</time>
+                            </li>
+                        }
+                    </ol>
+                }
+                else
+                {
+                    <p class="pf-empty">@T("Henüz bir etkinliğin yok. Bugünün Sudokusu iyi bir başlangıç olur.", "Nothing here yet. Today's Sudoku is a good place to start.")</p>
+                    <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline">@T("Günlük Sudoku'yu aç", "Open the Daily Sudoku")</a>
                 }
             </div>
         </div>
 
-        <!-- Sağ Sütun: Kompakt Günlük Sudoku Mini Takvimi -->
-        <aside class="divan-corner-box ottoman-frame divan-profile-panel divan-mini-cal-panel">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-
-            <div class="divan-mini-cal-header">
-                <div>
-                    <h2>📅 @L["Profile_CalendarTitle"]</h2>
-                    <div class="divan-mini-cal-month">@monthName</div>
+        <div class="pf-col">
+            <div class="pf-card" id="takvim">
+                <div class="pf-card-head">
+                    <h2>@L["Profile_CalendarTitle"]</h2>
+                    <div class="pf-cal-nav">
+                        <a asp-controller="Profile" asp-action="Index" asp-route-year="@prev.Year" asp-route-month="@prev.Month" asp-fragment="takvim" aria-label="@T("Önceki ay", "Previous month")">‹</a>
+                        <a asp-controller="Profile" asp-action="Index" asp-route-year="@next.Year" asp-route-month="@next.Month" asp-fragment="takvim" aria-label="@T("Sonraki ay", "Next month")">›</a>
+                    </div>
                 </div>
-                <div class="divan-mini-cal-nav">
-                    <a asp-controller="Profile" asp-action="Index" asp-route-year="@prevMonth.Year" asp-route-month="@prevMonth.Month" class="btn-ottoman-outline" title="Önceki Ay">‹</a>
-                    <a asp-controller="Profile" asp-action="Index" asp-route-year="@nextMonth.Year" asp-route-month="@nextMonth.Month" class="btn-ottoman-outline" title="Sonraki Ay">›</a>
-                </div>
-            </div>
-
-            <div class="divan-mini-cal-weekdays">
-                <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
-            </div>
-
-            <div class="divan-mini-cal-grid">
-                @for (var empty = 0; empty < firstDayOffset; empty++)
-                {
-                    <div class="divan-mini-cal-cell is-empty"></div>
-                }
-                @foreach (var day in Model.MonthlyCalendar)
-                {
-                    var isToday = day.Date.Date == todayTr;
-                    var stateClass = day.Status switch
+                <p class="pf-cal-month"><strong>@month.ToString("MMMM yyyy")</strong> @T($"{monthSolved} gün çözüldü", $"{monthSolved} solved")</p>
+                <div class="pf-cal">
+                    @foreach (var name in weekdays)
                     {
-                        "Completed" => "is-completed",
-                        "Failed" => "is-failed",
-                        _ => ""
-                    };
-                    <div class="divan-mini-cal-cell @stateClass @(isToday ? "is-today" : "")"
-                         title="@day.Date.ToString("dd.MM.yyyy") @(string.IsNullOrEmpty(day.Difficulty) ? "" : $"({day.Difficulty})")">
-                        <span class="cal-day-num">@day.Day</span>
-                        <span class="cal-day-dot"></span>
-                    </div>
+                        <span class="pf-cal-weekday">@name</span>
+                    }
+                    @for (var i = 0; i < ((int)month.DayOfWeek + 6) % 7; i++)
+                    {
+                        <span></span>
+                    }
+                    @foreach (var d in Model.MonthlyCalendar)
+                    {
+                        var state = d.Status switch { "Completed" => "is-done", "Failed" => "is-failed", _ => "" };
+                        var info = d.Status switch
+                        {
+                            "Completed" => T("çözüldü", "solved") + (d.ElapsedSeconds is > 0 ? $", {Clock(d.ElapsedSeconds.Value)}" : ""),
+                            "Failed" => T("çözülemedi", "not solved"),
+                            _ => T("oynanmadı", "not played")
+                        };
+                        <span class="pf-cal-day @state @(DateOnly.FromDateTime(d.Date) == Model.TodayTr ? "is-today" : "")" title="@d.Date.ToString("d MMMM"): @info">@d.Day</span>
+                    }
+                </div>
+                <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline pf-wide">@T("Bugünün Sudokusunu oyna", "Play today's Sudoku")</a>
+            </div>
+
+            <div class="pf-card">
+                <div class="pf-card-head"><h2>@T("Sitedeki diğer izlerin", "Around the site")</h2></div>
+                <ul class="pf-links">
+                    <li>
+                        <a href="/Flashcards">
+                            @Icon("cards")
+                            <span>
+                                <strong>@T("Dil kartları", "Flashcards")</strong>
+                                <small>@(Model.CardsStudied == 0
+                                    ? T("Henüz kart çalışmadın", "No cards studied yet")
+                                    : T($"{Model.CardsMastered} öğrenildi, {Model.CardsDue} tekrar bekliyor", $"{Model.CardsMastered} learned, {Model.CardsDue} due for review"))</small>
+                            </span>
+                        </a>
+                    </li>
+                    @if (canTasniflow)
+                    {
+                        <li>
+                            <a href="/Tasniflow">
+                                @Icon("tasks")
+                                <span>
+                                    <strong>Tasniflow</strong>
+                                    <small>@(Model.TasksOpen + Model.TasksDone == 0
+                                        ? T("Henüz görevin yok", "No tasks yet")
+                                        : T($"{Model.TasksOpen} açık görev, {Model.TasksDone} tamamlanan", $"{Model.TasksOpen} open, {Model.TasksDone} completed"))</small>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                    <li>
+                        <a href="/Memories">
+                            @Icon("image")
+                            <span>
+                                <strong>@T("Hatıralar", "Memories")</strong>
+                                <small>@(Model.MemoriesShared + Model.CommentsWritten == 0
+                                    ? T("Henüz paylaşımın yok", "Nothing shared yet")
+                                    : T($"{Model.MemoriesShared} paylaşım, site genelinde {Model.CommentsWritten} yorum", $"{Model.MemoriesShared} shared, {Model.CommentsWritten} comments across the site"))</small>
+                            </span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- OYUNLAR -->
+    <section id="oyunlar" class="pf-panel-tab" aria-label="@T("Oyunlar", "Games")">
+        <article id="minare-mystica" class="pf-card pf-feature">
+            <img src="~/images/games/thumbs/minare-mystica.webp" asp-append-version="true" alt="" width="480" height="820" loading="lazy" decoding="async" />
+            <div>
+                <div class="pf-card-head">
+                    <h2>Minare-Mystica</h2>
+                    <a href="/Oyunhane/Play/minare-mystica" class="btn-ottoman-outline">@(mm.Matches > 0 ? T("Oyna", "Play") : T("İlk maçını oyna", "Play your first match"))</a>
+                </div>
+                @if (mm.Matches > 0)
+                {
+                    <p class="pf-favourite">
+                        @if (En)
+                        {
+                            <text>You mostly play <strong>@mm.FavouriteMode</strong> with <strong>@mm.FavouriteWizard</strong>.</text>
+                        }
+                        else
+                        {
+                            <text>En çok <strong>@mm.FavouriteMode</strong> modunu, <strong>@mm.FavouriteWizard</strong> ile oynuyorsun.</text>
+                        }
+                    </p>
+                    <dl class="pf-stats">
+                        @foreach (var s in mmStats)
+                        {
+                            <div><dt>@s.Label</dt><dd>@s.Value</dd></div>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <p class="pf-empty">@T("Giriş yapmışken bitirdiğin maçların istatistikleri ve rekorları burada görünür.", "Statistics and records from matches you finish while signed in appear here.")</p>
                 }
             </div>
+        </article>
 
-            <div class="divan-mini-cal-legend">
-                <span><i class="legend-dot is-ok"></i> Çözüldü</span>
-                <span><i class="legend-dot is-fail"></i> Hata</span>
-                <span><i class="legend-dot is-today"></i> Bugün</span>
-            </div>
-
-            <a href="/Oyunhane/GunlukSudoku" class="btn-divan-primary" style="width:100%; justify-content:center; margin-top:0.85rem;">
-                <span>Bugünün Sudokusunu Oyna →</span>
-            </a>
-        </aside>
-    </section>
-</div>
-
-<!-- MODAL 1: PROFİLİ DÜZENLE (KARAKTER AVATARI & BİYOGRAFİ) -->
-<div id="editProfileModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editProfileModalTitle">
-    <div class="divan-corner-box ottoman-frame divan-profile-modal-card">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span class="divan-corner c-bl"></span>
-        <span class="divan-corner c-br"></span>
-
-        <div class="divan-modal-head">
-            <h3 id="editProfileModalTitle">✎ Profili Düzenle</h3>
-            <button type="button" class="btn-ottoman-outline divan-modal-close-btn" data-close-profile-modal="editProfileModal" aria-label="Kapat">✕</button>
+        <div class="pf-games">
+            @foreach (var g in games)
+            {
+                <article class="pf-card pf-game">
+                    @if (g.Image != null)
+                    {
+                        <img src="~/images/games/thumbs/@(g.Image).webp" asp-append-version="true" alt="" width="640" height="260" loading="lazy" decoding="async" />
+                    }
+                    else
+                    {
+                        <div class="pf-sudoku-art" aria-hidden="true"></div>
+                    }
+                    <h2><a href="@g.Url">@g.Title</a></h2>
+                    <dl>
+                        @foreach (var s in g.Stats)
+                        {
+                            <div><dt>@s.Label</dt><dd>@s.Value</dd></div>
+                        }
+                    </dl>
+                </article>
+            }
         </div>
 
-        <form asp-controller="Profile" asp-action="UpdateProfile" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="avatarKey" id="avatarKeyInput" value="@Model.AvatarKey" />
+        <div class="pf-card">
+            <div class="pf-card-head"><h2>@T("Rekorların", "Your records")</h2></div>
+            @if (Model.Records.Count > 0)
+            {
+                <div class="pf-table-wrap">
+                    <table class="pf-table">
+                        <thead><tr><th>@T("Oyun", "Game")</th><th>@T("Mod veya zorluk", "Mode or difficulty")</th><th class="num">@T("Skor", "Score")</th><th class="num">@T("Süre", "Time")</th><th class="num">@T("Tarih", "Date")</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model.Records)
+                            {
+                                <tr><td>@r.GameTitle</td><td>@r.DifficultyLabel</td><td class="num"><strong>@Num(r.Score)</strong></td><td class="num">@Clock(r.DurationSeconds)</td><td class="num">@Day(r.AchievedAtUtc)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="pf-empty">@T("Giriş yapmışken kazandığın skorlar burada listelenir.", "Scores you set while signed in are listed here.")</p>
+                <a href="/Oyunhane" class="btn-ottoman-outline">@T("Oyunlara göz at", "Browse the games")</a>
+            }
+        </div>
+    </section>
 
-            <div class="divan-modal-avatar-preview-row">
-                <div id="profileAvatarPreview" class="divan-modal-avatar-circle" style="background:@currentAvatar.BgGradient;">
-                    <img class="avatar-preview-img" src="@currentAvatar.ImagePath" alt="@currentAvatar.Label" width="56" height="56" decoding="async" />
-                </div>
-                <div>
-                    <div style="font-size:0.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px;">Karakter Avatarı</div>
-                    <div id="selectedAvatarLabel" style="font-size:1.1rem; font-weight:700; color:var(--gold-bright);">@currentAvatar.Label</div>
-                </div>
+    <!-- ROZETLER -->
+    <section id="rozetler" class="pf-panel-tab" aria-label="@T("Rozetler", "Badges")">
+        @if (Model.SeasonBadges.Count > 0)
+        {
+            <div class="pf-card">
+                <div class="pf-card-head"><h2>@T("Şampiyonluklar", "Championships")</h2></div>
+                <ul class="pf-badges">
+                    @foreach (var s in Model.SeasonBadges)
+                    {
+                        <li class="is-earned is-champion">@Icon("crown")<div><strong>@s.BadgeTitle</strong><span>@s.SeasonKey, @Num(s.WinningScore) @T("puan", "points")</span></div></li>
+                    }
+                </ul>
             </div>
+        }
+        <div class="pf-card">
+            <div class="pf-card-head">
+                <h2>@T("Site rozetleri", "Site badges")</h2>
+                <span>@badges.Count(b => b.Earned) / @badges.Length</span>
+            </div>
+            <ul class="pf-badges">
+                @foreach (var b in badges.OrderByDescending(b => b.Earned))
+                {
+                    <li class="@(b.Earned ? "is-earned" : "")">
+                        @Icon(b.Earned ? b.Icon : "lock")
+                        <div>
+                            <strong>@b.Title</strong><span>@b.Desc</span>
+                            @if (b.At is { } at)
+                            {
+                                <time>@Day(at)</time>
+                            }
+                            else if (!b.Earned && b.Icon == "flame")
+                            {
+                                <progress max="7" value="@Math.Min(7, Model.DailyStreak)" aria-label="@T("İlerleme", "Progress")"></progress>
+                                <time>@Math.Min(7, Model.DailyStreak) / 7 @T("gün", "days")</time>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="pf-card">
+            <div class="pf-card-head">
+                <h2>@T("Minare-Mystica başarımları", "Minare-Mystica achievements")</h2>
+                <span>@mm.EarnedCount / @mm.Achievements.Count</span>
+            </div>
+            <ul class="pf-badges">
+                @foreach (var a in mm.Achievements.OrderByDescending(a => a.EarnedAtUtc != null))
+                {
+                    <li class="@(a.EarnedAtUtc != null ? "is-earned" : "")">
+                        @Icon(a.EarnedAtUtc != null ? "star" : "lock")
+                        <div>
+                            <strong>@a.Title</strong><span>@a.Description</span>
+                            @if (a.EarnedAtUtc is { } at)
+                            {
+                                <time>@Day(at)</time>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
 
-            <div class="avatar-picker-grid">
+    <!-- AYARLAR -->
+    <section id="ayarlar" class="pf-panel-tab pf-settings" aria-label="@T("Ayarlar", "Settings")">
+        <form class="pf-card" asp-controller="Profile" asp-action="UpdateProfile" method="post">
+            <div class="pf-card-head"><h2>@T("Görünüm", "Appearance")</h2></div>
+            <fieldset class="pf-avatars">
+                <legend>@T("Karakterin", "Your character")</legend>
                 @foreach (var av in Model.AvatarCatalog)
                 {
-                    var isSelected = av.Key == Model.AvatarKey;
-                    <button type="button"
-                            class="avatar-choice-btn @(isSelected ? "is-selected" : "")"
-                            data-avatar-key="@av.Key"
-                            data-avatar-label="@av.Label"
-                            data-avatar-icon="@av.Icon"
-                            data-avatar-bg="@av.BgGradient"
-                            data-avatar-image="@av.ImagePath">
-                        <span class="avatar-choice-badge" style="background:@av.BgGradient;"><img src="@av.ImagePath" alt="@av.Label" width="44" height="44" loading="lazy" decoding="async" /></span>
-                        <span class="avatar-choice-name">@av.Label</span>
-                    </button>
+                    <label>
+                        <input type="radio" name="avatarKey" value="@av.Key" checked="@(av.Key == avatar.Key)" />
+                        <img src="@av.SmallImagePath" alt="" width="72" height="72" loading="lazy" decoding="async" />
+                        <span>@av.Label</span>
+                    </label>
                 }
-            </div>
-
-            <div class="form-group" style="margin-bottom:1.15rem;">
-                <label for="bioInput" class="form-label">Kısa Biyografi</label>
-                <textarea id="bioInput" name="bio" rows="3" maxlength="280" class="form-control" placeholder="Kendinden kısaca bahset...">@Model.Bio</textarea>
-            </div>
-
-            <div class="divan-modal-actions">
-                <button type="button" class="btn-ottoman-outline" data-close-profile-modal="editProfileModal">İptal</button>
-                <button type="submit" class="btn-divan-primary">💾 @L["Profile_SaveBtn"]</button>
-            </div>
+            </fieldset>
+            <label for="bioInput" class="form-label">@T("Kısa biyografi", "Short bio")</label>
+            <textarea id="bioInput" name="bio" rows="3" maxlength="280" class="form-control">@Model.Bio</textarea>
+            <button type="submit" class="btn-divan-primary">@L["Profile_SaveBtn"]</button>
         </form>
-    </div>
-</div>
 
-<!-- MODAL 2: ŞİFRE DEĞİŞTİR -->
-<div id="changePassModal" class="divan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="changePassModalTitle">
-    <div class="divan-corner-box ottoman-frame divan-profile-modal-card" style="max-width:460px;">
-        <span class="divan-corner c-tl"></span>
-        <span class="divan-corner c-tr"></span>
-        <span class="divan-corner c-bl"></span>
-        <span class="divan-corner c-br"></span>
+        <form class="pf-card" asp-controller="Profile" asp-action="ChangePassword" method="post">
+            <div class="pf-card-head"><h2>@L["Profile_ChangePassword"]</h2></div>
+            <p class="pf-account">@T("Hesabın", "Your account"): <strong>@Model.Email</strong></p>
+            <input type="text" name="username" value="@Model.Email" autocomplete="username" hidden />
+            <label for="curPassInput" class="form-label">@T("Mevcut şifre", "Current password")</label>
+            <input id="curPassInput" type="password" name="currentPassword" class="form-control" required autocomplete="current-password" />
+            <label for="newPassInput" class="form-label">@T("Yeni şifre", "New password")</label>
+            <input id="newPassInput" type="password" name="newPassword" class="form-control" required autocomplete="new-password" aria-describedby="passHint" />
+            <small id="passHint">@T("En az 8 karakter, büyük ve küçük harf ile rakam", "At least 8 characters with upper and lower case letters and a number")</small>
+            <label for="confirmPassInput" class="form-label">@T("Yeni şifre, tekrar", "New password again")</label>
+            <input id="confirmPassInput" type="password" name="confirmPassword" class="form-control" required autocomplete="new-password" />
+            <button type="submit" class="btn-divan-primary">@T("Şifreyi güncelle", "Update password")</button>
+        </form>
 
-        <div class="divan-modal-head">
-            <h3 id="changePassModalTitle">🔐 @L["Profile_ChangePassword"]</h3>
-            <button type="button" class="btn-ottoman-outline divan-modal-close-btn" data-close-profile-modal="changePassModal" aria-label="Kapat">✕</button>
+        @if (ViewBag.TwoFactorEnabled == true || Nights.Controllers.ProfileController.TwoFactorSetupVisible)
+        {
+        <div class="pf-card">
+            <div class="pf-card-head"><h2>@T("İki adımlı doğrulama", "Two-step verification")</h2></div>
+            @if (ViewBag.TwoFactorEnabled == true)
+            {
+                <p>@T("Açık. Girişte şifrenden sonra telefonundaki uygulamanın ürettiği kod istenir.", "On. After your password, sign-in asks for the code from your phone's app.")
+                   @T($"Kalan kurtarma kodu: {ViewBag.RecoveryCodesLeft}.", $"Recovery codes left: {ViewBag.RecoveryCodesLeft}.")</p>
+                <form method="post" class="stack-form">
+                    @Html.AntiForgeryToken()
+                    <div>
+                        <label for="tfPass" class="form-label">@T("Şifren", "Your password")</label>
+                        <input id="tfPass" type="password" name="password" class="form-control" required autocomplete="current-password" />
+                    </div>
+                    <div class="hero-actions">
+                        <button type="submit" asp-action="NewRecoveryCodes" class="btn-ottoman-outline">@T("Yeni kurtarma kodları", "New recovery codes")</button>
+                        <button type="submit" asp-action="DisableTwoFactor" class="btn-danger-soft">@T("Kapat", "Turn off")</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <p>@T("Şifren ele geçirilse bile hesabına girilemesin: girişte telefonundaki bir uygulamanın ürettiği kod da istensin.", "Keep your account safe even if your password leaks: also ask for a code from an app on your phone.")</p>
+                <a asp-action="TwoFactor" class="btn-divan-primary">@T("Kur", "Set up")</a>
+            }
         </div>
+        }
 
-        <form asp-controller="Profile" asp-action="ChangePassword" method="post">
-            @Html.AntiForgeryToken()
-            <div class="form-group" style="margin-bottom:0.85rem;">
-                <label for="curPassInput" class="form-label">Mevcut Şifre</label>
-                <input id="curPassInput" type="password" name="currentPassword" class="form-control" required autocomplete="current-password" />
-            </div>
-            <div class="form-group" style="margin-bottom:0.85rem;">
-                <label for="newPassInput" class="form-label">Yeni Şifre</label>
-                <input id="newPassInput" type="password" name="newPassword" class="form-control" placeholder="En az 8 karakter, büyük/küçük harf ve rakam" required autocomplete="new-password" />
-            </div>
-            <div class="form-group" style="margin-bottom:1.25rem;">
-                <label for="confirmPassInput" class="form-label">Yeni Şifre (Tekrar)</label>
-                <input id="confirmPassInput" type="password" name="confirmPassword" class="form-control" required autocomplete="new-password" />
-            </div>
-            <div class="divan-modal-actions">
-                <button type="button" class="btn-ottoman-outline" data-close-profile-modal="changePassModal">İptal</button>
-                <button type="submit" class="btn-divan-primary">Şifreyi Güncelle</button>
-            </div>
+        <form class="pf-card" asp-controller="Profile" asp-action="SignOutOthers" method="post">
+            <div class="pf-card-head"><h2>@T("Oturumlar", "Sessions")</h2></div>
+            <p>@T("Bu cihaz dışındaki bütün oturumlarını kapatır.", "Signs you out everywhere except this device.")</p>
+            <button type="submit" class="btn-ottoman-outline">@T("Diğer oturumları kapat", "Sign out other sessions")</button>
         </form>
-    </div>
+
+        <form class="pf-card" asp-controller="Profile" asp-action="ExportData" method="post">
+            <div class="pf-card-head"><h2>@T("Verilerin", "Your data")</h2></div>
+            <p>@T("Notların, yorumların, hatıraların, görevlerin ve oyun kayıtların okunaklı bir PDF belgesinde.", "Your notes, comments, memories, tasks and game records in one readable PDF.")</p>
+            <button type="submit" class="btn-ottoman-outline">@T("PDF olarak indir", "Download as PDF")</button>
+        </form>
+
+        @if (ViewBag.CanDeleteAccount == true)
+        {
+            <form class="pf-card stack-form" asp-controller="Profile" asp-action="DeleteAccount" method="post">
+                <div class="pf-card-head"><h2>@T("Hesabı sil", "Delete account")</h2></div>
+                <p>@T("Hesabın ve sana ait veriler kalıcı olarak silinir. Geri alınamaz.", "Your account and your data are permanently deleted. This cannot be undone.")</p>
+                <div>
+                    <label for="delPass" class="form-label">@T("Şifren", "Your password")</label>
+                    <input id="delPass" type="password" name="password" class="form-control" required autocomplete="current-password" />
+                </div>
+                <label class="check-row"><input type="checkbox" name="understood" value="true" required /> <span>@T("Bunun geri alınamayacağını anladım", "I understand this cannot be undone")</span></label>
+                <button type="submit" class="btn-danger-soft" style="justify-self: start;">@T("Hesabımı kalıcı olarak sil", "Permanently delete my account")</button>
+            </form>
+        }
+    </section>
 </div>
 
 @section Scripts {

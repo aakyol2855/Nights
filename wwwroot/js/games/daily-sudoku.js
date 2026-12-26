@@ -137,7 +137,7 @@
 
         const emptyCount = board.filter((v) => v === 0).length;
         if (emptyCount > 0) {
-            showBanner(`<strong style="color:#fca5a5;">⚠️ Tahtada henüz doldurulmamış ${emptyCount} boş hücre bulunuyor.</strong>`, false);
+            showBanner(`<strong style="color:#fca5a5;">Tahtada henüz doldurulmamış ${emptyCount} boş hücre bulunuyor.</strong>`, false);
             return;
         }
 
@@ -159,7 +159,7 @@
 
             const data = await resp.json().catch(() => ({}));
             if (!resp.ok || !data.success) {
-                showBanner(`<strong style="color:#fca5a5;">❌ ${escapeHtml(data.message || 'Çözüm doğrulanamadı.')}</strong>`, false);
+                showBanner(`<strong style="color:#fca5a5;">${escapeHtml(data.message || 'Çözüm doğrulanamadı.')}</strong>`, false);
                 submitting = false;
                 if (submitBtn) submitBtn.disabled = false;
                 return;
@@ -175,13 +175,13 @@
 
             if (data.isCompleted) {
                 showBanner(
-                    `<strong style="color:#6ee7b7;">🏆 ${escapeHtml(data.message || 'Tebrikler! Bugünün Günlük Sudokusunu çözdün!')}</strong>` +
+                    `<strong style="color:#6ee7b7;">${escapeHtml(data.message || 'Tebrikler! Bugünün Günlük Sudokusunu çözdün!')}</strong>` +
                     `<div style="margin-top:0.35rem;font-size:0.88rem;">Puan: ${verifiedScore} • Süre: ${escapeHtml(timerEl ? timerEl.textContent : '')} • Hata: ${verifiedMistakes}</div>`,
                     true
                 );
             } else {
                 showBanner(
-                    `<strong style="color:#fca5a5;">❌ ${escapeHtml(data.message || 'Çözümde hatalı hücreler tespit edildi.')}</strong>`,
+                    `<strong style="color:#fca5a5;">${escapeHtml(data.message || 'Çözümde hatalı hücreler tespit edildi.')}</strong>`,
                     false
                 );
             }
@@ -206,7 +206,7 @@
             const mins = String(Math.floor((row.elapsedSeconds || 0) / 60)).padStart(2, '0');
             const secs = String((row.elapsedSeconds || 0) % 60).padStart(2, '0');
             const flawlessBadge = row.mistakeCount === 0
-                ? '<span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;">✦ 0 Hata</span>'
+                ? '<span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;">0 Hata</span>'
                 : '';
             const mistakeColor = row.mistakeCount === 0 ? '#34d399' : '#fbbf24';
             const avatarInner = row.avatarImagePath

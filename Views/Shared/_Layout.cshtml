@@ -93,6 +93,7 @@
     <!-- Sayfa Yüklenirken Tema Flaşını Önleyen Harici Betik (CSP Uyumlu) -->
     <script src="~/js/theme-init.js" asp-append-version="true"></script>
 
+    <partial name="_Fonts" />
     <!-- Divan Koyu / Aydınlık Çift Modlu Osmanlı Teması -->
     <link rel="stylesheet" href="~/css/divan-theme.css" asp-append-version="true" />
 
@@ -118,11 +119,11 @@
         }
         else
         {
-            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/brand/hero-bg.webp";
-            var lightImg = !string.IsNullOrWhiteSpace(settings.LightBackgroundImageUrl) ? settings.LightBackgroundImageUrl : darkImg;
+            var darkImg = !string.IsNullOrWhiteSpace(settings.DarkBackgroundImageUrl) ? settings.DarkBackgroundImageUrl : "/images/brand/panaroma-night.webp";
+            var lightImg = !string.IsNullOrWhiteSpace(settings.LightBackgroundImageUrl) ? settings.LightBackgroundImageUrl : "/images/brand/panaroma-day.webp";
             var blurPx = settings.BackgroundBlur + "px";
             var opacityVal = settings.BackgroundOpacity > 0 ? (settings.BackgroundOpacity / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0.75";
-            var darkBrightness = (0.20 + (settings.BackgroundOpacity / 100.0) * 0.70).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            var darkBrightness = (0.45 + (settings.BackgroundOpacity / 100.0) * 0.75).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             <text>
             :root, [data-theme="dark"] {
                 --site-bg-image: url('@darkImg') !important;
@@ -137,7 +138,7 @@
                 --hero-bg-image: url('@lightImg') !important;
                 --site-bg-display: block !important;
                 --hero-bg-display: block !important;
-                --bg-body-filter: blur(@blurPx) brightness(0.96) saturate(0.85) !important;
+                --bg-body-filter: blur(@blurPx) brightness(1.02) saturate(0.95) !important;
                 --bg-body-vignette-opacity: @opacityVal;
             }
             body::before {
@@ -148,7 +149,24 @@
     </style>
 </head>
 <body>
+    <a class="skip-link" href="#icerik">@T("İçeriğe geç", "Skip to content")</a>
     @Html.AntiForgeryToken()
+
+    @if (!string.IsNullOrWhiteSpace(settings.AnnouncementText) && !(settings.AnnouncementEndsAtUtc <= DateTime.UtcNow))
+    {
+        <div class="site-announcement" role="status" data-announcement="@settings.UpdatedAt.Ticks">
+            <span>@settings.AnnouncementText</span>
+            @if (!string.IsNullOrWhiteSpace(settings.AnnouncementUrl))
+            {
+                <a href="@settings.AnnouncementUrl">@T("Ayrıntılar", "Details")</a>
+            }
+            <button type="button" data-announcement-close aria-label="@T("Duyuruyu kapat", "Dismiss announcement")">@Icon("close")</button>
+        </div>
+    }
+    @if (settings.MaintenanceMode && canAccessAdmin)
+    {
+        <div class="site-announcement" role="status">@T("Bakım modu açık: siteyi şu an yalnızca yöneticiler görüyor.", "Maintenance mode is on: only administrators can see the site.")</div>
+    }
 
     <!-- Üst Bar (Navbar) -->
     <header class="divan-nav">
@@ -177,7 +195,7 @@
             </a>
 
             <!-- Mobil Menü Toggle Butonu -->
-            <button class="divan-mobile-toggle" data-divan-toggle aria-label="@L["Nav_Menu"]">
+            <button class="divan-mobile-toggle" data-divan-toggle aria-label="@L["Nav_Menu"]" aria-expanded="false" aria-controls="siteMenu">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="3" y1="12" x2="21" y2="12"></line>
                     <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -186,7 +204,7 @@
             </button>
 
             <!-- Orta Menü Sekmeleri (5 Kompakt Öğe + Glassmorphism Dropdown) -->
-            <ul class="divan-menu">
+            <ul class="divan-menu" id="siteMenu">
                 <li>
                     <a asp-area="" asp-controller="Home" asp-action="Index"
                        class="divan-menu-link @(activeCtrl == "Home" && activeAction == "Index" ? "active" : "")">
@@ -221,28 +239,28 @@
                         <li>
                             <a asp-area="" asp-controller="Memories" asp-action="Index"
                                class="divan-nav-sublink @(activeCtrl == "Memories" ? "active" : "")">
-                                <span>📷</span>
+                                @Icon("image")
                                 <span>@L["Nav_Memories"]</span>
                             </a>
                         </li>
                         <li>
                             <a href="/yazilar"
                                class="divan-nav-sublink @(activeCtrl == "Articles" ? "active" : "")">
-                                <span>📖</span>
+                                @Icon("book")
                                 <span>@L["Nav_Articles"]</span>
                             </a>
                         </li>
                         <li>
                             <a asp-area="" asp-controller="Notes" asp-action="Index"
                                class="divan-nav-sublink @(activeCtrl == "Notes" ? "active" : "")">
-                                <span>📓</span>
+                                @Icon("notebook")
                                 <span>@L["Nav_Notebook"]</span>
                             </a>
                         </li>
                         <li>
                             <a href="/DilKartlari"
                                class="divan-nav-sublink @(activeCtrl == "Flashcards" ? "active" : "")">
-                                <span>🌍</span>
+                                @Icon("globe")
                                 <span>@L["Nav_Flashcards"]</span>
                             </a>
                         </li>
@@ -257,6 +275,9 @@
                         </svg>
                         <span>@L["Nav_Games"]</span>
                     </a>
+                </li>
+                <li class="mobile-only">
+                    <a href="/ara" class="divan-menu-link">@Icon("search") <span>@T("Ara", "Search")</span></a>
                 </li>
                 @if (isAuthenticated)
                 {
@@ -278,7 +299,7 @@
                                 <li>
                                     <a asp-area="" asp-controller="Tasniflow" asp-action="Index"
                                        class="divan-nav-sublink @(activeCtrl == "Tasniflow" ? "active" : "")">
-                                        <span>📋</span>
+                                        @Icon("tasks")
                                         <span>Tasniflow</span>
                                     </a>
                                 </li>
@@ -295,7 +316,7 @@
                                 <li>
                                     <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"
                                        class="divan-nav-sublink divan-nav-sublink-admin @(string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
-                                        <span>🛡️</span>
+                                        @Icon("shield")
                                         <span>@L["Nav_AdminPanel"]</span>
                                     </a>
                                 </li>
@@ -305,8 +326,9 @@
                 }
             </ul>
 
-            <!-- Sağ Alan: Tema Butonu, Dil & Profil Menüsü -->
+            <!-- Sağ Alan: Arama, Tema Butonu, Dil & Profil Menüsü -->
             <div class="divan-nav-right">
+                <a href="/ara" class="nav-icon-btn nav-search-btn" aria-label="@T("Sitede ara", "Search the site")" title="@T("Sitede ara", "Search the site")">@Icon("search")</a>
                 <!-- Karanlık / Aydınlık Mod Toggle -->
                 <button type="button" id="themeToggleBtn" class="divan-theme-toggle" aria-label="@L["Nav_ThemeToggle"]" title="@L["Nav_ThemeToggle"]">
                     <!-- Güneş (Karanlık Modda Görünür) -->
@@ -332,7 +354,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="culture" value="@nextCulture" />
                     <input type="hidden" name="returnUrl" value="@currentReturnUrl" />
-                    <button type="button" id="divanLangToggleBtn" class="divan-lang-pill" title="@L["Nav_LangSwitchTitle"]" aria-label="@L["Nav_LangSwitchTitle"]" style="cursor: pointer; font-family: inherit;">
+                    <button type="submit" id="divanLangToggleBtn" class="divan-lang-pill" title="@L["Nav_LangSwitchTitle"]" aria-label="@L["Nav_LangSwitchTitle"]" style="cursor: pointer; font-family: inherit;">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <circle cx="12" cy="12" r="10"></circle>
                             <line x1="2" y1="12" x2="22" y2="12"></line>
@@ -350,7 +372,7 @@
                 {
                     <!-- Kullanıcı Profil Menüsü Dropdown -->
                     <div class="divan-user-menu-wrapper">
-                        <button type="button" class="divan-user-avatar @(isAdmin ? "is-admin" : "")" id="userMenuToggleBtn" aria-label="@L["Nav_AccountMenu"]" title="@User.Identity?.Name (@currentAvatarInfo.Label)" style="background:@currentAvatarInfo.BgGradient;">
+                        <button type="button" class="divan-user-avatar @(isAdmin ? "is-admin" : "")" id="userMenuToggleBtn" aria-label="@L["Nav_AccountMenu"]" title="@User.Identity?.Name" aria-haspopup="true" aria-expanded="false" style="background:@currentAvatarInfo.BgGradient;">
                             <img src="@currentAvatarInfo.ImagePath" alt="@currentAvatarInfo.Label" width="36" height="36" decoding="async" />
                         </button>
 
@@ -427,7 +449,7 @@
     </header>
 
     <!-- Ana İçerik -->
-    <main role="main" class="divan-main-container">
+    <main id="icerik" class="divan-main-container" tabindex="-1" style="outline: none;">
         @RenderBody()
     </main>
 
@@ -467,16 +489,15 @@
                 <ul class="divan-footer-links">
                     @if (!string.IsNullOrWhiteSpace(settings.GithubUrl))
                     {
-                        <li><a href="@settings.GithubUrl" target="_blank" rel="noopener noreferrer">GitHub ↗</a></li>
+                        <li><a href="@settings.GithubUrl" target="_blank" rel="noopener noreferrer">GitHub</a></li>
                     }
                     @if (!string.IsNullOrWhiteSpace(settings.LinkedinUrl))
                     {
-                        <li><a href="@settings.LinkedinUrl" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></li>
+                        <li><a href="@settings.LinkedinUrl" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
                     }
-                    @if (!string.IsNullOrWhiteSpace(settings.ContactEmail))
-                    {
-                        <li><a href="mailto:@settings.ContactEmail">@L["Footer_Email"]</a></li>
-                    }
+                    <li><a href="/iletisim">@T("Mesaj gönder", "Send a message")</a></li>
+                    <li><a href="/Journal/Rss">@T("RSS akışı", "RSS feed")</a></li>
+                    <li><a href="/gizlilik">@T("Gizlilik", "Privacy")</a></li>
                 </ul>
             </div>
         </div>

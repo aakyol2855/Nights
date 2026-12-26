@@ -15,22 +15,25 @@ public class MemoriesController : Controller
 {
     private readonly IMemoryService _memoryService;
     private readonly IImageService _imageService;
+    private readonly ISettingService _settings;
     private readonly ILogger<MemoriesController> _logger;
 
     public MemoriesController(
         IMemoryService memoryService,
         IImageService imageService,
+        ISettingService settings,
         ILogger<MemoriesController> logger)
     {
         _memoryService = memoryService;
         _imageService = imageService;
+        _settings = settings;
         _logger = logger;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(int? year = null, string? location = null, string? q = null)
+    [RequireModule(Permissions.Hatiralar.Show)]
+    public async Task<IActionResult> Index(int? year = null, string? location = null, string? q = null, int page = 1)
     {
-        _logger.LogInformation("[MemoriesController] Anılar sayfası görüntülendi.");
         var allApproved = await _memoryService.GetApprovedMemoriesAsync();
 
         var availableYears = allApproved
@@ -69,7 +72,11 @@ public class MemoriesController : Controller
                 (!string.IsNullOrWhiteSpace(m.Location) && m.Location.Contains(cleanQ, StringComparison.OrdinalIgnoreCase)));
         }
 
-        var orderedMemories = filtered.OrderByDescending(m => m.MemoryDate ?? m.CreatedAt).ToList();
+        const int pageSize = 24;
+        var matching = filtered.OrderByDescending(m => m.MemoryDate ?? m.CreatedAt).ToList();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(matching.Count / (double)pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+        var orderedMemories = matching.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         var commentsMap = await _memoryService.GetCommentsByMemoryIdsAsync(orderedMemories.Select(m => m.Id));
         var commentUserIds = commentsMap.Values
             .SelectMany(list => list)
@@ -84,6 +91,9 @@ public class MemoriesController : Controller
         var vm = new MemoryListViewModel
         {
             Memories = orderedMemories,
+            TotalCount = matching.Count,
+            Page = page,
+            TotalPages = totalPages,
             CommentsByMemoryId = commentsMap,
             UserAvatarPaths = userAvatarPaths,
             AvailableYears = availableYears,
@@ -114,6 +124,9 @@ public class MemoriesController : Controller
             return Json(new { success = false, message = firstError });
         }
 
+        if (!DivanPermissions.IsAnyAdmin(User) && !(await _settings.GetSettingsAsync()).MemorySubmissionsEnabled)
+            return Json(new { success = false, message = "Anı gönderimi şu an kapalı." });
+
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
         if (model.File == null || model.File.Length == 0)
@@ -124,7 +137,7 @@ public class MemoriesController : Controller
         try
         {
             var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
-            var authorName = User.Identity?.IsAuthenticated == true ? User.Identity?.Name : null;
+            var authorName = User.Identity?.IsAuthenticated == true ? PublicName.Of(User.Identity.Name) : null;
 
             await _memoryService.AddPendingMemoryAsync(
                 model.Description,
@@ -214,8 +227,12 @@ public class MemoriesController : Controller
     [HttpPost]
     [Authorize(Policy = Permissions.Hatiralar.Comment)]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("comment-policy")]
     public async Task<IActionResult> AddComment([FromForm] MemoryCommentInputModel model)
     {
+        if (!DivanPermissions.IsAnyAdmin(User) && !(await _settings.GetSettingsAsync()).CommentsEnabled)
+            return Json(new { success = false, message = "Yorumlar şu an kapalı." });
+
         if (!ModelState.IsValid)
         {
             var firstError = ModelState.Values
@@ -226,7 +243,7 @@ public class MemoriesController : Controller
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-        var userName = User.Identity?.Name ?? "Üye";
+        var userName = PublicName.Of(User.Identity?.Name);
 
         var (success, message, comment) = await _memoryService.AddCommentAsync(model.MemoryId, model.Content, userId, userName);
         string? avatarImagePath = null;
@@ -280,9 +297,9 @@ public class MemoriesController : Controller
         if (!canModerate && !await _memoryService.IsApprovedImageAccessibleAsync(f, ct))
             return NotFound();
 
-        var image = _imageService.GetImageStream(f, isPending: false);
+        var image = _imageService.GetImageFile(f, isPending: false);
         if (image == null) return NotFound();
 
-        return File(image.Value.fileBytes, image.Value.contentType);
+        return PhysicalFile(image.Value.fullPath, image.Value.contentType);
     }
 }

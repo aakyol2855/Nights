@@ -18,7 +18,7 @@
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
 
-        <h2 style="font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 1.25rem;">✦ Temel Bilgiler &amp; Docker Container Yapılandırması</h2>
+        <h2 style="font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 1.25rem;">Temel Bilgiler &amp; Docker Container Yapılandırması</h2>
         <form asp-area="Admin" asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 1.25rem;">
             <input type="hidden" asp-for="Id" />
             <div asp-validation-summary="All" style="color: var(--danger-rose); font-size: 0.9rem;"></div>
@@ -64,7 +64,7 @@
             <!-- Docker On-Demand Canlı Demo Yapılandırması -->
             <div style="margin-top: 0.5rem; padding: 1.5rem; background: var(--bg-surface); border: 1px solid var(--gold-border); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 1rem;">
                 <h3 style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--gold-bright); margin: 0;">
-                    🐳 Docker On-Demand Canlı Demo &amp; Container Yükleme
+                    @Icon("server") Docker On-Demand Canlı Demo &amp; Container Yükleme
                 </h3>
                 @if (isSuperAdmin)
                 {
@@ -112,7 +112,7 @@
                 else
                 {
                     <p style="font-size: 0.86rem; color: var(--gold-bright); margin: 0;">
-                        🔒 Güvenlik politikası gereği <code>.tar</code> container imajı yükleme ve Podman/Docker çalışma ayarları yalnızca <strong>SuperAdmin</strong> yetkisiyle değiştirilebilir. Mevcut container ayarları korunacaktır.
+                        @Icon("lock") Güvenlik politikası gereği <code>.tar</code> container imajı yükleme ve Podman/Docker çalışma ayarları yalnızca <strong>SuperAdmin</strong> yetkisiyle değiştirilebilir. Mevcut container ayarları korunacaktır.
                     </p>
                 }
 
@@ -152,7 +152,7 @@
         <span class="divan-corner c-br"></span>
 
         <h2 style="font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 0.5rem;">
-            ✦ Öğretici &amp; Test Rehberi Adımları (Markdown)
+            Öğretici &amp; Test Rehberi Adımları (Markdown)
         </h2>
         <p style="color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.5rem;">
             Bu adımlar ziyaretçinin canlı demo alanını nasıl test edeceğini adım adım gösterir.
@@ -166,7 +166,7 @@
                 {
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; padding: 1.1rem; background: var(--bg-surface); border-radius: var(--radius-sm); border: 1px solid var(--gold-border);">
                         <div style="flex: 1; min-width: 220px;">
-                            <span class="badge-ottoman" style="margin-bottom: 0.35rem;">✦ Adım #@step.StepOrder</span>
+                            <span class="badge-ottoman" style="margin-bottom: 0.35rem;">Adım #@step.StepOrder</span>
                             <h4 style="color: var(--text-white); margin: 0.4rem 0;">@step.StepTitle</h4>
                             <div style="font-size: 0.88rem; color: var(--text-muted); font-family: monospace; white-space: pre-wrap; max-height: 100px; overflow: hidden;">@step.ContentMarkdown</div>
                         </div>

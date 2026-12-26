@@ -38,6 +38,7 @@ public sealed class DailySudokuSubmitResultDto
 public sealed class DailySudokuLeaderboardEntryDto
 {
     public int Rank { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
     public string UserId { get; init; } = string.Empty;
     public string PlayerName { get; init; } = string.Empty;
     public string AvatarIcon { get; init; } = "🧭";

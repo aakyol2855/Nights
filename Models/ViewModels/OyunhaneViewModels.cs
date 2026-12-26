@@ -22,6 +22,8 @@ public sealed class OyunhanePlayViewModel
     public IReadOnlyList<GameLeaderboardEntryDto> InitialLeaderboard { get; init; } = Array.Empty<GameLeaderboardEntryDto>();
     public bool IsAuthenticated { get; init; }
     public string SafeCurrentUserName { get; init; } = string.Empty;
+    /// <summary>Oyunun, aynı tarayıcıyı kullanan hesapların verisini ayırması için; kullanıcı kimliğini açık etmez.</summary>
+    public string PlayerKey { get; init; } = string.Empty;
     public string? CurrentUserAvatarPath { get; init; }
     public string LocalizedStringsJson { get; init; } = "{}";
 }

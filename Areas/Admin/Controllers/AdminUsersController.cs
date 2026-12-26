@@ -102,4 +102,22 @@ public class AdminUsersController : Controller
 
         return Json(new { success = true, message, resetUrl });
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForceSignOut([FromForm] string userId, CancellationToken ct)
+    {
+        var (success, message) = await _permissionService.ForceSignOutAsync(
+            userId, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.Identity?.Name ?? "Admin", DivanPermissions.IsSuperAdmin(User), ct);
+        return Json(new { success, message });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteUser([FromForm] string userId, [FromForm] string confirmation, CancellationToken ct)
+    {
+        var (success, message) = await _permissionService.DeleteUserAsync(
+            userId, confirmation, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty, User.Identity?.Name ?? "Admin", DivanPermissions.IsSuperAdmin(User), ct);
+        return Json(new { success, message });
+    }
 }

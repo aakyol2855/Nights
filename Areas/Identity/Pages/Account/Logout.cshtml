@@ -11,7 +11,6 @@
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
 
-        <span style="font-size: 2.8rem; color: var(--gold-primary); display: block; margin-bottom: 0.75rem;">۞</span>
         <h1 class="divan-auth-title">Güvenli Çıkış</h1>
 
         @if (User.Identity?.IsAuthenticated ?? false)
@@ -21,7 +20,7 @@
             </p>
             <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
                 <button type="submit" class="btn-divan-primary" style="width: 100%; justify-content: center;">
-                    <span>🚪 Oturumu Kapat</span>
+                    <span>@Icon("logout") Oturumu Kapat</span>
                 </button>
             </form>
         }
@@ -31,7 +30,7 @@
                 Oturumunuz başarıyla ve güvenle sonlandırıldı.
             </p>
             <a asp-area="" asp-controller="Home" asp-action="Index" class="btn-divan-primary" style="width: 100%; justify-content: center;">
-                <span>✦ Ana Sayfaya Dön</span>
+                <span>Ana Sayfaya Dön</span>
             </a>
         }
     </div>

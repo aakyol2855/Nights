@@ -1,3 +1,6 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.Extensions.WebEncoders;
 using System.Globalization;
 using System.Net;
 using System.Threading.RateLimiting;
@@ -11,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Nights.Data;
 using Nights.Hubs;
@@ -23,6 +27,7 @@ using Nights.Services.Games;
 using Nights.Services.Games.Modules;
 using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
+using Nights.Services.Stats;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,6 +72,7 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     options.ClaimsIdentity.SecurityStampClaimType = "AspNet.Identity.SecurityStamp";
 })
 .AddRoles<IdentityRole>()
+.AddClaimsPrincipalFactory<DivanClaimsPrincipalFactory>()
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
 // Parola Hashleme İş Faktörü (PBKDF2 210.000 İterasyon - OWASP Standartları)
@@ -161,7 +167,6 @@ builder.Services.AddScoped<IMemoryService, MemoryService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<INoteService, NoteService>();
 builder.Services.AddScoped<ITasniflowService, TasniflowService>();
-builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPermissionManagementService, PermissionManagementService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ISettingService, SettingService>();
@@ -176,6 +181,13 @@ builder.Services.AddScoped<ITrashService, TrashService>();
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 builder.Services.AddHostedService<DivanTrashPurgeWorker>();
 
+// Ziyaret sayacı (IP saklamaz), iletişim kutusu, site içi arama ve hesap işlemleri
+builder.Services.AddSingleton<VisitCounter>();
+builder.Services.AddHostedService<VisitStatsFlushWorker>();
+builder.Services.AddScoped<ISearchService, SearchService>();
+builder.Services.AddScoped<IAdminOverviewService, AdminOverviewService>();
+builder.Services.AddScoped<IAccountDataService, AccountDataService>();
+
 // 3b. Docker On-Demand Demo Orkestrasyonu, Tek Seferlik İzole Demo DB, 15 Dk Otomatik Uyku & YARP Reverse Proxy
 builder.Services.AddSingleton<IDemoDatabaseProvisioner, DemoDatabaseProvisioner>();
 builder.Services.AddSingleton<IDockerOrchestratorService, DockerOrchestratorService>();
@@ -183,12 +195,13 @@ builder.Services.AddHostedService<DemoCleanupHostedService>();
 builder.Services.AddHttpForwarder();
 
 // 3c. Modüler Oyunhane (Tak-Çıkar IGameModule, Sudoku, Mübareze, Tabu, Vampir Köylü & Dinamik Puanlama)
-builder.Services.AddSignalR();
+builder.Services.AddSingleton<HubThrottleFilter>();
+builder.Services.AddSignalR(options => options.AddFilter<HubThrottleFilter>());
 builder.Services.AddSingleton<IGameModule, SudokuGameModule>();
 builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
 builder.Services.AddSingleton<IGameModule, TabooGameModule>();
 builder.Services.AddSingleton<IGameModule, VampireGameModule>();
-builder.Services.AddSingleton<IGameModule, KuleMimarGameModule>();
+builder.Services.AddSingleton<IGameModule, MinareMysticaGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
 builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
@@ -198,6 +211,8 @@ builder.Services.AddScoped<ITabooService, TabooService>();
 builder.Services.AddScoped<IDailySudokuService, DailySudokuService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddSingleton<ISudokuArenaService, SudokuArenaService>();
+builder.Services.AddSingleton<GameRoomHub>();
+builder.Services.AddScoped<GameProgressService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -266,6 +281,17 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Oyun ilerlemesini hesaba kaydetme: maç başına bir okuma ve bir yazma
+    options.AddPolicy("game-progress-policy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous-progress",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 40,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
     // Mübareze sıra tabanlı PvP hamle ve davet rate-limit (dakikada max 30 işlem)
     options.AddPolicy("pvp-move-policy", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -277,8 +303,80 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Yorum ve iletişim formu: üyede hesap, misafirde adres başına
+    options.AddPolicy("comment-policy", httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ClientKey(httpContext),
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 6,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 3,
+                QueueLimit = 0
+            }));
+
+    // Diğer kayıt işlemleri (not, görev, profil)
+    options.AddPolicy("write-policy", httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ClientKey(httpContext),
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 60,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 3,
+                QueueLimit = 0
+            }));
+
+    // Tasniflow her tıklamayı kaydeder; hızlı çalışan birini engellemeyecek kadar geniş
+    options.AddPolicy("tasniflow-policy", httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ClientKey(httpContext),
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 240,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 6,
+                QueueLimit = 0
+            }));
+
+    // Tüm dinamik istekler için üst sınır; statik dosyalar buraya gelmeden sunulur
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous-global",
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 600,
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 6,
+                QueueLimit = 0
+            }));
+
+    static string ClientKey(HttpContext httpContext) =>
+        httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+        ?? httpContext.Connection.RemoteIpAddress?.ToString()
+        ?? "anonymous";
+
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (rejected, ct) =>
+    {
+        // Formlar yanıtı JSON olarak okuyor; boş gövde "bilinmeyen hata"ya dönüşüyordu
+        var request = rejected.HttpContext.Request;
+        var isPageForm = request.Headers.Accept.ToString().Contains("text/html");
+        if (!HttpMethods.IsGet(request.Method) && !isPageForm)
+        {
+            await rejected.HttpContext.Response.WriteAsJsonAsync(new
+            {
+                success = false,
+                message = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en"
+                    ? "Too many requests, please wait a moment."
+                    : "Çok hızlı işlem yaptınız, lütfen biraz bekleyin."
+            }, ct);
+        }
+    };
 });
+
+// Türkçe harfler &#x131; gibi kodlanmasın: sayfalar küçülür, kaynak okunur kalır (<, >, &, tırnak yine kaçışlı)
+builder.Services.Configure<WebEncoderOptions>(o => o.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
 
 // 6. Çok Dilli Altyapı (Localization: tr-TR & en-US) ve MVC Controller & Views
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
@@ -311,6 +409,13 @@ builder.Services.AddRazorPages()
     .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix)
     .AddDataAnnotationsLocalization();
 
+// Sitenin kendi görünümü olan kimlik sayfaları
+var identityPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+{
+    "Login", "LoginWith2fa", "Logout", "Register",
+    "ForgotPassword", "ResetPassword", "Lockout", "AccessDenied"
+};
+
 var app = builder.Build();
 
 // 7. Veritabanı Migrasyon ve Seeding (Admin hesabı, örnek DİTİB projesi)
@@ -324,6 +429,15 @@ catch (Exception ex)
 }
 
 app.UseForwardedHeaders();
+
+// Gövdesiz kalan 403/404/429/503 yanıtlarını temalı sayfaya çevirir. Admin IP filtresinden önce durur ki
+// dışarıdan bakan biri gizli yönetim adresini sıradan bir "bulunamadı" sayfasından ayırt edemesin.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api") &&
+               !context.Request.Path.StartsWithSegments("/hubs") &&
+               !context.Request.Path.StartsWithSegments("/live-demo") &&
+               !Path.HasExtension(context.Request.Path.Value),
+    branch => branch.UseStatusCodePagesWithReExecute("/hata/{0}"));
 
 // 8. Zero-Trust Tailscale IP Whitelisting Middleware
 // Yalnızca 100.64.0.0/10 ve Localhost üzerinden Admin alanına erişilebilir
@@ -355,7 +469,7 @@ app.Use(async (context, next) =>
             "form-action 'self'; " +
             "frame-ancestors 'self'; " +
             "object-src 'none'; " +
-            "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; " +
+            "script-src 'self' https://challenges.cloudflare.com; " +
             "frame-src 'self' https://challenges.cloudflare.com; " +
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "img-src 'self' data: https:; " +
@@ -392,19 +506,49 @@ app.UseStaticFiles(new StaticFileOptions
             ext.Equals(".ico", StringComparison.OrdinalIgnoreCase) ||
             ext.Equals(".woff2", StringComparison.OrdinalIgnoreCase);
 
+        // Derlenmiş oyun: adında özet olan dosyalar hiç değişmez, diğerleri güncellemeden sonra yenilenmeli
+        if (ctx.Context.Request.Path.StartsWithSegments("/games/minare-mystica", out var gameFile))
+        {
+            if (gameFile.StartsWithSegments("/bundle"))
+            {
+                ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+                return;
+            }
+            if (ext is ".html" or ".json")
+            {
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+                return;
+            }
+        }
+
         ctx.Context.Response.Headers.CacheControl = isLongLivedMedia
             ? "public, max-age=2592000, immutable"
             : "public, max-age=604800";
     }
 });
 
+// Kimlik kütüphanesinin temasız hazır sayfaları kapalıdır; karşılıkları /Hesabim altındadır
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/Identity/Account", out var page) &&
+        !identityPages.Contains(page.Value?.Trim('/') ?? string.Empty))
+    {
+        context.Response.Redirect("/Hesabim");
+        return;
+    }
+    await next();
+});
+
+app.UseWebSockets();
 app.UseRouting();
 app.UseCookiePolicy();
 app.UseRequestLocalization();
-app.UseRateLimiter();
 app.UseSession();
 
 app.UseAuthentication();
+app.UseRateLimiter();
+app.UseMiddleware<VisitStatsMiddleware>();
+app.UseMiddleware<MaintenanceModeMiddleware>();
 app.UseAuthorization();
 
 // /Identity/Home veya ambient routing hatalı çağrılarını ana sayfaya yönlendir
@@ -421,6 +565,9 @@ app.MapControllers();
 app.MapHub<SudokuDuelHub>("/hubs/sudoku-duel");
 app.MapHub<TabooHub>("/hubs/tabu");
 app.MapHub<VampireHub>("/hubs/vampir-koylu");
+
+// Minare-Mystica odaları (SignalR'sız, hafif WebSocket)
+app.Map("/api/games/ws", (HttpContext context, GameRoomHub hub) => hub.AcceptAsync(context));
 
 // 11. Gizli Admin Rotası (/yonetim-x9k2m)
 app.MapAreaControllerRoute(

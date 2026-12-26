@@ -17,11 +17,11 @@
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
     <!-- 1. Yeni Dil Ekle -->
     <div class="divan-corner-box" style="padding: 1.35rem;">
-        <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 0.85rem;">🌍 Diller (Yeni Dil Ekle)</h2>
+        <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 0.85rem;">@Icon("globe") Diller (Yeni Dil Ekle)</h2>
         <form asp-action="CreateLanguage" method="post" style="display: grid; grid-template-columns: 80px 1fr 70px auto; gap: 0.5rem; margin-bottom: 1rem;">
             <input type="text" name="code" class="form-control" placeholder="de" maxlength="16" required />
             <input type="text" name="name" class="form-control" placeholder="Almanca" maxlength="60" required />
-            <input type="text" name="flagIcon" class="form-control" placeholder="🇩🇪" maxlength="16" value="🌐" />
+            <input type="text" name="flagIcon" class="form-control" placeholder="" maxlength="16" value="" />
             <button type="submit" class="btn-divan-primary" style="padding: 0.4rem 0.9rem; cursor: pointer;">Ekle</button>
         </form>
 
@@ -41,7 +41,7 @@
 
     <!-- 2. Yeni Dil Kartı Ekle -->
     <div class="divan-corner-box" style="padding: 1.35rem;">
-        <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 0.85rem;">✦ Yeni Kelime / Kalıp Kartı Ekle</h2>
+        <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 0.85rem;">Yeni Kelime / Kalıp Kartı Ekle</h2>
         <form asp-action="CreateCard" method="post" style="display: flex; flex-direction: column; gap: 0.6rem;">
             <div style="display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0.5rem;">
                 <select name="languageId" class="form-control" required>

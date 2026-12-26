@@ -4,14 +4,6 @@ using Nights.Models.Entities;
 
 namespace Nights.Models.ViewModels;
 
-public class AdminDashboardViewModel
-{
-    public int PendingMemoriesCount { get; set; }
-    public int ApprovedMemoriesCount { get; set; }
-    public int ProjectsCount { get; set; }
-    public List<Memory> RecentPendingMemories { get; set; } = new();
-}
-
 public class ProjectEditViewModel
 {
     public int Id { get; set; }

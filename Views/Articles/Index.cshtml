@@ -10,7 +10,6 @@
 
 <div style="max-width: 1020px; margin: 1.5rem auto 3.5rem;">
     <div style="text-align: center; margin-bottom: 2rem;">
-        <span class="badge-ottoman">✦ OKUMA KÖŞESİ ✦</span>
         <h1 class="divan-page-title" style="margin: 0.45rem 0;">Notlar &amp; Yazılar</h1>
         <p style="color: var(--text-muted); font-size: 1.02rem; max-width: 620px; margin: 0 auto;">
             Dini, ahlaki ve hikmetli notlar, aile defterinden derlemeler ve sade okuma arşivi.
@@ -24,7 +23,7 @@
         {
             <input type="hidden" name="category" value="@activeCategory" />
         }
-        <button type="submit" class="btn-divan-primary" style="padding: 0.45rem 1.1rem; cursor: pointer;">🔍 Ara</button>
+        <button type="submit" class="btn-divan-primary" style="padding: 0.45rem 1.1rem; cursor: pointer;">@Icon("search") Ara</button>
         @if (!string.IsNullOrWhiteSpace(activeCategory) || !string.IsNullOrWhiteSpace(activeTag) || !string.IsNullOrWhiteSpace(searchQuery))
         {
             <a href="/yazilar" class="btn-ottoman-outline" style="padding: 0.45rem 0.85rem;">Sıfırla</a>
@@ -75,7 +74,7 @@
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
                             <span class="badge-ottoman" style="font-size: 0.72rem;">@art.Category</span>
-                            <span style="font-size: 0.76rem; color: var(--text-muted);">⏱ @minRead dk okuma</span>
+                            <span style="font-size: 0.76rem; color: var(--text-muted);">@Icon("clock") @minRead dk okuma</span>
                         </div>
                         <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--text-white); margin: 0 0 0.55rem; line-height: 1.35;">
                             <a href="/yazilar/@art.Slug" style="color: inherit; text-decoration: none;">@art.Title</a>
@@ -85,7 +84,7 @@
 
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197,160,89,0.18); padding-top: 0.75rem; font-size: 0.8rem;">
                         <span style="color: var(--gold-primary);">@(string.IsNullOrWhiteSpace(art.SourceAuthorOrReference) ? "Okuma Köşesi" : art.SourceAuthorOrReference)</span>
-                        <a href="/yazilar/@art.Slug" style="color: var(--gold-bright); font-weight: 600; text-decoration: none;">Oku →</a>
+                        <a href="/yazilar/@art.Slug" style="color: var(--gold-bright); font-weight: 600; text-decoration: none;">Oku</a>
                     </div>
                 </article>
             }

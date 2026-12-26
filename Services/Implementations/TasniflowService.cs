@@ -1,3 +1,4 @@
+using Nights.Infrastructure.Security;
 using System.Net;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -616,7 +617,8 @@ public sealed class TasniflowService : ITasniflowService
 
         try
         {
-            using var image = await Image.LoadAsync(stream, ct);
+            using var image = await SafeImage.LoadAsync(stream, ct);
+            image.Mutate(x => x.AutoOrient());
             image.Metadata.ExifProfile = null;
             image.Metadata.IptcProfile = null;
             image.Metadata.XmpProfile = null;

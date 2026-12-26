@@ -124,14 +124,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (lightboxLocation) {
             if (location) {
-                lightboxLocation.textContent = '📍 ' + location;
+                lightboxLocation.textContent = '' + location;
                 lightboxLocation.style.display = 'inline-flex';
             } else {
                 lightboxLocation.style.display = 'none';
             }
         }
         if (lightboxDate) {
-            lightboxDate.textContent = '🗓 ' + date;
+            lightboxDate.textContent = '' + date;
         }
 
         lightboxModal.classList.add('active');

@@ -1,0 +1,45 @@
+@model Nights.Areas.Admin.Controllers.AdminInboxController.InboxViewModel
+@{
+    ViewData["Title"] = "Gelen kutusu";
+}
+<h1>Gelen kutusu</h1>
+<partial name="_Flash" />
+<nav class="admin-tabs" aria-label="Mesaj klasörü">
+    <a asp-action="Index" aria-current="@(Model.Archived ? null : "page")">Gelen</a>
+    <a asp-action="Index" asp-route-archived="true" aria-current="@(Model.Archived ? "page" : null)">Arşiv</a>
+</nav>
+
+@if (Model.Messages.Count == 0)
+{
+    <p class="page-lead">@(Model.Archived ? "Arşiv boş." : "İletişim formundan mesaj gelince burada görünür.")</p>
+}
+@foreach (var m in Model.Messages)
+{
+    <article class="panel inbox-item @(m.ReadAtUtc == null ? "is-unread" : "")">
+        <header>
+            <h2>@m.Subject</h2>
+            <small>@m.Name &lt;@m.Email&gt;@(m.UserId != null ? ", üye" : ""), @Nights.Services.Implementations.AuditLogService.ToTurkeyTime(m.CreatedAtUtc).ToString("d MMMM yyyy HH:mm")</small>
+        </header>
+        <p>@m.Body</p>
+        <div class="inline-actions">
+            <a class="btn-divan-primary btn-small" href="mailto:@m.Email?subject=@Uri.EscapeDataString("Yanıt: " + m.Subject)">E-postayla yanıtla</a>
+            @if (!m.IsArchived)
+            {
+                <form asp-action="ToggleRead" asp-route-id="@m.Id" method="post"><button type="submit" class="btn-ottoman-outline">@(m.ReadAtUtc == null ? "Okundu" : "Okunmadı yap")</button></form>
+            }
+            <form asp-action="ToggleArchive" asp-route-id="@m.Id" method="post"><button type="submit" class="btn-ottoman-outline">@(m.IsArchived ? "Gelen kutusuna al" : "Arşivle")</button></form>
+            @if (m.IsArchived)
+            {
+                <form asp-action="Delete" asp-route-id="@m.Id" method="post"><button type="submit" class="btn-danger-soft btn-small" data-confirm="Mesaj kalıcı olarak silinsin mi?">Sil</button></form>
+            }
+        </div>
+    </article>
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Sayfalar">
+        @if (Model.Page > 1) { <a asp-action="Index" asp-route-archived="@Model.Archived" asp-route-page="@(Model.Page - 1)">Önceki</a> }
+        <span>@Model.Page / @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages) { <a asp-action="Index" asp-route-archived="@Model.Archived" asp-route-page="@(Model.Page + 1)">Sonraki</a> }
+    </nav>
+}

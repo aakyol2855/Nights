@@ -7,24 +7,27 @@
 <div class="divan-container" style="padding: 2rem 1rem 4rem;">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
         <div>
-            <span class="badge-ottoman" style="margin-bottom: 0.45rem;">✦ Denetim &amp; Güvenlik İzleri</span>
-            <h2 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0;">
+                <h2 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0;">
                 Sistem Günlüğü
             </h2>
             <p style="color: var(--text-muted); font-size: 0.92rem; margin: 0.35rem 0 0;">
-                Toplam <strong>@Model.TotalCount</strong> kayıt bulundu. 30 günden eski kayıtlar donanım tasarrufu için otomatik budanır (FIFO / Güvenlik Kamerası saklama döngüsü).
+                Toplam <strong>@Model.TotalCount</strong> kayıt bulundu. @(ViewBag.RetentionDays) günden eski kayıtlar otomatik silinir.
             </p>
         </div>
 
+        <div class="hero-actions">
+        <a class="btn-ottoman-outline" style="font-size: 0.84rem;" asp-action="Export" asp-route-category="@filter.Category" asp-route-level="@filter.LogLevel" asp-route-search="@filter.Search"
+           asp-route-fromDate="@(filter.FromDate?.ToString("yyyy-MM-dd"))" asp-route-toDate="@(filter.ToDate?.ToString("yyyy-MM-dd"))">@Icon("download") CSV indir</a>
         <button type="button"
                 class="btn-ottoman-outline"
                 data-maintenance-action
                 data-action-url="@Url.Action("PurgeExpired", "AdminAuditLogs", new { area = "Admin" })"
-                data-confirm-title="30+ Günlük Eski Logları Budan"
+                data-confirm-title="Eski kayıtları sil"
                 data-confirm-body="30 günden eski tüm sistem ve güvenlik denetim kayıtları kalıcı olarak silinecektir. Devam etmek istiyor musunuz?"
                 style="font-size: 0.84rem; cursor: pointer;">
-            🧹 30+ Günlük Logları Budan
+            Eski kayıtları sil
         </button>
+        </div>
     </div>
 
     <!-- Canlı İşlem Bildirimi -->
@@ -171,7 +174,7 @@
                            asp-route-search="@filter.Search"
                            asp-route-fromDate="@(filter.FromDate?.ToString("yyyy-MM-dd"))"
                            asp-route-toDate="@(filter.ToDate?.ToString("yyyy-MM-dd"))"
-                           asp-route-page="@(Model.Page + 1)">Sonraki →</a>
+                           asp-route-page="@(Model.Page + 1)">Sonraki</a>
                     }
                 </div>
             }

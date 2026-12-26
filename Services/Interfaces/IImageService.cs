@@ -7,11 +7,11 @@ public interface IImageService
     Task<bool> ApproveImageAsync(string fileName);
     Task<bool> MoveApprovedToPendingAsync(string fileName);
     void DeleteImage(string fileName, bool isPending);
-    (byte[] fileBytes, string contentType)? GetImageStream(string fileName, bool isPending);
+    (string fullPath, string contentType)? GetImageFile(string fileName, bool isPending);
 
     // Çöp Kutusu (Karantina) dosya yönetimi
     bool MoveToTrash(string fileName, bool isPending);
     bool RestoreFromTrash(string fileName, bool restoreToApproved);
     void DeleteFromTrash(string fileName);
-    (byte[] fileBytes, string contentType)? GetTrashImageStream(string fileName);
+    (string fullPath, string contentType)? GetTrashImageFile(string fileName);
 }

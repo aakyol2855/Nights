@@ -63,9 +63,9 @@ public class AdminTrashController : Controller
     {
         if (string.IsNullOrWhiteSpace(f)) return NotFound();
 
-        var image = _imageService.GetTrashImageStream(f);
+        var image = _imageService.GetTrashImageFile(f);
         if (image == null) return NotFound();
 
-        return File(image.Value.fileBytes, image.Value.contentType);
+        return PhysicalFile(image.Value.fullPath, image.Value.contentType);
     }
 }

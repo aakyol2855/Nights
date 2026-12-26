@@ -17,29 +17,29 @@
   <data name="Nav_Memories" xml:space="preserve"><value>Hatıralar</value></data>
   <data name="Nav_Games" xml:space="preserve"><value>Oyunhane</value></data>
   <data name="Nav_Journal" xml:space="preserve"><value>Günlük</value></data>
-  <data name="Nav_AdminPanel" xml:space="preserve"><value>✦ Yönetim Paneli</value></data>
+  <data name="Nav_AdminPanel" xml:space="preserve"><value>Yönetim Paneli</value></data>
   <data name="Nav_Login" xml:space="preserve"><value>Giriş</value></data>
   <data name="Nav_LoginTitle" xml:space="preserve"><value>Giriş Yap</value></data>
-  <data name="Nav_Logout" xml:space="preserve"><value>🚪 Güvenli Çıkış</value></data>
-  <data name="Nav_MyNotes" xml:space="preserve"><value>✍ Not Defterim</value></data>
-  <data name="Nav_SysAdmin" xml:space="preserve"><value>✦ Sistem Yöneticisi</value></data>
+  <data name="Nav_Logout" xml:space="preserve"><value>Güvenli Çıkış</value></data>
+  <data name="Nav_MyNotes" xml:space="preserve"><value>Not Defterim</value></data>
+  <data name="Nav_SysAdmin" xml:space="preserve"><value>Sistem Yöneticisi</value></data>
   <data name="Nav_SignedIn" xml:space="preserve"><value>Giriş Yapıldı</value></data>
-  <data name="Nav_SiteSettings" xml:space="preserve"><value>⚙ Site Ayarları</value></data>
-  <data name="Nav_UserPermissions" xml:space="preserve"><value>👥 Kullanıcı İzinleri</value></data>
-  <data name="Nav_ProjectsGuides" xml:space="preserve"><value>📁 Projeler &amp; Rehberler</value></data>
-  <data name="Nav_PendingMemories" xml:space="preserve"><value>📷 Onay Bekleyen Anılar</value></data>
+  <data name="Nav_SiteSettings" xml:space="preserve"><value>Site Ayarları</value></data>
+  <data name="Nav_UserPermissions" xml:space="preserve"><value>Kullanıcı İzinleri</value></data>
+  <data name="Nav_ProjectsGuides" xml:space="preserve"><value>Projeler &amp; Rehberler</value></data>
+  <data name="Nav_PendingMemories" xml:space="preserve"><value>Onay Bekleyen Anılar</value></data>
   <data name="Nav_ThemeToggle" xml:space="preserve"><value>Karanlık / Aydınlık Mod</value></data>
   <data name="Nav_Menu" xml:space="preserve"><value>Menü</value></data>
   <data name="Nav_AccountMenu" xml:space="preserve"><value>Hesap Menüsü</value></data>
   <data name="Nav_LangSwitchTitle" xml:space="preserve"><value>Dili Değiştir (Türkçe / English)</value></data>
-  <data name="Footer_Tagline" xml:space="preserve"><value>EST. 2026 • ŞAHSÎ DİJİTAL ALAN</value></data>
+  <data name="Footer_Tagline" xml:space="preserve"><value>Şahsî dijital alan</value></data>
 
   <data name="Home_Title" xml:space="preserve"><value>Ana Sayfa</value></data>
   <data name="Home_HeroLine1" xml:space="preserve"><value>Biraz geçmiş,</value></data>
   <data name="Home_HeroLine2" xml:space="preserve"><value>biraz gelecek.</value></data>
   <data name="Home_HeroDesc" xml:space="preserve"><value>Kodların, hatıraların, düşüncelerin ve küçük keşiflerin bir araya geldiği şahsî dijital dünyama hoş geldin.</value></data>
-  <data name="Home_EnterArchive" xml:space="preserve"><value>✦ ARŞİVE GİR</value></data>
-  <data name="Home_LeaveMemory" xml:space="preserve"><value>Bir Hatıra Bırak →</value></data>
+  <data name="Home_EnterArchive" xml:space="preserve"><value>Arşive gir</value></data>
+  <data name="Home_LeaveMemory" xml:space="preserve"><value>Bir Hatıra Bırak</value></data>
   <data name="Home_Card1Title" xml:space="preserve"><value>Projeler</value></data>
   <data name="Home_Card1Sub" xml:space="preserve"><value>İmalathane</value></data>
   <data name="Home_Card1Desc" xml:space="preserve"><value>Geliştirdiğim projelere, canlı demolara ve kaynak kodlara göz at.</value></data>
@@ -52,11 +52,11 @@
   <data name="Home_Card4Title" xml:space="preserve"><value>Notlar &amp; Yazılar</value></data>
   <data name="Home_Card4Sub" xml:space="preserve"><value>Okuma Köşesi</value></data>
   <data name="Home_Card4Desc" xml:space="preserve"><value>Hikmetli yazılar, notlar, düşünceler ve okuma arşivi.</value></data>
-  <data name="Home_Explore" xml:space="preserve"><value>Keşfet →</value></data>
-  <data name="Home_RecentNotes" xml:space="preserve"><value>✍ Son Yazılar</value></data>
-  <data name="Home_ViewAll" xml:space="preserve"><value>Tümünü Gör →</value></data>
+  <data name="Home_Explore" xml:space="preserve"><value>Keşfet</value></data>
+  <data name="Home_RecentNotes" xml:space="preserve"><value>Son Yazılar</value></data>
+  <data name="Home_ViewAll" xml:space="preserve"><value>Tümünü Gör</value></data>
   <data name="Home_NoNotes" xml:space="preserve"><value>Henüz yayınlanmış bir not veya yazı bulunmuyor.</value></data>
-  <data name="Home_QuickAccess" xml:space="preserve"><value>⚡ Hızlı Erişim</value></data>
+  <data name="Home_QuickAccess" xml:space="preserve"><value>Hızlı Erişim</value></data>
   <data name="Home_TerminalSoon" xml:space="preserve"><value>Terminal (Yakında)</value></data>
   <data name="Home_Presentations" xml:space="preserve"><value>Sunumlar</value></data>
   <data name="Home_Archive" xml:space="preserve"><value>Arşiv</value></data>
@@ -70,7 +70,7 @@
   <data name="Projects_Order" xml:space="preserve"><value>Sıra</value></data>
   <data name="Projects_LiveDemoGuide" xml:space="preserve"><value>Canlı Demo &amp; Rehber</value></data>
 
-  <data name="Detail_BackToProjects" xml:space="preserve"><value>← Tüm Projelere Dön</value></data>
+  <data name="Detail_BackToProjects" xml:space="preserve"><value>Tüm Projelere Dön</value></data>
   <data name="Detail_OnDemandSleep" xml:space="preserve"><value>On-Demand Container (Uyku Modunda)</value></data>
   <data name="Detail_LiveEnv" xml:space="preserve"><value>Canlı Ortam</value></data>
   <data name="Detail_SleepLabel" xml:space="preserve"><value>⏱ Uyku:</value></data>
@@ -82,17 +82,17 @@
   <data name="Detail_BadgeRam" xml:space="preserve"><value>İzole Container</value></data>
   <data name="Detail_BadgeReadOnly" xml:space="preserve"><value>Read-Only Kök Dosya Sistemi</value></data>
   <data name="Detail_BadgeSleep" xml:space="preserve"><value>15 Dk Otomatik Uyku</value></data>
-  <data name="Detail_LaunchBtn" xml:space="preserve"><value>🚀 Canlı Demoyu Başlat</value></data>
+  <data name="Detail_LaunchBtn" xml:space="preserve"><value>Canlı Demoyu Başlat</value></data>
   <data name="Detail_LoadingTitle" xml:space="preserve"><value>İzole Demo Ortamı Hazırlanıyor...</value></data>
   <data name="Detail_LoadingDesc" xml:space="preserve"><value>Container imajı ayağa kaldırılıyor, yerel port atanıyor ve YARP güvenli tüneli bağlanıyor. Bu işlem birkaç saniye sürebilir.</value></data>
   <data name="Detail_BusyTitle" xml:space="preserve"><value>Şu Anda Başka Bir Demo Aktif</value></data>
   <data name="Detail_BusyRemaining" xml:space="preserve"><value>Tahmini Kalan Süre:</value></data>
   <data name="Detail_NoDemoTitle" xml:space="preserve"><value>Canlı Demo Henüz Tanımlanmamış</value></data>
   <data name="Detail_NoDemoDesc" xml:space="preserve"><value>Bu proje için henüz bir Docker container imajı veya harici demo bağlantısı eklenmemiştir. Sağ taraftaki kullanım kılavuzunu inceleyebilirsiniz.</value></data>
-  <data name="Detail_GuideTitle" xml:space="preserve"><value>✦ Nasıl Kullanılır / Test Rehberi</value></data>
+  <data name="Detail_GuideTitle" xml:space="preserve"><value>Nasıl Kullanılır / Test Rehberi</value></data>
   <data name="Detail_GuideSubtitle" xml:space="preserve"><value>Projeyi deneyimlerken aşağıdaki adımları ve test senaryolarını takip edebilirsiniz.</value></data>
   <data name="Detail_NoGuide" xml:space="preserve"><value>Bu proje için henüz rehber adımı eklenmemiş.</value></data>
-  <data name="Detail_Step" xml:space="preserve"><value>✦ Adım</value></data>
+  <data name="Detail_Step" xml:space="preserve"><value>Adım</value></data>
   <data name="Demo_StatusActive" xml:space="preserve"><value>Canlı Container Aktif</value></data>
   <data name="Demo_StatusSleeping" xml:space="preserve"><value>Uyku Moduna Geçti</value></data>
   <data name="Demo_StatusBusy" xml:space="preserve"><value>Başka Bir Demo Aktif</value></data>
@@ -107,21 +107,21 @@
   <data name="Memories_Badge" xml:space="preserve"><value>ANILAR &amp; HATIRA DEFTERİ</value></data>
   <data name="Memories_Heading" xml:space="preserve"><value>Anılar &amp; Hatıra Defteri</value></data>
   <data name="Memories_Subtitle" xml:space="preserve"><value>Ziyaretinizden geriye hoş bir sadâ bırakmak için fotoğraf ve birkaç cümlelik hatıra notu düşebilirsiniz.</value></data>
-  <data name="Memories_FormTitle" xml:space="preserve"><value>✦ Bir Hatıra Bırakın</value></data>
+  <data name="Memories_FormTitle" xml:space="preserve"><value>Bir Hatıra Bırakın</value></data>
   <data name="Memories_FormDesc" xml:space="preserve"><value>Yüklediğiniz görsel güvenle WebP formatına dönüştürülür, zararlı kodlardan arındırılır ve onay sonrasında vitrinde yer alır. (Maksimum 5MB)</value></data>
   <data name="Memories_NoteLabel" xml:space="preserve"><value>Kısa Hatıra Notu (1-2 Cümle):</value></data>
   <data name="Memories_NotePlaceholder" xml:space="preserve"><value>Örn: Bu güzel günü ve hoş sohbeti unutmayacağım...</value></data>
   <data name="Memories_PhotoLabel" xml:space="preserve"><value>Fotoğraf (JPG, PNG veya WebP):</value></data>
-  <data name="Memories_SubmitBtn" xml:space="preserve"><value>✦ Hatırayı Kaydet</value></data>
+  <data name="Memories_SubmitBtn" xml:space="preserve"><value>Hatırayı Kaydet</value></data>
   <data name="Memories_ApprovedHeading" xml:space="preserve"><value>Onaylanmış Hatıralar</value></data>
   <data name="Memories_Empty" xml:space="preserve"><value>Henüz yayınlanmış bir anı bulunmuyor. İlk hatırayı yukarıdaki formdan siz bırakabilirsiniz!</value></data>
-  <data name="Memories_GuestMemory" xml:space="preserve"><value>✦ Misafir Anısı</value></data>
+  <data name="Memories_GuestMemory" xml:space="preserve"><value>Misafir Anısı</value></data>
 
   <data name="Notes_PageTitle" xml:space="preserve"><value>Özel Not Defteri</value></data>
   <data name="Notes_Badge" xml:space="preserve"><value>GÜNLÜK &amp; NOT DEFTERİ</value></data>
   <data name="Notes_Heading" xml:space="preserve"><value>Not Defteri &amp; Günlük</value></data>
   <data name="Notes_Subtitle" xml:space="preserve"><value>Yalnızca yetkili kullanıcıların erişebildiği, sunucuda yerel olarak saklanan kişisel not ve fikir kayıt alanı.</value></data>
-  <data name="Notes_NewTitle" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
+  <data name="Notes_NewTitle" xml:space="preserve"><value>Yeni Bir Not Düşün</value></data>
   <data name="Notes_AdminUnlimited" xml:space="preserve"><value>Yönetici: Sınırsız Yazım Yetkisi</value></data>
   <data name="Notes_WordCount" xml:space="preserve"><value>Kelime Sayısı:</value></data>
   <data name="Notes_TitleLabel" xml:space="preserve"><value>Not Başlığı:</value></data>
@@ -130,7 +130,7 @@
   <data name="Notes_ContentPlaceholderAdmin" xml:space="preserve"><value>Buraya dilediğiniz uzunlukta detaylı notlar, kod blokları veya sunucu yapılandırmaları yazabilirsiniz...</value></data>
   <data name="Notes_ContentPlaceholderUser" xml:space="preserve"><value>Notunuzu yazınız (En fazla 280 kelime)...</value></data>
   <data name="Notes_PinLabel" xml:space="preserve"><value>Bu notu en başa iğnele (Sabit Not)</value></data>
-  <data name="Notes_SaveBtn" xml:space="preserve"><value>✦ Notu Kaydet</value></data>
+  <data name="Notes_SaveBtn" xml:space="preserve"><value>Notu Kaydet</value></data>
   <data name="Notes_ListHeading" xml:space="preserve"><value>Kayıtlı Notlar</value></data>
   <data name="Notes_Page" xml:space="preserve"><value>Sayfa</value></data>
   <data name="Notes_EmptyTitle" xml:space="preserve"><value>Henüz Kayıtlı Not Yok</value></data>
@@ -149,7 +149,7 @@
   <data name="Auth_ShowHidePassword" xml:space="preserve"><value>Parolayı Göster/Gizle</value></data>
   <data name="Auth_RememberMe" xml:space="preserve"><value>Beni Hatırla</value></data>
   <data name="Auth_ProtectedSession" xml:space="preserve"><value>Korumalı Oturum</value></data>
-  <data name="Auth_LoginSubmit" xml:space="preserve"><value>✦ DERGÂHA GİRİŞ YAP</value></data>
+  <data name="Auth_LoginSubmit" xml:space="preserve"><value>Giriş yap</value></data>
   <data name="Auth_AccessDeniedTitle" xml:space="preserve"><value>Yetkisiz Erişim</value></data>
   <data name="Auth_AccessDeniedBadge" xml:space="preserve"><value>ERİŞİM REDDEDİLDİ</value></data>
   <data name="Auth_AccessDeniedHeading" xml:space="preserve"><value>Bu Alana Erişim Yetkiniz Yok</value></data>
@@ -163,7 +163,7 @@
   <data name="Error_Heading" xml:space="preserve"><value>Beklenmeyen Bir Hata Oluştu</value></data>
   <data name="Error_Desc" xml:space="preserve"><value>İsteğiniz işlenirken sunucu tarafında geçici bir aksaklık meydana geldi.</value></data>
   <data name="Error_RequestId" xml:space="preserve"><value>İstek Kimliği (Request ID):</value></data>
-  <data name="Common_BackHome" xml:space="preserve"><value>✦ Ana Sayfaya Dön</value></data>
+  <data name="Common_BackHome" xml:space="preserve"><value>Ana Sayfaya Dön</value></data>
   <data name="Common_BrowseProjects" xml:space="preserve"><value>Projeleri İncele</value></data>
 
   <data name="Games_Easy" xml:space="preserve"><value>Kolay</value></data>
@@ -184,7 +184,7 @@
   <data name="Games_ActiveModules" xml:space="preserve"><value>Aktif Oyun Modülleri</value></data>
   <data name="Games_ModularTag" xml:space="preserve"><value>Tak-Çıkar Modüler Altyapı</value></data>
   <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Grand Prix Puanlı</value></data>
-  <data name="Games_PlayBtn" xml:space="preserve"><value>✦ Oyna</value></data>
+  <data name="Games_PlayBtn" xml:space="preserve"><value>Oyna</value></data>
   <data name="Games_TierSubtitle" xml:space="preserve"><value>Tüm Oyunların Kümülatif Şampiyonluk Puanı</value></data>
   <data name="Games_Refresh" xml:space="preserve"><value>↻ Yenile</value></data>
   <data name="Games_EmptyTier" xml:space="preserve"><value>Henüz sıralamaya giren bir oyuncu bulunmuyor. İlk oyunu tamamlayarak zirvenin ilk sahibi olun!</value></data>
@@ -210,10 +210,10 @@
   <data name="Games_Score" xml:space="preserve"><value>Skor</value></data>
   <data name="Games_GuestNickLabel" xml:space="preserve"><value>Oturum Takma Adınız (Liderlik Tablosu İçin):</value></data>
   <data name="Games_GuestNickPlaceholder" xml:space="preserve"><value>Örn: Seyyah, Mimar Sinan...</value></data>
-  <data name="Games_SubmitScore" xml:space="preserve"><value>✦ Skoru Tabloya İşle</value></data>
+  <data name="Games_SubmitScore" xml:space="preserve"><value>Skoru Tabloya İşle</value></data>
   <data name="Games_PlayAgain" xml:space="preserve"><value>Yeni Oyun Başlat</value></data>
 
-  <data name="Notes_NewHeading" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
+  <data name="Notes_NewHeading" xml:space="preserve"><value>Yeni Bir Not Düşün</value></data>
   <data name="Notes_SavedHeading" xml:space="preserve"><value>Kayıtlı Notlar</value></data>
   <data name="Notes_PinnedBadge" xml:space="preserve"><value>Sabitlenmiş</value></data>
   <data name="Notes_EditBtn" xml:space="preserve"><value>Düzenle</value></data>
@@ -223,7 +223,7 @@
   <data name="Notes_Edited" xml:space="preserve"><value>Düzenlendi:</value></data>
   <data name="Notes_Prev" xml:space="preserve"><value>Önceki</value></data>
   <data name="Notes_Next" xml:space="preserve"><value>Sonraki</value></data>
-  <data name="Notes_EditModalTitle" xml:space="preserve"><value>✦ Notu Düzenle</value></data>
+  <data name="Notes_EditModalTitle" xml:space="preserve"><value>Notu Düzenle</value></data>
   <data name="Notes_ShortTitle" xml:space="preserve"><value>Başlık:</value></data>
   <data name="Notes_ShortContent" xml:space="preserve"><value>İçerik:</value></data>
   <data name="Notes_ShortWord" xml:space="preserve"><value>Kelime:</value></data>
@@ -247,7 +247,7 @@
   <data name="Auth_PasswordHint" xml:space="preserve"><value>En az 8 karakter, büyük/küçük harf ve rakam içermelidir.</value></data>
   <data name="Auth_ConfirmPassword" xml:space="preserve"><value>Parola Tekrarı</value></data>
   <data name="Auth_ConfirmPlaceholder" xml:space="preserve"><value>Parolanızı tekrar girin</value></data>
-  <data name="Auth_RegisterSubmit" xml:space="preserve"><value>✦ KAYDI TAMAMLA</value></data>
+  <data name="Auth_RegisterSubmit" xml:space="preserve"><value>Kaydı tamamla</value></data>
   <data name="Auth_HaveAccount" xml:space="preserve"><value>Zaten bir hesabınız var mı?</value></data>
   <data name="Auth_GoToLogin" xml:space="preserve"><value>Giriş Ekranına Dön</value></data>
 
@@ -326,18 +326,18 @@
   <data name="Mubareze_Role_ranged" xml:space="preserve"><value>Okçu / Menzilli</value></data>
   <data name="Mubareze_Role_siege" xml:space="preserve"><value>Topçu / Kuşatma</value></data>
   <data name="Mubareze_Role_support" xml:space="preserve"><value>Destek / İstihbarat</value></data>
-  <data name="Mubareze_NizamBtn" xml:space="preserve"><value>✦ Nizam (Odaklan)</value></data>
+  <data name="Mubareze_NizamBtn" xml:space="preserve"><value>Nizam (Odaklan)</value></data>
   <data name="Mubareze_NizamActive" xml:space="preserve"><value>Nizam Aktif: Garantili Kritik!</value></data>
   <data name="Mubareze_NizamUsed" xml:space="preserve"><value>Nizam Kullanıldı</value></data>
   <data name="Mubareze_CooldownLabel" xml:space="preserve"><value>Bekleme</value></data>
-  <data name="Mubareze_ArtilleryReady" xml:space="preserve"><value>🔥 Ateş Et</value></data>
+  <data name="Mubareze_ArtilleryReady" xml:space="preserve"><value>Ateş Et</value></data>
   <data name="Mubareze_TurnTimer" xml:space="preserve"><value>Sıra Süresi</value></data>
   <data name="Mubareze_TimeoutNotice" xml:space="preserve"><value>30 sn süre doldu! Otomatik pas geçildi.</value></data>
   <data name="Mubareze_Mode_AI" xml:space="preserve"><value>Yapay Zekaya Karşı (AI)</value></data>
   <data name="Mubareze_Mode_PvP" xml:space="preserve"><value>Sıra Tabanlı PvP (30 sn)</value></data>
   <data name="Mubareze_PvP_LoginRequired" xml:space="preserve"><value>Kullanıcı adıyla PvP meydan okuması göndermek için giriş yapmalısınız.</value></data>
   <data name="Mubareze_PvP_UsernamePlaceholder" xml:space="preserve"><value>Rakip kullanıcı adı (örn. serdar)</value></data>
-  <data name="Mubareze_PvP_ChallengeBtn" xml:space="preserve"><value>⚔ Meydan Oku</value></data>
+  <data name="Mubareze_PvP_ChallengeBtn" xml:space="preserve"><value>Meydan Oku</value></data>
   <data name="Mubareze_PvP_Accept" xml:space="preserve"><value>Kabul Et</value></data>
   <data name="Mubareze_PvP_Decline" xml:space="preserve"><value>Reddet</value></data>
   <data name="Mubareze_PvP_OpenMatch" xml:space="preserve"><value>Maça Gir</value></data>
@@ -404,13 +404,13 @@
   <data name="Memories_FilterAll" xml:space="preserve"><value>Tümü</value></data>
   <data name="Memories_FilterBtn" xml:space="preserve"><value>Süz</value></data>
   <data name="Memories_ViewLarge" xml:space="preserve"><value>Büyük Boyutta İncele</value></data>
-  <data name="Memories_AddButton" xml:space="preserve"><value>✦ Bir Hatıra Bırak</value></data>
-  <data name="Notes_AddButton" xml:space="preserve"><value>✦ Yeni Bir Not Düşün</value></data>
+  <data name="Memories_AddButton" xml:space="preserve"><value>Bir Hatıra Bırak</value></data>
+  <data name="Notes_AddButton" xml:space="preserve"><value>Yeni Bir Not Düşün</value></data>
   <data name="Memories_CloseLightbox" xml:space="preserve"><value>Kapat</value></data>
   <data name="Nav_Tasniflow" xml:space="preserve"><value>Tasniflow</value></data>
-  <data name="Nav_MyTasniflow" xml:space="preserve"><value>📋 Tasniflow Görevlerim</value></data>
+  <data name="Nav_MyTasniflow" xml:space="preserve"><value>Tasniflow Görevlerim</value></data>
   <data name="Tasniflow_PageTitle" xml:space="preserve"><value>Tasniflow — Görev &amp; Zaman Yönetimi</value></data>
-  <data name="Tasniflow_Badge" xml:space="preserve"><value>TASNİFLOW ÇALIŞMA ALANI</value></data>
+  <data name="Tasniflow_Badge" xml:space="preserve"><value>Tasniflow çalışma alanı</value></data>
   <data name="Tasniflow_SearchPlaceholder" xml:space="preserve"><value>Görevlerde ara...</value></data>
   <data name="Tasniflow_AllTasks" xml:space="preserve"><value>Tüm Görevler</value></data>
   <data name="Tasniflow_ImportantFilter" xml:space="preserve"><value>Önemli Görevler</value></data>
@@ -427,8 +427,8 @@
   <data name="Tasniflow_TaskContentLabel" xml:space="preserve"><value>İçerik / Açıklama</value></data>
   <data name="Tasniflow_TaskListLabel" xml:space="preserve"><value>Liste</value></data>
   <data name="Tasniflow_NoListOption" xml:space="preserve"><value>Genel (Liste Yok)</value></data>
-  <data name="Tasniflow_ImportantCheck" xml:space="preserve"><value>⭐ Önemli</value></data>
-  <data name="Tasniflow_DailyCheck" xml:space="preserve"><value>🔄 Günlük Görev (Daily Task)</value></data>
+  <data name="Tasniflow_ImportantCheck" xml:space="preserve"><value>Önemli</value></data>
+  <data name="Tasniflow_DailyCheck" xml:space="preserve"><value>Günlük Görev (Daily Task)</value></data>
   <data name="Tasniflow_DurationLabel" xml:space="preserve"><value>Hedef Süre (dakika)</value></data>
   <data name="Tasniflow_DueDateLabel" xml:space="preserve"><value>Bitiş Tarihi (İsteğe Bağlı)</value></data>
   <data name="Tasniflow_SaveTaskBtn" xml:space="preserve"><value>Görevi Kaydet</value></data>
@@ -438,8 +438,8 @@
   <data name="Tasniflow_CurrentPasswordLabel" xml:space="preserve"><value>Mevcut Şifre (Şifre değişimi için)</value></data>
   <data name="Tasniflow_NewPasswordLabel" xml:space="preserve"><value>Yeni Şifre</value></data>
   <data name="Tasniflow_AvatarModalTitle" xml:space="preserve"><value>Profil Resmi Güncelle</value></data>
-  <data name="Tasniflow_UpdateAvatarBtn" xml:space="preserve"><value>📷 Profil Resmini Güncelle</value></data>
-  <data name="Tasniflow_ChooseFileBtn" xml:space="preserve"><value>📁 Bilgisayarımdan Seç</value></data>
+  <data name="Tasniflow_UpdateAvatarBtn" xml:space="preserve"><value>Profil Resmini Güncelle</value></data>
+  <data name="Tasniflow_ChooseFileBtn" xml:space="preserve"><value>Bilgisayarımdan Seç</value></data>
   <data name="Tasniflow_AvatarUrlLabel" xml:space="preserve"><value>Veya HTTPS Resim URL'si:</value></data>
   <data name="Tasniflow_RemoveAvatarBtn" xml:space="preserve"><value>Resmi Kaldır</value></data>
   <data name="Tasniflow_CancelBtn" xml:space="preserve"><value>İptal</value></data>
@@ -506,7 +506,7 @@
     <value>Vampir Köylü (4-12 Kişi)</value>
   </data>
   <data name="Games_DailyPuzzleBadge" xml:space="preserve">
-    <value>GÜNÜN BULMACASI • 1 DAKİKA</value>
+    <value>Günün bulmacası</value>
   </data>
   <data name="Games_DailyPuzzleBtn" xml:space="preserve">
     <value>Günlük Bulmacayı Çöz</value>
@@ -612,13 +612,13 @@
     <value>Yeni</value>
   </data>
   <data name="Fc_StatusMastered" xml:space="preserve">
-    <value>✓ Öğrenildi</value>
+    <value>Öğrenildi</value>
   </data>
   <data name="Fc_StatusHard" xml:space="preserve">
-    <value>⚡ Zorlandım</value>
+    <value>Zorlandım</value>
   </data>
   <data name="Fc_StatusReview" xml:space="preserve">
-    <value>✦ Tekrar Listesi</value>
+    <value>Tekrar Listesi</value>
   </data>
   <data name="Fc_FlipAria" xml:space="preserve">
     <value>Kartı çevirmek için tıklayın</value>
@@ -630,19 +630,19 @@
     <value>ANLAMI</value>
   </data>
   <data name="Fc_PrevBtn" xml:space="preserve">
-    <value>← Önceki</value>
+    <value>Önceki</value>
   </data>
   <data name="Fc_NextBtn" xml:space="preserve">
-    <value>Sonraki →</value>
+    <value>Sonraki</value>
   </data>
   <data name="Fc_RateAgain" xml:space="preserve">
     <value>↺ Tekrar Sor</value>
   </data>
   <data name="Fc_RateHard" xml:space="preserve">
-    <value>⚡ Zorlandım</value>
+    <value>Zorlandım</value>
   </data>
   <data name="Fc_RateMastered" xml:space="preserve">
-    <value>✓ Biliyorum</value>
+    <value>Biliyorum</value>
   </data>
   <data name="Fc_LoginToSave" xml:space="preserve">
     <value>İlerlemeyi kaydetmek için giriş yap</value>

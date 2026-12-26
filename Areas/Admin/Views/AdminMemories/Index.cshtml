@@ -6,7 +6,7 @@
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
     <div>
         <h1 style="font-family: var(--font-serif); font-size: 2.1rem; color: var(--text-white); margin-bottom: 0.35rem;">
-            ✦ Hatıra &amp; Ziyaretçi Anıları Yönetimi
+            Hatıra &amp; Ziyaretçi Anıları Yönetimi
         </h1>
         <p style="color: var(--text-muted); font-size: 0.94rem; margin: 0;">
             Onay bekleyen (<strong>@Model.PendingMemories.Count</strong>) ve yayındaki (<strong>@Model.ApprovedMemories.Count</strong>) tüm anıları düzenleyebilir, onay durumunu değiştirebilir, yorumları yönetebilir ve görselleriyle birlikte silebilirsiniz.
@@ -16,7 +16,7 @@
 
 <!-- 1. ONAY BEKLEYEN ANILAR -->
 <h2 style="font-family: var(--font-serif); font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 1rem;">
-    ⏳ Onay Bekleyen Anılar (@Model.PendingMemories.Count)
+    @Icon("clock") Onay Bekleyen Anılar (@Model.PendingMemories.Count)
 </h2>
 
 @if (!Model.PendingMemories.Any())
@@ -26,7 +26,6 @@
         <span class="divan-corner c-tr"></span>
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
-        <span style="font-size: 2rem; color: var(--gold-primary); display: block; margin-bottom: 0.4rem;">۞</span>
         <h3 style="color: var(--text-white); font-family: var(--font-serif); font-size: 1.3rem; margin-bottom: 0.3rem;">Bekleyen Anı Yok</h3>
         <p style="color: var(--text-muted); margin: 0;">Tüm ziyaretçi anıları incelenmiş durumda.</p>
     </div>
@@ -56,7 +55,7 @@ else
                         <span>@(string.IsNullOrWhiteSpace(memory.AuthorName) ? "Anonim" : memory.AuthorName)</span> &bull;
                         @if (!string.IsNullOrWhiteSpace(memory.Location))
                         {
-                            <span>📍 @memory.Location</span> <text>&bull;</text>
+                            <span>@Icon("pin") @memory.Location</span> <text>&bull;</text>
                         }
                         <time>@memory.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</time>
                     </div>
@@ -75,7 +74,7 @@ else
                             data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
                             data-approved="false"
                             style="padding: 0.45rem 0.7rem; font-size: 0.82rem;">
-                        ✎ Düzenle
+                        @Icon("pen") Düzenle
                     </button>
                     <button type="button" class="btn-ottoman-outline" data-admin-action="reject" data-id="@memory.Id" style="padding: 0.45rem 0.7rem; font-size: 0.82rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
                         ✕ Çöpe At
@@ -88,7 +87,7 @@ else
 
 <!-- 2. ONAYLANMIŞ (YAYINDAKİ) ANILAR -->
 <h2 style="font-family: var(--font-serif); font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 1rem;">
-    ✦ Onaylanmış / Yayındaki Anılar (@Model.ApprovedMemories.Count)
+    Onaylanmış / Yayındaki Anılar (@Model.ApprovedMemories.Count)
 </h2>
 
 @if (!Model.ApprovedMemories.Any())
@@ -123,7 +122,7 @@ else
                         <span>@(string.IsNullOrWhiteSpace(memory.AuthorName) ? "Anonim" : memory.AuthorName)</span> &bull;
                         @if (!string.IsNullOrWhiteSpace(memory.Location))
                         {
-                            <span>📍 @memory.Location</span> <text>&bull;</text>
+                            <span>@Icon("pin") @memory.Location</span> <text>&bull;</text>
                         }
                         <time>@((memory.MemoryDate ?? memory.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy"))</time>
                     </div>
@@ -131,7 +130,7 @@ else
                     @if (comments.Any())
                     {
                         <div style="border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 0.6rem; margin-bottom: 0.85rem;">
-                            <div style="font-size: 0.78rem; color: var(--gold-bright); margin-bottom: 0.4rem;">💬 Yorumlar (@comments.Count)</div>
+                            <div style="font-size: 0.78rem; color: var(--gold-bright); margin-bottom: 0.4rem;">@Icon("comment") Yorumlar (@comments.Count)</div>
                             <div style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 140px; overflow-y: auto;">
                                 @foreach (var comment in comments)
                                 {
@@ -161,13 +160,13 @@ else
                             data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
                             data-approved="true"
                             style="flex: 1; justify-content: center; padding: 0.45rem; font-size: 0.82rem;">
-                        ✎ Düzenle
+                        @Icon("pen") Düzenle
                     </button>
                     <button type="button" class="btn-ottoman-outline"
                             data-admin-memory-hard-delete
                             data-id="@memory.Id"
                             style="flex: 1; justify-content: center; padding: 0.45rem; font-size: 0.82rem; border-color: var(--danger-rose); color: var(--danger-rose) !important;">
-                        🗑 Kalıcı Sil
+                        @Icon("trash") Kalıcı Sil
                     </button>
                 </div>
             </div>
@@ -185,7 +184,7 @@ else
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
             <h3 id="adminMemoryEditTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.4rem;">
-                ✦ Anıyı Düzenle
+                Anıyı Düzenle
             </h3>
             <button type="button" id="closeAdminMemoryEditBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; border-radius: 50%; cursor: pointer;">✕</button>
         </div>

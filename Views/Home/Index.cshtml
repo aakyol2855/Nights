@@ -1,13 +1,20 @@
 @inject Nights.Services.Interfaces.ISettingService SettingService
 @inject Nights.Services.Interfaces.ISeoService SeoService
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
 @{
+    // Kutu resmi: wwwroot/images/brand/projeler.webp (veya hatiralar.webp) konursa kendiliğinden kullanılır
+    string Cover(string name, string fallback)
+        => HostEnv.WebRootFileProvider.GetFileInfo($"images/brand/{name}.webp").Exists ? $"/images/brand/{name}.webp" : fallback;
     ViewData["Title"] = L["Home_Title"];
     ViewData["FullTitle"] = "aakyol | DİVAN";
     ViewData["OgTitle"] = "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv";
     ViewData["OgDescription"] = "Abdulvahab (Vahap) Akyol'un kişisel dijital arşivi, canlı proje laboratuvarı, okuma köşesi, dil kartları ve Mübareze strateji oyunu.";
     var settings = await SettingService.GetSettingsAsync();
-    var recentNotes = ViewBag.RecentNotes as List<Nights.Models.Entities.Note> ?? new();
-    var latestNote = recentNotes.FirstOrDefault();
+    var recentPosts = ViewBag.RecentPosts as List<Nights.Controllers.HomeController.RecentPost> ?? new();
+    var dailyPuzzle = ViewBag.DailyPuzzle as Nights.Services.Interfaces.DailyPuzzleViewDto;
+    var dailyCard = dailyPuzzle?.Cards.FirstOrDefault();
+    var dailyArticle = ViewBag.DailyArticle as Nights.Models.Entities.ArticleNote;
+    var dailyPhrases = ViewBag.DailyPhrases as Nights.Services.Interfaces.DailyPhrasesShowcaseDto;
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var homeJsonLd = System.Text.Json.JsonSerializer.Serialize(new object[]
     {
@@ -35,340 +42,120 @@
     <script type="application/ld+json">@Html.Raw(homeJsonLd)</script>
 }
 
-<div style="max-width: 1440px; margin: 0 auto;">
-
-    <!-- 1. HERO BÖLÜMÜ (BOĞAZ / AYASOFYA GECE SİLÜETİ - FERAH VE GÜVENLİ) -->
-    <section class="divan-hero" style="min-height: 480px; display: flex; align-items: center;">
+<div class="home">
+    <section class="divan-hero">
         <div class="divan-hero-bg"></div>
         <div class="divan-hero-overlay"></div>
-
-        <div class="divan-hero-content" style="grid-template-columns: 1fr; max-width: 850px;">
-            <!-- Sol / Merkez Metin ve Aksiyon -->
-            <div class="divan-hero-left" style="max-width: 760px;">
-                <img src="~/images/brand/besmele.webp" alt="Besmele-i Şerif Hat Yazısı" class="divan-calligraphy" decoding="async" />
-                <h2 class="divan-hero-title">
-                    @L["Home_HeroLine1"]<br />@L["Home_HeroLine2"]
-                </h2>
-                <p class="divan-hero-desc" style="font-size: 1.15rem; max-width: 650px;">
-                    @L["Home_HeroDesc"]
-                </p>
-                <div style="display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;">
-                    <a asp-controller="Projects" asp-action="Index" class="btn-divan-primary">
-                        <span>@L["Home_EnterArchive"]</span>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
-                    </a>
-                    <a asp-controller="Memories" asp-action="Index" class="btn-ottoman-outline" style="border-radius: var(--radius-sm); padding: 0.85rem 1.6rem; font-weight: 500;">
-                        <span>@L["Home_LeaveMemory"]</span>
-                    </a>
-                </div>
+        <div class="divan-hero-left" style="position: relative; z-index: 2;">
+            <img src="~/images/brand/besmele.webp" alt="@T("Besmele hattı", "Basmala calligraphy")" class="divan-calligraphy" decoding="async" />
+            <h2 class="divan-hero-title">@L["Home_HeroLine1"]<br />@L["Home_HeroLine2"]</h2>
+            <p class="divan-hero-desc">@L["Home_HeroDesc"]</p>
+            <div class="hero-actions">
+                <a asp-controller="Projects" asp-action="Index" class="btn-divan-primary">@L["Home_EnterArchive"]</a>
+                <a asp-controller="Memories" asp-action="Index" class="btn-ottoman-outline">@L["Home_LeaveMemory"]</a>
             </div>
         </div>
     </section>
 
-    <!-- 1.5 GÜNÜN DİNAMİK VİTRİNİ (Günün Mübareze Kartı • Günün Notu • Günün Dil Kalıbı) -->
-    @{
-        var dailyPuzzle = ViewBag.DailyPuzzle as Nights.Services.Interfaces.DailyPuzzleViewDto;
-        var dailyCard = dailyPuzzle?.Cards.FirstOrDefault();
-        var dailyArticle = ViewBag.DailyArticle as Nights.Models.Entities.ArticleNote;
-        var dailyPhrases = ViewBag.DailyPhrases as Nights.Services.Interfaces.DailyPhrasesShowcaseDto;
-    }
-    <section aria-label="Günün Vitrini" style="margin: 2rem 0 1.25rem;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem;">
-            <!-- 1. Günün Mübareze Kartı -->
-            <div class="divan-corner-box" style="padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem;">
-                <div>
-                    <span class="badge-ottoman" style="font-size: 0.72rem; margin-bottom: 0.65rem;">⚔ GÜNÜN MÜBAREZE KARTI</span>
-                    @if (dailyCard != null)
-                    {
-                        <div style="display: flex; gap: 0.9rem; align-items: center; margin-top: 0.4rem;">
-                            <img src="~/images/games/mubareze/@dailyCard.Img" alt="@dailyCard.Name — Mübareze Strateji Kartı"
-                                 style="width: 74px; height: 96px; object-fit: cover; border-radius: 6px; border: 1px solid var(--gold-border); flex-shrink: 0;" loading="lazy" decoding="async" />
-                            <div>
-                                <h2 style="font-family: var(--font-serif); font-size: 1.2rem; color: var(--text-white); margin: 0 0 0.3rem;">@dailyCard.Name</h2>
-                                <p style="font-size: 0.84rem; color: var(--text-muted); margin: 0; line-height: 1.45;">@dailyCard.Description</p>
-                            </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0.4rem 0 0;">Her gün yenilenen 3 kartlık strateji bulmacasını çöz.</p>
-                    }
-                </div>
-                <a asp-controller="Oyunhane" asp-action="DailyPuzzle" style="color: var(--gold-bright); font-weight: 600; font-size: 0.88rem; text-decoration: none;">
-                    Günlük Bulmacayı Çöz →
-                </a>
-            </div>
-
-            <!-- 2. Günün Notu / Hikmetli Sözü -->
-            <div class="divan-corner-box" style="padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem;">
-                <div>
-                    <span class="badge-ottoman" style="font-size: 0.72rem; margin-bottom: 0.65rem;">📖 GÜNÜN NOTU &amp; HİKMETİ</span>
-                    @if (dailyArticle != null)
-                    {
-                        <h2 style="font-family: var(--font-serif); font-size: 1.2rem; color: var(--text-white); margin: 0.35rem 0 0.4rem;">@dailyArticle.Title</h2>
-                        <p style="font-size: 0.86rem; color: var(--text-muted); line-height: 1.55; margin: 0;">@dailyArticle.Summary</p>
-                    }
-                    else
-                    {
-                        <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0.4rem 0 0;">Okuma köşesindeki hikmetli notları ve yazıları keşfet.</p>
-                    }
-                </div>
-                <a href="@(dailyArticle != null ? $"/yazilar/{dailyArticle.Slug}" : "/yazilar")" style="color: var(--gold-bright); font-weight: 600; font-size: 0.88rem; text-decoration: none;">
-                    Yazının Tamamını Oku →
-                </a>
-            </div>
-
-            <!-- 3. Günün Dil Kalıbı (İngilizce & Fransızca) -->
-            <div class="divan-corner-box" style="padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.9rem;">
-                <div>
-                    <span class="badge-ottoman" style="font-size: 0.72rem; margin-bottom: 0.65rem;">🌍 GÜNÜN DİL KALIBI (EN &amp; FR)</span>
-                    <div style="display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.35rem;">
-                        @if (dailyPhrases?.EnglishPhrase != null)
-                        {
-                            <div style="font-size: 0.86rem;">
-                                <strong style="color: var(--text-white);">🇬🇧 @dailyPhrases.EnglishPhrase.FrontWordOrPhrase</strong>
-                                <div style="color: var(--text-muted); font-size: 0.8rem;">@dailyPhrases.EnglishPhrase.BackMeaning</div>
-                            </div>
-                        }
-                        @if (dailyPhrases?.FrenchPhrase != null)
-                        {
-                            <div style="font-size: 0.86rem; border-top: 1px solid rgba(197,160,89,0.15); padding-top: 0.45rem;">
-                                <strong style="color: var(--text-white);">🇫🇷 @dailyPhrases.FrenchPhrase.FrontWordOrPhrase</strong>
-                                <div style="color: var(--text-muted); font-size: 0.8rem;">@dailyPhrases.FrenchPhrase.BackMeaning</div>
-                            </div>
-                        }
-                    </div>
-                </div>
-                <a asp-controller="Flashcards" asp-action="Index" style="color: var(--gold-bright); font-weight: 600; font-size: 0.88rem; text-decoration: none;">
-                    Kartlarla Çalış →
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- 2. 4'LÜ VİTRİN KARTLARI (KARTIN TAMAMI TIKLANABİLİR ROUTING) -->
-    <section class="divan-showcase-grid">
-        <!-- 01 / İmalathane (Projeler) -->
-        <a asp-controller="Projects" asp-action="Index" class="divan-card divan-corner-box">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-            <div class="divan-card-bg" style="background-image: url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=600&q=80');"></div>
-
-            <div class="divan-card-content">
-                <div class="divan-card-num">
-                    <span>01 / &gt;</span>
-                </div>
-                <h3 class="divan-card-title">@L["Home_Card1Title"]</h3>
-                <div class="divan-card-sub">@L["Home_Card1Sub"]</div>
-                <p class="divan-card-desc">@L["Home_Card1Desc"]</p>
-            </div>
-            <div class="divan-card-link">
-                <span>@L["Home_Explore"]</span>
-            </div>
-        </a>
-
-        <!-- 02 / Albüm-i Hâtıra (Hatıralar) -->
-        <a asp-controller="Memories" asp-action="Index" class="divan-card divan-corner-box">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-            <div class="divan-card-bg" style="background-image: url('https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=600&q=80');"></div>
-
-            <div class="divan-card-content">
-                <div class="divan-card-num">
-                    <span>02 / &gt;</span>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="opacity: 0.8;">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                    </svg>
-                </div>
-                <h3 class="divan-card-title">@L["Home_Card2Title"]</h3>
-                <div class="divan-card-sub">@L["Home_Card2Sub"]</div>
-                <p class="divan-card-desc">@L["Home_Card2Desc"]</p>
-            </div>
-            <div class="divan-card-link">
-                <span>@L["Home_Explore"]</span>
-            </div>
-        </a>
-
-        <!-- 03 / Oyunhane (Oyunlar / Deneyler) -->
-        <a asp-controller="Oyunhane" asp-action="Index" class="divan-card divan-corner-box" id="oyunlar">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-            <div class="divan-card-bg" style="background-image: url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80');"></div>
-
-            <div class="divan-card-content">
-                <div class="divan-card-num">
-                    <span>03 / &gt;</span>
-                </div>
-                <h3 class="divan-card-title">@L["Home_Card3Title"]</h3>
-                <div class="divan-card-sub">@L["Home_Card3Sub"]</div>
-                <p class="divan-card-desc">@L["Home_Card3Desc"]</p>
-            </div>
-            <div class="divan-card-link">
-                <span>@L["Home_Explore"]</span>
-            </div>
-        </a>
-
-        <!-- 04 / Varaklar (Günlük & Notlar) -->
-        <a asp-controller="Notes" asp-action="Index" class="divan-card divan-corner-box">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-            <div class="divan-card-bg" style="background-image: url('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=600&q=80');"></div>
-
-            <div class="divan-card-content">
-                <div class="divan-card-num">
-                    <span>04 / &gt;</span>
-                </div>
-                <h3 class="divan-card-title">@L["Home_Card4Title"]</h3>
-                <div class="divan-card-sub">@L["Home_Card4Sub"]</div>
-                <p class="divan-card-desc">@L["Home_Card4Desc"]</p>
-            </div>
-            <div class="divan-card-link">
-                <span>@L["Home_Explore"]</span>
-            </div>
-        </a>
-    </section>
-
-    <!-- 3. ALT BİLGİ ALANI (3 SÜTUN - STATİK DUMMY VERİSİZ) -->
-    <section class="divan-bottom-grid">
-        <!-- Sol: Son Yazılar / Notlar (Gerçek Veri) -->
-        <div class="divan-info-box divan-corner-box">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.6rem; margin-bottom: 0.8rem;">
-                <span style="font-family: var(--font-serif); font-size: 1.15rem; color: var(--gold-bright); display: flex; align-items: center; gap: 0.45rem;">
-                    @L["Home_RecentNotes"]
-                </span>
-                <a asp-controller="Notes" asp-action="Index" style="font-size: 0.8rem; color: var(--text-muted);">@L["Home_ViewAll"]</a>
-            </div>
-
-            @if (latestNote != null)
+    <section class="panel home-today" aria-label="@T("Bugün", "Today")">
+        <div>
+            <span class="label">@T("Günlük Mübareze bulmacası", "Daily Mübareze puzzle")</span>
+            @if (dailyCard != null)
             {
-                <a asp-controller="Notes" asp-action="Index" class="divan-post-card" style="text-decoration: none;">
-                    <div class="divan-post-info">
-                        <h4>@latestNote.Title</h4>
-                        <p>
-                            @(latestNote.Content.Length > 120 ? latestNote.Content.Substring(0, 117) + "..." : latestNote.Content)
-                        </p>
-                        <time>🕒 @latestNote.CreatedAt.ToString("dd MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                <div class="today-card">
+                    <img src="~/images/games/mubareze/@dailyCard.Img" alt="" loading="lazy" decoding="async" width="76" height="100" />
+                    <div>
+                        <h2>@dailyPuzzle!.Title</h2>
+                        <p>@T($"Doğru kartları doğru sırayla oyna, {dailyPuzzle.EnemyPower} güce ulaş.", $"Play the right cards in the right order and reach {dailyPuzzle.EnemyPower} power.")</p>
                     </div>
-                </a>
+                </div>
             }
             else
             {
-                <div style="padding: 1.5rem 0; text-align: center; color: var(--text-dim); font-size: 0.88rem;">
-                    @L["Home_NoNotes"]
-                </div>
+                <p>@T("Bugün için bulmaca yok.", "No puzzle for today.")</p>
+            }
+            <a asp-controller="Oyunhane" asp-action="DailyPuzzle" class="more-link">@T("Bulmacayı çöz", "Solve the puzzle")</a>
+        </div>
+        <div>
+            <span class="label">@T("Günün yazısı", "Today's reading")</span>
+            @if (dailyArticle != null)
+            {
+                <h2>@dailyArticle.Title</h2>
+                <p>@dailyArticle.Summary</p>
+                <a href="/yazilar/@dailyArticle.Slug" class="more-link">@T("Yazıyı oku", "Read it")</a>
+            }
+            else
+            {
+                <p>@T("Henüz yayında yazı yok.", "Nothing published yet.")</p>
             }
         </div>
-
-        <!-- Orta: Alıntı Çerçevesi (Admin Panelinden Dinamik) -->
-        <div class="divan-info-box divan-quote-box divan-corner-box">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-
-            <p class="divan-quote-text">
-                &ldquo;@settings.QuoteText&rdquo;
-            </p>
-            <span class="divan-quote-author">&mdash; @settings.QuoteAuthor &mdash;</span>
-        </div>
-
-        <!-- Sağ: Hızlı Erişim Butonları (Terminal boş '#' ve dinamik linkler) -->
-        <div class="divan-info-box divan-corner-box">
-            <span class="divan-corner c-tl"></span>
-            <span class="divan-corner c-tr"></span>
-            <span class="divan-corner c-bl"></span>
-            <span class="divan-corner c-br"></span>
-
-            <div style="border-bottom: 1px solid var(--gold-border); padding-bottom: 0.6rem; margin-bottom: 0.8rem;">
-                <span style="font-family: var(--font-serif); font-size: 1.15rem; color: var(--gold-bright); display: flex; align-items: center; gap: 0.45rem;">
-                    @L["Home_QuickAccess"]
-                </span>
+        <div>
+            <span class="label">@T("Günün dil kalıbı", "Today's phrases")</span>
+            <div>
+                @if (dailyPhrases?.EnglishPhrase is { } en)
+                {
+                    <div class="phrase"><strong lang="en">@en.FrontWordOrPhrase</strong><small>@T("İngilizce", "English"): @en.BackMeaning</small></div>
+                }
+                @if (dailyPhrases?.FrenchPhrase is { } fr)
+                {
+                    <div class="phrase"><strong lang="fr">@fr.FrontWordOrPhrase</strong><small>@T("Fransızca", "French"): @fr.BackMeaning</small></div>
+                }
             </div>
-
-            <div class="divan-quick-grid">
-                <!-- Terminal: Kullanıcının isteği üzerine '#' boş bırakıldı -->
-                <a href="#" class="divan-quick-btn" title="@L["Home_TerminalSoon"]">
-                    <span style="font-family: monospace; font-weight: bold; color: var(--gold-bright);">&gt;_</span>
-                    <span>Terminal</span>
-                </a>
-
-                <!-- GitHub (Admin Paneli Ayarından Dinamik) -->
-                @if (!string.IsNullOrWhiteSpace(settings.GithubUrl))
-                {
-                    <a href="@settings.GithubUrl" target="_blank" rel="noopener noreferrer" class="divan-quick-btn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
-                        </svg>
-                        <span>GitHub</span>
-                    </a>
-                }
-                else
-                {
-                    <a href="#" class="divan-quick-btn" style="opacity: 0.5;"><span>GitHub</span></a>
-                }
-
-                <!-- LinkedIn (Admin Paneli Ayarından Dinamik) -->
-                @if (!string.IsNullOrWhiteSpace(settings.LinkedinUrl))
-                {
-                    <a href="@settings.LinkedinUrl" target="_blank" rel="noopener noreferrer" class="divan-quick-btn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-                            <rect x="2" y="9" width="4" height="12"></rect>
-                            <circle cx="4" cy="4" r="2"></circle>
-                        </svg>
-                        <span>LinkedIn</span>
-                    </a>
-                }
-                else
-                {
-                    <a href="#" class="divan-quick-btn" style="opacity: 0.5;"><span>LinkedIn</span></a>
-                }
-
-                <!-- Sunumlar (Ayrı sayfaya yönlendirme hazır) -->
-                <a href="#sunumlar" class="divan-quick-btn">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
-                    </svg>
-                    <span>@L["Home_Presentations"]</span>
-                </a>
-
-                <!-- Arşiv (Hatıralar Sayfası) -->
-                <a asp-controller="Memories" asp-action="Index" class="divan-quick-btn">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                        <rect x="1" y="3" width="22" height="5"></rect>
-                        <line x1="10" y1="12" x2="14" y2="12"></line>
-                    </svg>
-                    <span>@L["Home_Archive"]</span>
-                </a>
-
-                <!-- İletişim (Admin Panelindeki E-posta ile) -->
-                <a href="mailto:@settings.ContactEmail" class="divan-quick-btn">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                        <polyline points="22,6 12,13 2,6"></polyline>
-                    </svg>
-                    <span>@L["Home_Contact"]</span>
-                </a>
-            </div>
+            <a asp-controller="Flashcards" asp-action="Index" class="more-link">@T("Kartlarla çalış", "Practise with cards")</a>
         </div>
     </section>
 
+    <nav class="home-sections" aria-label="@T("Bölümler", "Sections")">
+        <a asp-controller="Oyunhane" asp-action="Index" class="home-section">
+            <img src="~/images/games/covers/minare-mystica.webp" alt="" loading="lazy" decoding="async" />
+            <div><h2>@L["Home_Card3Title"]</h2><p>@L["Home_Card3Desc"]</p></div>
+        </a>
+        <a asp-controller="Projects" asp-action="Index" class="home-section">
+            <img src="@Cover("projeler", "/images/avatars/mimar.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
+            <div><h2>@L["Home_Card1Title"]</h2><p>@L["Home_Card1Desc"]</p></div>
+        </a>
+        <a asp-controller="Memories" asp-action="Index" class="home-section">
+            <img src="@Cover("hatiralar", "/images/avatars/seyyah.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
+            <div><h2>@L["Home_Card2Title"]</h2><p>@L["Home_Card2Desc"]</p></div>
+        </a>
+        <a href="/yazilar" class="home-section">
+            <img src="~/images/avatars/hattat.webp" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
+            <div><h2>@L["Home_Card4Title"]</h2><p>@L["Home_Card4Desc"]</p></div>
+        </a>
+    </nav>
+
+    <section class="home-bottom">
+        <div class="panel">
+            <div class="panel-head">
+                <h2>@L["Home_RecentNotes"]</h2>
+                <a href="/yazilar">@L["Home_ViewAll"]</a>
+            </div>
+            @if (recentPosts.Count > 0)
+            {
+                <ul class="home-notes">
+                    @foreach (var post in recentPosts)
+                    {
+                        <li>
+                            <a href="@post.Url">
+                                <strong>@post.Title</strong>
+                                <time datetime="@post.DateUtc.ToString("yyyy-MM-ddTHH:mm:ssZ")">@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(post.DateUtc).ToString("d MMMM yyyy", CultureInfo.CurrentUICulture)</time>
+                                <p>@post.Summary</p>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="page-lead">@L["Home_NoNotes"]</p>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(settings.QuoteText))
+        {
+            <figure class="panel home-quote">
+                <blockquote>@settings.QuoteText</blockquote>
+                <cite>@settings.QuoteAuthor</cite>
+            </figure>
+        }
+    </section>
 </div>

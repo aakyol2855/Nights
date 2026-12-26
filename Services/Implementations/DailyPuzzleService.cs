@@ -1,3 +1,4 @@
+using Nights.Infrastructure.Security;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Nights.Data;
@@ -301,22 +302,31 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
 
     public async Task<List<MubarezeWinLeaderboardEntryDto>> GetMubarezeTopWinnersAsync(int top = 10, CancellationToken ct = default)
     {
-        var scores = await _context.GameScores
+        // Galibiyet, tamamlanmış karşılıklı maçların kazananından sayılır (skor satırı sayısı galibiyet değildir)
+        var winners = await _context.MubarezeMatches
             .AsNoTracking()
-            .Where(s => s.GameSlug == "mubareze")
+            .Where(m => m.WinnerUserId != null && m.WinnerUserId != "deleted")
+            .GroupBy(m => m.WinnerUserId!)
+            .Select(g => new { UserId = g.Key, PlayerName = g.Max(m => m.WinnerUserName), Wins = g.Count() })
+            .OrderByDescending(x => x.Wins)
+            .Take(Math.Clamp(top, 1, 25))
             .ToListAsync(ct);
 
-        var grouped = scores
-            .GroupBy(s => s.PlayerDisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new
+        var ids = winners.Select(w => w.UserId).ToList();
+        var bestScores = await _context.GameScores
+            .AsNoTracking()
+            .Where(s => s.GameSlug == "mubareze" && ids.Contains(s.UserId))
+            .GroupBy(s => s.UserId)
+            .Select(g => new { UserId = g.Key, Best = g.Max(s => s.Score) })
+            .ToDictionaryAsync(x => x.UserId, x => x.Best, ct);
+
+        var grouped = winners
+            .Select(w => new
             {
-                PlayerName = g.First().PlayerDisplayName,
-                Wins = g.Count(),
-                BestScore = g.Max(x => x.Score)
+                PlayerName = PublicName.Of(w.PlayerName),
+                w.Wins,
+                BestScore = bestScores.GetValueOrDefault(w.UserId)
             })
-            .OrderByDescending(x => x.Wins)
-            .ThenByDescending(x => x.BestScore)
-            .Take(Math.Clamp(top, 1, 25))
             .ToList();
 
         return grouped.Select((x, idx) => new MubarezeWinLeaderboardEntryDto

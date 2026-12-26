@@ -1,70 +1,37 @@
+/**
+ * Hesabım sayfasının sekmeleri. Adresin # kısmı bir bölümü ya da bölümün içindeki bir öğeyi
+ * gösterebilir (örneğin #minare-mystica, Oyunlar sekmesini açar).
+ */
 (() => {
     'use strict';
+    const panels = [...document.querySelectorAll('.pf-panel-tab')];
+    const links = [...document.querySelectorAll('.pf-tabs a')];
+    if (!panels.length) return;
 
-    // 1. Profil Düzenle & Şifre Değiştir Modal Yönetimi
-    const openModal = (id) => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('active');
-    };
-    const closeModal = (id) => {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove('active');
-    };
-
-    document.getElementById('openEditProfileModalBtn')?.addEventListener('click', () => openModal('editProfileModal'));
-    document.getElementById('openChangePassModalBtn')?.addEventListener('click', () => openModal('changePassModal'));
-
-    document.querySelectorAll('[data-close-profile-modal]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const targetId = btn.getAttribute('data-close-profile-modal');
-            if (targetId) closeModal(targetId);
+    const open = (scroll) => {
+        const id = decodeURIComponent(location.hash.slice(1));
+        const target = id ? document.getElementById(id) : null;
+        const panel = target?.closest('.pf-panel-tab') || panels[0];
+        panels.forEach((p) => p.classList.toggle('is-active', p === panel));
+        links.forEach((a) => {
+            const on = a.hash === `#${panel.id}`;
+            a.classList.toggle('is-active', on);
+            if (on) a.setAttribute('aria-current', 'true');
+            else a.removeAttribute('aria-current');
         });
-    });
-
-    ['editProfileModal', 'changePassModal'].forEach((id) => {
-        const backdrop = document.getElementById(id);
-        backdrop?.addEventListener('click', (e) => {
-            if (e.target === backdrop) closeModal(id);
-        });
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            closeModal('editProfileModal');
-            closeModal('changePassModal');
+        if (scroll && target) {
+            const inner = target !== panel;
+            (inner ? target : document.querySelector('.pf-tabs')).scrollIntoView({ block: 'start' });
         }
-    });
+    };
 
-    // 2. Karakter Avatarı Seçici
-    const buttons = document.querySelectorAll('.avatar-choice-btn');
-    const hiddenInput = document.getElementById('avatarKeyInput');
-    const preview = document.getElementById('profileAvatarPreview');
-    const labelEl = document.getElementById('selectedAvatarLabel');
-
-    if (!buttons.length || !hiddenInput) return;
-
-    buttons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const key = btn.getAttribute('data-avatar-key') || 'seyyah';
-            const label = btn.getAttribute('data-avatar-label') || 'Seyyah';
-            const icon = btn.getAttribute('data-avatar-icon') || '🧭';
-            const bg = btn.getAttribute('data-avatar-bg') || 'linear-gradient(135deg,#1e3a5f,#0f172a)';
-            const image = btn.getAttribute('data-avatar-image') || '/images/avatars/' + key + '.webp';
-
-            hiddenInput.value = key;
-            if (labelEl) labelEl.textContent = label;
-            if (preview) {
-                preview.style.background = bg;
-                const imgEl = preview.querySelector('.avatar-preview-img');
-                if (imgEl) {
-                    imgEl.src = image;
-                    imgEl.alt = label;
-                }
-            }
-
-            buttons.forEach((other) => {
-                other.classList.toggle('is-selected', other === btn);
-            });
-        });
-    });
+    window.addEventListener('hashchange', () => open(true));
+    links.forEach((a) => a.addEventListener('click', (e) => {
+        // Sekme değişirken sayfa yerinden oynamasın
+        e.preventDefault();
+        history.pushState(null, '', a.hash);
+        open(false);
+    }));
+    window.addEventListener('popstate', () => open(false));
+    open(Boolean(location.hash));
 })();

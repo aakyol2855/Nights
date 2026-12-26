@@ -1,0 +1,62 @@
+@model Nights.Controllers.SiteController.ContactForm
+@inject Nights.Services.Interfaces.ISettingService SettingService
+@inject Nights.Services.Interfaces.ITurnstileService TurnstileService
+@{
+    ViewData["Title"] = T("İletişim", "Contact");
+    var settings = await SettingService.GetSettingsAsync();
+}
+
+<div class="page-narrow">
+    <h1>@T("Mesaj gönder", "Send a message")</h1>
+    <p class="page-lead" style="margin-bottom: 1.75rem;">@T("Bir soru, öneri ya da selam için. Yanıt, yazdığın e-posta adresine gelir.", "For a question, a suggestion or just a hello. The reply goes to the email address you enter.")</p>
+
+    @if (TempData["ContactSent"] is true)
+    {
+        <p class="notice is-ok" role="status">@T("Mesajın ulaştı, teşekkürler.", "Your message arrived, thank you.")</p>
+    }
+    else if (!settings.ContactFormEnabled)
+    {
+        <p class="notice">@T("İletişim formu şu an kapalı.", "The contact form is closed right now.")
+        @if (!string.IsNullOrWhiteSpace(settings.ContactEmail))
+        {
+            <a href="mailto:@settings.ContactEmail">@settings.ContactEmail</a>
+        }
+        </p>
+    }
+    else
+    {
+        <form method="post" action="/iletisim" class="panel stack-form">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="divan-auth-alert" role="alert"></div>
+            <div class="hp-field" aria-hidden="true"><label for="WebsiteUrl">Website</label><input id="WebsiteUrl" name="WebsiteUrl" tabindex="-1" autocomplete="off" /></div>
+            <div class="divan-form-row-2">
+                <div>
+                    <label asp-for="Name" class="form-label">@T("Adın", "Your name")</label>
+                    <input asp-for="Name" class="form-control" required minlength="2" maxlength="80" autocomplete="name" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div>
+                    <label asp-for="Email" class="form-label">@T("E-posta adresin", "Your email")</label>
+                    <input asp-for="Email" type="email" class="form-control" required maxlength="256" autocomplete="email" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+            </div>
+            <div>
+                <label asp-for="Subject" class="form-label">@T("Konu", "Subject")</label>
+                <input asp-for="Subject" class="form-control" required minlength="3" maxlength="120" />
+                <span asp-validation-for="Subject" class="text-danger"></span>
+            </div>
+            <div>
+                <label asp-for="Body" class="form-label">@T("Mesajın", "Your message")</label>
+                <textarea asp-for="Body" class="form-control" rows="7" required minlength="10" maxlength="4000"></textarea>
+                <span asp-validation-for="Body" class="text-danger"></span>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(TurnstileService.SiteKey))
+            {
+                <div class="cf-turnstile" data-sitekey="@TurnstileService.SiteKey"></div>
+            }
+            <button type="submit" class="btn-divan-primary">@T("Gönder", "Send")</button>
+            <small class="page-lead">@T("Bilgilerinin nasıl saklandığını", "How your details are stored:") <a href="/gizlilik">@T("gizlilik sayfasında okuyabilirsin.", "see the privacy page.")</a></small>
+        </form>
+    }
+</div>

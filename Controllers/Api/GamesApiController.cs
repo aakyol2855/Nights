@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Nights.Services.Games;
@@ -51,6 +53,45 @@ public class GamesApiController : ControllerBase
             difficulty = string.IsNullOrWhiteSpace(difficulty) ? "all" : difficulty,
             entries
         });
+    }
+
+    [HttpGet("{slug}/rooms")]
+    public IActionResult GetRooms(string slug, [FromServices] GameRoomHub hub)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new { rooms = hub.List(slug) });
+    }
+
+    public sealed record ProgressDto(int Rev, JsonElement Data);
+
+    /// <summary>Giriş yapmış oyuncunun bu oyundaki ilerlemesi; henüz yoksa data null.</summary>
+    [HttpGet("{slug}/progress")]
+    [EnableRateLimiting("game-progress-policy")]
+    public async Task<IActionResult> GetProgress(string slug, [FromServices] GameProgressService progress, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (_registry.GetBySlug(slug) is not { } module) return NotFound();
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is not { Length: > 0 } userId)
+            return StatusCode(StatusCodes.Status401Unauthorized, new { success = false });
+
+        var row = await progress.GetAsync(userId, module.Slug, ct);
+        return Ok(new { rev = row?.Revision ?? 0, data = row == null ? (JsonElement?)null : JsonElement.Parse(row.Data) });
+    }
+
+    [HttpPut("{slug}/progress")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("game-progress-policy")]
+    [RequestSizeLimit(GameProgressService.MaxLength)]
+    public async Task<IActionResult> SaveProgress(
+        string slug, [FromBody] ProgressDto body, [FromServices] GameProgressService progress, CancellationToken ct)
+    {
+        if (_registry.GetBySlug(slug) is not { } module) return NotFound();
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is not { Length: > 0 } userId)
+            return StatusCode(StatusCodes.Status401Unauthorized, new { success = false });
+        if (body.Data.ValueKind != JsonValueKind.Object) return BadRequest(new { success = false });
+
+        var rev = await progress.SaveAsync(userId, module.Slug, body.Rev, body.Data.GetRawText(), ct);
+        return rev == null ? Conflict(new { success = false }) : Ok(new { rev });
     }
 
     [HttpGet("top-tier")]

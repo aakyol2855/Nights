@@ -1,3 +1,9 @@
+// Ui.cs'teki çizgi simgelerin betikte kullanılan ikisi
+const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{
+    pen: '<path d="m4 20 1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'
+}[name]}</svg>`;
+
 /**
  * Tasniflow — .NET 10 & MSSQL Entegre Görev, Liste ve Canlı Kronometre Modülü
  * Sıfır Inline Script (CSP Uyumlu) + CSRF Korumalı Fetch Mimarisi
@@ -250,7 +256,7 @@
                 if (input) {
                     const isPwd = input.type === 'password';
                     input.type = isPwd ? 'text' : 'password';
-                    pwdBtn.textContent = isPwd ? '🙈' : '👁️';
+                    pwdBtn.setAttribute('aria-pressed', String(isPwd));
                 }
                 return;
             }
@@ -333,17 +339,17 @@
                 return;
             }
             const t = this.isEnglish
-                ? { list: 'List', general: 'General', important: 'Important', daily: 'Daily', created: 'Created', updated: 'Updated', spent: 'Time spent', due: 'Due', empty: 'No description for this task.', edit: 'Edit', start: '▶ Start timer', pause: '⏸ Pause timer', done: '✔ Mark complete', undo: '↺ Reopen task', del: '🗑 Delete', pending: 'Pending', ongoing: 'In progress', completed: 'Completed' }
-                : { list: 'Liste', general: 'Genel', important: 'Önemli', daily: 'Günlük', created: 'Oluşturulma', updated: 'Güncelleme', spent: 'Harcanan süre', due: 'Bitiş', empty: 'Bu görev için açıklama girilmemiş.', edit: 'Düzenle', start: '▶ Zamanlayıcıyı Başlat', pause: '⏸ Zamanlayıcıyı Duraklat', done: '✔ Tamamlandı İşaretle', undo: '↺ Tekrar Aç', del: '🗑 Sil', pending: 'Bekliyor', ongoing: 'Devam ediyor', completed: 'Tamamlandı' };
+                ? { list: 'List', general: 'General', important: 'Important', daily: 'Daily', created: 'Created', updated: 'Updated', spent: 'Time spent', due: 'Due', empty: 'No description for this task.', edit: 'Edit', start: 'Start timer', pause: 'Pause timer', done: 'Mark complete', undo: 'Reopen task', del: 'Delete', pending: 'Pending', ongoing: 'In progress', completed: 'Completed' }
+                : { list: 'Liste', general: 'Genel', important: 'Önemli', daily: 'Günlük', created: 'Oluşturulma', updated: 'Güncelleme', spent: 'Harcanan süre', due: 'Bitiş', empty: 'Bu görev için açıklama girilmemiş.', edit: 'Düzenle', start: 'Zamanlayıcıyı Başlat', pause: 'Zamanlayıcıyı Duraklat', done: 'Tamamlandı İşaretle', undo: 'Tekrar Aç', del: 'Sil', pending: 'Bekliyor', ongoing: 'Devam ediyor', completed: 'Tamamlandı' };
 
             const isOngoing = task.status === 'ongoing';
             const statusLabel = task.completed ? t.completed : (isOngoing ? t.ongoing : t.pending);
             this.el.detailTitle.textContent = task.title || '';
 
             const badges = [];
-            badges.push(`<span class="tf-meta-badge">📁 ${this.escapeHtml(task.listName || t.general)}</span>`);
+            badges.push(`<span class="tf-meta-badge">${this.escapeHtml(task.listName || t.general)}</span>`);
             badges.push(`<span class="tf-priority-badge ${task.isImportant ? 'high' : ''}">${task.isImportant ? '⭐ ' + t.important : (this.isEnglish ? 'Normal' : 'Normal')}</span>`);
-            if (task.isDaily) badges.push(`<span class="tf-meta-badge">🔄 ${t.daily}</span>`);
+            if (task.isDaily) badges.push(`<span class="tf-meta-badge">${t.daily}</span>`);
             badges.push(`<span class="tf-meta-badge ${task.completed ? 'done' : ''}">${statusLabel}</span>`);
             this.el.detailBadges.innerHTML = badges.join('');
 
@@ -361,7 +367,7 @@
             this.el.detailContent.textContent = task.content && task.content.trim() ? task.content : t.empty;
             this.el.detailContent.classList.toggle('is-empty', !(task.content && task.content.trim()));
 
-            this.el.detailEditBtn.innerHTML = `✎ ${t.edit}`;
+            this.el.detailEditBtn.innerHTML = `${t.edit}`;
             this.el.detailTimerBtn.textContent = isOngoing ? t.pause : t.start;
             this.el.detailTimerBtn.disabled = !!task.completed;
             this.el.detailCompleteBtn.textContent = task.completed ? t.undo : t.done;
@@ -596,7 +602,7 @@
             let html = `<option value="">${this.escapeHtml(noListText)}</option>`;
             this.state.lists.forEach((l) => {
                 const sel = selectedListId && Number(selectedListId) === l.id ? ' selected' : '';
-                html += `<option value="${l.id}"${sel}>📁 ${this.escapeHtml(l.name)}</option>`;
+                html += `<option value="${l.id}"${sel}>${this.escapeHtml(l.name)}</option>`;
             });
             this.el.taskListSelect.innerHTML = html;
         }
@@ -1053,12 +1059,12 @@
                 return `
                     <li class="tf-list-item ${isActive ? 'active' : ''}" data-list-id="${list.id}">
                         <button type="button" class="tf-list-btn" data-select-list="${list.id}">
-                            <span class="tf-list-btn-label">📁 <span>${this.escapeHtml(list.name)}</span></span>
+                            <span class="tf-list-btn-label"><span>${this.escapeHtml(list.name)}</span></span>
                             <span class="tf-count-pill">${list.taskCount || 0}</span>
                         </button>
                         <div class="tf-list-row-actions">
-                            <button type="button" class="tf-icon-btn" data-rename-list="${list.id}" title="Adı Değiştir" aria-label="Liste adını değiştir">✎</button>
-                            <button type="button" class="tf-icon-btn danger" data-delete-list="${list.id}" title="Listeyi Sil" aria-label="Listeyi sil">🗑️</button>
+                            <button type="button" class="tf-icon-btn" data-rename-list="${list.id}" title="Adı Değiştir" aria-label="Liste adını değiştir">${tfIcon('pen')}</button>
+                            <button type="button" class="tf-icon-btn danger" data-delete-list="${list.id}" title="Listeyi Sil" aria-label="Listeyi sil">${tfIcon('trash')}</button>
                         </div>
                     </li>
                 `;
@@ -1102,7 +1108,7 @@
                     this.el.currentViewTitle.textContent = this.isEnglish ? '⭐ Important Tasks' : '⭐ Önemli Görevler';
                 } else {
                     const found = this.state.lists.find((l) => String(l.id) === this.state.selectedListKey);
-                    this.el.currentViewTitle.textContent = found ? `📁 ${found.name}` : (this.isEnglish ? 'All Tasks' : 'Tüm Görevler');
+                    this.el.currentViewTitle.textContent = found ? `${found.name}` : (this.isEnglish ? 'All Tasks' : 'Tüm Görevler');
                 }
             }
         }
@@ -1170,8 +1176,8 @@
             const elapsedMs = this.getTaskTotalElapsedMs(task);
             const timeStr = this.formatDurationMs(elapsedMs);
             const btnLabel = isOngoing
-                ? (this.isEnglish ? '⏸ Pause' : '⏸ Durdur')
-                : (this.isEnglish ? '▶ Start' : '▶ Başlat');
+                ? (this.isEnglish ? 'Pause' : 'Durdur')
+                : (this.isEnglish ? 'Start' : 'Başlat');
 
             const goal = this.getGoalInfo(task);
             let progressHtml = '';
@@ -1204,8 +1210,8 @@
                                 ${task.isImportant ? '<span class="tf-star">⭐</span>' : ''}
                             </span>
                             <div style="display: inline-flex; gap: 0.15rem;">
-                                <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle" aria-label="Görevi düzenle">✎</button>
-                                <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">🗑️</button>
+                                <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle" aria-label="Görevi düzenle">${tfIcon('pen')}</button>
+                                <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">${tfIcon('trash')}</button>
                             </div>
                         </div>
                         ${goalHtml}
@@ -1215,7 +1221,7 @@
                     <div class="tf-daily-footer">
                         <div style="display: inline-flex; align-items: center; gap: 0.45rem;">
                             <input type="checkbox" class="tf-checkbox" style="margin-top: 0;" data-complete-task="${task.id}" ${task.completed ? 'checked' : ''} />
-                            ${goal && goal.type === 'duration' ? `<span class="tf-meta-badge">⏱ ${goal.target} dk</span>` : ''}
+                            ${goal && goal.type === 'duration' ? `<span class="tf-meta-badge">${goal.target} dk</span>` : ''}
                         </div>
                         <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
                             ${counterHtml}
@@ -1233,8 +1239,8 @@
             const showTimer = isOngoing || elapsedMs > 0;
             const timeStr = this.formatDurationMs(elapsedMs);
             const btnLabel = isOngoing
-                ? (this.isEnglish ? '⏸ Pause' : '⏸ Durdur')
-                : (this.isEnglish ? '▶ Start' : '▶ Başlat');
+                ? (this.isEnglish ? 'Pause' : 'Durdur')
+                : (this.isEnglish ? 'Start' : 'Başlat');
 
             let dueBadge = '';
             if (task.dueDateIso) {
@@ -1246,11 +1252,11 @@
                     hour: '2-digit',
                     minute: '2-digit'
                 });
-                dueBadge = `<span class="tf-meta-badge ${isOverdue ? 'overdue' : ''}">📅 ${this.escapeHtml(formattedDue)}</span>`;
+                dueBadge = `<span class="tf-meta-badge ${isOverdue ? 'overdue' : ''}">${this.escapeHtml(formattedDue)}</span>`;
             }
 
             const listBadge = task.listName
-                ? `<span class="tf-meta-badge">📁 ${this.escapeHtml(task.listName)}</span>`
+                ? `<span class="tf-meta-badge">${this.escapeHtml(task.listName)}</span>`
                 : '';
 
             return `
@@ -1273,8 +1279,8 @@
                     </div>
                     <div class="tf-task-actions">
                         <button type="button" class="tf-timer-btn ${isOngoing ? 'is-running' : ''}" data-toggle-timer="${task.id}" aria-label="${isOngoing ? 'Zamanlayıcıyı duraklat' : 'Zamanlayıcıyı başlat'}">${btnLabel}</button>
-                        <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle" aria-label="Görevi düzenle">✎</button>
-                        <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">🗑️</button>
+                        <button type="button" class="tf-icon-btn" data-edit-task="${task.id}" title="Düzenle" aria-label="Görevi düzenle">${tfIcon('pen')}</button>
+                        <button type="button" class="tf-icon-btn danger" data-delete-task="${task.id}" title="Sil" aria-label="Görevi sil">${tfIcon('trash')}</button>
                     </div>
                 </div>
             `;
@@ -1296,8 +1302,8 @@
                             <span class="tf-side-item-title" title="${this.escapeAttr(task.title)}">${this.escapeHtml(task.title)}</span>
                             <span class="tf-digital-clock" data-live-timer="${task.id}">${timeStr}</span>
                             <div class="tf-ongoing-actions">
-                                <button type="button" class="tf-timer-btn is-running" data-toggle-timer="${task.id}" aria-label="${this.isEnglish ? 'Pause task' : 'Görevi duraklat'}">${this.isEnglish ? '⏸ Pause' : '⏸ Duraklat'}</button>
-                                <button type="button" class="tf-finish-btn" data-finish-task="${task.id}" aria-label="${this.isEnglish ? 'Complete task' : 'Görevi tamamla'}">${this.isEnglish ? '✔ Complete' : '✔ Tamamla'}</button>
+                                <button type="button" class="tf-timer-btn is-running" data-toggle-timer="${task.id}" aria-label="${this.isEnglish ? 'Pause task' : 'Görevi duraklat'}">${this.isEnglish ? 'Pause' : 'Duraklat'}</button>
+                                <button type="button" class="tf-finish-btn" data-finish-task="${task.id}" aria-label="${this.isEnglish ? 'Complete task' : 'Görevi tamamla'}">${this.isEnglish ? 'Complete' : 'Tamamla'}</button>
                             </div>
                         </li>
                     `;

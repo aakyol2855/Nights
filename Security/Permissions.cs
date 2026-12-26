@@ -254,6 +254,10 @@ public static class Permissions
         if (HasLegacyMappedPermission(user, permission))
             return true;
 
+        // "İçerik Düzenleme" yetkisi modül yönetimini kapsar; modül yetkisi tek başına da yeterlidir.
+        if (permission is Projeler.Manage or DilKartlari.Manage or Oyunhane.Manage && HasPermission(user, Admin.Write))
+            return true;
+
         // 6. Standart giriş yapmış üye varsayılan izinleri.
         return DefaultMemberPermissions.Contains(permission);
     }

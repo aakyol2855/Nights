@@ -9,10 +9,12 @@ using Microsoft.Extensions.Logging;
 using Nights.Models.ViewModels;
 using Nights.Security;
 using Nights.Services.Games;
+using Nights.Services.Games.Modules;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
 
+[RequireModule(Permissions.Oyunhane.Play)]
 public class OyunhaneController : Controller
 {
     private readonly IGameRegistryService _gameRegistry;
@@ -131,6 +133,15 @@ public class OyunhaneController : Controller
         _logger = logger;
     }
 
+    // Süreyi istemci bildirir; sayfanın açılışından beri geçen süreden kısa olamaz
+    private void MarkOpened(string game)
+        => HttpContext.Session.SetString($"Divan.Opened.{game}", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+
+    private int SinceOpenedMs(string game)
+        => long.TryParse(HttpContext.Session.GetString($"Divan.Opened.{game}"), out var at)
+            ? (int)Math.Clamp(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at, 0, 3_600_000)
+            : 0;
+
     [HttpGet("Oyunhane")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
@@ -167,6 +178,7 @@ public class OyunhaneController : Controller
     [HttpGet("Oyunhane/GunlukBulmaca")]
     public async Task<IActionResult> DailyPuzzle(CancellationToken ct)
     {
+        MarkOpened("puzzle");
         var puzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
         ViewBag.FastestSolvers = await _dailyPuzzleService.GetFastestSolversAsync(10, ct);
         ViewData["Title"] = "Günlük Bulmaca — Mübareze";
@@ -200,7 +212,7 @@ public class OyunhaneController : Controller
             : (!string.IsNullOrWhiteSpace(request.GuestName) ? request.GuestName.Trim() : "Misafir");
 
         var (success, isSolved, message, finalPower) = await _dailyPuzzleService.SubmitSolutionAsync(
-            request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), request.ElapsedMs, userId, playerName, ct);
+            request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), Math.Max(request.ElapsedMs, SinceOpenedMs("puzzle")), userId, playerName, ct);
 
         if (success && isSolved && string.IsNullOrWhiteSpace(userId))
         {
@@ -222,6 +234,11 @@ public class OyunhaneController : Controller
     [HttpGet("Oyunhane/Play/{slug}")]
     public async Task<IActionResult> Play(string slug, CancellationToken ct)
     {
+        if (string.Equals(slug, MinareMysticaGameModule.OldSlug, StringComparison.OrdinalIgnoreCase))
+        {
+            return RedirectToActionPermanent(nameof(Play), new { slug = MinareMysticaGameModule.GameSlug });
+        }
+
         var module = _gameRegistry.GetBySlug(slug);
         if (module == null)
         {
@@ -271,9 +288,9 @@ public class OyunhaneController : Controller
         ViewData["OgTitle"] = $"{module.Title} — DİVAN Oyunhane";
         ViewData["OgDescription"] = cleanGameDesc;
         ViewData["OgType"] = "website";
-        if (string.Equals(module.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase))
+        if (module.Slug == MinareMysticaGameModule.GameSlug)
         {
-            ViewData["OgImage"] = "/images/games/covers/kule-mimar.webp";
+            ViewData["OgImage"] = "/images/games/covers/minare-mystica.webp";
         }
 
         var vm = new OyunhanePlayViewModel
@@ -283,6 +300,9 @@ public class OyunhaneController : Controller
             InitialLeaderboard = initialBoard,
             IsAuthenticated = isAuthenticated,
             SafeCurrentUserName = isAuthenticated ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : string.Empty,
+            PlayerKey = User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } id
+                ? Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id)))[..20]
+                : string.Empty,
             CurrentUserAvatarPath = currentUserAvatarPath,
             LocalizedStringsJson = localizedJson
         };
@@ -298,6 +318,7 @@ public class OyunhaneController : Controller
         var targetYear = Math.Clamp(year ?? todayTr.Year, 2024, 2100);
         var targetMonth = Math.Clamp(month ?? todayTr.Month, 1, 12);
 
+        MarkOpened("sudoku");
         var todayPuzzle = await _dailySudokuService.GetTodayPuzzleAsync(userId, ct);
         var calendar = !string.IsNullOrWhiteSpace(userId)
             ? await _dailySudokuService.GetMonthlyCalendarAsync(userId, targetYear, targetMonth, ct)
@@ -345,7 +366,7 @@ public class OyunhaneController : Controller
         }
 
         var result = await _dailySudokuService.SubmitTodayAttemptAsync(
-            userId, request.Board, request.ElapsedSeconds, ct);
+            userId, request.Board, Math.Max(request.ElapsedSeconds, SinceOpenedMs("sudoku") / 1000), ct);
 
         if (!result.Success)
         {
@@ -479,6 +500,7 @@ public class OyunhaneController : Controller
     }
 
     [HttpGet("api/games/tabu/deck")]
+    [EnableRateLimiting("write-policy")]
     public async Task<IActionResult> GetTabooDeck([FromQuery] int count = 60, CancellationToken ct = default)
     {
         var cards = await _tabooService.GetShuffledDeckAsync(Math.Clamp(count, 10, 120), ct);

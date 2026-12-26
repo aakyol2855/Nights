@@ -2,8 +2,8 @@
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
     var isMubareze = string.Equals(Model.Game.Slug, "mubareze", StringComparison.OrdinalIgnoreCase);
-    var isKuleMimar = string.Equals(Model.Game.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase);
-    var isWideStage = isMubareze || isKuleMimar;
+    var isMinareMystica = Model.Game.Slug == Nights.Services.Games.Modules.MinareMysticaGameModule.GameSlug;
+    var isWideStage = isMubareze || isMinareMystica;
     var displayGameTitle = isMubareze ? L["Mubareze_Title"].Value : Model.Game.Title;
     var displayGameDesc = isMubareze ? L["Mubareze_Subtitle"].Value : Model.Game.Description;
     ViewData["Title"] = displayGameTitle + " - " + L["Nav_Games"];
@@ -17,7 +17,7 @@
         name = displayGameTitle,
         description = displayGameDesc,
         genre = Model.Game.Category,
-        playMode = isMubareze ? new[] { "SinglePlayer", "MultiPlayer" } : new[] { "SinglePlayer" },
+        playMode = isWideStage ? new[] { "SinglePlayer", "MultiPlayer" } : new[] { "SinglePlayer" },
         applicationCategory = "Game",
         operatingSystem = "Web Browser",
         url = $"{siteBase}/Oyunhane/Play/{Model.Game.Slug}",
@@ -67,14 +67,14 @@
             @if (string.Equals(Model.Game.Slug, "sudoku", StringComparison.OrdinalIgnoreCase))
             {
                 <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
-                    <span>⚡ @L["Games_Sudoku1v1"]</span>
+                    <span>@L["Games_Sudoku1v1"]</span>
                 </a>
                 <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
-                    <span>📅 @L["DailySudoku_Title"]</span>
+                    <span>@Icon("calendar") @L["DailySudoku_Title"]</span>
                 </a>
             }
             <button type="button" id="openHowToPlayBtn" class="btn-ottoman-outline" style="padding: 0.45rem 1rem; font-size: 0.84rem;">
-                <span>📖 @(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "How to Play" : "Nasıl Oynanır?")</span>
+                <span>@Icon("book") @(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "How to Play" : "Nasıl Oynanır?")</span>
             </button>
             @if (Model.IsAuthenticated)
             {
@@ -85,14 +85,14 @@
                     }
                     else
                     {
-                        <span>✦</span>
+                        
                     }
                     <span>@L["Games_RegisteredPlayer"] @Model.SafeCurrentUserName (@L["Games_PermanentScore"])</span>
                 </span>
             }
             else
             {
-                <span class="badge-ottoman">۞ @L["Games_GuestSessionBadge"]</span>
+                <span class="badge-ottoman">@L["Games_GuestSessionBadge"]</span>
             }
         </div>
     </div>
@@ -103,6 +103,7 @@
          data-default-difficulty="@firstDiff"
          data-is-authenticated="@(Model.IsAuthenticated ? "true" : "false")"
          data-player-name="@Model.SafeCurrentUserName"
+         data-player-key="@Model.PlayerKey"
          data-player-avatar="@(Model.CurrentUserAvatarPath ?? string.Empty)">
 
         <!-- SOL: Modüler İstemci Oyun Sahnesi -->
@@ -112,8 +113,8 @@
             <span class="divan-corner c-bl"></span>
             <span class="divan-corner c-br"></span>
 
-            <!-- Zorluk Seçici Butonlar (Mübareze kendi kurulum ekranında yönetir) -->
-            @if (Model.Game.Difficulties.Any() && !isMubareze)
+            <!-- Zorluk Seçici Butonlar (Mübareze ve Minare-Mystica kendi kurulum ekranında yönetir) -->
+            @if (Model.Game.Difficulties.Any() && !isWideStage)
             {
                 <div class="sudoku-diff-bar" id="gameDifficultySelector" role="tablist" aria-label="@L["Games_DifficultyAria"]">
                     @for (var i = 0; i < Model.Game.Difficulties.Count; i++)
@@ -146,7 +147,7 @@
 
             <div class="tier-header">
                 <div>
-                    <h2 style="font-size: 1.4rem; color: var(--gold-bright); margin: 0;">🏆 @Model.Game.Title — @L["Games_TopList"]</h2>
+                    <h2 style="font-size: 1.4rem; color: var(--gold-bright); margin: 0;">@Icon("trophy") @Model.Game.Title — @L["Games_TopList"]</h2>
                     <span style="font-size: 0.78rem; color: var(--text-muted);">@L["Games_LeaderboardSub"]</span>
                 </div>
             </div>
@@ -208,7 +209,7 @@
 
             <!-- Misafir Bilgilendirme Notu -->
             <div class="divan-guest-notice">
-                <span>۞</span>
+                
                 <em>"@L["Games_GuestNoticePrefix"]
                 <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">@L["Games_LoginLink"]</a> @L["Games_GuestNoticeOr"]
                 <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">@L["Games_RegisterLink"]</a>."</em>
@@ -252,7 +253,7 @@
             </div>
 
             <div class="divan-guest-notice" style="margin-top: 0; margin-bottom: 1.15rem; text-align: left;">
-                <span>۞</span>
+                
                 <em>"@L["Games_GuestNoticePrefix"]
                 <a asp-area="Identity" asp-page="/Account/Login" style="font-weight: 600; text-decoration: underline;">@L["Games_LoginLink"]</a> @L["Games_GuestNoticeOr"]
                 <a asp-area="Identity" asp-page="/Account/Register" style="font-weight: 600; text-decoration: underline;">@L["Games_RegisterLink"]</a>."</em>
@@ -289,7 +290,7 @@
         </div>
 
         <div class="divan-tutorial-body">
-            <div class="divan-tutorial-icon" id="tutorialStepIcon">۞</div>
+            <div class="divan-tutorial-icon" id="tutorialStepIcon"></div>
             <h3 class="divan-tutorial-title" id="tutorialStepHeading"></h3>
             <p class="divan-tutorial-text" id="tutorialStepText"></p>
             <ul class="divan-tutorial-bullets" id="tutorialStepBullets"></ul>
@@ -306,7 +307,7 @@
                     &larr; Geri
                 </button>
                 <button type="button" id="tutorialNextBtn" class="btn-divan-primary" style="padding: 0.55rem 1.35rem; font-size: 0.88rem;">
-                    Devam Et &rarr;
+                    Devam Et
                 </button>
             </div>
         </div>
@@ -319,10 +320,6 @@
     @if (string.Equals(Model.Game.Slug, "tabu", StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Game.Slug, "vampir-koylu", StringComparison.OrdinalIgnoreCase))
     {
         <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
-    }
-    @if (string.Equals(Model.Game.Slug, "kule-mimar", StringComparison.OrdinalIgnoreCase))
-    {
-        <script src="~/lib/matter/matter.min.js" asp-append-version="true"></script>
     }
     <script src="@Model.Game.ScriptPath" asp-append-version="true"></script>
 }

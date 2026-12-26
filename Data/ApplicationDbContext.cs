@@ -21,6 +21,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
     public DbSet<SystemAuditLog> SystemAuditLogs => Set<SystemAuditLog>();
     public DbSet<GameScore> GameScores => Set<GameScore>();
+    public DbSet<GameProgress> GameProgresses => Set<GameProgress>();
     public DbSet<GameSetting> GameSettings => Set<GameSetting>();
     public DbSet<MubarezeMatch> MubarezeMatches => Set<MubarezeMatch>();
     public DbSet<MubarezeMatchMove> MubarezeMatchMoves => Set<MubarezeMatchMove>();
@@ -43,6 +44,10 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<DailySudokuAttempt> DailySudokuAttempts => Set<DailySudokuAttempt>();
     public DbSet<GameRoomStat> GameRoomStats => Set<GameRoomStat>();
     public DbSet<TabooCard> TabooCards => Set<TabooCard>();
+
+    // Site işletimi: ziyaret sayaçları ve iletişim gelen kutusu
+    public DbSet<DailyPageView> DailyPageViews => Set<DailyPageView>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

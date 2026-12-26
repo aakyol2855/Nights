@@ -1,18 +1,15 @@
 @model Nights.Models.Entities.SiteSetting
 @{
-    ViewData["Title"] = "Site Ayarları (Arka Plan, Logo, Sosyal Linkler & Alıntı)";
+    ViewData["Title"] = "Site ayarları";
     var availableLogos = ViewBag.AvailableLogos as List<string> ?? new List<string>();
     var availableBackgrounds = ViewBag.AvailableBackgrounds as List<string> ?? new List<string>();
 }
 
 <div style="max-width: 950px; margin: 0 auto;">
     <div style="margin-bottom: 2rem;">
-        <h1 style="font-size: 1.85rem; color: var(--gold-bright); margin-bottom: 0.35rem; font-family: var(--font-serif);">
-            ✦ Site Ayarları &amp; Kimlik Yönetimi
-        </h1>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">
-            Genel sitenin ve yönetim panelinin arka planını (görsel veya düz renk), logolarını, sosyal medya linklerini ve ana sayfa alıntı kartını buradan yönetebilirsiniz.
-        </p>
+        <h1>Site ayarları</h1>
+        <p class="page-lead">Üyelik, bakım modu, duyuru ve sitenin görünümü.</p>
+        <partial name="_Flash" />
     </div>
 
     <div class="divan-corner-box ottoman-frame" style="padding: 2.5rem;">
@@ -24,9 +21,45 @@
         <form asp-area="Admin" asp-controller="AdminSettings" asp-action="Index" method="post">
             @Html.AntiForgeryToken()
 
+            <h3 class="settings-head">Açık bölümler</h3>
+            <div class="settings-checks">
+                <label class="check-row"><input asp-for="RegistrationEnabled" /> <span>Yeni üyelik<small>Kapalıyken kayıt sayfası bilgi notu gösterir.</small></span></label>
+                <label class="check-row"><input asp-for="CommentsEnabled" /> <span>Yorumlar<small>Kapalıyken eski yorumlar görünür, yenisi yazılamaz.</small></span></label>
+                <label class="check-row"><input asp-for="MemorySubmissionsEnabled" /> <span>Hatıra gönderme<small>Yöneticiler her zaman ekleyebilir.</small></span></label>
+                <label class="check-row"><input asp-for="ContactFormEnabled" /> <span>İletişim formu<small>Mesajlar gelen kutusuna düşer.</small></span></label>
+            </div>
+
+            <h3 class="settings-head">Duyuru</h3>
+            <div class="stack-form" style="margin-bottom: 2rem;">
+                <div>
+                    <label asp-for="AnnouncementText" class="form-label">Her sayfanın üstünde görünecek metin</label>
+                    <input asp-for="AnnouncementText" class="form-control" maxlength="240" placeholder="Boş bırakılırsa duyuru görünmez" />
+                </div>
+                <div class="divan-form-row-2">
+                    <div>
+                        <label asp-for="AnnouncementUrl" class="form-label">Bağlantı (isteğe bağlı)</label>
+                        <input asp-for="AnnouncementUrl" class="form-control" placeholder="/yazilar/ornek veya https://…" />
+                    </div>
+                    <div>
+                        <label for="announcementEndsLocal" class="form-label">Bitiş (Türkiye saati, isteğe bağlı)</label>
+                        <input id="announcementEndsLocal" name="announcementEndsLocal" type="datetime-local" class="form-control"
+                               value="@(Model.AnnouncementEndsAtUtc is { } ends ? Nights.Services.Implementations.AuditLogService.ToTurkeyTime(ends).ToString("yyyy-MM-ddTHH:mm") : "")" />
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="settings-head">Bakım modu</h3>
+            <div class="stack-form" style="margin-bottom: 2rem;">
+                <label class="check-row"><input asp-for="MaintenanceMode" /> <span>Siteyi bakıma al<small>Ziyaretçiler yalnızca bakım sayfasını görür. Yöneticiler siteyi kullanmaya devam eder.</small></span></label>
+                <div>
+                    <label asp-for="MaintenanceMessage" class="form-label">Bakım sayfasındaki mesaj</label>
+                    <input asp-for="MaintenanceMessage" class="form-control" maxlength="500" placeholder="Kısa süre sonra yeniden açılacağız." />
+                </div>
+            </div>
+
             <!-- 1. Arka Plan Yönetimi (Görsel veya Renk / Aydınlık - Karanlık Uyumlu) -->
             <h3 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-                <span>1. Site Arka Planı (Aydınlık &amp; Karanlık Mod)</span>
+                <span>Site Arka Planı (Aydınlık &amp; Karanlık Mod)</span>
                 <span class="badge-ottoman" style="font-size: 0.76rem;">Görsel veya Düz Renk</span>
             </h3>
 
@@ -47,14 +80,14 @@
 
             <!-- Görsel Bilgilendirme ve Ölçü Kutusu -->
             <div style="background: rgba(197, 160, 89, 0.08); border-left: 3px solid var(--gold-primary); padding: 0.85rem 1.15rem; border-radius: var(--radius-sm); margin-bottom: 1.75rem; font-size: 0.88rem; color: var(--text-muted); line-height: 1.6;">
-                <strong style="color: var(--gold-bright);">💡 Görsel Ekleme &amp; Ölçü Tavsiyeleri:</strong><br />
+                <strong style="color: var(--gold-bright);">@Icon("info") Görsel Ekleme &amp; Ölçü Tavsiyeleri:</strong><br />
                 Arka plan görselleri için tavsiye edilen çözünürlük <strong>1920&times;1080px</strong> veya <strong>2560&times;1440px</strong> (16:9 oranında), yatay (landscape) formattır. Görsellerinizi <code>wwwroot/images/</code> dizinine eklediğinizde aşağıdaki listede otomatik olarak belirecektir.
             </div>
 
             <!-- Arka Plan Görseli Seçenekleri -->
             <div id="bgImageSection" style="display: @(string.Equals(Model.BackgroundMode, "color", StringComparison.OrdinalIgnoreCase) ? "none" : "block"); margin-bottom: 2rem;">
                 <label class="form-label" style="margin-bottom: 0.75rem; display: block;">
-                    ✦ Mevcut Görsellerden Seçim (Galeriden Hızlı Seçim):
+                    Mevcut Görsellerden Seçim (Galeriden Hızlı Seçim):
                 </label>
                 
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
@@ -104,7 +137,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
                         <div>
                             <label asp-for="BackgroundBlur" class="form-label" style="margin-bottom: 0.2rem; font-size: 1rem; color: var(--gold-bright);">
-                                ✦ Arka Plan Bulanıklık Derecesi (Blur): <strong id="blurValueDisplay" style="color: var(--text-white);">@Model.BackgroundBlur px</strong>
+                                Arka Plan Bulanıklık Derecesi (Blur): <strong id="blurValueDisplay" style="color: var(--text-white);">@Model.BackgroundBlur px</strong>
                             </label>
                             <span style="font-size: 0.8rem; color: var(--text-muted); display: block;">
                                 0px (Tam net) ile 25px (Yoğun puslu/blurlu) arasında ayarlayabilirsiniz. Önerilen: 6px - 10px.
@@ -113,7 +146,7 @@
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <span style="font-size: 0.8rem; color: var(--text-muted);">Önizleme Modu:</span>
                             <button type="button" class="btn-ottoman-outline" id="previewThemeToggleBtn" style="min-height: 30px; padding: 0.2rem 0.75rem; font-size: 0.78rem;">
-                                🌗 Karanlık / Aydınlık Değiştir
+                                Karanlık / Aydınlık Değiştir
                             </button>
                         </div>
                     </div>
@@ -130,7 +163,7 @@
                     <div style="margin-bottom: 1.5rem; border-top: 1px solid rgba(197, 160, 89, 0.15); padding-top: 1.25rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
                             <label asp-for="BackgroundOpacity" class="form-label" style="margin-bottom: 0; font-size: 0.95rem; color: var(--gold-bright);">
-                                ✦ Görsel Netliği / Belirginlik Gücü: <strong id="opacityValueDisplay" style="color: var(--text-white);">%@Model.BackgroundOpacity</strong>
+                                Görsel Netliği / Belirginlik Gücü: <strong id="opacityValueDisplay" style="color: var(--text-white);">%@Model.BackgroundOpacity</strong>
                             </label>
                             <span style="font-size: 0.78rem; color: var(--text-muted);">
                                 %100: Tam Canlı / Net &bull; %30: Ağır Maskeli / Koyu
@@ -147,7 +180,7 @@
                     <!-- CANLI DEMO ÖNİZLEME PENCERESİ -->
                     <div style="border: 1px solid var(--gold-border); border-radius: var(--radius-sm); overflow: hidden; position: relative;">
                         <div style="padding: 0.45rem 1rem; background: rgba(7, 12, 19, 0.85); border-bottom: 1px solid rgba(197, 160, 89, 0.2); font-size: 0.76rem; color: var(--gold-bright); display: flex; justify-content: space-between; align-items: center;">
-                            <span>✦ CANLI SİTE SİMÜLASYONU &amp; DEMO KARTI</span>
+                            <span>CANLI SİTE SİMÜLASYONU &amp; DEMO KARTI</span>
                             <span id="previewThemeIndicator" style="color: var(--text-muted); font-size: 0.74rem;">Karanlık Mod Görünümü</span>
                         </div>
 
@@ -164,7 +197,7 @@
                                 <span class="divan-corner c-tr"></span>
                                 <span class="divan-corner c-bl"></span>
                                 <span class="divan-corner c-br"></span>
-                                <span class="badge-ottoman" style="margin-bottom: 0.5rem; font-size: 0.72rem;">✦ DİVAN CANLI ÖNİZLEME</span>
+                                <span class="badge-ottoman" style="margin-bottom: 0.5rem; font-size: 0.72rem;">DİVAN CANLI ÖNİZLEME</span>
                                 <h4 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--text-white); margin-bottom: 0.35rem;">
                                     Metin Okunabilirlik Testi
                                 </h4>
@@ -173,7 +206,7 @@
                                 </p>
                                 <div style="display: flex; gap: 0.5rem; justify-content: center;">
                                     <span class="btn-divan-primary" style="padding: 0.35rem 0.85rem; font-size: 0.78rem; pointer-events: none;">Örnek Buton</span>
-                                    <span class="btn-ottoman-outline" style="padding: 0.35rem 0.85rem; font-size: 0.78rem; pointer-events: none;">Arşiv &rarr;</span>
+                                    <span class="btn-ottoman-outline" style="padding: 0.35rem 0.85rem; font-size: 0.78rem; pointer-events: none;">Arşiv</span>
                                 </div>
                             </div>
                         </div>
@@ -207,7 +240,7 @@
 
             <!-- 2. Logo ve Marka Ayarları -->
             <h3 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.5rem;">
-                2. Logo &amp; Marka Başlığı
+                Logo &amp; Marka Başlığı
             </h3>
 
             <div class="divan-form-row-2" style="margin-bottom: 1.75rem;">
@@ -226,7 +259,7 @@
             <!-- Logo Seçimi (Galeriden Seç veya Özel URL Gir) -->
             <div class="form-group" style="margin-bottom: 2rem;">
                 <label class="form-label" style="margin-bottom: 0.75rem; display: block;">
-                    ✦ Logo Görseli Seçimi (wwwroot/images Galerisi):
+                    Logo Görseli Seçimi (wwwroot/images Galerisi):
                 </label>
                 
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
@@ -269,7 +302,7 @@
 
             <!-- 3. Alıntı Çerçevesi Ayarları -->
             <h3 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.5rem;">
-                3. Ana Sayfa Alıntı Kartı (Orta Bölüm)
+                Ana Sayfa Alıntı Kartı (Orta Bölüm)
             </h3>
 
             <div class="form-group" style="margin-bottom: 1.25rem;">
@@ -284,7 +317,7 @@
 
             <!-- 4. Sosyal Bağlantılar & Hızlı Erişim -->
             <h3 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.5rem;">
-                4. Sosyal Medya ve İletişim Linkleri
+                Sosyal Medya ve İletişim Linkleri
             </h3>
 
             <div class="divan-form-row-2" style="margin-bottom: 1.5rem;">
@@ -305,7 +338,7 @@
 
             <div style="display: flex; justify-content: flex-end; gap: 1rem;">
                 <button type="submit" class="btn-divan-primary" style="cursor: pointer;">
-                    <span>✦ Ayarları Kaydet</span>
+                    <span>Ayarları Kaydet</span>
                 </button>
             </div>
         </form>

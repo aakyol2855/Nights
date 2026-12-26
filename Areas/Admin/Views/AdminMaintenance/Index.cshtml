@@ -9,7 +9,7 @@
 <div class="divan-container" style="padding: 2rem 1rem 4rem;">
     <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.75rem;">
         <div>
-            <span class="badge-ottoman" style="margin-bottom: 0.45rem;">✦ Sunucu Teşhisi &amp; Veri Hijyeni</span>
+            <span class="badge-ottoman" style="margin-bottom: 0.45rem;">Sunucu Teşhisi &amp; Veri Hijyeni</span>
             <h2 style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); margin: 0;">
                 Sistem &amp; Veri Bakım Araçları
             </h2>
@@ -45,7 +45,7 @@
             <span class="divan-corner c-br"></span>
 
             <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.3rem; margin: 0 0 1rem;">
-                🐳 Podman / Demo Sağlık Teşhisi
+                @Icon("server") Podman / Demo Sağlık Teşhisi
             </h3>
 
             <div style="display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.88rem; margin-bottom: 1.25rem;">
@@ -98,7 +98,7 @@
                     data-confirm-title="Yetim Container'ları Temizle"
                     data-confirm-body="Aktif oturum dışında kalan tüm divan-demo-* container'ları durdurulup silinecektir. Devam etmek istiyor musunuz?"
                     style="width: 100%; font-size: 0.84rem;">
-                🧹 Yetim Container'ları Temizle
+                Yetim Container'ları Temizle
             </button>
         </div>
 
@@ -110,7 +110,7 @@
             <span class="divan-corner c-br"></span>
 
             <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.3rem; margin: 0 0 1rem;">
-                ⚡ Önbellek &amp; Veritabanı Özeti
+                Önbellek &amp; Veritabanı Özeti
             </h3>
 
             <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.65rem; margin-bottom: 1.25rem; font-size: 0.86rem;">
@@ -140,7 +140,7 @@
                         data-confirm-title="Önbelleği (MemoryCache) Sıfırla"
                         data-confirm-body="Tüm bellek içi önbellek anahtarları (anılar, projeler, notlar, site ayarları, sağlık metrikleri) sıfırlanacaktır. Devam edilsin mi?"
                         style="width: 100%; font-size: 0.85rem;">
-                    ⚡ Tüm Önbelleği Sıfırla (Cache Purge)
+                    Tüm Önbelleği Sıfırla (Cache Purge)
                 </button>
                 <button type="button"
                         class="btn-ottoman-outline"
@@ -149,7 +149,7 @@
                         data-confirm-title="30+ Günlük Sistem Günlüğü Temizliği"
                         data-confirm-body="30 günden eski tüm sistem günlüğü kayıtları (FIFO / Güvenlik Kamerası saklama süresi) temizlenecektir. Devam edilsin mi?"
                         style="width: 100%; font-size: 0.84rem;">
-                    🧹 30+ Günlük Logları Budan (Audit Log Purge)
+                    30+ Günlük Logları Budan (Audit Log Purge)
                 </button>
             </div>
         </div>
@@ -160,7 +160,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
             <div>
                 <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.3rem; margin: 0;">
-                    🐳 Canlı Demo Konteyner Yönetimi (<code>divan-demo-*</code>)
+                    @Icon("server") Canlı Demo Konteyner Yönetimi (<code>divan-demo-*</code>)
                 </h3>
                 <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0.25rem 0 0;">
                     Podman üzerinde çalışan veya durdurulmuş demo konteynerlerini tek tıkla başlatabilir, durdurabilir veya silebilirsiniz.
@@ -219,7 +219,7 @@
                                 <form asp-action="ControlContainer" method="post" style="display: inline;">
                                     <input type="hidden" name="containerName" value="@c.Name" />
                                     <input type="hidden" name="actionType" value="remove" />
-                                    <button type="submit" class="btn-ottoman-outline" data-confirm="'@c.Name' konteyneri kalıcı olarak silinsin mi?" style="min-height: 28px; padding: 0.2rem 0.65rem; font-size: 0.76rem; border-color: #ef4444; color: #f87171 !important; cursor: pointer;">🗑 Sil</button>
+                                    <button type="submit" class="btn-ottoman-outline" data-confirm="'@c.Name' konteyneri kalıcı olarak silinsin mi?" style="min-height: 28px; padding: 0.2rem 0.65rem; font-size: 0.76rem; border-color: #ef4444; color: #f87171 !important; cursor: pointer;">@Icon("trash") Sil</button>
                                 </form>
                             </td>
                         </tr>
@@ -239,7 +239,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
             <div>
                 <h3 style="font-family: var(--font-serif); color: var(--gold-bright); font-size: 1.3rem; margin: 0;">
-                    📁 Yetim Dosya Tarayıcı (Orphan File Cleaner)
+                    @Icon("archive") Yetim Dosya Tarayıcı (Orphan File Cleaner)
                 </h3>
                 <p style="color: var(--text-muted); font-size: 0.84rem; margin: 0.25rem 0 0;">
                     Veritabanında karşılığı kalmamış <code>uploads/pending</code>, <code>uploads/approved</code>, <code>uploads/trash</code> görselleri ve geçici <code>.tar</code> artıkları:
@@ -256,7 +256,7 @@
                         data-confirm-title="Yetim Dosyaları Temizle"
                         data-confirm-body="Tespit edilen @Model.OrphanFiles.Count adet sahipsiz dosya (@totalOrphanMb MB) diskten kalıcı olarak silinecektir. Onaylıyor musunuz?"
                         style="border-color: var(--danger-rose); color: var(--danger-rose); font-size: 0.84rem;">
-                    🗑 Tüm Yetim Dosyaları Temizle
+                    @Icon("trash") Tüm Yetim Dosyaları Temizle
                 </button>
             }
         </div>

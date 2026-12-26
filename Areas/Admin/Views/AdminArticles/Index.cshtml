@@ -16,7 +16,7 @@
 <!-- Yeni Yazı / Düzenleme Formu -->
 <div class="divan-corner-box" style="padding: 1.5rem; margin-bottom: 1.75rem;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0;">@(edit != null ? $"✎ Yazıyı Düzenle (#{edit.Id})" : "✦ Yeni Yazı / Hikmetli Not Ekle")</h2>
+        <h2 style="font-size: 1.2rem; color: #f8fafc; margin: 0;">@(edit != null ? $"Yazıyı Düzenle (#{edit.Id})" : "Yeni Yazı / Hikmetli Not Ekle")</h2>
         @if (edit != null)
         {
             <a asp-action="Index" class="btn-ottoman-outline" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Yeni Yazı Moduna Dön</a>
@@ -76,11 +76,11 @@
             {
                 <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
                     <td style="padding: 0.55rem;">
-                        <a href="/yazilar/@art.Slug" target="_blank" style="color: #f8fafc; font-weight: 600; text-decoration: none;">@art.Title ↗</a>
+                        <a href="/yazilar/@art.Slug" target="_blank" style="color: #f8fafc; font-weight: 600; text-decoration: none;">@art.Title</a>
                     </td>
                     <td style="padding: 0.55rem; color: #94a3b8;">@art.Category</td>
                     <td style="padding: 0.55rem;">
-                        <span style="color: @(art.IsPublished ? "#4ade80" : "#facc15");">@(art.IsPublished ? "Yayında" : "Taslak")</span>
+                        <span style="color: @(art.IsPublished ? "#4ade80" : "#facc15");">@(art.IsPublished ? "Yayında" : "Taslak, yalnızca sen görürsün")</span>
                     </td>
                     <td style="padding: 0.55rem; color: #94a3b8;">@art.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</td>
                     <td style="padding: 0.55rem; text-align: right; white-space: nowrap;">
@@ -105,7 +105,7 @@
 <div class="admin-card" style="margin-top: 1.5rem;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
         <div>
-            <h2 style="margin:0; font-size:1.25rem; color:var(--gold-bright);">💬 Bekleyen &amp; Onaylı Yazı Yorumları (@noteComments.Count)</h2>
+            <h2 style="margin:0; font-size:1.25rem; color:var(--gold-bright);">@Icon("comment") Bekleyen &amp; Onaylı Yazı Yorumları (@noteComments.Count)</h2>
             <p style="margin:0.2rem 0 0; font-size:0.84rem; color:#94a3b8;">Kamuya açık Yazılar ve Notlar altına bırakılan okuyucu yorumlarını tek tıkla onaylayın veya silin.</p>
         </div>
     </div>
@@ -134,7 +134,7 @@
                         <tr id="admin-note-comment-@c.Id" style="border-bottom:1px solid rgba(255,255,255,0.06);">
                             <td style="padding:0.6rem;">
                                 <span data-comment-status-badge="@c.Id" class="badge-ottoman" style="font-size:0.7rem; @(c.IsApproved ? "border-color:#2ecc71; color:#6ee7b7;" : "border-color:#f59e0b; color:#fde68a;")">
-                                    @(c.IsApproved ? "✓ Onaylı" : "⏳ Bekliyor")
+                                    @(c.IsApproved ? "Onaylı" : "Bekliyor")
                                 </span>
                             </td>
                             <td style="padding:0.6rem;">
@@ -152,7 +152,7 @@
                                             style="min-height:28px; padding:0.2rem 0.65rem; font-size:0.76rem; margin-right:0.35rem; cursor:pointer;">✓ Onayla</button>
                                 }
                                 <button type="button" class="btn-ottoman-outline" data-note-comment-delete data-id="@c.Id"
-                                        style="min-height:28px; padding:0.2rem 0.65rem; font-size:0.76rem; border-color:#ef4444; color:#f87171 !important; cursor:pointer;">🗑 Sil</button>
+                                        style="min-height:28px; padding:0.2rem 0.65rem; font-size:0.76rem; border-color:#ef4444; color:#f87171 !important; cursor:pointer;">@Icon("trash") Sil</button>
                             </td>
                         </tr>
                     }

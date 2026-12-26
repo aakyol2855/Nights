@@ -1,0 +1,8 @@
+@if (TempData["SuccessMessage"] is string ok)
+{
+    <p class="notice is-ok" role="status" style="margin: 0.75rem 0;">@ok</p>
+}
+@if (TempData["ErrorMessage"] is string error)
+{
+    <p class="notice is-error" role="alert" style="margin: 0.75rem 0;">@error</p>
+}

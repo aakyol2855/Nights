@@ -9,7 +9,7 @@ namespace Nights.Areas.Admin.Controllers;
 
 [Area("Admin")]
 [Authorize(Policy = Permissions.Admin.Access)]
-[Authorize(Policy = Permissions.Admin.Write)]
+[Authorize(Policy = Permissions.Oyunhane.Manage)]
 public class AdminGamesController : Controller
 {
     private readonly IGameRegistryService _gameRegistry;
