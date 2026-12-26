@@ -141,6 +141,9 @@
                     }
                     @if (canMaintenance)
                     {
+                        <a asp-area="Admin" asp-controller="AdminServer" asp-action="Index" class="admin-nav-link @(ctrl == "AdminServer" ? "active" : "")">
+                            @Icon("server") Sunucu
+                        </a>
                         <a asp-area="Admin" asp-controller="AdminMaintenance" asp-action="Index" class="admin-nav-link @(ctrl == "AdminMaintenance" ? "active" : "")">
                             @Icon("wrench") Bakım
                         </a>

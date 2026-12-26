@@ -1,0 +1,15 @@
+@model Nights.Services.Stats.ServerInfo
+@{
+    ViewData["Title"] = "Sunucu";
+}
+<h1>Sunucu</h1>
+<p class="page-lead">@Model.HostName. Bu sayfa açıkken bilgiler 5 saniyede bir yenilenir.</p>
+
+<div id="serverStatus" data-url="@Url.Action("Status")">
+    <partial name="_Status" />
+</div>
+<p id="serverStatusError" class="notice is-error" role="alert" hidden>Bilgiler yenilenemiyor. Ekrandaki değerler eski olabilir.</p>
+
+@section Scripts {
+    <script src="~/js/admin-server.js" asp-append-version="true"></script>
+}

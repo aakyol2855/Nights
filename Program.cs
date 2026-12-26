@@ -184,6 +184,7 @@ builder.Services.AddHostedService<DivanTrashPurgeWorker>();
 // Ziyaret sayacı (IP saklamaz), iletişim kutusu, site içi arama ve hesap işlemleri
 builder.Services.AddSingleton<VisitCounter>();
 builder.Services.AddHostedService<VisitStatsFlushWorker>();
+builder.Services.AddSingleton(new ServerInfoReader());
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<IAdminOverviewService, AdminOverviewService>();
 builder.Services.AddScoped<IAccountDataService, AccountDataService>();

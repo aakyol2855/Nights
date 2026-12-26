@@ -1,0 +1,116 @@
+@using Nights.Services.Implementations
+@using Nights.Services.Stats
+@model ServerInfo
+@{
+    string Size(long b) => b >= 1L << 40 ? $"{b / (double)(1L << 40):0.0} TB" : b >= 1L << 30 ? $"{b / (double)(1L << 30):0.0} GB" : $"{b / (double)(1L << 20):0} MB";
+    string Duration(TimeSpan t) => t.TotalDays >= 1 ? $"{(int)t.TotalDays} gün {t.Hours} saat" : t.TotalHours >= 1 ? $"{t.Hours} saat {t.Minutes} dk" : $"{t.Minutes} dk";
+    string Level(int value, int warn, int danger) => value >= danger ? "is-danger" : value >= warn ? "is-warn" : "";
+
+    var memory = ServerInfoReader.Percent(Model.MemoryUsed, Model.MemoryTotal);
+    var warnings = new List<string>();
+    if (Model.OnMainsPower == false) warnings.Add(Model.Battery is { } low ? $"Elektrik yok, sunucu pilden çalışıyor (%{low.Percent})." : "Elektrik yok.");
+    if (Model.CpuCelsius >= 85) warnings.Add($"İşlemci çok sıcak: {Model.CpuCelsius}°C.");
+    if (Model.MemoryTotal > 0 && memory >= 90) warnings.Add($"Bellek dolmak üzere: %{memory}.");
+    warnings.AddRange(Model.Disks.Where(d => d.UsedPercent >= 90).Select(d => $"Disk dolmak üzere: {d.MountPoint} %{d.UsedPercent}."));
+}
+@if (warnings.Count > 0)
+{
+    <div class="notice is-error srv-notice">
+        @foreach (var warning in warnings) { <div>@warning</div> }
+    </div>
+}
+else
+{
+    <p class="notice is-ok srv-notice">Her şey normal görünüyor.</p>
+}
+
+<div class="srv-cards">
+    @if (Model.CpuCelsius is { } celsius)
+    {
+        <section class="panel srv-card">
+            <h2>İşlemci sıcaklığı</h2>
+            <strong>@celsius°C</strong>
+            <div class="srv-bar @Level(celsius, 75, 85)"><span style="width: @Math.Min(celsius, 100)%"></span></div>
+            <small>@(celsius >= 85 ? "Çok sıcak" : celsius >= 75 ? "Sıcak" : "Normal")</small>
+        </section>
+    }
+    @if (Model.CpuPercent is { } cpu)
+    {
+        <section class="panel srv-card">
+            <h2>İşlemci kullanımı</h2>
+            <strong>%@cpu</strong>
+            <div class="srv-bar @Level(cpu, 75, 95)"><span style="width: @cpu%"></span></div>
+            <small>@Model.CpuCount çekirdek</small>
+        </section>
+    }
+    @if (Model.MemoryTotal > 0)
+    {
+        <section class="panel srv-card">
+            <h2>Bellek</h2>
+            <strong>%@memory</strong>
+            <div class="srv-bar @Level(memory, 80, 90)"><span style="width: @memory%"></span></div>
+            <small>@Size(Model.MemoryUsed) / @Size(Model.MemoryTotal)</small>
+        </section>
+    }
+    @if (Model.Battery is { } battery)
+    {
+        <section class="panel srv-card">
+            <h2>Pil</h2>
+            <strong>%@battery.Percent</strong>
+            <div class="srv-bar @(battery.Percent <= 20 ? "is-danger" : battery.Percent <= 40 ? "is-warn" : "")"><span style="width: @battery.Percent%"></span></div>
+            <small>@battery.Status</small>
+        </section>
+    }
+    @foreach (var disk in Model.Disks)
+    {
+        <section class="panel srv-card">
+            <h2>Disk <code>@disk.MountPoint</code></h2>
+            <strong>%@disk.UsedPercent</strong>
+            <div class="srv-bar @Level(disk.UsedPercent, 80, 90)"><span style="width: @disk.UsedPercent%"></span></div>
+            <small>@Size(disk.FreeBytes) boş / @Size(disk.TotalBytes)</small>
+        </section>
+    }
+</div>
+
+<div class="srv-details">
+    <section class="panel">
+        <h2>Sistem</h2>
+        <ul class="dash-list">
+            @if (Model.Uptime is { } uptime) { <li><span>Sunucu açık</span><span>@Duration(uptime)</span></li> }
+            <li><span>Site açık</span><span>@Duration(Model.SiteUptime)</span></li>
+            <li><span>Sitenin kullandığı bellek</span><span>@Size(Model.SiteMemoryBytes)</span></li>
+            @if (Model.SwapTotal > 0) { <li><span>Takas alanı</span><span>@Size(Model.SwapUsed) / @Size(Model.SwapTotal)</span></li> }
+            @if (Model.Load.Length == 3) { <li><span>Ortalama yük (1, 5, 15 dk)</span><span>@string.Join(" · ", Model.Load.Select(l => l.ToString("0.00")))</span></li> }
+        </ul>
+    </section>
+    <section class="panel">
+        <h2>Sıcaklık ve güç</h2>
+        <ul class="dash-list">
+            @foreach (var t in Model.Temperatures) { <li><span>@t.Name</span><span>@t.Celsius°C</span></li> }
+            @if (Model.OnMainsPower is { } mains) { <li><span>Elektrik</span><span>@(mains ? "Takılı" : "Yok")</span></li> }
+            @if (Model.Battery is { } b)
+            {
+                if (b.HealthPercent is { } health) { <li><span>Pil sağlığı (ilk kapasiteye göre)</span><span>%@health</span></li> }
+                if (b.Cycles is { } cycles) { <li><span>Şarj döngüsü</span><span>@cycles</span></li> }
+                if (b.Watts is { } watts) { <li><span>Pilin gücü</span><span>@watts.ToString("0.0") W</span></li> }
+            }
+        </ul>
+    </section>
+    <section class="panel">
+        <h2>Ağ</h2>
+        <ul class="dash-list">
+            @foreach (var n in Model.Networks) { <li><span>@n.Name</span><span>@(n.IsUp ? $"↓ {Size(n.ReceivedBytes)}  ↑ {Size(n.SentBytes)}" : "Bağlı değil")</span></li> }
+        </ul>
+        <small class="srv-note">Sunucu açıldığından beri inen ve giden veri.</small>
+    </section>
+    <section class="panel">
+        <h2>Yazılım ve donanım</h2>
+        <ul class="dash-list srv-wrap">
+            <li><span>İşletim sistemi</span><span>@Model.OperatingSystem</span></li>
+            <li><span>Çekirdek</span><span>Linux @Model.Kernel</span></li>
+            <li><span>.NET</span><span>@Model.Runtime.Replace(".NET ", "")</span></li>
+            @if (Model.CpuModel is { } cpuModel) { <li><span>İşlemci</span><span>@cpuModel</span></li> }
+        </ul>
+    </section>
+</div>
+<p class="srv-note">Son okuma: @AuditLogService.ToTurkeyTime(Model.ReadAtUtc).ToString("HH:mm:ss")</p>
