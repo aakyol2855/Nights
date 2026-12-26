@@ -60,16 +60,15 @@ public class AdminInboxController(ApplicationDbContext db, IAuditLogService audi
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    public async Task<IActionResult> Delete(int id, bool archived, CancellationToken ct)
     {
-        // Yalnızca arşivdekiler silinir; gelen kutusunda yanlış tıklama mesajı yok etmesin
-        var deleted = await db.ContactMessages.Where(m => m.Id == id && m.IsArchived).ExecuteDeleteAsync(ct);
+        var deleted = await db.ContactMessages.Where(m => m.Id == id).ExecuteDeleteAsync(ct);
         if (deleted > 0)
         {
-            await audit.LogAsync("ContactMessageDeleted", "Arşivdeki bir iletişim mesajı silindi.", "ContactMessage", id.ToString(),
+            await audit.LogAsync("ContactMessageDeleted", "Bir iletişim mesajı silindi.", "ContactMessage", id.ToString(),
                 username: User.Identity?.Name, component: "AdminInboxController", ct: ct);
             TempData["SuccessMessage"] = "Mesaj silindi.";
         }
-        return RedirectToAction(nameof(Index), new { archived = true });
+        return RedirectToAction(nameof(Index), new { archived });
     }
 }
