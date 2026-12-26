@@ -51,6 +51,24 @@ public interface IMubarezePvpService
 public sealed class MubarezePvpService : IMubarezePvpService
 {
     private const string ScoreCacheVersionKey = "Divan.Oyunhane.CacheVersion";
+    // İki oyuncu aynı anda yokladığında zaman aşımı iki kez işlenmesin, hamleler birbirini ezmesin
+    private static readonly SemaphoreSlim[] MatchGates =
+        Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+
+    private static async Task<T> InMatchAsync<T>(int matchId, Func<Task<T>> body, CancellationToken ct)
+    {
+        var gate = MatchGates[(matchId & int.MaxValue) % MatchGates.Length];
+        await gate.WaitAsync(ct);
+        try
+        {
+            return await body();
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     private static readonly string[] Rows = ["melee", "ranged", "siege"];
     private static readonly string[] AllGeographies = ["MountainPass", "SwampMarsh", "MistyValley", "OpenSteppe"];
 
@@ -297,11 +315,18 @@ public sealed class MubarezePvpService : IMubarezePvpService
         return (true, "Davet iptal edildi.");
     }
 
-    public async Task<(bool Success, string Message, PvpClientStateDto? State)> RespondToChallengeAsync(
+    public Task<(bool Success, string Message, PvpClientStateDto? State)> RespondToChallengeAsync(
         int matchId,
         string userId,
         bool accept,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        InMatchAsync(matchId, () => RespondToChallengeCoreAsync(matchId, userId, accept, ct), ct);
+
+    private async Task<(bool Success, string Message, PvpClientStateDto? State)> RespondToChallengeCoreAsync(
+        int matchId,
+        string userId,
+        bool accept,
+        CancellationToken ct)
     {
         var match = await _context.MubarezeMatches.FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
         if (match == null)
@@ -351,6 +376,14 @@ public sealed class MubarezePvpService : IMubarezePvpService
             }
         }
 
+        return await InMatchAsync(matchId, () => LoadMatchStateAsync(matchId, userId, ct), ct);
+    }
+
+    private async Task<(bool Success, string Message, PvpClientStateDto? State)> LoadMatchStateAsync(
+        int matchId,
+        string userId,
+        CancellationToken ct)
+    {
         var match = await _context.MubarezeMatches.FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
         if (match == null)
             return (false, "Maç bulunamadı.", null);
@@ -369,11 +402,18 @@ public sealed class MubarezePvpService : IMubarezePvpService
         return (true, string.Empty, await BuildClientStateAsync(match, internalState, userId, ct));
     }
 
-    public async Task<(bool Success, string Message, PvpClientStateDto? State)> SubmitMoveAsync(
+    public Task<(bool Success, string Message, PvpClientStateDto? State)> SubmitMoveAsync(
         int matchId,
         string userId,
         SubmitPvpMoveRequest request,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        InMatchAsync(matchId, () => SubmitMoveCoreAsync(matchId, userId, request, ct), ct);
+
+    private async Task<(bool Success, string Message, PvpClientStateDto? State)> SubmitMoveCoreAsync(
+        int matchId,
+        string userId,
+        SubmitPvpMoveRequest request,
+        CancellationToken ct)
     {
         var match = await _context.MubarezeMatches.FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
         if (match == null)

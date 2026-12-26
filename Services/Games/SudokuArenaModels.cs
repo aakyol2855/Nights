@@ -62,6 +62,8 @@ public sealed class SudokuArenaPlayerDto
 
 public sealed class SudokuArenaLobbyStateDto
 {
+    /// <summary>Artan sıra numarası: paketler ters sırayla ulaşırsa istemci eskisini yok sayar.</summary>
+    public long Revision { get; init; }
     public string Code { get; init; } = string.Empty;
     public string Mode { get; init; } = "Duel";
     public string Difficulty { get; init; } = "medium";
@@ -95,6 +97,8 @@ public sealed class SudokuArenaMatchStartDto
 
 public sealed class SudokuArenaScoreboardDto
 {
+    /// <summary>Artan sıra numarası: paketler ters sırayla ulaşırsa istemci eskisini yok sayar.</summary>
+    public long Revision { get; init; }
     public string Code { get; init; } = string.Empty;
     public string Mode { get; init; } = "Duel";
     public int TeamScore { get; init; }

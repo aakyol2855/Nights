@@ -2167,6 +2167,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 lastTimeoutPollVersion = -1;
                 renderPvpGame();
             }
+            if (!resp.ok) {
+                turnBannerEl.textContent = `⚠ ${data.message || 'Hamle kabul edilmedi, lütfen tekrar deneyin.'}`;
+            }
+        } catch {
+            lastTimeoutPollVersion = -1;
+            turnBannerEl.textContent = '⚠ Hamle gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
         } finally {
             actionLock = false;
         }
@@ -2185,6 +2191,8 @@ document.addEventListener('DOMContentLoaded', () => {
             pvpPendingHornCard = null;
             selectedMobileCard = null;
         }
+        // Süre dolup sıra geçtiyse yarım kalan Mehter seçimi ekranı kilitlemesin
+        if (!pvpState.isMyTurn) pvpPendingHornCard = null;
 
         renderGeoBanner(geo, pvpState.geographyMode);
         roundBadgeEl.textContent = `⚔ PvP (${pvpState.matchCode}) • ${t('Mubareze_Round', 'Tur')} ${pvpState.currentRound} / 3`;

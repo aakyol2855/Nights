@@ -46,16 +46,30 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
 
     public IReadOnlyList<PuzzleCardTemplateDto> GetCardCatalog() => CardCatalog;
 
+    private static readonly SemaphoreSlim CreateGate = new(1, 1);
+
+    private Task<DailyPuzzle?> FindPuzzleAsync(DateTime dayUtc, CancellationToken ct) =>
+        _context.DailyPuzzles
+            .AsNoTracking()
+            .OrderBy(p => p.Id)
+            .FirstOrDefaultAsync(p => p.IsActive && p.PuzzleDate.HasValue && p.PuzzleDate.Value.Date == dayUtc, ct);
+
     public async Task<DailyPuzzleViewDto?> GetTodayPuzzleAsync(CancellationToken ct = default)
     {
         var todayUtc = DateTime.UtcNow.Date;
-        var puzzle = await _context.DailyPuzzles
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.IsActive && p.PuzzleDate.HasValue && p.PuzzleDate.Value.Date == todayUtc, ct);
-
+        var puzzle = await FindPuzzleAsync(todayUtc, ct);
         if (puzzle == null)
         {
-            puzzle = await GenerateAndPersistAutoDailyPuzzleAsync(todayUtc, ct);
+            // Günün ilk iki ziyaretçisi aynı anda gelirse iki ayrı bulmaca oluşmasın
+            await CreateGate.WaitAsync(ct);
+            try
+            {
+                puzzle = await FindPuzzleAsync(todayUtc, ct) ?? await GenerateAndPersistAutoDailyPuzzleAsync(todayUtc, ct);
+            }
+            finally
+            {
+                CreateGate.Release();
+            }
         }
 
         var cards = DeserializeCards(puzzle.CardsJson);

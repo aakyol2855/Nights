@@ -44,7 +44,9 @@
 
     const hub = new signalR.HubConnectionBuilder()
         .withUrl('/hubs/vampir-koylu')
-        .withAutomaticReconnect()
+        .withAutomaticReconnect({
+            nextRetryDelayInMilliseconds: (ctx) => Math.min(5000, 500 * (ctx.previousRetryCount + 1))
+        })
         .build();
 
     hub.on('SeatAssigned', (seat) => {
@@ -62,7 +64,24 @@
         }
     });
 
-    hub.onreconnected(resumeSeat);
+    hub.onreconnecting(() => {
+        lastNotice = '⚠️ Bağlantı koptu, yeniden bağlanılıyor…';
+        render();
+    });
+
+    hub.onreconnected(() => {
+        lastNotice = '';
+        render();
+        return resumeSeat();
+    });
+
+    // Sunucunun reddettiği ya da bağlantı yokken yapılan işlemler sessizce kaybolmasın
+    const call = (method, ...args) => hub.invoke(method, ...args).catch((err) => {
+        const text = String(err?.message || err);
+        const reason = text.split('HubException: ')[1];
+        lastNotice = `⚠️ ${reason || 'İşlem gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'}`;
+        render();
+    });
 
     hub.on('VampireError', (msg) => {
         lastNotice = `⚠️ ${msg}`;
@@ -142,12 +161,12 @@
             `;
             document.getElementById('vkCreateBtn')?.addEventListener('click', () => {
                 const n = document.getElementById('vkCreateName')?.value?.trim() || null;
-                hub.invoke('CreateRoom', n).catch(() => {});
+                call('CreateRoom', n);
             });
             document.getElementById('vkJoinBtn')?.addEventListener('click', () => {
                 const c = document.getElementById('vkJoinCode')?.value?.trim().toUpperCase();
                 const n = document.getElementById('vkJoinName')?.value?.trim() || null;
-                if (c) hub.invoke('JoinRoom', c, n).catch(() => {});
+                if (c) call('JoinRoom', c, n);
             });
             return;
         }
@@ -296,24 +315,25 @@
             document.getElementById(id)?.addEventListener('click', () => {
                 if (id === 'vkLeaveBtn' && state.phase !== 'Lobby' && !window.confirm('Oyundan ayrılmak istediğine emin misin? Geri dönemezsin.')) return;
                 clearSeat();
-                window.location.reload();
+                const reload = () => window.location.reload();
+                hub.invoke('LeaveRoom', state.code).then(reload, reload);
             });
         });
-        document.getElementById('vkReadyBtn')?.addEventListener('click', () => hub.invoke('ToggleReady', state.code).catch(() => {}));
-        document.getElementById('vkStartBtn')?.addEventListener('click', () => hub.invoke('StartGame', state.code).catch(() => {}));
-        document.getElementById('vkResolveNightBtn')?.addEventListener('click', () => hub.invoke('ResolveNight', state.code).catch(() => {}));
-        document.getElementById('vkResolveDayBtn')?.addEventListener('click', () => hub.invoke('ResolveDayVote', state.code).catch(() => {}));
+        document.getElementById('vkReadyBtn')?.addEventListener('click', () => call('ToggleReady', state.code));
+        document.getElementById('vkStartBtn')?.addEventListener('click', () => call('StartGame', state.code));
+        document.getElementById('vkResolveNightBtn')?.addEventListener('click', () => call('ResolveNight', state.code));
+        document.getElementById('vkResolveDayBtn')?.addEventListener('click', () => call('ResolveDayVote', state.code));
 
         document.querySelectorAll('.vk-night-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const targetId = btn.getAttribute('data-target');
-                if (targetId) hub.invoke('SubmitNightAction', state.code, targetId).catch(() => {});
+                if (targetId) call('SubmitNightAction', state.code, targetId);
             });
         });
         document.querySelectorAll('.vk-vote-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const targetId = btn.getAttribute('data-target');
-                if (targetId) hub.invoke('CastVote', state.code, targetId).catch(() => {});
+                if (targetId) call('CastVote', state.code, targetId);
             });
         });
 
@@ -321,7 +341,7 @@
             const input = document.getElementById('vkChatInput');
             const txt = input?.value?.trim();
             if (!txt) return;
-            hub.invoke('SendChat', state.code, txt).catch(() => {});
+            call('SendChat', state.code, txt);
             if (input) input.value = '';
         };
         document.getElementById('vkSendChatBtn')?.addEventListener('click', sendChat);
@@ -330,10 +350,17 @@
         });
     }
 
-    hub.start().then(() => {
+    async function connect() {
+        try {
+            await hub.start();
+        } catch {
+            mount.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#fca5a5;">Canlı oyun sunucusuna bağlanılamadı, tekrar deneniyor…</div>';
+            setTimeout(connect, 3000);
+            return;
+        }
         render();
-        return resumeSeat();
-    }).catch(() => {
-        mount.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#fca5a5;">Canlı oyun sunucusuna bağlanılamadı.</div>';
-    });
+        await resumeSeat();
+    }
+
+    connect();
 })();

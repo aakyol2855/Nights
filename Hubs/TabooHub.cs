@@ -10,8 +10,17 @@ public sealed class TabooHub : Hub
     private const int MaxActiveRooms = 200;
     private static readonly TimeSpan RoomIdleTimeout = TimeSpan.FromMinutes(30);
 
+    private sealed class Seat
+    {
+        // Sekmeye özel anahtar: bağlantısı kopan cihaz kendi rolüne geri döner, başka cihaz rolü ele geçiremez
+        public string? Key { get; set; }
+        public string? ConnectionId { get; set; }
+        public string? UserId { get; set; }
+    }
+
     private sealed class TabooRoom
     {
+        public RoomGate Gate { get; } = new();
         public string Code { get; init; } = string.Empty;
         public string Team1Name { get; set; } = "Takım 1";
         public string Team2Name { get; set; } = "Takım 2";
@@ -21,8 +30,9 @@ public sealed class TabooHub : Hub
         public int TurnSeconds { get; set; } = 60;
         public int MaxPasses { get; set; } = 3;
         public int PassesLeft { get; set; } = 3;
-        public string? NarratorConnectionId { get; set; }
-        public string? RefereeConnectionId { get; set; }
+        public Seat Narrator { get; } = new();
+        public Seat Referee { get; } = new();
+        public bool Finished { get; set; }
         public List<TabooCardDto> Deck { get; set; } = new();
         public int CardIndex { get; set; }
         public bool TurnRunning { get; set; }
@@ -71,8 +81,15 @@ public sealed class TabooHub : Hub
     }
 
     private bool IsRoomParticipant(TabooRoom room) =>
-        Context.ConnectionId == room.NarratorConnectionId ||
-        Context.ConnectionId == room.RefereeConnectionId;
+        Context.ConnectionId == room.Narrator.ConnectionId ||
+        Context.ConnectionId == room.Referee.ConnectionId;
+
+    private void Sit(Seat seat, string seatKey)
+    {
+        seat.Key = seatKey;
+        seat.ConnectionId = Context.ConnectionId;
+        seat.UserId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
+    }
 
     private static string Shorten(string name)
     {
@@ -80,7 +97,7 @@ public sealed class TabooHub : Hub
         return clean.Length > 30 ? clean[..30] : clean;
     }
 
-    public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses)
+    public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses, string seatKey)
     {
         PruneExpiredRooms();
         if (Rooms.Count >= MaxActiveRooms)
@@ -102,41 +119,76 @@ public sealed class TabooHub : Hub
             TurnSeconds = Math.Clamp(turnSeconds, 30, 120),
             MaxPasses = Math.Clamp(maxPasses, 1, 5),
             PassesLeft = Math.Clamp(maxPasses, 1, 5),
-            NarratorConnectionId = Context.ConnectionId,
             Deck = deck,
             LastActivityUtc = DateTime.UtcNow
         };
 
+        Sit(room.Narrator, seatKey);
         Rooms[code] = room;
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
         await BroadcastRoomStateAsync(room);
     }
 
-    public async Task JoinRoom(string roomCode, string role)
+    public async Task<bool> JoinRoom(string roomCode, string role, string seatKey)
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
             await Clients.Caller.SendAsync("TabooError", "Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.");
-            return;
+            return false;
         }
 
-        if (string.Equals(role, "referee", StringComparison.OrdinalIgnoreCase))
+        using var gate = await room.Gate.EnterAsync();
+        var isNarrator = string.Equals(role, "narrator", StringComparison.OrdinalIgnoreCase);
+        var seat = isNarrator ? room.Narrator : room.Referee;
+        var other = isNarrator ? room.Referee : room.Narrator;
+
+        if (seat.ConnectionId != null && seat.ConnectionId != Context.ConnectionId && seat.Key != seatKey)
         {
-            room.RefereeConnectionId = Context.ConnectionId;
-        }
-        else if (string.Equals(role, "narrator", StringComparison.OrdinalIgnoreCase))
-        {
-            room.NarratorConnectionId = Context.ConnectionId;
+            await Clients.Caller.SendAsync("TabooError", isNarrator
+                ? "Bu odada anlatıcı cihazı zaten bağlı. Hakem olarak katılabilirsiniz."
+                : "Bu odada hakem cihazı zaten bağlı. Anlatıcı olarak katılabilirsiniz.");
+            return false;
         }
 
+        if (other.ConnectionId == Context.ConnectionId) other.ConnectionId = null;
+        Sit(seat, seatKey);
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
+        await BroadcastRoomStateAsync(room);
+        return true;
+    }
+
+    public async Task LeaveRoom(string roomCode)
+    {
+        if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, code);
+        await FreeSeatAsync(room);
+        if (room.Narrator.ConnectionId == null && room.Referee.ConnectionId == null) Rooms.TryRemove(code, out _);
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        foreach (var room in Rooms.Values)
+        {
+            using var gate = await room.Gate.EnterAsync();
+            await FreeSeatAsync(room);
+        }
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    private async Task FreeSeatAsync(TabooRoom room)
+    {
+        if (!IsRoomParticipant(room)) return;
+        var seat = room.Narrator.ConnectionId == Context.ConnectionId ? room.Narrator : room.Referee;
+        seat.ConnectionId = null;
         await BroadcastRoomStateAsync(room);
     }
 
     public async Task StartTurn(string roomCode)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
-
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (!IsRoomParticipant(room) || room.Finished) return;
         if (room.TurnRunning && DateTime.UtcNow < room.TurnEndsAtUtc) return;
 
         room.TurnRunning = true;
@@ -145,9 +197,11 @@ public sealed class TabooHub : Hub
         await BroadcastRoomStateAsync(room);
     }
 
-    public async Task SubmitAction(string roomCode, string action)
+    public async Task SubmitAction(string roomCode, string action, int cardNo)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || !room.TurnRunning || !IsRoomParticipant(room)) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (!room.TurnRunning || !IsRoomParticipant(room)) return;
 
         // Süre dolduktan sonra (küçük ağ gecikmesi payıyla) puan alınamaz
         if (DateTime.UtcNow > room.TurnEndsAtUtc.AddSeconds(1.5))
@@ -156,60 +210,94 @@ public sealed class TabooHub : Hub
             return;
         }
 
-        var act = (action ?? string.Empty).Trim().ToLowerInvariant();
-        if (act == "correct")
+        // İki cihaz aynı karta birlikte basarsa yalnızca ilki sayılır
+        if (cardNo != room.CardIndex) return;
+
+        switch ((action ?? string.Empty).Trim().ToLowerInvariant())
         {
-            if (room.ActiveTeam == 1) room.Team1Score++; else room.Team2Score++;
-            room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
-        }
-        else if (act == "taboo")
-        {
-            if (room.ActiveTeam == 1) room.Team1Score--; else room.Team2Score--;
-            room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
-        }
-        else if (act == "pass" && room.PassesLeft > 0)
-        {
-            room.PassesLeft--;
-            room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+            case "correct":
+                AddScore(room, 1);
+                break;
+            case "taboo":
+                AddScore(room, -1);
+                break;
+            case "pass" when room.PassesLeft > 0:
+                room.PassesLeft--;
+                break;
+            default:
+                return;
         }
 
+        NextCard(room);
         await BroadcastRoomStateAsync(room);
     }
 
+    private static void AddScore(TabooRoom room, int points)
+    {
+        if (room.ActiveTeam == 1) room.Team1Score += points; else room.Team2Score += points;
+    }
+
+    private static void NextCard(TabooRoom room) =>
+        room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+
     public async Task EndTurn(string roomCode)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
-        await FinishTurnAsync(room);
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (IsRoomParticipant(room)) await FinishTurnAsync(room);
     }
 
     // Süre dolunca odadaki her cihaz çağırır; turu yalnızca ilk çağrı bitirir
     public async Task TimeUp(string roomCode)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || !IsRoomParticipant(room)) return;
-        if (DateTime.UtcNow < room.TurnEndsAtUtc.AddSeconds(-1.5)) return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (!IsRoomParticipant(room) || DateTime.UtcNow < room.TurnEndsAtUtc.AddSeconds(-1.5)) return;
         await FinishTurnAsync(room);
     }
 
     private async Task FinishTurnAsync(TabooRoom room)
     {
-        lock (room)
-        {
-            if (!room.TurnRunning) return;
-            room.TurnRunning = false;
-        }
-
+        if (!room.TurnRunning) return;
+        room.TurnRunning = false;
         room.ActiveTeam = room.ActiveTeam == 1 ? 2 : 1;
         room.PassesLeft = room.MaxPasses;
-        room.CardIndex = (room.CardIndex + 1) % Math.Max(1, room.Deck.Count);
+        NextCard(room);
+        await BroadcastRoomStateAsync(room);
+    }
 
-        var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!string.IsNullOrWhiteSpace(userId))
+    public async Task FinishGame(string roomCode)
+    {
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (!IsRoomParticipant(room) || room.TurnRunning || room.Finished) return;
+        room.Finished = true;
+
+        var userIds = new[] { room.Narrator.UserId, room.Referee.UserId }
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct()
+            .ToList();
+        if (userIds.Count > 0)
         {
             using var scope = _scopeFactory.CreateScope();
             var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
-            await prof.RecordRoomStatAsync(userId, "tabu", isWin: room.Team1Score >= room.Team2Score);
+            foreach (var id in userIds)
+                await prof.RecordRoomStatAsync(id!, "tabu", isWin: room.Team1Score >= room.Team2Score);
         }
 
+        await BroadcastRoomStateAsync(room);
+    }
+
+    public async Task NewGame(string roomCode)
+    {
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (!IsRoomParticipant(room) || !room.Finished) return;
+
+        room.Finished = false;
+        room.Team1Score = 0;
+        room.Team2Score = 0;
+        room.ActiveTeam = 1;
         await BroadcastRoomStateAsync(room);
     }
 
@@ -230,8 +318,10 @@ public sealed class TabooHub : Hub
             remainingSeconds = room.TurnRunning
                 ? Math.Max(0, (int)Math.Ceiling((room.TurnEndsAtUtc - DateTime.UtcNow).TotalSeconds))
                 : room.TurnSeconds,
-            narratorConnectionId = room.NarratorConnectionId,
-            refereeConnectionId = room.RefereeConnectionId,
+            narratorConnected = room.Narrator.ConnectionId != null,
+            refereeConnected = room.Referee.ConnectionId != null,
+            finished = room.Finished,
+            cardNo = room.CardIndex,
             card = room.TurnRunning ? currentCard : null
         });
     }

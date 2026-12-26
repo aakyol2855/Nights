@@ -30,26 +30,88 @@ public sealed class DailySudokuService : IDailySudokuService
             _ => 34
         };
 
+        // Hücre yalnızca tahtanın tek çözümü korunuyorsa boşaltılır; aksi halde kurallara uygun
+        // başka bir çözüm bulan oyuncu haksız yere "hatalı" sayılır
         var puzzle = (int[])solution.Clone();
-        var indices = Enumerable.Range(0, 81).OrderBy(_ => rng.Next()).ToArray();
-        var toRemove = 81 - clues;
-        for (int i = 0; i < toRemove && i < indices.Length; i++)
+        var remaining = 81;
+        foreach (var cell in Enumerable.Range(0, 81).OrderBy(_ => rng.Next()).ToArray())
         {
-            puzzle[indices[i]] = 0;
+            if (remaining <= clues) break;
+            puzzle[cell] = 0;
+            if (HasSingleSolution(puzzle)) remaining--;
+            else puzzle[cell] = solution[cell];
         }
 
         return (puzzle, solution);
     }
 
+    private static (string Difficulty, int Seed, int[] Puzzle, int[] Solution)? _dailyBoard;
+    private static readonly object DailyBoardLock = new();
+
+    private (string Difficulty, int[] Puzzle, int[] Solution) GetDailyBoard(DateTime day)
+    {
+        var seed = day.Year * 10000 + day.Month * 100 + day.Day;
+        var difficulty = new[] { "easy", "medium", "hard" }[seed % 3];
+        lock (DailyBoardLock)
+        {
+            if (_dailyBoard is not { } board || board.Seed != seed)
+            {
+                var (puzzle, solution) = GenerateDeterministicSudoku(difficulty, seed);
+                _dailyBoard = board = (difficulty, seed, puzzle, solution);
+            }
+            return (board.Difficulty, board.Puzzle, board.Solution);
+        }
+    }
+
+    private static bool HasSingleSolution(int[] puzzle)
+    {
+        Span<int> rows = stackalloc int[9], cols = stackalloc int[9], boxes = stackalloc int[9];
+        Span<int> board = stackalloc int[81];
+        for (var i = 0; i < 81; i++)
+        {
+            board[i] = puzzle[i];
+            if (puzzle[i] == 0) continue;
+            var bit = 1 << puzzle[i];
+            rows[i / 9] |= bit;
+            cols[i % 9] |= bit;
+            boxes[i / 27 * 3 + i % 9 / 3] |= bit;
+        }
+        return CountSolutions(board, rows, cols, boxes, 0) == 1;
+    }
+
+    // En az seçenekli hücreden ilerler ve ikinci çözümü bulunca durur
+    private static int CountSolutions(Span<int> board, Span<int> rows, Span<int> cols, Span<int> boxes, int found)
+    {
+        const int allDigits = 0b11_1111_1110;
+        int best = -1, bestMask = 0, bestCount = 10;
+        for (var i = 0; i < 81 && bestCount > 1; i++)
+        {
+            if (board[i] != 0) continue;
+            var mask = allDigits & ~(rows[i / 9] | cols[i % 9] | boxes[i / 27 * 3 + i % 9 / 3]);
+            var count = System.Numerics.BitOperations.PopCount((uint)mask);
+            if (count == 0) return found;
+            if (count < bestCount) (best, bestMask, bestCount) = (i, mask, count);
+        }
+        if (best < 0) return found + 1;
+
+        int row = best / 9, col = best % 9, box = best / 27 * 3 + col / 3;
+        for (; bestMask != 0 && found < 2; bestMask &= bestMask - 1)
+        {
+            var bit = bestMask & -bestMask;
+            board[best] = 1;
+            rows[row] |= bit; cols[col] |= bit; boxes[box] |= bit;
+            found = CountSolutions(board, rows, cols, boxes, found);
+            rows[row] &= ~bit; cols[col] &= ~bit; boxes[box] &= ~bit;
+            board[best] = 0;
+        }
+        return found;
+    }
+
     public async Task<DailySudokuTodayDto> GetTodayPuzzleAsync(string? userId, CancellationToken ct = default)
     {
         var today = GetTodayTurkeyDate();
-        var seed = today.Year * 10000 + today.Month * 100 + today.Day;
-        var diffPool = new[] { "easy", "medium", "hard" };
-        var diff = diffPool[Math.Abs(seed) % diffPool.Length];
+        var (diff, puzzle, _) = GetDailyBoard(today);
         var diffLabel = diff switch { "easy" => "Kolay", "hard" => "Zor", _ => "Orta" };
-
-        var (puzzle, _) = GenerateDeterministicSudoku(diff, seed);
 
         DailySudokuAttempt? existing = null;
         if (!string.IsNullOrWhiteSpace(userId))
@@ -87,9 +149,7 @@ public sealed class DailySudokuService : IDailySudokuService
         }
 
         var today = GetTodayTurkeyDate();
-        var seed = today.Year * 10000 + today.Month * 100 + today.Day;
-        var diff = new[] { "easy", "medium", "hard" }[Math.Abs(seed) % 3];
-        var (puzzle, solution) = GenerateDeterministicSudoku(diff, seed);
+        var (diff, puzzle, solution) = GetDailyBoard(today);
 
         // Sabit ipucu hücrelerinin değiştirilmediğini sunucu tarafında doğrula
         for (int i = 0; i < 81; i++)

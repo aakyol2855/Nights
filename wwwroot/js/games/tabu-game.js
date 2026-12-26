@@ -12,7 +12,20 @@
             .replace(/"/g, '&quot;');
     }
 
-    let mode = 'passplay'; // passplay | multi
+    // Koltuk: sayfa yenilense ya da bağlantı kopsa da cihaz aynı odaya aynı rolle döner
+    const SEAT_STORE = 'divanTabuSeat';
+    const readSeat = () => {
+        try { return JSON.parse(sessionStorage.getItem(SEAT_STORE) || 'null'); } catch { return null; }
+    };
+    const saveSeat = (seat) => {
+        try { sessionStorage.setItem(SEAT_STORE, JSON.stringify(seat)); } catch { /* depolama kapalı */ }
+    };
+    const clearSeat = () => {
+        try { sessionStorage.removeItem(SEAT_STORE); } catch { /* depolama kapalı */ }
+    };
+    const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+    let mode = readSeat() ? 'multi' : 'passplay'; // passplay | multi
     let deck = [];
     let cardIdx = 0;
 
@@ -34,7 +47,10 @@
     // Çoklu Cihaz (SignalR) durumu
     let hub = null;
     let multiState = null;
-    let multiRole = 'narrator';
+    let multiRole = readSeat()?.role || 'narrator';
+    let seatKey = readSeat()?.key || newKey();
+    let hubReady = null;
+    let multiError = '';
     let multiTimer = null;
     let multiTimeLeft = 60;
 
@@ -233,15 +249,18 @@
         if (hub || typeof signalR === 'undefined') return;
         hub = new signalR.HubConnectionBuilder()
             .withUrl('/hubs/tabu')
-            .withAutomaticReconnect()
+            .withAutomaticReconnect({
+                nextRetryDelayInMilliseconds: (ctx) => Math.min(5000, 500 * (ctx.previousRetryCount + 1))
+            })
             .build();
 
         hub.on('TabooError', (msg) => {
-            const err = document.getElementById('multiTabooErr');
-            if (err) { err.style.display = 'block'; err.textContent = msg; }
+            showMultiError(msg);
         });
 
         hub.on('TabooStateUpdated', (state) => {
+            multiError = '';
+            saveSeat({ code: state.code, role: multiRole, key: seatKey });
             multiState = state;
             multiTimeLeft = state.remainingSeconds ?? state.turnSeconds ?? 60;
             if (state.turnRunning) {
@@ -261,15 +280,64 @@
             if (mode === 'multi') renderMulti();
         });
 
+        hub.onreconnecting(() => showMultiError('Bağlantı koptu, yeniden bağlanılıyor…'));
         // Yeniden bağlanınca kimlik değişir; aynı rolle odaya geri dön
-        hub.onreconnected(() => {
-            if (multiState?.code) hub.invoke('JoinRoom', multiState.code, multiRole).catch(() => {});
-        });
+        hub.onreconnected(() => rejoin());
 
-        hub.start().catch(() => {
-            const err = document.getElementById('multiTabooErr');
-            if (err) { err.style.display = 'block'; err.textContent = 'Canlı oyun sunucusuna bağlanılamadı. Sayfayı yenileyip tekrar deneyin.'; }
-        });
+        hubReady = connectHub();
+        hubReady.then(() => rejoin());
+    }
+
+    async function connectHub() {
+        for (;;) {
+            try {
+                await hub.start();
+                showMultiError('');
+                return;
+            } catch {
+                showMultiError('Canlı oyun sunucusuna bağlanılamadı, tekrar deneniyor…');
+                await new Promise((done) => setTimeout(done, 3000));
+            }
+        }
+    }
+
+    function showMultiError(msg) {
+        multiError = msg || '';
+        const err = document.getElementById('multiTabooErr');
+        if (!err) return;
+        err.style.display = multiError ? 'block' : 'none';
+        err.textContent = multiError;
+    }
+
+    // Bağlantı kurulmadan basılan düğmeler kaybolmaz: önce bağlantı beklenir, hata ekrana yazılır
+    async function call(method, ...args) {
+        ensureHub();
+        if (!hub) return undefined;
+        try {
+            await hubReady;
+            return await hub.invoke(method, ...args);
+        } catch (err) {
+            const reason = String(err?.message || err).split('HubException: ')[1];
+            showMultiError(reason || 'İşlem gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.');
+            return undefined;
+        }
+    }
+
+    async function rejoin() {
+        const seat = readSeat();
+        if (!seat?.code) return;
+        const ok = await call('JoinRoom', seat.code, seat.role, seat.key);
+        if (ok === false) leaveMulti(false);
+    }
+
+    function leaveMulti(tellServer = true) {
+        const code = multiState?.code;
+        if (tellServer && code) call('LeaveRoom', code);
+        clearSeat();
+        clearInterval(multiTimer);
+        multiState = null;
+        seatKey = newKey();
+        renderMulti();
     }
 
     function renderMulti() {
@@ -278,7 +346,7 @@
 
         if (!multiState) {
             stage.innerHTML = `
-                <div id="multiTabooErr" style="display:none; padding:0.7rem; margin-bottom:0.8rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5;"></div>
+                <div id="multiTabooErr" style="display:${multiError ? 'block' : 'none'}; padding:0.7rem; margin-bottom:0.8rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5;">${esc(multiError)}</div>
                 <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem;">
                     <div style="padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:0.6rem;">
                         <h4 style="margin:0; color:var(--gold-bright);">📡 Canlı Oda Kur (Anlatıcı)</h4>
@@ -301,19 +369,24 @@
                 multiRole = 'narrator';
                 const t1 = document.getElementById('mtTeam1')?.value || 'Takım 1';
                 const t2 = document.getElementById('mtTeam2')?.value || 'Takım 2';
-                hub?.invoke('CreateRoom', t1, t2, 60, 3).catch(() => {});
+                call('CreateRoom', t1, t2, 60, 3, seatKey);
             });
             document.getElementById('mtJoinBtn')?.addEventListener('click', () => {
                 const code = document.getElementById('mtCode')?.value?.trim().toUpperCase();
                 multiRole = document.getElementById('mtRole')?.value || 'referee';
-                if (code) hub?.invoke('JoinRoom', code, multiRole).catch(() => {});
+                if (code) call('JoinRoom', code, multiRole, seatKey);
             });
             return;
         }
 
         const s = multiState;
         const card = s.card;
+        const otherMissing = multiRole === 'referee' ? !s.narratorConnected : !s.refereeConnected;
+        const result = s.team1Score === s.team2Score
+            ? '🤝 Berabere!'
+            : `🏆 Kazanan: ${esc(s.team1Score > s.team2Score ? s.team1Name : s.team2Name)}`;
         stage.innerHTML = `
+            <div id="multiTabooErr" style="display:${multiError ? 'block' : 'none'}; padding:0.7rem; margin-bottom:0.8rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5;">${esc(multiError)}</div>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
                 <span class="badge-ottoman">🔑 Oda: <strong>${esc(s.code)}</strong></span>
                 <span class="badge-ottoman">Rolün: <strong>${multiRole === 'referee' ? '⚖️ Hakem' : '🎙️ Anlatıcı'}</strong></span>
@@ -327,10 +400,19 @@
                     <div>${esc(s.team2Name)}</div><strong>${s.team2Score}</strong>
                 </div>
             </div>
-            ${!s.turnRunning ? `
+            ${otherMissing && !s.finished ? `<p style="text-align:center; color:var(--text-muted); font-size:0.86rem; margin:0 0 0.8rem;">${multiRole === 'referee' ? 'Anlatıcı' : 'Hakem'} cihazı bağlı değil. Diğer telefonda oda kodunu (${esc(s.code)}) girin.</p>` : ''}
+            ${s.finished ? `
+                <div style="text-align:center; padding:1.5rem; border-radius:12px; border:2px solid var(--gold-bright);">
+                    <h3 style="color:var(--gold-bright); margin:0 0 1rem;">${result}</h3>
+                    <button type="button" id="mtNewGameBtn" class="btn-divan-primary">↻ Yeni Oyun</button>
+                </div>
+            ` : !s.turnRunning ? `
                 <div style="text-align:center; padding:1.5rem; border-radius:12px; border:1px dashed var(--gold-bright);">
                     <p style="color:var(--text-muted); margin-bottom:0.9rem;">Sıra: <strong>${esc(s.activeTeam === 1 ? s.team1Name : s.team2Name)}</strong></p>
                     <button type="button" id="mtStartTurnBtn" class="btn-divan-primary">▶️ Turu Başlat</button>
+                    <div style="margin-top:0.9rem;">
+                        <button type="button" id="mtFinishBtn" class="btn-ottoman-outline" style="padding:0.5rem 1.1rem;">🏁 Oyunu Bitir</button>
+                    </div>
                 </div>
             ` : `
                 <div style="max-width:440px; margin:0 auto 1rem; border-radius:14px; overflow:hidden; border:2px solid var(--gold-bright); background:rgba(15,23,42,0.92);">
@@ -350,14 +432,23 @@
                     <button type="button" id="mtEndTurnBtn" class="btn-ottoman-outline" style="padding:0.45rem 1rem;">⏹ Turu Bitir &amp; Sırayı Devret</button>
                 </div>
             `}
+            <div style="text-align:center; margin-top:0.9rem;">
+                <button type="button" id="mtLeaveBtn" class="btn-ottoman-outline" style="padding:0.45rem 1rem;">🚪 Odadan Ayrıl</button>
+            </div>
         `;
 
-        document.getElementById('mtStartTurnBtn')?.addEventListener('click', () => hub?.invoke('StartTurn', s.code).catch(() => {}));
-        document.getElementById('mtCorrectBtn')?.addEventListener('click', () => hub?.invoke('SubmitAction', s.code, 'correct').catch(() => {}));
-        document.getElementById('mtTabooBtn')?.addEventListener('click', () => hub?.invoke('SubmitAction', s.code, 'taboo').catch(() => {}));
-        document.getElementById('mtPassBtn')?.addEventListener('click', () => hub?.invoke('SubmitAction', s.code, 'pass').catch(() => {}));
-        document.getElementById('mtEndTurnBtn')?.addEventListener('click', () => hub?.invoke('EndTurn', s.code).catch(() => {}));
+        document.getElementById('mtStartTurnBtn')?.addEventListener('click', () => call('StartTurn', s.code));
+        document.getElementById('mtCorrectBtn')?.addEventListener('click', () => call('SubmitAction', s.code, 'correct', s.cardNo));
+        document.getElementById('mtTabooBtn')?.addEventListener('click', () => call('SubmitAction', s.code, 'taboo', s.cardNo));
+        document.getElementById('mtPassBtn')?.addEventListener('click', () => call('SubmitAction', s.code, 'pass', s.cardNo));
+        document.getElementById('mtEndTurnBtn')?.addEventListener('click', () => call('EndTurn', s.code));
+        document.getElementById('mtFinishBtn')?.addEventListener('click', () => call('FinishGame', s.code));
+        document.getElementById('mtNewGameBtn')?.addEventListener('click', () => call('NewGame', s.code));
+        document.getElementById('mtLeaveBtn')?.addEventListener('click', () => leaveMulti());
     }
 
-    loadDeck().then(renderShell);
+    loadDeck().then(() => {
+        renderShell();
+        if (mode === 'multi') ensureHub();
+    });
 })();

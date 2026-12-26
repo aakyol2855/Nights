@@ -29,6 +29,7 @@ public sealed class VampireHub : Hub
 
     private sealed class VampireRoom
     {
+        public RoomGate Gate { get; } = new();
         public string Code { get; init; } = string.Empty;
         public string HostConnectionId { get; set; } = string.Empty;
         public string FounderSeatKey { get; set; } = string.Empty;
@@ -141,11 +142,13 @@ public sealed class VampireHub : Hub
             await Clients.Caller.SendAsync("VampireError", "Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.");
             return;
         }
+        using var gate = await room.Gate.EnterAsync();
         if (room.Phase != "Lobby")
         {
             await Clients.Caller.SendAsync("VampireError", "Bu odada oyun zaten başlamış.");
             return;
         }
+        if (room.Players.Count >= 12) room.Players.RemoveAll(p => !p.IsConnected);
         if (room.Players.Count >= 12)
         {
             await Clients.Caller.SendAsync("VampireError", "Oda dolu (en fazla 12 oyuncu).");
@@ -175,9 +178,14 @@ public sealed class VampireHub : Hub
     // Telefon ekranı kapanınca ya da sayfa yenilenince bağlantı kimliği değişir; oyuncu aynı rolle devam eder
     public async Task ResumeSeat(string roomCode, string seatKey)
     {
-        var player = TryGetActiveRoom(roomCode, out var code, out var room)
-            ? room.Players.FirstOrDefault(p => p.SeatKey == seatKey)
-            : null;
+        if (!TryGetActiveRoom(roomCode, out var code, out var room))
+        {
+            await Clients.Caller.SendAsync("SeatLost");
+            return;
+        }
+
+        using var gate = await room.Gate.EnterAsync();
+        var player = room.Players.FirstOrDefault(p => p.SeatKey == seatKey);
         if (player == null)
         {
             await Clients.Caller.SendAsync("SeatLost");
@@ -195,7 +203,9 @@ public sealed class VampireHub : Hub
             foreach (var key in map.Where(kv => kv.Value == oldId).Select(kv => kv.Key).ToList()) map[key] = newId;
         }
         foreach (var p in room.Players.Where(p => p.LastProtectedTargetId == oldId)) p.LastProtectedTargetId = newId;
-        if (room.HostConnectionId == oldId || room.FounderSeatKey == seatKey) room.HostConnectionId = newId;
+        // Kurucu da geçici yetkili de bağlı değilse odayı ilk dönen yönetir; yoksa oyun kilitlenir
+        var hostIsPresent = room.Players.Any(p => p.IsConnected && p.ConnectionId == room.HostConnectionId);
+        if (!hostIsPresent || room.HostConnectionId == oldId || room.FounderSeatKey == seatKey) room.HostConnectionId = newId;
 
         await Groups.AddToGroupAsync(newId, code);
         if (room.Phase != "Lobby") await SendRoleAsync(player);
@@ -206,19 +216,59 @@ public sealed class VampireHub : Hub
     {
         foreach (var room in Rooms.Values)
         {
+            using var gate = await room.Gate.EnterAsync();
             var player = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
             if (player == null) continue;
 
             player.IsConnected = false;
             // Kurucu düşerse oyun kilitlenmesin; geri dönerse yetkisini geri alır
-            if (room.HostConnectionId == Context.ConnectionId)
-            {
-                var next = room.Players.FirstOrDefault(p => p.IsConnected);
-                if (next != null) room.HostConnectionId = next.ConnectionId;
-            }
+            HandOverHost(room);
             await BroadcastRoomStateAsync(room);
         }
         await base.OnDisconnectedAsync(exception);
+    }
+
+    private void HandOverHost(VampireRoom room)
+    {
+        if (room.HostConnectionId != Context.ConnectionId) return;
+        var next = room.Players.FirstOrDefault(p => p.IsConnected && p.ConnectionId != Context.ConnectionId);
+        if (next != null) room.HostConnectionId = next.ConnectionId;
+    }
+
+    // Kendi isteğiyle ayrılan oyuncu beklenmez: lobiden silinir, oyun sırasında elenmiş sayılır
+    public async Task LeaveRoom(string roomCode)
+    {
+        if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+
+        var player = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
+        if (player == null) return;
+
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, code);
+        HandOverHost(room);
+        player.IsConnected = false;
+
+        if (room.Players.All(p => !p.IsConnected))
+        {
+            Rooms.TryRemove(code, out _);
+            return;
+        }
+
+        if (room.Phase == "Lobby")
+        {
+            room.Players.Remove(player);
+            room.Logs.Add($"{player.Name} odadan ayrıldı.");
+        }
+        else if (room.Phase != "Ended" && player.IsAlive)
+        {
+            player.IsAlive = false;
+            room.NightActions.Remove(player.ConnectionId);
+            room.DayVotes.Remove(player.ConnectionId);
+            room.Logs.Add($"🚪 {player.Name} köyü terk etti. (Gerçek Rolü: {player.RealRole})");
+            if (await CheckAndFinalizeWinAsync(room)) return;
+        }
+
+        await BroadcastRoomStateAsync(room);
     }
 
     private Task SendRoleAsync(VampirePlayer p) =>
@@ -230,7 +280,9 @@ public sealed class VampireHub : Hub
 
     public async Task ToggleReady(string roomCode)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Lobby") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (room.Phase != "Lobby") return;
 
         var player = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
         if (player == null) return;
@@ -241,6 +293,7 @@ public sealed class VampireHub : Hub
     public async Task StartGame(string roomCode)
     {
         if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
 
         if (room.HostConnectionId != Context.ConnectionId)
         {
@@ -289,7 +342,9 @@ public sealed class VampireHub : Hub
 
     public async Task SubmitNightAction(string roomCode, string targetConnectionId)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Night") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (room.Phase != "Night") return;
 
         var actor = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId && p.IsAlive);
         var target = room.Players.FirstOrDefault(p => p.ConnectionId == targetConnectionId && p.IsAlive);
@@ -307,7 +362,9 @@ public sealed class VampireHub : Hub
 
     public async Task ResolveNight(string roomCode)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Night") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (room.Phase != "Night") return;
         if (room.HostConnectionId != Context.ConnectionId) return;
 
         string? vampireTargetId = null;
@@ -369,6 +426,7 @@ public sealed class VampireHub : Hub
     public async Task SendChat(string roomCode, string message)
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
 
         var sender = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId);
         if (sender == null || (!sender.IsAlive && room.Phase != "Lobby")) return;
@@ -387,7 +445,9 @@ public sealed class VampireHub : Hub
 
     public async Task CastVote(string roomCode, string targetConnectionId)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Day") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (room.Phase != "Day") return;
 
         var voter = room.Players.FirstOrDefault(p => p.ConnectionId == Context.ConnectionId && p.IsAlive);
         var target = room.Players.FirstOrDefault(p => p.ConnectionId == targetConnectionId && p.IsAlive);
@@ -400,7 +460,9 @@ public sealed class VampireHub : Hub
 
     public async Task ResolveDayVote(string roomCode)
     {
-        if (!TryGetActiveRoom(roomCode, out _, out var room) || room.Phase != "Day") return;
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (room.Phase != "Day") return;
         if (room.HostConnectionId != Context.ConnectionId) return;
 
         if (room.DayVotes.Count > 0)

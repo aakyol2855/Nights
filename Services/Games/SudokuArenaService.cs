@@ -30,6 +30,9 @@ public interface ISudokuArenaService
     Task BroadcastCursorAsync(string connectionId, string? roomCode, int cellIndex);
     Task RequestRematchAsync(string connectionId, string? roomCode);
     bool TryConsumeGuestClaimToken(string? token, out SudokuArenaGuestClaimRecord record);
+
+    /// <summary>Kopan veya sayfası yenilenen oyuncuyu kendi koltuğuna, kaldığı tahtayla geri oturtur.</summary>
+    Task<bool> ResumeSeatAsync(string connectionId, string? roomCode, string? seatKey);
 }
 
 public sealed class SudokuArenaService : ISudokuArenaService
@@ -39,6 +42,9 @@ public sealed class SudokuArenaService : ISudokuArenaService
     private const int MaxOnlineLobbyUsers = 2000;
     private const int MaxGuestClaimTokens = 1000;
     private const int BattleRoyaleCountdownSeconds = 45;
+    /// <summary>Bağlantısı kopan oyuncunun koltuğu bu süre boyunca tutulur (telefon kilidi, sayfa yenileme, zayıf ağ).</summary>
+    private static readonly TimeSpan MatchSeatGrace = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan LobbySeatGrace = TimeSpan.FromSeconds(150);
     private static readonly TimeSpan RoomIdleTimeout = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan GuestClaimTimeout = TimeSpan.FromMinutes(20);
 
@@ -57,6 +63,8 @@ public sealed class SudokuArenaService : ISudokuArenaService
     private sealed class ArenaPlayer
     {
         public string ConnectionId { get; set; } = string.Empty;
+        public string SeatKey { get; } = Guid.NewGuid().ToString("N");
+        public bool IsAway { get; set; }
         public string? UserId { get; set; }
         public int SlotIndex { get; set; }
         public string Name { get; set; } = "Oyuncu";
@@ -112,6 +120,8 @@ public sealed class SudokuArenaService : ISudokuArenaService
         public bool IsStarted { get; set; }
         public bool IsFinished { get; set; }
         public bool ScoresPersisted { get; set; }
+        public long Revision { get; set; }
+        public SudokuArenaMatchEndedDto? LastResult { get; set; }
         public DateTime CreatedAtUtc { get; init; } = DateTime.UtcNow;
         public DateTime? StartedAtUtc { get; set; }
         public DateTime? CountdownEndsAtUtc { get; set; }
@@ -277,7 +287,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                     continue;
 
                 var activePlayers = room.Players.Where(p => !p.IsDisconnected).ToList();
-                if (activePlayers.Count == 0 || activePlayers.Count >= room.MaxPlayers)
+                if (activePlayers.All(p => p.IsAway) || activePlayers.Count >= room.MaxPlayers)
                     continue;
 
                 var host = activePlayers.FirstOrDefault(p => p.IsHost) ?? activePlayers[0];
@@ -399,6 +409,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
             lobbySnapshot = BuildLobbyStateUnsafe(room);
         }
 
+        await SendSeatAsync(connectionId, code, hostPlayer.SeatKey);
         await _hubContext.Clients.Client(connectionId).SendAsync("RoomCreated", new
         {
             code,
@@ -501,7 +512,21 @@ public sealed class SudokuArenaService : ISudokuArenaService
         // Başka bir odadaysa önce oradan ayrıl
         await LeaveAllRoomsForConnectionAsync(connectionId, exceptRoomCode: code);
 
+        // Aynı üye kopan koltuğuna oda koduyla geri dönüyorsa koltuğunu geri ver
+        string? ownSeatKey = null;
+        if (!string.IsNullOrEmpty(userId))
+        {
+            lock (room.SyncRoot)
+            {
+                ownSeatKey = room.Players
+                    .FirstOrDefault(p => p.UserId == userId && p.IsAway && !p.IsDisconnected)?.SeatKey;
+            }
+        }
+        if (ownSeatKey != null && await ResumeSeatAsync(connectionId, code, ownSeatKey))
+            return;
+
         bool shouldAutoStart = false;
+        string? seatKey = null;
         int assignedSlot;
         string? errorMsg = null;
         SudokuArenaLobbyStateDto? lobbySnapshot = null;
@@ -545,6 +570,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                     };
 
                     room.Players.Add(player);
+                    seatKey = player.SeatKey;
                     room.PlayerBoards[connectionId] = (int[])room.Puzzle.Clone();
                     room.LastActivityUtc = DateTime.UtcNow;
 
@@ -567,6 +593,9 @@ public sealed class SudokuArenaService : ISudokuArenaService
             return;
         }
 
+        // Önce koltuk: istemci hangi odada olduğunu bilmeden gelen oda paketlerini yok sayar
+        if (seatKey != null)
+            await SendSeatAsync(connectionId, code, seatKey);
         await _hubContext.Groups.AddToGroupAsync(connectionId, code);
 
         if (shouldAutoStart)
@@ -650,6 +679,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
         room.IsStarted = true;
         room.IsFinished = false;
         room.ScoresPersisted = false;
+        room.LastResult = null;
         room.StartedAtUtc = now;
         room.LastActivityUtc = now;
         room.CountdownEndsAtUtc = null;
@@ -1339,8 +1369,144 @@ public sealed class SudokuArenaService : ISudokuArenaService
     public async Task HandleDisconnectAsync(string connectionId, string displayName)
     {
         UnregisterOnlineUser(displayName, connectionId);
-        await LeaveAllRoomsForConnectionAsync(connectionId);
+
+        foreach (var kv in _rooms)
+        {
+            var room = kv.Value;
+            string? awayName = null;
+            var inMatch = false;
+            SudokuArenaLobbyStateDto? lobby = null;
+            SudokuArenaScoreboardDto? scoreboard = null;
+
+            lock (room.SyncRoot)
+            {
+                var player = room.Players.FirstOrDefault(p => p.ConnectionId == connectionId && !p.IsDisconnected);
+                if (player == null)
+                    continue;
+
+                player.IsAway = true;
+                player.CursorCellIndex = -1;
+                awayName = player.Name;
+                inMatch = room.IsStarted && !room.IsFinished;
+                if (inMatch) scoreboard = BuildScoreboardUnsafe(room, DateTime.UtcNow);
+                else if (!room.IsFinished) lobby = BuildLobbyStateUnsafe(room);
+            }
+
+            var grace = inMatch ? MatchSeatGrace : LobbySeatGrace;
+            if (scoreboard != null)
+            {
+                await _hubContext.Clients.Group(room.Code).SendAsync("ScoreboardUpdated", scoreboard);
+                await _hubContext.Clients.Group(room.Code).SendAsync(
+                    "DuelNotice",
+                    $"{awayName} bağlantısını kaybetti; dönmesi için {(int)grace.TotalSeconds} saniye bekleniyor.");
+            }
+            else if (lobby != null)
+            {
+                await _hubContext.Clients.Group(room.Code).SendAsync("RoomLobbyUpdated", lobby);
+            }
+
+            _ = ReleaseSeatAfterGraceAsync(room, connectionId, grace);
+        }
+
         PruneExpiredState();
+    }
+
+    private Task SendSeatAsync(string connectionId, string code, string seatKey) =>
+        _hubContext.Clients.Client(connectionId).SendAsync("SeatAssigned", new { code, seatKey });
+
+    private async Task ReleaseSeatAfterGraceAsync(ArenaRoom room, string connectionId, TimeSpan grace)
+    {
+        try
+        {
+            await Task.Delay(grace);
+
+            lock (room.SyncRoot)
+            {
+                // Geri dönen oyuncunun bağlantı kimliği değişmiştir; eski kimlik artık koltukta değildir
+                if (!room.Players.Any(p => p.ConnectionId == connectionId && p.IsAway && !p.IsDisconnected))
+                    return;
+            }
+
+            await RemoveOrDisconnectPlayerFromRoomAsync(room, connectionId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[SudokuArena] Boş kalan koltuk bırakılamadı. Oda={Code}", room.Code);
+        }
+    }
+
+    public async Task<bool> ResumeSeatAsync(string connectionId, string? roomCode, string? seatKey)
+    {
+        if (string.IsNullOrEmpty(seatKey) || !TryGetActiveRoom(roomCode, out var code, out var room))
+            return false;
+
+        string oldConnectionId;
+        string name;
+        int slot;
+        bool started;
+        bool wasAway;
+        SudokuArenaLobbyStateDto lobby;
+        SudokuArenaScoreboardDto scoreboard;
+        SudokuArenaMatchEndedDto? result;
+
+        lock (room.SyncRoot)
+        {
+            var player = room.Players.FirstOrDefault(p => p.SeatKey == seatKey && !p.IsDisconnected);
+            if (player == null)
+                return false;
+
+            oldConnectionId = player.ConnectionId;
+            wasAway = player.IsAway;
+            player.ConnectionId = connectionId;
+            player.IsAway = false;
+
+            if (oldConnectionId != connectionId)
+            {
+                if (room.HostConnectionId == oldConnectionId) room.HostConnectionId = connectionId;
+                if (room.FirstFinisherConnectionId == oldConnectionId) room.FirstFinisherConnectionId = connectionId;
+                if (room.PlayerBoards.Remove(oldConnectionId, out var ownBoard)) room.PlayerBoards[connectionId] = ownBoard;
+                foreach (var passes in new[] { room.CoopRowPasses, room.CoopColPasses, room.CoopBoxPasses })
+                {
+                    for (var i = 0; i < passes.Length; i++)
+                    {
+                        if (passes[i] is { } pass && pass.ConnectionId == oldConnectionId)
+                            passes[i] = pass with { ConnectionId = connectionId };
+                    }
+                }
+            }
+
+            name = player.Name;
+            slot = player.SlotIndex;
+            started = room.IsStarted;
+            result = room.IsFinished ? room.LastResult : null;
+            lobby = BuildLobbyStateUnsafe(room);
+            scoreboard = BuildScoreboardUnsafe(room, DateTime.UtcNow);
+        }
+
+        if (oldConnectionId != connectionId)
+            await _hubContext.Groups.RemoveFromGroupAsync(oldConnectionId, code);
+        await SendSeatAsync(connectionId, code, seatKey);
+        await _hubContext.Groups.AddToGroupAsync(connectionId, code);
+
+        if (!started)
+        {
+            await _hubContext.Clients.Client(connectionId).SendAsync("RoomJoined", new { code, yourSlotIndex = slot, lobby });
+            await _hubContext.Clients.Group(code).SendAsync("RoomLobbyUpdated", lobby);
+            if (room.IsPublic) await BroadcastPublicRoomsAsync();
+            return true;
+        }
+
+        await BroadcastMatchStartToPlayersAsync(room, connectionId);
+        if (result != null)
+        {
+            await _hubContext.Clients.Client(connectionId).SendAsync("MatchEnded", result);
+            return true;
+        }
+
+        await _hubContext.Clients.Group(code).SendAsync("ScoreboardUpdated", scoreboard);
+        if (wasAway)
+            await _hubContext.Clients.GroupExcept(code, connectionId).SendAsync("DuelNotice", $"{name} geri döndü.");
+        return true;
     }
 
     private async Task LeaveAllRoomsForConnectionAsync(string connectionId, string? exceptRoomCode = null)
@@ -1613,6 +1779,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 ElapsedSeconds = elapsedSeconds,
                 Standings = standingsDtos
             };
+            room.LastResult = endedDto;
 
             persistItems = ordered
                 .Select(p => new PlayerPersistWorkItem(
@@ -1775,7 +1942,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
         _ => mode == SudokuArenaMode.Coop ? "Ortak tahta oturumu sona erdi." : "Arena mücadelesi sona erdi."
     };
 
-    private async Task BroadcastMatchStartToPlayersAsync(ArenaRoom room)
+    private async Task BroadcastMatchStartToPlayersAsync(ArenaRoom room, string? onlyConnectionId = null)
     {
         List<(string ConnectionId, SudokuArenaMatchStartDto Payload)> deliveries;
         var now = DateTime.UtcNow;
@@ -1797,7 +1964,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 : null;
 
             deliveries = new List<(string, SudokuArenaMatchStartDto)>();
-            foreach (var p in room.Players.Where(x => !x.IsDisconnected))
+            foreach (var p in room.Players.Where(x => !x.IsDisconnected && (onlyConnectionId == null || x.ConnectionId == onlyConnectionId)))
             {
                 var boardCopy = room.Mode == SudokuArenaMode.Coop
                     ? (int[])room.SharedBoard.Clone()
@@ -1864,6 +2031,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
 
         return new SudokuArenaLobbyStateDto
         {
+            Revision = ++room.Revision,
             Code = room.Code,
             Mode = room.Mode.ToString(),
             Difficulty = room.Difficulty,
@@ -1888,6 +2056,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
 
         return new SudokuArenaScoreboardDto
         {
+            Revision = ++room.Revision,
             Code = room.Code,
             Mode = room.Mode.ToString(),
             TeamScore = room.TeamScore,
@@ -1926,7 +2095,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
             LivesRemaining = lives,
             IsEliminated = p.IsEliminated,
             IsCompleted = p.IsCompleted,
-            IsDisconnected = p.IsDisconnected,
+            IsDisconnected = p.IsDisconnected || p.IsAway,
             LockRemainingMs = lockMs,
             IsMvp = p.IsMvp,
             FinishRank = p.FinishRank
