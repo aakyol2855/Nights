@@ -24,6 +24,10 @@
 
     let cards = [], byId = {}, subjects = [], queue = [], current = null, open = false, undo = null, partial = false;
 
+    // Gezinme: entry gösterilen kartın kaydı {card, open, n: verilen cevap, before: cevaptan önceki durum}.
+    // trail geride kalanlar, ahead "Önceki" ile geri dönülünce ileride kalanlar.
+    let entry = null, trail = [], ahead = [];
+
     const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
     const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -117,12 +121,34 @@
         else if (prefs.mod === 'zor') queue = shuffle(p.filter((k) => S.k[k.i]?.[3] > 0));
         else queue = shuffle([...p]);
         undo = null;
+        entry = null;
+        trail = [];
+        ahead = [];
         next();
     }
-    function next() { current = queue.shift() || null; open = false; draw(); }
+    function show(e) { entry = e; current = e?.card || null; open = !!e?.open; draw(); }
+    function next() {
+        if (entry) trail.push(entry);
+        show(ahead.pop() || (queue.length ? { card: queue.shift() } : null));
+    }
+    function forward() { if (entry) { next(); toTop(); } }
+    function back() {
+        if (!trail.length) return;
+        if (entry) ahead.push(entry);
+        show(trail.pop());
+        toTop();
+    }
+    const answered = (e) => e.n !== undefined;
+    // Cevaplanmadan geçilen, sonradan da cevaplanmayan kartlar
+    const skipped = () => {
+        const done = new Set(trail.filter(answered).map((e) => e.card));
+        return [...new Set(trail.filter((e) => !answered(e)).map((e) => e.card))].filter((k) => !done.has(k));
+    };
+    // Cevabı değiştirilen kart, ilk cevabından önceki durumuna göre hesaplanır; iki kez sayılmaz
+    const base = () => answered(entry) ? entry.before : S.k[current.i];
 
     const interval = (n) => {
-        const g = S.k[current.i]?.[0] || 0;
+        const g = base()?.[0] || 0;
         if (n === 0) return 0;
         if (n === 1) return Math.max(1, g * 1.2);
         if (n === 2) return g < 1 ? 2 : Math.max(4, g * 2.3);
@@ -132,10 +158,12 @@
 
     function rate(n) {
         if (!current || !open) return;
-        const card = current, before = S.k[card.i], now = Date.now(), g = Math.min(3650, interval(n));
-        undo = { card, before: before && [...before], queue: [...queue] };
-        S.k[card.i] = [g, now + (g ? g * DAY - 4 * 36e5 : 6e5), (before?.[2] || 0) + 1, Math.max(0, (before?.[3] || 0) + (n === 0 ? 1 : n === 3 ? -1 : 0)), before?.[4] || now, now];
+        const card = current, stored = S.k[card.i], before = base(), now = Date.now(), g = Math.min(3650, interval(n));
+        undo = { card, before: stored && [...stored], queue: [...queue], trail: [...trail], ahead: [...ahead], entry: { ...entry, open: true } };
+        S.k[card.i] = [g, now + (g ? g * DAY - 4 * 36e5 : 6e5), (before?.[2] || 0) + 1, Math.max(0, (before?.[3] || 0) + (n === 0 ? 1 : n === 3 ? -1 : 0)), stored?.[4] || now, now];
+        Object.assign(entry, { n, before: before && [...before], open: true });
         changed(card.i, now);
+        queue = queue.filter((k) => k !== card);
         if (n === 0) queue.splice(Math.min(6, queue.length), 0, card);
         next();
         toTop();
@@ -144,12 +172,11 @@
         if (!undo) return;
         const now = Date.now(), { card, before } = undo;
         if (before) { before[5] = now; S.k[card.i] = before; } else delete S.k[card.i];
-        queue = undo.queue;
-        current = card;
-        open = true;
+        ({ queue, trail, ahead } = undo);
+        const e = undo.entry;
         undo = null;
         changed(card.i, now);
-        draw();
+        show(e);
     }
 
     // ------------------------------------------------------------ çizim
@@ -159,11 +186,20 @@
     function draw() {
         const box = $('kart'), keys = $('tus'), k = current;
         $('geri').disabled = !undo;
+        $('once').disabled = !trail.length;
+        $('sonra').disabled = !k;
         $('hata').hidden = !k;
         $('hata-form').hidden = true;
-        $('sol').innerHTML = `Kalan <b>${queue.length + (k ? 1 : 0)}</b>`;
+        $('sol').innerHTML = `Kalan <b>${queue.length + ahead.filter((e) => !answered(e)).length + (k && !answered(entry) ? 1 : 0)}</b>`;
         $('sag').innerHTML = `Çalışılan <b>${cards.filter((c) => S.k[c.i]).length}</b> / ${cards.length}`;
 
+        const left = k ? [] : skipped();
+        if (left.length) {
+            box.className = 'on bitti';
+            box.innerHTML = `<h2>Sona geldin</h2><p>${left.length} kartı cevaplamadan geçtin.</p>`;
+            keys.innerHTML = '<button type="button" class="tk-tek" data-gecilen>Geçtiklerime dön</button>';
+            return;
+        }
         if (!k) {
             const daily = prefs.mod === 'tekrar', unseen = pool().some((c) => !S.k[c.i]);
             box.className = 'on bitti';
@@ -182,26 +218,31 @@
             box.className = 'arka';
             box.innerHTML = `<span class="tk-ders">${esc(k.d)}</span><h2 lang="la">${esc(k.o)}</h2><p class="tk-ad">${esc(k.a)}</p><p class="tk-bilgi">${esc(k.b)}</p>${k.r ? picture(k, k.a) : ''}` +
                 (k.y ? `<details><summary>Detay</summary><p>${esc(k.y)}</p></details>` : '') + `<details><summary>Kaynak</summary><ul>${sources}${credit}</ul></details>`;
-            keys.innerHTML = `<div class="tk-puan">${['Bilemedim', 'Zor', 'İyi', 'Kolay'].map((name, n) => `<button type="button" data-n="${n}">${name}<small>${span(interval(n))}</small></button>`).join('')}</div>`;
+            keys.innerHTML = `<div class="tk-puan">${['Bilemedim', 'Zor', 'İyi', 'Kolay'].map((name, n) => `<button type="button" data-n="${n}"${entry.n === n ? ' aria-pressed="true"' : ''}>${name}<small>${span(interval(n))}</small></button>`).join('')}</div>`;
             // Sıradaki resim, kart açılmadan sessizce insin
             if (queue[0]?.r) new Image().src = `/TipKartlari/resim/${queue[0].r[0]}`;
         }
         for (const img of box.querySelectorAll('img')) img.addEventListener('error', () => { img.alt = 'Resim yüklenemedi, internet bağlantını kontrol et'; }, { once: true });
     }
-    function flip() { if (current && !open) { open = true; draw(); toTop(); } }
+    function flip() { if (current && !open) { open = entry.open = true; draw(); toTop(); } }
 
     $('kart').addEventListener('click', (e) => { if (!open && !e.target.closest('a')) flip(); });
     $('tus').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
         if ('cevir' in b.dataset) flip();
+        else if ('gecilen' in b.dataset) { queue = skipped(); trail = []; next(); }
         else if ('daha' in b.dataset) { const today = dayOf(Date.now()); S.e = { [today]: (S.e[today] || 0) + 20 }; save(); build(); }
         else rate(Number(b.dataset.n));
     });
     $('geri').addEventListener('click', takeBack);
+    $('once').addEventListener('click', back);
+    $('sonra').addEventListener('click', forward);
     document.addEventListener('keydown', (e) => {
         if ($('calis').hidden || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
         if (/^[1-4]$/.test(e.key)) rate(e.key - 1);
+        else if (e.key === 'ArrowLeft') back();
+        else if (e.key === 'ArrowRight') forward();
         else if ((e.key === ' ' || e.key === 'Enter') && !open && !e.target.closest?.('button, a, summary')) { e.preventDefault(); flip(); }
     });
 
@@ -237,13 +278,12 @@
     $('sonuc').addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (current) queue.unshift(current);
-        current = byId[b.dataset.i];
-        queue = queue.filter((k) => k !== current);
-        open = true;
+        const found = byId[b.dataset.i];
+        if (entry && entry.card !== found) trail.push(entry);
+        queue = queue.filter((k) => k !== found);
         undo = null;
         location.hash = 'calis';
-        draw();
+        show(entry?.card === found ? { ...entry, open: true } : { card: found, open: true });
         toTop();
     });
 
