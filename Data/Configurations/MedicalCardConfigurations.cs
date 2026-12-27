@@ -20,6 +20,8 @@ public class MedicalCardConfiguration : IEntityTypeConfiguration<MedicalCard>
     {
         builder.Property(x => x.Key).HasMaxLength(16).IsUnicode(false).IsRequired();
         builder.Property(x => x.Subject).HasMaxLength(60).IsRequired();
+        builder.Property(x => x.Topic).HasMaxLength(80).IsRequired();
+        builder.Property(x => x.ClassYears).HasMaxLength(6).IsUnicode(false).IsRequired();
         builder.Property(x => x.Front).HasMaxLength(200).IsRequired();
         builder.Property(x => x.FrontNormalized).HasMaxLength(200).IsRequired();
         builder.Property(x => x.Answer).HasMaxLength(300).IsRequired();

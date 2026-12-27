@@ -1,5 +1,5 @@
 /* Tıp kartları çalışma sayfası */
-#tk { --tk-kart: #101a29; --tk-cizgi: var(--gold-border); max-width: 760px; margin: 1rem auto 3rem; display: flex; flex-direction: column; gap: 0.75rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-main); }
+#tk { scroll-margin-top: 5rem; --tk-kart: #101a29; --tk-cizgi: var(--gold-border); max-width: 760px; margin: 1rem auto 3rem; display: flex; flex-direction: column; gap: 0.75rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-main); }
 [data-theme="light"] #tk { --tk-kart: #fffdf8; }
 #tk * { min-width: 0; }
 #tk [hidden] { display: none !important; }
@@ -16,6 +16,26 @@
 #tk .tk-ust nav button { padding: 0 0.7rem; color: var(--text-muted); font-weight: 600; }
 #tk .tk-ust nav button[aria-current] { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .tk-ayar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+#tk #tk-konu-ac { padding: 0.3rem 0.7rem; border: 1px solid var(--tk-cizgi); background: var(--tk-kart); text-align: left; line-height: 1.25; }
+#tk-konu-ac small { display: block; font-size: 0.8rem; color: var(--text-muted); }
+#tk-konu-ac span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#tk .tk-ayar select { height: 100%; }
+#tk-sinif { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+#tk #tk-sinif button { padding: 0 0.3rem; border: 1px solid var(--tk-cizgi); font-weight: 600; }
+#tk #tk-sinif button:first-child { grid-column: 1 / -1; }
+#tk #tk-sinif button[aria-pressed="true"] { border-color: var(--gold-bright); box-shadow: inset 0 0 0 1px var(--gold-bright); color: var(--gold-bright); }
+#tk input[type="checkbox"] { flex: none; width: 24px; height: 24px; min-height: 0; margin: 10px 0; padding: 0; accent-color: var(--gold-primary); cursor: pointer; }
+.tk-dal { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0.75rem; border-top: 1px solid var(--tk-cizgi); }
+#tk .tk-dal details { border: 0; padding: 0; }
+#tk .tk-dal summary { justify-content: space-between; gap: 0.75rem; color: var(--text-white); }
+.tk-dal summary small::after, #tk-cubuklar summary::after { content: '›'; display: inline-block; margin-left: 0.6rem; font-size: 1.2rem; line-height: 1; }
+.tk-dal details[open] summary small::after, #tk-cubuklar details[open] summary::after { transform: rotate(90deg); }
+.tk-dal small { flex: none; font-weight: 400; font-size: 0.88rem; color: var(--text-muted); }
+.tk-dal label { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; cursor: pointer; line-height: 1.25; }
+.tk-dal label span { flex: 1; }
+.tk-bas { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 0.5rem; padding: 0.6rem 0; background: var(--bg-deep); }
+#tk .tk-bas .tk-dugme { flex: 1; min-height: 52px; }
+#tk .tk-bas button:disabled { opacity: 0.45; cursor: default; }
 .tk-say { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.92rem; color: var(--text-muted); }
 .tk-say b { color: var(--text-white); }
 #tk-kart { min-height: 340px; padding: 1.35rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; border: 1px solid var(--tk-cizgi); border-radius: 14px; background: var(--tk-kart); overflow-wrap: anywhere; }
@@ -49,7 +69,10 @@
 #tk-sonuc { display: grid; }
 #tk #tk-sonuc button { padding: 0.6rem 0.1rem; border-top: 1px solid var(--tk-cizgi); border-radius: 0; text-align: left; }
 #tk-sonuc small { display: block; font-size: 0.92rem; color: var(--text-muted); }
-#tk-cubuklar { display: grid; gap: 0.75rem; }
+#tk-cubuklar { display: grid; }
+#tk #tk-cubuklar summary { padding: 0.4rem 0; color: inherit; }
+#tk-cubuklar summary .tk-cubuk { flex: 1; }
+#tk-cubuklar details > .tk-cubuk { padding: 0 0 0.75rem 1rem; }
 .tk-cubuk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; font-size: 0.98rem; }
 .tk-cubuk i { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; background: var(--tk-cizgi); overflow: hidden; }
 .tk-cubuk i b { display: block; height: 100%; background: var(--gold-primary); }

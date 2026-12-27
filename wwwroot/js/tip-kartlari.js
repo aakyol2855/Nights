@@ -19,7 +19,8 @@
 
     // k: {kart: [aralıkGün, sonraki, tekrar, unutma, ilk, güncelleme]}, q: {gönderilmeyi bekleyen kart: güncelleme}, e: {gün: ek yeni kart}
     const S = Object.assign({ k: {}, q: {}, e: {} }, read(KEY, {}));
-    const prefs = Object.assign({ ders: '', mod: 'tekrar' }, read(KEY + ':ayar', {}));
+    const prefs = Object.assign({ sinif: 0, konu: [], mod: 'tekrar' }, read(KEY + ':ayar', {}));
+    const savePrefs = () => write(KEY + ':ayar', prefs);
     const save = () => write(KEY, S);
 
     let cards = [], byId = {}, subjects = [], queue = [], current = null, open = false, undo = null, partial = false;
@@ -107,7 +108,8 @@
     }
 
     // ------------------------------------------------------------ sıra ve zamanlama
-    const pool = () => cards.filter((k) => !prefs.ders || k.d === prefs.ders);
+    const inClass = () => cards.filter((k) => !prefs.sinif || k.n?.includes(prefs.sinif));
+    const pool = () => inClass().filter((k) => !prefs.konu.length || prefs.konu.includes(k.g));
     const newLeft = () => {
         const today = dayOf(Date.now());
         const started = Object.values(S.k).filter((s) => dayOf(s[4]) === today).length;
@@ -181,6 +183,7 @@
 
     // ------------------------------------------------------------ çizim
     const toTop = () => { if (root.getBoundingClientRect().top < 0) root.scrollIntoView(); };
+    const place = (k) => k.k ? `${k.d} · ${k.k}` : k.d;
     const picture = (k, alt) => `<img src="/TipKartlari/resim/${esc(k.r[0])}" alt="${esc(alt)}">`;
 
     function draw() {
@@ -191,7 +194,7 @@
         $('hata').hidden = !k;
         $('hata-form').hidden = true;
         $('sol').innerHTML = `Kalan <b>${queue.length + ahead.filter((e) => !answered(e)).length + (k && !answered(entry) ? 1 : 0)}</b>`;
-        $('sag').innerHTML = `Çalışılan <b>${cards.filter((c) => S.k[c.i]).length}</b> / ${cards.length}`;
+        $('sag').innerHTML = `Çalışılan <b>${pool().filter((c) => S.k[c.i]).length}</b> / ${pool().length}`;
 
         const left = k ? [] : skipped();
         if (left.length) {
@@ -203,20 +206,20 @@
         if (!k) {
             const daily = prefs.mod === 'tekrar', unseen = pool().some((c) => !S.k[c.i]);
             box.className = 'on bitti';
-            box.innerHTML = `<h2>${prefs.mod === 'zor' ? 'Zorlandığın kart yok' : 'Bugünlük bitti'}</h2><p>${!daily ? 'Başka bir ders veya çalışma biçimi seç.' : unseen ? 'Yeni kartlar yarın açılır. İstersen şimdi 20 kart daha al.' : 'Buradaki bütün kartları gördün. Tekrar zamanı gelenler burada çıkacak.'}</p>`;
+            box.innerHTML = `<h2>${prefs.mod === 'zor' ? 'Zorlandığın kart yok' : prefs.mod === 'resim' && !trail.length ? 'Bu seçimde resim sorusu yok' : 'Bugünlük bitti'}</h2><p>${!daily ? 'Başka bir konu veya çalışma biçimi seç.' : unseen ? 'Yeni kartlar yarın açılır. İstersen şimdi 20 kart daha al.' : 'Buradaki bütün kartları gördün. Tekrar zamanı gelenler burada çıkacak.'}</p>`;
             keys.innerHTML = daily && unseen ? '<button type="button" class="tk-tek" data-daha>20 kart daha</button>' : '';
             return;
         }
         if (!open) {
             const ask = k.t && k.r;
             box.className = 'on';
-            box.innerHTML = `<span class="tk-ders">${esc(k.d)}</span>` + (ask ? picture(k, 'Tanınacak görsel') + '<h2 class="tk-soru">Bu nedir?</h2>' : `<h2 lang="la">${esc(k.o)}</h2>`);
+            box.innerHTML = `<span class="tk-ders">${esc(place(k))}</span>` + (ask ? picture(k, 'Tanınacak görsel') + '<h2 class="tk-soru">Bu nedir?</h2>' : `<h2 lang="la">${esc(k.o)}</h2>`);
             keys.innerHTML = '<button type="button" class="tk-tek" data-cevir>Cevabı göster</button>';
         } else {
             const sources = k.s.map((s) => `<li>${s[1] ? `<a href="${esc(s[1])}" target="_blank" rel="noopener noreferrer">${esc(s[0])}</a>` : esc(s[0])}</li>`).join('');
             const credit = k.r ? `<li>Resim: ${esc(k.r[1] || 'yazar belirtilmemiş')}, ${esc(k.r[2])}, <a href="${esc(k.r[3])}" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a></li>` : '';
             box.className = 'arka';
-            box.innerHTML = `<span class="tk-ders">${esc(k.d)}</span><h2 lang="la">${esc(k.o)}</h2><p class="tk-ad">${esc(k.a)}</p><p class="tk-bilgi">${esc(k.b)}</p>${k.r ? picture(k, k.a) : ''}` +
+            box.innerHTML = `<span class="tk-ders">${esc(place(k))}</span><h2 lang="la">${esc(k.o)}</h2><p class="tk-ad">${esc(k.a)}</p><p class="tk-bilgi">${esc(k.b)}</p>${k.r ? picture(k, k.a) : ''}` +
                 (k.y ? `<details><summary>Detay</summary><p>${esc(k.y)}</p></details>` : '') + `<details><summary>Kaynak</summary><ul>${sources}${credit}</ul></details>`;
             keys.innerHTML = `<div class="tk-puan">${['Bilemedim', 'Zor', 'İyi', 'Kolay'].map((name, n) => `<button type="button" data-n="${n}"${entry.n === n ? ' aria-pressed="true"' : ''}>${name}<small>${span(interval(n))}</small></button>`).join('')}</div>`;
             // Sıradaki resim, kart açılmadan sessizce insin
@@ -272,7 +275,7 @@
         const found = cards.filter((k) => !q || q.split(/\s+/).every((w) => k.z.includes(w)));
         if (q) { const order = (k) => k.x.startsWith(q) ? 0 : k.x.includes(q) ? 1 : 2; found.sort((a, b) => order(a) - order(b)); }
         $('qsay').textContent = `${found.length} kart${found.length > 60 ? ', ilk 60 gösteriliyor' : ''}`;
-        $('sonuc').innerHTML = found.slice(0, 60).map((k) => `<button type="button" data-i="${k.i}"><b>${esc(k.o)}</b><small>${esc(k.a)} · ${esc(k.d)}</small></button>`).join('');
+        $('sonuc').innerHTML = found.slice(0, 60).map((k) => `<button type="button" data-i="${k.i}"><b>${esc(k.o)}</b><small>${esc(k.a)} · ${esc(place(k))}</small></button>`).join('');
     }
     $('q').addEventListener('input', search);
     $('sonuc').addEventListener('click', (e) => {
@@ -291,23 +294,89 @@
         const seen = cards.filter((k) => S.k[k.i]), now = Date.now();
         $('ozet').textContent = `${seen.length} kart çalışıldı, ${seen.filter((k) => S.k[k.i][1] <= now).length} kart tekrar bekliyor`;
         showSaved();
-        $('cubuklar').innerHTML = subjects.map((d) => {
-            const all = cards.filter((k) => k.d === d), n = all.filter((k) => S.k[k.i]).length;
-            return `<div class="tk-cubuk"><span>${esc(d)}</span><span>${n} / ${all.length}</span><i><b style="width:${100 * n / all.length}%"></b></i></div>`;
-        }).join('');
+        const bar = (name, all) => {
+            const n = all.filter((k) => S.k[k.i]).length;
+            return `<span class="tk-cubuk"><span>${esc(name)}</span><span>${n} / ${all.length}</span><i><b style="width:${100 * n / all.length}%"></b></i></span>`;
+        };
+        $('cubuklar').innerHTML = [...tree(cards)].map(([d, topics]) =>
+            `<details><summary>${bar(d, [...topics.values()].flat())}</summary>${[...topics.values()].map((all) => bar(all[0].k || 'Diğer', all)).join('')}</details>`).join('');
     }
 
+    // ------------------------------------------------------------ sınıf ve konu seçimi
+    // {ders: {konu kimliği: kartlar}}, dersler alfabetik
+    function tree(list) {
+        const all = new Map(subjects.map((d) => [d, new Map()]));
+        for (const k of list) { const t = all.get(k.d); if (t.has(k.g)) t.get(k.g).push(k); else t.set(k.g, [k]); }
+        for (const [d, t] of all) if (!t.size) all.delete(d);
+        return all;
+    }
+
+    function choose() {
+        const names = ['Bütün sınıflar', 1, 2, 3, 4, 5, 6];
+        $('sinif').innerHTML = names.map((n, i) => `<button type="button" data-s="${i}" aria-pressed="${prefs.sinif === i}">${i ? `${n}. sınıf` : n}</button>`).join('');
+        $('dersler').innerHTML = [...tree(inClass())].map(([d, topics], i) =>
+            `<div class="tk-dal"><input type="checkbox" data-d="${i}" aria-label="${esc(d)}, dersin tamamı"><details><summary>${esc(d)}<small></small></summary>${[...topics].map(([g, all]) =>
+                `<label><input type="checkbox" data-g="${esc(g)}"><span>${esc(all[0].k || 'Diğer')}</span><small>${all.length} kart</small></label>`).join('')}</details></div>`).join('') ||
+            '<p>Bu sınıfa ait kart yok.</p>';
+        for (const box of $('dersler').querySelectorAll('[data-g]')) if (prefs.konu.includes(box.dataset.g)) { box.checked = true; box.closest('details').open = true; }
+        mark();
+    }
+    function mark() {
+        for (const row of $('dersler').querySelectorAll('.tk-dal')) {
+            const all = [...row.querySelectorAll('[data-g]')], n = all.filter((b) => b.checked).length, head = row.querySelector('[data-d]');
+            head.checked = n === all.length;
+            head.indeterminate = n > 0 && n < all.length;
+            row.querySelector('summary small').textContent = n ? `${n} / ${all.length} konu` : `${all.length} konu`;
+        }
+        $('temizle').disabled = !prefs.konu.length;
+        $('basla').textContent = `Çalışmaya başla (${pool().length} kart)`;
+        $('basla').disabled = !pool().length;
+        const picked = [...new Set(cards.filter((k) => prefs.konu.includes(k.g)).map((k) => k.d))];
+        const name = !picked.length ? 'bütün dersler' : picked.length > 1 ? `${prefs.konu.length} konu` : prefs.konu.length === 1 ? prefs.konu[0].split('|')[1] || picked[0] : `${picked[0]}, ${prefs.konu.length} konu`;
+        $('secim').textContent = prefs.sinif ? `${prefs.sinif}. sınıf, ${name}` : picked.length ? name : 'Bütün kartlar';
+    }
+    function pick() {
+        prefs.konu = [...$('dersler').querySelectorAll('[data-g]')].filter((b) => b.checked).map((b) => b.dataset.g);
+        stale = true;
+        savePrefs();
+        mark();
+    }
+    // Seçim değiştiyse sıra, çalışma ekranına dönülünce yeniden kurulur
+    let stale = false;
+
+    $('konu-ac').addEventListener('click', () => { location.hash = 'konu'; });
+    $('sinif').addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        prefs.sinif = Number(b.dataset.s);
+        const here = new Set(inClass().map((k) => k.g));
+        prefs.konu = prefs.konu.filter((g) => here.has(g));
+        stale = true;
+        savePrefs();
+        choose();
+        $('sinif').querySelector(`[data-s="${prefs.sinif}"]`).focus();
+    });
+    $('dersler').addEventListener('change', (e) => {
+        if ('d' in e.target.dataset) for (const b of e.target.closest('.tk-dal').querySelectorAll('[data-g]')) b.checked = e.target.checked;
+        pick();
+    });
+    $('temizle').addEventListener('click', () => { prefs.konu = []; stale = true; savePrefs(); choose(); });
+    $('basla').addEventListener('click', () => { location.hash = 'calis'; toTop(); });
+
     function route() {
-        const name = ['calis', 'ara', 'durum'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calis';
-        for (const s of ['calis', 'ara', 'durum']) $(s).hidden = s !== name;
+        const pages = ['calis', 'konu', 'ara', 'durum'];
+        const name = pages.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calis';
+        for (const s of pages) $(s).hidden = s !== name;
         root.querySelectorAll('nav button').forEach((b) => b.dataset.g === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
         if (!cards.length) return;
+        if (name === 'calis' && stale) { stale = false; build(); }
+        if (name === 'konu') choose();
         if (name === 'ara') search();
         if (name === 'durum') { status(); if (Object.keys(S.q).length) send(); }
     }
     root.querySelector('nav').addEventListener('click', (e) => { if (e.target.dataset.g) location.hash = e.target.dataset.g; });
     addEventListener('hashchange', route);
-    for (const name of ['ders', 'mod']) $(name).addEventListener('change', (e) => { prefs[name] = e.target.value; write(KEY + ':ayar', prefs); build(); });
+    $('mod').addEventListener('change', (e) => { prefs.mod = e.target.value; savePrefs(); build(); });
 
     // ------------------------------------------------------------ açılış
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -334,11 +403,17 @@
         await progress;
         if (!cards.length) { $('kart').textContent = 'Kartlar yüklenemedi. Bağlantını kontrol edip sayfayı yenile.'; return; }
 
-        for (const k of cards) { byId[k.i] = k; k.x = plain(`${k.o} ${k.a}`); k.z = plain([k.o, k.a, k.b, k.y, k.d].join(' ')); }
-        subjects = [...new Set(cards.map((k) => k.d))];
-        $('ders').insertAdjacentHTML('beforeend', subjects.map((d) => `<option>${esc(d)}</option>`).join(''));
-        if (!subjects.includes(prefs.ders)) prefs.ders = '';
-        $('ders').value = prefs.ders;
+        for (const k of cards) { byId[k.i] = k; k.x = plain(`${k.o} ${k.a}`); k.z = plain([k.o, k.a, k.b, k.y, k.d, k.k || ''].join(' ')); k.g = `${k.d}|${k.k || ''}`; }
+        subjects = [...new Set(cards.map((k) => k.d))].sort((a, b) => a.localeCompare(b, 'tr'));
+        // Önceki sürümde seçilmiş ders, konularına çevrilir
+        if (prefs.ders) prefs.konu = [...new Set(cards.filter((k) => k.d === prefs.ders).map((k) => k.g))];
+        delete prefs.ders;
+        // Paketler eksik indiyse kayıtlı seçim silinmez, yalnızca bu açılışta daralır
+        const known = new Set(inClass().map((k) => k.g));
+        prefs.konu = prefs.konu.filter((g) => known.has(g));
+        if (!known.size) prefs.sinif = 0;
+        $('konu-ac').disabled = false;
+        mark();
         $('mod').value = prefs.mod;
         build();
         route();

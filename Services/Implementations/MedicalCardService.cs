@@ -89,6 +89,8 @@ public sealed partial class MedicalCardService(ApplicationDbContext db, IMemoryC
                 w.WriteStartObject();
                 w.WriteString("i", c.Key);
                 w.WriteString("d", c.Subject);
+                if (c.Topic.Length > 0) w.WriteString("k", c.Topic);
+                if (c.ClassYears.Length > 0) w.WriteString("n", c.ClassYears);
                 w.WriteString("o", c.Front);
                 w.WriteString("a", c.Answer);
                 w.WriteString("b", c.Info);

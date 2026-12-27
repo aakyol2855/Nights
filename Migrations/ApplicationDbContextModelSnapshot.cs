@@ -832,6 +832,12 @@ namespace Nights.Migrations
                     b.Property<bool>("AsksImage")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ClassYears")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(6)");
+
                     b.Property<string>("ContentHash")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -896,6 +902,11 @@ namespace Nights.Migrations
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.HasKey("Id");
 

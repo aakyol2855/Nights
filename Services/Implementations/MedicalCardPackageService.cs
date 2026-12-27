@@ -57,7 +57,9 @@ public sealed partial class MedicalCardPackageService(
         [property: JsonPropertyName("y")] string? Detail,
         [property: JsonPropertyName("s")] List<List<string>>? Sources,
         [property: JsonPropertyName("r")] List<string>? Image,
-        [property: JsonPropertyName("t")] int AsksImage);
+        [property: JsonPropertyName("t")] int AsksImage,
+        [property: JsonPropertyName("k")] string? Topic = null,
+        [property: JsonPropertyName("n")] List<int>? ClassYears = null);
 
     private sealed record Plan(string PackKey, string Title, List<MedicalCard> New, List<MedicalCard> Changed, int Same, List<string> Similar, List<string> Invalid);
 
@@ -212,6 +214,8 @@ public sealed partial class MedicalCardPackageService(
         if (!Fits(row.Subject, 60)) return (null, "ders adı eksik ya da uzun");
         if (!Fits(row.Front, 200) || !Fits(row.Answer, 300)) return (null, "ön ya da arka yüzü eksik ya da uzun");
         if (!Fits(row.Info, 1000) || row.Detail?.Length > 3000) return (null, "bilgi metni eksik ya da uzun");
+        if (row.Topic?.Length > 80) return (null, "konu adı uzun");
+        if (row.ClassYears?.Any(n => n is < 1 or > 6) == true) return (null, "sınıfı 1 ile 6 arasında değil");
         if (Normalize(row.Front!).Length == 0) return (null, "ön yüzünde harf yok");
 
         var sources = (row.Sources ?? []).Where(s => s is { Count: > 0 } && !string.IsNullOrWhiteSpace(s[0]))
@@ -220,6 +224,8 @@ public sealed partial class MedicalCardPackageService(
         {
             Key = row.Key!,
             Subject = row.Subject!.Trim(),
+            Topic = row.Topic?.Trim() ?? "",
+            ClassYears = string.Concat((row.ClassYears ?? []).Distinct().Order()),
             Front = row.Front!.Trim(),
             FrontNormalized = Normalize(row.Front!),
             Answer = row.Answer!.Trim(),
@@ -241,8 +247,11 @@ public sealed partial class MedicalCardPackageService(
             card.AsksImage = row.AsksImage == 1;
         }
 
-        card.ContentHash = ShortHash(Encoding.UTF8.GetBytes(string.Join('\u001f', card.Subject, card.Front, card.Answer, card.Info, card.Detail,
-            card.SourcesJson, card.ImageHash, card.ImageAuthor, card.ImageLicence, card.ImagePage, card.AsksImage)));
+        var content = string.Join('\u001f', card.Subject, card.Front, card.Answer, card.Info, card.Detail,
+            card.SourcesJson, card.ImageHash, card.ImageAuthor, card.ImageLicence, card.ImagePage, card.AsksImage);
+        // Konusu ve sınıfı olmayan eski paketlerin özeti aynı kalır
+        if (card.Topic.Length + card.ClassYears.Length > 0) content += $"\u001f{card.Topic}\u001f{card.ClassYears}";
+        card.ContentHash = ShortHash(Encoding.UTF8.GetBytes(content));
         return (card, "");
     }
 
@@ -378,6 +387,8 @@ public sealed partial class MedicalCardPackageService(
             {
                 if (!rows.TryGetValue(source.Key, out var row)) continue;
                 row.Subject = source.Subject;
+                row.Topic = source.Topic;
+                row.ClassYears = source.ClassYears;
                 row.Front = source.Front;
                 row.FrontNormalized = source.FrontNormalized;
                 row.Answer = source.Answer;

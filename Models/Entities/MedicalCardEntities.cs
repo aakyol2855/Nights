@@ -29,6 +29,12 @@ public class MedicalCard
     /// <summary>Ders ve ön yüzden türetilen kimlik. İlerleme ve hata bildirimleri buna bağlıdır, paket silinse de kalır.</summary>
     public string Key { get; set; } = string.Empty;
     public string Subject { get; set; } = string.Empty;
+
+    /// <summary>Dersin altındaki konu; eski paketlerde boştur.</summary>
+    public string Topic { get; set; } = string.Empty;
+
+    /// <summary>Konunun işlendiği sınıflar, küçükten büyüğe bitişik rakamlar ("46"). Boşsa sınıfı belirtilmemiştir.</summary>
+    public string ClassYears { get; set; } = string.Empty;
     public string Front { get; set; } = string.Empty;
 
     /// <summary>Ön yüzün aksansız, küçük harfli hali; aynı kartın ikinci kez eklenmesini önler.</summary>

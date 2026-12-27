@@ -17,7 +17,7 @@
 
     <section id="tk-calis">
         <div class="tk-ayar">
-            <select id="tk-ders" aria-label="Ders"><option value="">Bütün dersler</option></select>
+            <button type="button" id="tk-konu-ac" disabled><small>Sınıf ve konu</small><span id="tk-secim">Bütün kartlar</span></button>
             <select id="tk-mod" aria-label="Çalışma biçimi">
                 <option value="tekrar">Günlük tekrar</option>
                 <option value="serbest">Karışık</option>
@@ -44,6 +44,19 @@
                 <button type="button" class="tk-ikinci" id="tk-hata-vazgec">Vazgeç</button>
             </div>
         </form>
+    </section>
+
+    <section id="tk-konu" hidden>
+        <div class="tk-panel">
+            <h2>Ne çalışacaksın?</h2>
+            <div id="tk-sinif" role="group" aria-label="Sınıf"></div>
+            <p class="tk-soluk">Bir dersin tamamını ya da yalnızca istediğin konuları işaretle. Hiçbirini işaretlemezsen seçtiğin sınıfın bütün kartları gelir. Konuların sınıfı fakülteye göre değişebilir.</p>
+            <div id="tk-dersler"></div>
+        </div>
+        <div class="tk-bas">
+            <button type="button" class="tk-ikinci" id="tk-temizle">Temizle</button>
+            <button type="button" class="tk-dugme" id="tk-basla"></button>
+        </div>
     </section>
 
     <section id="tk-ara" hidden>
