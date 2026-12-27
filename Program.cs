@@ -172,6 +172,8 @@ builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ISettingService, SettingService>();
 builder.Services.AddScoped<ISeoService, SeoService>();
 builder.Services.AddScoped<IFlashcardService, FlashcardService>();
+builder.Services.AddScoped<MedicalCardService>();
+builder.Services.AddScoped<MedicalCardPackageService>();
 builder.Services.AddScoped<IArticleNoteService, ArticleNoteService>();
 builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 

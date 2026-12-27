@@ -1,0 +1,127 @@
+@model Nights.Areas.Admin.Controllers.AdminMedicalCardsController.PageModel
+@{
+    ViewData["Title"] = "Tıp kartları";
+    static string Day(DateTime utc) => Nights.Services.Implementations.AuditLogService.ToTurkeyTime(utc).ToString("d MMMM yyyy HH:mm");
+}
+<h1>Tıp kartları</h1>
+<partial name="_Flash" />
+<p class="page-lead">Sayfayı yalnızca izin verdiğin üyeler görür. İzin için: Kullanıcılar ve yetkiler, üyeyi aç, "Tıp Kartları" altında "Çalışma".</p>
+
+<div class="kart-admin">
+<section class="panel" id="kartYukle"
+         data-durum="@Url.Action("UploadStatus")" data-parca="@Url.Action("UploadChunk")"
+         data-incele="@Url.Action("Preview")" data-ekle="@Url.Action("Apply")">
+    <h2>Kart paketi yükle</h2>
+    <p>Dosya küçük parçalar halinde, sunucuyu yormadan gider. Bağlantı koparsa kendisi bekleyip kaldığı yerden sürdürür. Eklemeden önce içinde ne olduğunu görürsün.</p>
+    <p><input type="file" id="kartDosya" class="form-control" accept=".zip,.json" aria-label="Kart paketi dosyası" /></p>
+    <div id="kartIlerleme" hidden>
+        <div class="srv-bar"><span id="kartCubuk" style="width:0"></span></div>
+    </div>
+    <p id="kartMesaj" role="status"></p>
+    <div id="kartOzet" hidden></div>
+    <div class="inline-actions">
+        <button type="button" id="kartEkle" class="btn-divan-primary btn-small" hidden>Siteye ekle</button>
+        <button type="button" id="kartTekrar" class="btn-ottoman-outline" hidden>Yeniden dene</button>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Paketler</h2>
+    @if (Model.Packs.Count == 0)
+    {
+        <p>Henüz paket yok.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Paket</th><th>Kart</th><th>Resimli</th><th>Eklendi</th><th>Durum</th><th>İşlem</th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Packs)
+                {
+                    <tr>
+                        <td>@p.Title</td>
+                        <td>@p.Cards@(p.Hidden > 0 ? $" ({p.Hidden} gizli)" : "")</td>
+                        <td>@p.Images</td>
+                        <td>@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(p.CreatedAtUtc).ToString("d MMM yyyy")</td>
+                        <td>@(p.CompletedAtUtc == null ? "Yarım kaldı, dosyayı yeniden yükle" : p.IsActive ? "Açık" : "Kapalı")</td>
+                        <td>
+                            <div class="inline-actions">
+                                @if (p.CompletedAtUtc != null)
+                                {
+                                    <form asp-action="TogglePack" asp-route-id="@p.Id" method="post"><button type="submit" class="btn-ottoman-outline">@(p.IsActive ? "Kapat" : "Aç")</button></form>
+                                }
+                                <form asp-action="DeletePack" asp-route-id="@p.Id" method="post"><button type="submit" class="btn-danger-soft btn-small" data-confirm="@p.Title silinsin mi? @p.Cards kart, resimleri ve hata bildirimleri kalkar. Üyelerin ilerlemesi saklanır, aynı paketi yeniden yüklersen geri gelir.">Sil</button></form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="panel">
+    <h2>Hata bildirimleri (@Model.Reports.Count)</h2>
+    @if (Model.Reports.Count == 0)
+    {
+        <p>Açık bildirim yok.</p>
+    }
+    else
+    {
+        <p><a asp-action="Reports" class="btn-ottoman-outline btn-small">Listeyi indir</a> Düzeltme paketi istediğinde bu dosyayı Claude'a ver.</p>
+        @foreach (var r in Model.Reports)
+        {
+            <article class="inbox-item">
+                <header>
+                    <h3>@r.Card.Front@(r.Card.IsHidden ? " (gizli)" : "")</h3>
+                    <small>@r.Card.Subject, bildiren: @(r.User ?? "silinmiş üye"), @Day(r.CreatedAtUtc)</small>
+                </header>
+                <p>@(r.Text ?? "Açıklama yazılmamış.")</p>
+                <p><small>Kartta yazan: @r.Card.Answer. @r.Card.Info</small></p>
+                <div class="inline-actions">
+                    <form asp-action="ResolveReport" asp-route-id="@r.Id" method="post"><button type="submit" class="btn-divan-primary btn-small">Kapat</button></form>
+                    <form asp-action="ToggleCard" asp-route-id="@r.Card.Id" method="post"><button type="submit" class="btn-ottoman-outline">@(r.Card.IsHidden ? "Kartı göster" : "Kartı gizle")</button></form>
+                </div>
+            </article>
+        }
+    }
+</section>
+
+<section class="panel">
+    <h2>Kart ara</h2>
+    <form asp-action="Index" method="get" class="admin-filter">
+        <input type="search" name="q" value="@Model.Search" class="form-control" placeholder="Latince ya da Türkçe ad" aria-label="Kart ara" />
+        <button type="submit" class="btn-ottoman-outline">Ara</button>
+        <a asp-action="Index" asp-route-q="gizli" class="btn-ottoman-outline">Gizlenenler</a>
+    </form>
+    @if (Model.Search != null)
+    {
+        @if (Model.Found.Count == 0)
+        {
+            <p>Kart bulunamadı.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Kart</th><th>Türkçe</th><th>Ders</th><th>İşlem</th></tr></thead>
+                    <tbody>
+                    @foreach (var c in Model.Found)
+                    {
+                        <tr>
+                            <td>@c.Front</td><td>@c.Answer</td><td>@c.Subject</td>
+                            <td><form asp-action="ToggleCard" asp-route-id="@c.Id" asp-route-q="@Model.Search" method="post"><button type="submit" class="btn-ottoman-outline btn-small">@(c.IsHidden ? "Göster" : "Gizle")</button></form></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>
+</div>
+@section Scripts {
+    <script src="~/js/admin-medical-cards.js" asp-append-version="true"></script>
+}

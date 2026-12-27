@@ -1,0 +1,61 @@
+@model Nights.Controllers.MedicalCardsController.PageModel
+@{
+    ViewData["Title"] = "Tıp Kartları";
+    ViewData["DisableOpenGraph"] = true;
+}
+<link rel="stylesheet" href="~/css/tip-kartlari.css" asp-append-version="true" />
+@Html.AntiForgeryToken()
+<div id="tk" lang="tr" data-anahtar="@Model.StorageKey" data-paketler="@System.Text.Json.JsonSerializer.Serialize(Model.Packs.Select(p => new[] { p.Id, p.Version }))">
+    <div class="tk-ust">
+        <h1>Tıp Kartları</h1>
+        <nav aria-label="Bölümler">
+            <button type="button" data-g="calis">Çalış</button>
+            <button type="button" data-g="ara">Ara</button>
+            <button type="button" data-g="durum">Durum</button>
+        </nav>
+    </div>
+
+    <section id="tk-calis">
+        <div class="tk-ayar">
+            <select id="tk-ders" aria-label="Ders"><option value="">Bütün dersler</option></select>
+            <select id="tk-mod" aria-label="Çalışma biçimi">
+                <option value="tekrar">Günlük tekrar</option>
+                <option value="serbest">Karışık</option>
+                <option value="resim">Resimden tanı</option>
+                <option value="zor">Zorlandıklarım</option>
+            </select>
+        </div>
+        <div class="tk-say"><span id="tk-sol"></span><span id="tk-sag"></span></div>
+        <article id="tk-kart" aria-live="polite">Kartlar yükleniyor…</article>
+        <div id="tk-tus"></div>
+        <div class="tk-alt">
+            <button type="button" id="tk-geri" disabled>Geri al</button>
+            <button type="button" id="tk-hata" hidden>Hata bildir</button>
+        </div>
+        <form id="tk-hata-form" class="tk-panel" hidden>
+            <label for="tk-hata-metin">Bu kartta ne yanlış? (isteğe bağlı)</label>
+            <textarea id="tk-hata-metin" maxlength="500"></textarea>
+            <div class="tk-sat">
+                <button type="submit" class="tk-dugme">Gönder</button>
+                <button type="button" class="tk-ikinci" id="tk-hata-vazgec">Vazgeç</button>
+            </div>
+        </form>
+    </section>
+
+    <section id="tk-ara" hidden>
+        <input type="search" id="tk-q" placeholder="Latince, Türkçe veya konu ara" aria-label="Kart ara" />
+        <div class="tk-panel"><p id="tk-qsay" class="tk-soluk"></p><div id="tk-sonuc"></div></div>
+    </section>
+
+    <section id="tk-durum" hidden>
+        <div class="tk-panel"><h2 id="tk-ozet"></h2><p id="tk-kayit" class="tk-soluk" role="status"></p><div id="tk-cubuklar"></div></div>
+        <div class="tk-panel">
+            <h2>Kartlar hakkında</h2>
+            <p>Kart metinleri yapay zekâ (Claude) tarafından yazıldı. Anahtar bilgiler kaynak metinlerde otomatik arandı, ama <strong>hiçbir kart bir hekim tarafından incelenmedi</strong>. Sınav hazırlığı içindir, tanı ve tedavi kararında kullanma. Ders notunla çelişirse ders notuna güven ve kartta "Hata bildir" düğmesine bas.</p>
+            <p>Her kartın kaynakları "Kaynak" bölümünde yazar. Resimler Wikimedia Commons'tan alındı ve küçültüldü; yazarı ve lisansı kartındadır. Ticari kullanım için değildir.</p>
+        </div>
+    </section>
+</div>
+@section Scripts {
+    <script src="~/js/tip-kartlari.js" asp-append-version="true"></script>
+}

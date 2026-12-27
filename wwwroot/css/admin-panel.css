@@ -932,3 +932,12 @@ html:has(body.admin-body) { color-scheme: dark; }
 .srv-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .srv-details > * { min-width: 0; }
 .srv-wrap span:last-child { white-space: normal; text-align: right; overflow-wrap: anywhere; }
+
+/* Tıp kartları sayfası */
+.kart-admin { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
+.kart-admin > .panel { min-width: 0; margin: 0; }
+.kart-admin [hidden] { display: none !important; }
+.kart-admin .panel > * + * { margin-top: 0.85rem; }
+.kart-admin td .inline-actions { flex-wrap: nowrap; margin: 0; }
+.kart-admin td:first-child { white-space: normal; min-width: 10rem; }
+.kart-admin summary { cursor: pointer; padding: 0.3rem 0; }

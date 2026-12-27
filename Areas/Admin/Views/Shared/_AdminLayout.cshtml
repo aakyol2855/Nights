@@ -26,6 +26,7 @@
     var canProjects = Permissions.HasPermission(User, Permissions.Projeler.Manage);
     var canGames = Permissions.HasPermission(User, Permissions.Oyunhane.Manage);
     var canCards = Permissions.HasPermission(User, Permissions.DilKartlari.Manage);
+    var canMedicalCards = Permissions.HasPermission(User, Permissions.TipKartlari.Manage);
     var badges = await Overview.GetBadgesAsync();
 
     var showSystemGroup = canUsersManage || canAdminWrite || canAdminRead || canMaintenance;
@@ -71,7 +72,7 @@
                             @if (badges.UnreadMessages > 0) { <span class="admin-nav-count">@badges.UnreadMessages</span> }
                         </a>
                     }
-                    @if (canModerateMemories || canModerateNotes || canCards)
+                    @if (canModerateMemories || canModerateNotes || canCards || canMedicalCards)
                     {
                         <h2>İçerik</h2>
                     }
@@ -93,6 +94,12 @@
                     {
                         <a asp-area="Admin" asp-controller="AdminFlashcards" asp-action="Index" class="admin-nav-link @(ctrl == "AdminFlashcards" ? "active" : "")">
                             @Icon("cards") Dil kartları
+                        </a>
+                    }
+                    @if (canMedicalCards)
+                    {
+                        <a asp-area="Admin" asp-controller="AdminMedicalCards" asp-action="Index" class="admin-nav-link @(ctrl == "AdminMedicalCards" ? "active" : "")">
+                            @Icon("cards") Tıp kartları
                         </a>
                     }
                     @if (canProjects)

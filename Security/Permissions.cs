@@ -48,6 +48,13 @@ public static class Permissions
         public const string Manage = "Permissions.DilKartlari.Manage";
     }
 
+    /// <summary>Üyelere kendiliğinden açık değildir; yönetici kişi kişi verir.</summary>
+    public static class TipKartlari
+    {
+        public const string Show = "Permissions.TipKartlari.Show";
+        public const string Manage = "Permissions.TipKartlari.Manage";
+    }
+
     public static class Projeler
     {
         public const string Show = "Permissions.Projeler.Show";
@@ -128,6 +135,11 @@ public static class Permissions
         [
             new(DilKartlari.Show, "Görüntüleme", "Dil kartları destelerini görüntüleyip çalışabilir"),
             new(DilKartlari.Manage, "Yönetim", "Dil ve kelime kartı destelerini oluşturup düzenleyebilir")
+        ]),
+        new("TipKartlari", "Tıp Kartları", "🩺",
+        [
+            new(TipKartlari.Show, "Çalışma", "Tıp kartlarını görüp çalışabilir, hata bildirebilir"),
+            new(TipKartlari.Manage, "Yönetim", "Kart paketi yükleyebilir, paketleri ve kartları kapatıp silebilir")
         ]),
         new("Projeler", "Projeler", "💻",
         [
@@ -255,7 +267,7 @@ public static class Permissions
             return true;
 
         // "İçerik Düzenleme" yetkisi modül yönetimini kapsar; modül yetkisi tek başına da yeterlidir.
-        if (permission is Projeler.Manage or DilKartlari.Manage or Oyunhane.Manage && HasPermission(user, Admin.Write))
+        if (permission is Projeler.Manage or DilKartlari.Manage or TipKartlari.Manage or Oyunhane.Manage && HasPermission(user, Admin.Write))
             return true;
 
         // 6. Standart giriş yapmış üye varsayılan izinleri.
@@ -285,7 +297,7 @@ public static class Permissions
         }
 
         if (user.HasClaim(DivanPermissions.ClaimType, DivanPermissions.CanManageContent) &&
-            permission is Admin.Access or Admin.Read or Admin.Write or Hatiralar.Moderate or Sohbetler.Moderate or Projeler.Manage or DilKartlari.Manage)
+            permission is Admin.Access or Admin.Read or Admin.Write or Hatiralar.Moderate or Sohbetler.Moderate or Projeler.Manage or DilKartlari.Manage or TipKartlari.Manage)
         {
             return true;
         }

@@ -38,6 +38,12 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<DailyPuzzle> DailyPuzzles => Set<DailyPuzzle>();
     public DbSet<DailyPuzzleAttempt> DailyPuzzleAttempts => Set<DailyPuzzleAttempt>();
 
+    // Tıp kartları: paketler, kartlar, üyelerin tekrar durumu ve hata bildirimleri
+    public DbSet<MedicalCardPack> MedicalCardPacks => Set<MedicalCardPack>();
+    public DbSet<MedicalCard> MedicalCards => Set<MedicalCard>();
+    public DbSet<MedicalCardProgress> MedicalCardProgresses => Set<MedicalCardProgress>();
+    public DbSet<MedicalCardReport> MedicalCardReports => Set<MedicalCardReport>();
+
     // Oyunhane Genişlemesi & Gelişmiş Profil
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();

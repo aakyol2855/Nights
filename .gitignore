@@ -25,3 +25,7 @@ App_Data/
 Storage/uploads/avatars/
 Storage/uploads/trash/
 Storage/temp-images/
+
+# Yüklenen tıp kartı paketleri ve resimleri
+Storage/temp-kart/
+Storage/uploads/tip-kartlari/

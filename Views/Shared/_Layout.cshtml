@@ -20,7 +20,7 @@
     var activeAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
     var activeArea = ViewContext.RouteData.Values["area"]?.ToString() ?? string.Empty;
     var isArchiveActive = activeCtrl is "Memories" or "Articles" or "Flashcards" or "Notes";
-    var isWorkspaceActive = activeCtrl is "Tasniflow" or "Profile" || string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase);
+    var isWorkspaceActive = activeCtrl is "Tasniflow" or "Profile" or "MedicalCards" || string.Equals(activeArea, "Admin", StringComparison.OrdinalIgnoreCase);
     var currentCulture = CultureInfo.CurrentUICulture.Name;
     var isEnglish = currentCulture.StartsWith("en", StringComparison.OrdinalIgnoreCase);
     var nextCulture = isEnglish ? "tr-TR" : "en-US";
@@ -301,6 +301,16 @@
                                        class="divan-nav-sublink @(activeCtrl == "Tasniflow" ? "active" : "")">
                                         @Icon("tasks")
                                         <span>Tasniflow</span>
+                                    </a>
+                                </li>
+                            }
+                            @if (Permissions.HasPermission(User, Permissions.TipKartlari.Show))
+                            {
+                                <li>
+                                    <a href="/TipKartlari"
+                                       class="divan-nav-sublink @(activeCtrl == "MedicalCards" ? "active" : "")">
+                                        @Icon("cards")
+                                        <span>@T("Tıp Kartları", "Medical Cards")</span>
                                     </a>
                                 </li>
                             }

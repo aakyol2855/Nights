@@ -75,6 +75,22 @@ public sealed class AccountDataService(
             .Select(x => new AccountPdf.Entry(x.Flashcard?.FrontWordOrPhrase ?? T("Silinmiş kart", "Deleted card"),
                 Join(x.Flashcard?.BackMeaning, $"{x.ReviewCount} {T("tekrar", "reviews")}", pdf.Date(x.LastReviewedAtUtc)))));
 
+        pdf.Add(T("Tıp kartları", "Medical cards"),
+            (await db.MedicalCardProgresses.AsNoTracking().Where(x => x.UserId == id)
+                .OrderByDescending(x => x.UpdatedAtUtc)
+                .Select(x => new { x.CardKey, x.Reviews, x.UpdatedAtUtc, Front = db.MedicalCards.Where(c => c.Key == x.CardKey).Select(c => c.Front).FirstOrDefault() })
+                .ToListAsync(ct))
+            .Select(x => new AccountPdf.Entry(x.Front ?? T("Silinmiş kart", "Deleted card"),
+                Join($"{x.Reviews} {T("tekrar", "reviews")}", pdf.Date(x.UpdatedAtUtc)))));
+
+        pdf.Add(T("Tıp kartı hata bildirimleri", "Medical card reports"),
+            (await db.MedicalCardReports.AsNoTracking().Where(x => x.UserId == id)
+                .OrderByDescending(x => x.CreatedAtUtc)
+                .Select(x => new { x.Text, x.CreatedAtUtc, Front = db.MedicalCards.Where(c => c.Key == x.CardKey).Select(c => c.Front).FirstOrDefault() })
+                .ToListAsync(ct))
+            .Select(x => new AccountPdf.Entry(x.Front ?? T("Silinmiş kart", "Deleted card"),
+                Join(x.Text, pdf.Date(x.CreatedAtUtc)))));
+
         var titles = games.ToDictionary(x => x.Slug, x => x.Title);
         pdf.Add(T("Oyun skorları", "Game scores"),
             (await db.GameScores.AsNoTracking().Where(x => x.UserId == id).OrderByDescending(x => x.AchievedAtUtc).ToListAsync(ct))
@@ -119,6 +135,8 @@ public sealed class AccountDataService(
             await db.TasniflowLists.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.TasniflowUserProfiles.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.UserFlashcardProgresses.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
+            await db.MedicalCardProgresses.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
+            await db.MedicalCardReports.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.GameScores.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.GameProgresses.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.GameRoomStats.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);

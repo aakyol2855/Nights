@@ -78,6 +78,7 @@ public sealed class AdminOverviewService(
                 new("Onaylı anı", await db.Memories.CountAsync(m => m.IsApproved, ct)),
                 new("Proje", await db.Projects.CountAsync(ct)),
                 new("Dil kartı", await db.Flashcards.CountAsync(ct)),
+                new("Tıp kartı", await db.MedicalCards.CountAsync(ct)),
                 new("Bulmaca", await db.DailyPuzzles.CountAsync(ct)),
             ],
             GamesThisWeek = games.Select(g => new NamedCount(g.Key, g.Count)).ToList(),

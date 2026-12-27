@@ -1,0 +1,55 @@
+/* Tıp kartları çalışma sayfası */
+#tk { --tk-kart: #101a29; --tk-cizgi: var(--gold-border); max-width: 760px; margin: 1rem auto 3rem; display: flex; flex-direction: column; gap: 0.75rem; font-size: 1.05rem; line-height: 1.5; color: var(--text-main); }
+[data-theme="light"] #tk { --tk-kart: #fffdf8; }
+#tk * { min-width: 0; }
+#tk [hidden] { display: none !important; }
+#tk h1 { font-family: var(--font-serif); font-size: 1.9rem; line-height: 1.1; margin: 0; color: var(--text-white); }
+#tk h2 { font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.15; margin: 0; color: var(--text-white); }
+#tk p { margin: 0; }
+#tk button { min-height: 44px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+#tk :focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 2px; }
+#tk select, #tk input, #tk textarea { width: 100%; min-height: 44px; padding: 0 0.7rem; border: 1px solid var(--tk-cizgi); border-radius: 8px; background: var(--tk-kart); color: var(--text-main); font: inherit; font-size: 1rem; }
+#tk textarea { min-height: 84px; padding: 0.6rem 0.7rem; }
+#tk section { display: flex; flex-direction: column; gap: 0.75rem; }
+.tk-ust { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+.tk-ust nav { display: flex; gap: 0.25rem; }
+#tk .tk-ust nav button { padding: 0 0.7rem; color: var(--text-muted); font-weight: 600; }
+#tk .tk-ust nav button[aria-current] { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.tk-ayar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.tk-say { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.92rem; color: var(--text-muted); }
+.tk-say b { color: var(--text-white); }
+#tk-kart { min-height: 340px; padding: 1.35rem 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; border: 1px solid var(--tk-cizgi); border-radius: 14px; background: var(--tk-kart); overflow-wrap: anywhere; }
+#tk-kart.on { justify-content: center; align-items: center; text-align: center; cursor: pointer; }
+#tk-kart.bitti { cursor: default; }
+#tk-kart.on h2 { font-size: clamp(1.9rem, 8vw, 2.9rem); max-width: 100%; }
+#tk-kart.on h2.tk-soru, #tk-kart.bitti h2 { font-size: 1.7rem; }
+#tk-kart img { display: block; min-height: 120px; max-width: 100%; max-height: 44vh; margin: auto; border-radius: 8px; background: #fff; color: #23303f; object-fit: contain; }
+#tk-kart.arka img { max-height: 30vh; }
+.tk-ders { font-size: 0.92rem; font-weight: 600; color: var(--gold-primary); }
+#tk .tk-ad { font-size: 1.25rem; font-weight: 700; color: var(--gold-bright); }
+.tk-bilgi { font-size: 1.15rem; line-height: 1.45; }
+.tk-soluk { font-size: 0.92rem; color: var(--text-muted); }
+#tk details { border-top: 1px solid var(--tk-cizgi); padding-top: 0.25rem; }
+#tk summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--gold-bright); cursor: pointer; }
+#tk details p { padding-bottom: 0.5rem; }
+#tk ul { margin: 0; padding-left: 1.25rem; font-size: 0.92rem; }
+#tk a { color: var(--gold-bright); text-decoration: underline; }
+.tk-puan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+#tk .tk-puan button { padding: 0.5rem 0.1rem; border: 1px solid var(--tk-cizgi); background: var(--tk-kart); font-size: clamp(0.84rem, 3.6vw, 1.05rem); font-weight: 700; line-height: 1.2; }
+.tk-puan small { display: block; font-weight: 400; font-size: 0.85rem; color: var(--text-muted); }
+#tk .tk-tek { width: 100%; min-height: 56px; border: 1px solid var(--gold-primary); background: var(--tk-kart); font-weight: 700; font-size: 1.1rem; }
+.tk-alt { display: flex; justify-content: space-between; }
+#tk .tk-alt button { padding: 0 0.6rem; color: var(--text-muted); }
+#tk .tk-alt button:disabled { opacity: 0.45; cursor: default; }
+.tk-panel { display: grid; gap: 0.85rem; padding: 1.1rem 1.1rem 1.3rem; border: 1px solid var(--tk-cizgi); border-radius: 14px; background: var(--tk-kart); }
+#tk-sonuc { display: grid; }
+#tk #tk-sonuc button { padding: 0.6rem 0.1rem; border-top: 1px solid var(--tk-cizgi); border-radius: 0; text-align: left; }
+#tk-sonuc small { display: block; font-size: 0.92rem; color: var(--text-muted); }
+#tk-cubuklar { display: grid; gap: 0.75rem; }
+.tk-cubuk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.6rem; font-size: 0.98rem; }
+.tk-cubuk i { grid-column: 1 / -1; display: block; height: 8px; border-radius: 4px; background: var(--tk-cizgi); overflow: hidden; }
+.tk-cubuk i b { display: block; height: 100%; background: var(--gold-primary); }
+.tk-sat { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#tk .tk-dugme { padding: 0 1rem; background: var(--gold-primary); color: #0b111a; font-weight: 700; }
+[data-theme="light"] #tk .tk-dugme { color: #fff; }
+#tk .tk-ikinci { padding: 0 0.9rem; border: 1px solid var(--tk-cizgi); }
