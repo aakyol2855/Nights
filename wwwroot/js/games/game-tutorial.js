@@ -216,6 +216,88 @@
                 ]
             }
         },
+        'runeward': {
+            "tr": {
+                "title": "Runeward — Nasıl Oynanır?",
+                "skip": "Atla & Oyna",
+                "back": "← Geri",
+                "next": "Devam Et →",
+                "start": "✦ Oyuna Başla",
+                "stepLabel": "Adım",
+                "steps": [
+                    {
+                        "icon": "🃏",
+                        "heading": "1. Desteni Oyna",
+                        "text": "Her tur 4 kart çekersin ve 3 enerjin olur. Enerjin yettikçe kart oyna.",
+                        "bullets": [
+                            "Saldır, Savun, özel saldırı ya da Yer Değiştir o kahramanın sırasını bitirir.",
+                            "Düşmanın ne yapacağı başının üstünde yazar.",
+                            "Zehir + Ateş ya da Buz + Ateş gibi kartlar aynı hedefte birleşir."
+                        ]
+                    },
+                    {
+                        "icon": "🗺️",
+                        "heading": "2. Derine İn",
+                        "text": "Haritada yolunu seç, derinliğin efendisini yen.",
+                        "bullets": [
+                            "Efendiden sonra ganimetle dönebilir ya da daha derine inebilirsin.",
+                            "Ölürsen külün ve ruhun %35’ini kaybedersin; kartların kalır.",
+                            "Puanın, geçtiğin derinlik ve kazandığın savaşlardan oluşur."
+                        ]
+                    },
+                    {
+                        "icon": "🔥",
+                        "heading": "3. Mabette Güçlen",
+                        "text": "Kül ve ruhla kahramanlarını, kartlarını ve yapılarını geliştir.",
+                        "bullets": [
+                            "Klavyede kartlar 1–8, hamleler Q W E R.",
+                            "Telefonda açıklamasını okumak için karta basılı tut, oynamadan bırakmak için parmağını dışarı kaydır.",
+                            "İlerlemen bu tarayıcıda saklanır."
+                        ]
+                    }
+                ]
+            },
+            "en": {
+                "title": "Runeward — How to Play",
+                "skip": "Skip & Play",
+                "back": "← Back",
+                "next": "Continue →",
+                "start": "✦ Start Playing",
+                "stepLabel": "Step",
+                "steps": [
+                    {
+                        "icon": "🃏",
+                        "heading": "1. Play Your Deck",
+                        "text": "Each round you draw 4 cards and have 3 energy. Play cards while your energy lasts.",
+                        "bullets": [
+                            "Attack, Guard, the special attack or Swap ends that hero’s turn.",
+                            "What each enemy is about to do is written above its head.",
+                            "Cards such as Poison + Fire or Frost + Fire combine on the same target."
+                        ]
+                    },
+                    {
+                        "icon": "🗺️",
+                        "heading": "2. Descend",
+                        "text": "Pick your path on the map and defeat the master of each depth.",
+                        "bullets": [
+                            "After the master you may return with the loot or go deeper.",
+                            "If you die you lose 35% of your ash and souls; your cards stay.",
+                            "Your score comes from the depth you cleared and the battles you won."
+                        ]
+                    },
+                    {
+                        "icon": "🔥",
+                        "heading": "3. Grow in the Sanctum",
+                        "text": "Spend ash and souls on your heroes, cards and buildings.",
+                        "bullets": [
+                            "On a keyboard, cards are 1–8 and actions are Q W E R.",
+                            "On a phone, hold a card to read what it does and slide your finger off to let go without playing it.",
+                            "Your progress is kept in this browser."
+                        ]
+                    }
+                ]
+            }
+        },
         sudoku: {
             tr: {
                 title: 'Divan Sudoku — Nasıl Oynanır?',

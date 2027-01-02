@@ -6,6 +6,9 @@
     ViewData["OgTitle"] = Model.Project.Title + " — DİVAN";
     ViewData["OgDescription"] = Model.Project.Summary;
     ViewData["OgType"] = "article";
+    var game = ViewBag.Game as Nights.Services.Games.IGameModule;
+    // Kapatılmış bir oyunun adresi gösterilmez
+    var externalDemoUrl = Nights.Services.Games.GameDemos.IsGamePath(Model.Project.LiveDemoUrl) ? null : Model.Project.LiveDemoUrl;
     var isDockerDemo = Model.Project.IsDemoEnabled && !string.IsNullOrWhiteSpace(Model.Project.DockerImageName);
     var isAdmin = Nights.Infrastructure.Security.DivanPermissions.IsAnyAdmin(User) &&
                   Nights.Security.Permissions.HasPermission(User, Nights.Security.Permissions.Admin.Access);
@@ -53,9 +56,9 @@
                     @L["Detail_OpenNewTab"] &nearr;
                 </a>
             }
-            else if (!string.IsNullOrEmpty(Model.Project.LiveDemoUrl))
+            else if (!string.IsNullOrEmpty(externalDemoUrl))
             {
-                <a href="@Model.Project.LiveDemoUrl" target="_blank" rel="noopener noreferrer" class="btn-divan-primary">
+                <a href="@externalDemoUrl" target="_blank" rel="noopener noreferrer" class="btn-divan-primary">
                     @L["Detail_OpenNewTab"] &nearr;
                 </a>
             }
@@ -97,7 +100,7 @@
                             @L["Detail_Fullscreen"]
                         </button>
                     }
-                    else
+                    else if (!string.IsNullOrEmpty(externalDemoUrl))
                     {
                         <button type="button" class="btn-ottoman-outline" data-demo-reload style="min-height: 28px; padding: 0.15rem 0.6rem; font-size: 0.78rem;">
                             @L["Detail_Reload"]
@@ -168,9 +171,22 @@
                     <iframe id="liveDemoIframe" src="about:blank" class="demo-iframe" style="width: 100%; height: 620px; border: none; background: #fff;" title="@Model.Project.Title" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
                 </div>
             }
-            else if (!string.IsNullOrEmpty(Model.Project.LiveDemoUrl))
+            else if (game != null)
             {
-                <iframe src="@Model.Project.LiveDemoUrl" class="demo-iframe" style="width: 100%; height: 600px; border: none; background: #fff;" title="@Model.Project.Title" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+                <div class="project-game-demo">
+                    @if (game.Cover != null)
+                    {
+                        <img src="@Url.Content($"~/images/games/covers/{game.Cover}.webp")" alt="" width="1536" height="1024" decoding="async" />
+                    }
+                    <div>
+                        <p>@T("Oyun tarayıcında açılır, kurulum gerekmez.", "The game runs in your browser, nothing to install.")</p>
+                        <a href="/demo/@Nights.Services.Games.GameDemos.DemoSlug(Model.Project)" class="btn-divan-primary">@Icon("play") @T("Oyna", "Play")</a>
+                    </div>
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(externalDemoUrl))
+            {
+                <iframe src="@externalDemoUrl" class="demo-iframe" style="width: 100%; height: 600px; border: none; background: #fff;" title="@Model.Project.Title" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
             }
             else
             {

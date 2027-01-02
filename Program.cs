@@ -213,6 +213,7 @@ builder.Services.AddSingleton<IGameModule, MubarezeGameModule>();
 builder.Services.AddSingleton<IGameModule, TabooGameModule>();
 builder.Services.AddSingleton<IGameModule, VampireGameModule>();
 builder.Services.AddSingleton<IGameModule, MinareMysticaGameModule>();
+builder.Services.AddSingleton<IGameModule, RunewardGameModule>();
 builder.Services.AddSingleton<IGameRegistryService, GameRegistryService>();
 builder.Services.AddScoped<IGameSettingService, GameSettingService>();
 builder.Services.AddScoped<IGameScoreService, GameScoreService>();
@@ -478,14 +479,19 @@ app.Use(async (context, next) =>
     if (!isLiveDemoProxy)
     {
         context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+        // Runeward'ın resim çözücüsü WebAssembly ile çalışır; bu izinler yalnızca oyunun kendi sayfasına verilir
+        var isRuneward = context.Request.Path.StartsWithSegments("/games/runeward");
+        var gameScripts = isRuneward ? "'wasm-unsafe-eval' " : string.Empty;
+        // Sesleri de sayfanın kendi oluşturduğu blob adreslerinden çalar
+        var gameBlobs = isRuneward ? " blob:; media-src 'self' blob:" : string.Empty;
         context.Response.Headers["Content-Security-Policy"] =
             "default-src 'self'; " +
-            "connect-src 'self' ws: wss:; " +
+            $"connect-src 'self' ws: wss:{gameBlobs}; " +
             "base-uri 'self'; " +
             "form-action 'self'; " +
             "frame-ancestors 'self'; " +
             "object-src 'none'; " +
-            "script-src 'self' https://challenges.cloudflare.com; " +
+            $"script-src 'self' {gameScripts}https://challenges.cloudflare.com; " +
             "frame-src 'self' https://challenges.cloudflare.com; " +
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "img-src 'self' data: https:; " +
@@ -508,8 +514,12 @@ else
 app.UseResponseCompression();
 
 // Statik Dosyalar: Görseller/Fontlar için 30 gün immutable, CSS/JS için 7 gün tarayıcı önbelleği
+var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+// Runeward'ın yazı tipi, dil ve gölgelendirici dosyaları
+contentTypes.Mappings[".fnt"] = contentTypes.Mappings[".properties"] = contentTypes.Mappings[".glsl"] = "text/plain";
 app.UseStaticFiles(new StaticFileOptions
 {
+    ContentTypeProvider = contentTypes,
     OnPrepareResponse = ctx =>
     {
         var ext = Path.GetExtension(ctx.File.Name);
@@ -535,6 +545,14 @@ app.UseStaticFiles(new StaticFileOptions
                 ctx.Context.Response.Headers.CacheControl = "no-cache";
                 return;
             }
+        }
+
+        if (ctx.Context.Request.Path.StartsWithSegments("/games/runeward", out var runewardFile))
+        {
+            ctx.Context.Response.Headers.CacheControl = runewardFile.Value!.StartsWith("/b-", StringComparison.Ordinal)
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
+            return;
         }
 
         ctx.Context.Response.Headers.CacheControl = isLongLivedMedia

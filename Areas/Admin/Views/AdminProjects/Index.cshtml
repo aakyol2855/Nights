@@ -1,4 +1,6 @@
+@using Nights.Services.Games
 @model IEnumerable<Nights.Models.Entities.Project>
+@inject IGameRegistryService Games
 @{
     ViewData["Title"] = "Projeler Yönetimi";
     var activeDemo = ViewBag.ActiveDemo as Nights.Services.Interfaces.ActiveDemoSnapshot;
@@ -66,9 +68,9 @@
                     <td style="padding: 1rem 1.25rem;">
                         <strong style="color: var(--text-white);">@p.Title</strong>
                         <div style="font-size: 0.8rem; color: var(--text-muted);">@p.TechStack</div>
-                        @if (p.IsDemoEnabled && p.IsActive)
+                        @if (p.IsActive && (p.IsDemoEnabled || Games.GameOf(p) != null))
                         {
-                            var demoPath = "/demo/" + Nights.Services.Implementations.DockerOrchestratorService.NormalizeSlug(string.IsNullOrWhiteSpace(p.Slug) ? p.Title : p.Slug, p.Id);
+                            var demoPath = "/demo/" + GameDemos.DemoSlug(p);
                             <a href="@demoPath" target="_blank" rel="noopener" style="font-size: 0.8rem; color: var(--gold-bright);">@demoPath</a>
                         }
                     </td>
@@ -104,3 +106,30 @@
         </tbody>
     </table>
 </div>
+
+<section class="divan-corner-box ottoman-frame game-demo-list">
+    <span class="divan-corner c-tl"></span>
+    <span class="divan-corner c-tr"></span>
+    <span class="divan-corner c-bl"></span>
+    <span class="divan-corner c-br"></span>
+    <h2>Oyun Demoları</h2>
+    <p>Oyunlar container istemez; bu adresler her zaman açıktır ve paylaşılabilir. "Projelere ekle" formu oyunun bilgileriyle doldurur.</p>
+    <ul>
+        @foreach (var game in Games.GetActiveGames())
+        {
+            var path = "/demo/" + game.Slug;
+            <li>
+                <strong>@game.Title</strong>
+                <a href="@path" target="_blank" rel="noopener">@path</a>
+                @if (Model.Any(p => Games.GameOf(p) == game))
+                {
+                    <span>Projelerde</span>
+                }
+                else
+                {
+                    <a asp-area="Admin" asp-action="Create" asp-route-oyun="@game.Slug" class="btn-ottoman-outline">Projelere ekle</a>
+                }
+            </li>
+        }
+    </ul>
+</section>

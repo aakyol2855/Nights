@@ -24,7 +24,9 @@ public sealed class MinareMysticaGameModule : IGameModule
     public int DefaultTop1Points => 100;
     public ScoreSortOrder SortOrderType => ScoreSortOrder.DescendingByScore;
     public string ScriptPath => "/js/games/minare-mystica.js";
-    public string? StylePath => "/css/games/minare-mystica.css";
+    public string? StylePath => "/css/games/game-frame.css";
+    public string? TechStack => "TypeScript, Planck.js, WebSocket";
+    public string? SourceUrl => "https://github.com/aakyol2855/Minare-Mystica";
 
     public IReadOnlyList<GameDifficultyOption> Difficulties => new List<GameDifficultyOption>
     {

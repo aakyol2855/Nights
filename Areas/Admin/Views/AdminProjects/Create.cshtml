@@ -1,4 +1,5 @@
 @model Nights.Models.ViewModels.ProjectEditViewModel
+@inject Nights.Services.Games.IGameRegistryService Games
 @{
     ViewData["Title"] = "Yeni Proje Ekle";
     var isSuperAdmin = User.IsInRole(Nights.Infrastructure.Security.DivanPermissions.RoleSuperAdmin);
@@ -36,8 +37,14 @@
             </div>
 
             <div class="form-group">
-                <label asp-for="LiveDemoUrl" class="form-label">Harici Canlı Demo URL (Docker Kullanılmıyorsa)</label>
-                <input asp-for="LiveDemoUrl" class="form-control" placeholder="https://demo.example.com" />
+                <label asp-for="LiveDemoUrl" class="form-label">Docker Gerektirmeyen Demo Adresi (Site ya da Oyunhane Oyunu)</label>
+                <input asp-for="LiveDemoUrl" class="form-control" list="gameDemoPaths" placeholder="https://demo.example.com ya da /oyunhane/runeward" />
+                    <datalist id="gameDemoPaths">
+                        @foreach (var game in Games.GetActiveGames())
+                        {
+                            <option value="@Nights.Services.Games.GameDemos.PathOf(game)">@game.Title</option>
+                        }
+                    </datalist>
             </div>
 
             <div class="form-group">

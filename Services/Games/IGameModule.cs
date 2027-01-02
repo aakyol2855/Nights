@@ -25,6 +25,10 @@ public interface IGameModule
     /// <summary>Oyun kartında tek bakışta gösterilen bilgiler.</summary>
     GameFacts Facts { get; }
 
+    /// <summary>Oyun Projeler'e eklenirken formu dolduran teknoloji listesi ve kaynak adresi.</summary>
+    string? TechStack => null;
+    string? SourceUrl => null;
+
     bool IsActive { get; }
     int SortOrder { get; }
 

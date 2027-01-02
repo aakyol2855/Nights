@@ -1,0 +1,73 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #080406;
+  color: #e6dfd2;
+  font: 600 16px/1.5 system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas {
+  display: block;
+  outline: none;
+}
+
+#loading {
+  position: fixed;
+  inset: auto 1rem 50%;
+  margin: 0;
+  text-align: center;
+}
+
+#loading:empty {
+  display: none;
+}
+
+#turn {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: #080406;
+}
+
+#turn[hidden] {
+  display: none;
+}
+
+#turn p {
+  max-width: 18rem;
+  margin: 0;
+}
+
+#turn button {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 2px solid #6b2a30;
+  background: #23131a;
+  color: inherit;
+  font: inherit;
+}
+
+.phone {
+  width: 72px;
+  height: 40px;
+  border: 3px solid #d8a24a;
+  border-radius: 7px;
+}

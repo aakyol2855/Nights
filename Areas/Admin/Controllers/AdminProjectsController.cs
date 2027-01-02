@@ -6,6 +6,7 @@ using Nights.Models.Entities;
 using Nights.Models.ViewModels;
 using Nights.Services.Implementations;
 using Nights.Security;
+using Nights.Services.Games;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Admin.Controllers;
@@ -19,6 +20,7 @@ public class AdminProjectsController : Controller
     private readonly IDockerOrchestratorService _orchestrator;
     private readonly IAuditLogService _auditLogService;
     private readonly DemoImageUploads _imageUploads;
+    private readonly IGameRegistryService _games;
     private readonly ILogger<AdminProjectsController> _logger;
 
     public AdminProjectsController(
@@ -26,12 +28,14 @@ public class AdminProjectsController : Controller
         IDockerOrchestratorService orchestrator,
         IAuditLogService auditLogService,
         DemoImageUploads imageUploads,
+        IGameRegistryService games,
         ILogger<AdminProjectsController> logger)
     {
         _projectService = projectService;
         _orchestrator = orchestrator;
         _auditLogService = auditLogService;
         _imageUploads = imageUploads;
+        _games = games;
         _logger = logger;
     }
 
@@ -56,9 +60,19 @@ public class AdminProjectsController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public IActionResult Create(string? oyun = null)
     {
-        return View(new ProjectEditViewModel());
+        // Oyun adresleri listesinden gelindiyse form oyunun bilgileriyle dolar
+        return View(_games.GetBySlug(oyun) is not { } game ? new ProjectEditViewModel() : new ProjectEditViewModel
+        {
+            Title = game.Title,
+            Slug = game.Slug,
+            Summary = game.Description,
+            LiveDemoUrl = GameDemos.PathOf(game),
+            GitHubUrl = game.SourceUrl,
+            BadgeText = "Canlı Demo",
+            TechStack = game.TechStack ?? string.Empty
+        });
     }
 
     [HttpPost]

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   MINARE-MYSTICA - OYUN ÇERÇEVESİ (oyunun kendi stilleri çerçevenin içindedir)
+   MINARE-MYSTICA ve RUNEWARD - OYUN ÇERÇEVESİ (oyunun kendi stilleri çerçevenin içindedir)
    ========================================================================== */
 
 .mm-frame {
@@ -33,6 +33,33 @@
     font-size: 0.88rem;
 }
 
+/* Runeward sabit 16:9 çizer; çerçeve de o biçimde durur */
+.rw-frame:not(.mm-full) {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: calc(100vh - 120px);
+    max-height: calc(100dvh - 120px);
+    background: #080406;
+}
+
+.rw-start {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    aspect-ratio: 3 / 2;
+    padding: 1rem;
+    text-align: center;
+    background: linear-gradient(rgba(8, 4, 6, 0.35), rgba(8, 4, 6, 0.8)), url("/images/games/covers/runeward-768.webp") center / cover;
+}
+
+.rw-start p {
+    margin: 0;
+    color: #E6DFD2;
+    font-size: 0.88rem;
+}
+
 /* Telefonda oyun sırasında sitenin üstünü kaplar */
 .mm-frame.mm-full {
     position: fixed;
@@ -59,7 +86,7 @@ html.mm-lock body {
     }
 
     /* Dar ekranda oyun bütün genişliği kullanır */
-    #divanGameHost[data-game-slug="minare-mystica"] .sudoku-stage-card {
+    #divanGameHost:is([data-game-slug="minare-mystica"], [data-game-slug="runeward"]) .sudoku-stage-card {
         padding: 0;
         margin-inline: -16px;
     }

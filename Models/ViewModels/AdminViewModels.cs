@@ -21,7 +21,7 @@ public class ProjectEditViewModel
 
     public string Description { get; set; } = string.Empty;
 
-    [Url(ErrorMessage = "Geçerli bir URL giriniz.")]
+    [Nights.Services.Games.DemoAddress(ErrorMessage = "Demo adresi https:// ile başlamalı ya da /oyunhane/oyun-adi biçiminde olmalı.")]
     public string? LiveDemoUrl { get; set; }
 
     [Url(ErrorMessage = "Geçerli bir URL giriniz.")]

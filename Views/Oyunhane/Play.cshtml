@@ -3,7 +3,8 @@
 @{
     var isMubareze = string.Equals(Model.Game.Slug, "mubareze", StringComparison.OrdinalIgnoreCase);
     var isMinareMystica = Model.Game.Slug == Nights.Services.Games.Modules.MinareMysticaGameModule.GameSlug;
-    var isWideStage = isMubareze || isMinareMystica;
+    var isRuneward = Model.Game.Slug == Nights.Services.Games.Modules.RunewardGameModule.GameSlug;
+    var isWideStage = isMubareze || isMinareMystica || isRuneward;
     var displayGameTitle = isMubareze ? L["Mubareze_Title"].Value : Model.Game.Title;
     var displayGameDesc = isMubareze ? L["Mubareze_Subtitle"].Value : Model.Game.Description;
     ViewData["Title"] = displayGameTitle + " - " + L["Nav_Games"];
@@ -17,7 +18,7 @@
         name = displayGameTitle,
         description = displayGameDesc,
         genre = Model.Game.Category,
-        playMode = isWideStage ? new[] { "SinglePlayer", "MultiPlayer" } : new[] { "SinglePlayer" },
+        playMode = isMubareze || isMinareMystica ? new[] { "SinglePlayer", "MultiPlayer" } : new[] { "SinglePlayer" },
         applicationCategory = "Game",
         operatingSystem = "Web Browser",
         url = $"{siteBase}/oyunhane/{Model.Game.Slug}",
@@ -114,7 +115,7 @@
             <span class="divan-corner c-bl"></span>
             <span class="divan-corner c-br"></span>
 
-            <!-- Zorluk Seçici Butonlar (Mübareze ve Minare-Mystica kendi kurulum ekranında yönetir) -->
+            <!-- Zorluk Seçici Butonlar (Mübareze, Minare-Mystica ve Runeward kendi kurulum ekranında yönetir) -->
             @if (Model.Game.Difficulties.Any() && !isWideStage)
             {
                 <div class="sudoku-diff-bar" id="gameDifficultySelector" role="tablist" aria-label="@L["Games_DifficultyAria"]">
