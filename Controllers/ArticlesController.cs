@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Nights.Security;
+using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 using static Nights.Infrastructure.Ui;
 
@@ -42,12 +44,15 @@ public class ArticlesController : Controller
     }
 
     [HttpGet("/yazilar/{slug}")]
-    public async Task<IActionResult> Detail(string slug, CancellationToken ct = default)
+    public async Task<IActionResult> Detail(string slug, [FromServices] HelpfulVoteService votes, CancellationToken ct = default)
     {
         var article = await _articleService.GetPublishedBySlugAsync(
             slug, includeDrafts: Permissions.HasPermission(User, Permissions.Sohbetler.Moderate), ct);
         if (article == null) return NotFound();
 
+        var (helpfulCount, helpfulMine) = await votes.GetAsync(article.Id, HttpContext, ct);
+        ViewBag.HelpfulCount = helpfulCount;
+        ViewBag.HelpfulMine = helpfulMine;
         ViewBag.RenderedHtml = _articleService.RenderSafeMarkdownHtml(article.ContentMarkdown);
         ViewBag.ReadingMinutes = _articleService.EstimateReadingMinutes(article.ContentMarkdown);
         ViewBag.ParsedTags = string.IsNullOrWhiteSpace(article.Tags)
@@ -75,6 +80,16 @@ public class ArticlesController : Controller
         }
 
         return View(article);
+    }
+
+    [HttpPost("/yazilar/{id:int}/faydali")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("write-policy")]
+    public async Task<IActionResult> Helpful(int id, [FromServices] HelpfulVoteService votes, CancellationToken ct = default)
+    {
+        if (await votes.ToggleAsync(id, HttpContext, ct) is not { } result)
+            return BadRequest(new { success = false, message = T("Oyun şu an kaydedilemedi.", "Your vote could not be saved right now.") });
+        return Json(new { success = true, count = result.Count, mine = result.Mine });
     }
 
     [HttpGet("/yazilar/gorsel")]

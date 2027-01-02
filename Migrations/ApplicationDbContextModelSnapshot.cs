@@ -288,6 +288,36 @@ namespace Nights.Migrations
                     b.ToTable("ActiveDemoSessions");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.ArticleHelpfulVote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleNoteId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("VoterKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ArticleNoteId", "VoterKey")
+                        .IsUnique();
+
+                    b.ToTable("ArticleHelpfulVotes");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.ArticleNote", b =>
                 {
                     b.Property<int>("Id")
@@ -2227,6 +2257,17 @@ namespace Nights.Migrations
                         .IsRequired();
 
                     b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.ArticleHelpfulVote", b =>
+                {
+                    b.HasOne("Nights.Models.Entities.ArticleNote", "ArticleNote")
+                        .WithMany()
+                        .HasForeignKey("ArticleNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ArticleNote");
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.DailyPuzzleAttempt", b =>

@@ -55,6 +55,11 @@ public sealed class AccountDataService(
             .Select(x => new AccountPdf.Entry(x.Memory ? T("Hatıra yorumu", "Comment on a memory") : T("Yazı yorumu", "Comment on an article"),
                 pdf.Date(x.CreatedAtUtc), x.Content)));
 
+        pdf.Add(T("Faydalı bulduğun yazılar", "Articles you found helpful"),
+            (await db.ArticleHelpfulVotes.AsNoTracking().Where(x => x.UserId == id)
+                .Select(x => x.ArticleNote!.Title).ToListAsync(ct))
+            .Select(x => new AccountPdf.Entry(x)));
+
         pdf.Add(T("Gönderdiğin mesajlar", "Messages you sent"),
             (await db.ContactMessages.AsNoTracking().Where(x => x.UserId == id).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct))
             .Select(x => new AccountPdf.Entry(x.Subject, pdf.Date(x.CreatedAtUtc), x.Body)));
@@ -128,6 +133,7 @@ public sealed class AccountDataService(
 
             await db.MemoryComments.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.Memories.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
+            await db.ArticleHelpfulVotes.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.NoteComments.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.Notes.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.ContactMessages.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);

@@ -996,4 +996,6 @@
   <data name="Not içeriği en fazla 100.000 karakter olabilir." xml:space="preserve"><value>Not içeriği en fazla 100.000 karakter olabilir.</value></data>
   <data name="Yorum 2 ile 500 karakter arasında olmalıdır." xml:space="preserve"><value>Yorum 2 ile 500 karakter arasında olmalıdır.</value></data>
   <data name="Yorum alanı boş bırakılamaz." xml:space="preserve"><value>Yorum alanı boş bırakılamaz.</value></data>
+  <data name="Articles_Helpful" xml:space="preserve"><value>Faydalı buldum</value></data>
+  <data name="Articles_HelpfulCount" xml:space="preserve"><value>kişi faydalı buldu</value></data>
 </root>

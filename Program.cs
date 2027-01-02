@@ -176,6 +176,8 @@ builder.Services.AddScoped<IFlashcardService, FlashcardService>();
 builder.Services.AddScoped<MedicalCardService>();
 builder.Services.AddScoped<MedicalCardPackageService>();
 builder.Services.AddScoped<IArticleNoteService, ArticleNoteService>();
+builder.Services.AddScoped<HelpfulVoteService>();
+builder.Services.AddSingleton<HelpfulVoteLimiter>();
 builder.Services.AddScoped<IDailyPuzzleService, DailyPuzzleService>();
 
 // 3a. Sistem Denetim Günlüğü, Çöp Kutusu (Soft-Delete) ve Veri Bakım Servisleri

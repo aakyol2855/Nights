@@ -995,4 +995,6 @@
   <data name="Not içeriği en fazla 100.000 karakter olabilir." xml:space="preserve"><value>The note can be at most 100,000 characters.</value></data>
   <data name="Yorum 2 ile 500 karakter arasında olmalıdır." xml:space="preserve"><value>A comment must be 2 to 500 characters.</value></data>
   <data name="Yorum alanı boş bırakılamaz." xml:space="preserve"><value>The comment cannot be empty.</value></data>
+  <data name="Articles_Helpful" xml:space="preserve"><value>I found this helpful</value></data>
+  <data name="Articles_HelpfulCount" xml:space="preserve"><value>found this helpful</value></data>
 </root>

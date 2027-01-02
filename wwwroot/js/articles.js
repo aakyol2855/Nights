@@ -29,3 +29,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     applyFont();
 });
+
+/* "Faydalı buldum": ikinci tıklama oyu geri alır */
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('helpfulBtn');
+    if (!btn) return;
+    const isEn = (document.documentElement.lang || 'tr').toLowerCase().startsWith('en');
+    const error = document.getElementById('helpfulError');
+    btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        error.textContent = '';
+        try {
+            const resp = await fetch(btn.dataset.url, {
+                method: 'POST',
+                headers: { Accept: 'application/json', RequestVerificationToken: NightsApp.getToken() }
+            });
+            const data = await resp.json();
+            if (!data.success) throw new Error(data.message);
+            document.getElementById('helpfulCount').textContent = data.count;
+            btn.setAttribute('aria-pressed', String(data.mine));
+        } catch (e) {
+            error.textContent = e instanceof SyntaxError || e instanceof TypeError || !e.message
+                ? (isEn ? 'Your vote could not be saved right now.' : 'Oyun şu an kaydedilemedi.') : e.message;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+});

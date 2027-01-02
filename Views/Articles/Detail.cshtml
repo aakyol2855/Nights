@@ -84,6 +84,16 @@
             @Html.Raw(renderedHtml)
         </div>
 
+        @if (Model.IsPublished)
+        {
+            <div class="helpful-vote">
+                @Html.AntiForgeryToken()
+                <button type="button" id="helpfulBtn" class="btn-ottoman-outline" data-url="/yazilar/@Model.Id/faydali" aria-pressed="@((bool)ViewBag.HelpfulMine ? "true" : "false")">@Icon("check") @L["Articles_Helpful"]</button>
+                <span><strong id="helpfulCount">@ViewBag.HelpfulCount</strong> @L["Articles_HelpfulCount"]</span>
+                <span id="helpfulError" role="status"></span>
+            </div>
+        }
+
         @if (parsedTags.Any())
         {
             <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(197,160,89,0.2);">
