@@ -2,11 +2,11 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Minare-Mystica</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <script type="module" crossorigin src="./bundle/index-CjfEF6Aa.js"></script>
-    <link rel="stylesheet" crossorigin href="./bundle/index-BVZYXJ3W.css">
+    <script type="module" crossorigin src="./bundle/index-CwedvgDI.js"></script>
+    <link rel="stylesheet" crossorigin href="./bundle/index-SqJGBKuk.css">
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
@@ -22,6 +22,7 @@
           <button class="btn big" type="button" data-go="profile">Profil</button>
           <button class="btn big" type="button" data-go="help">Nasıl oynanır</button>
           <button class="btn big" type="button" data-go="settings">Ayarlar</button>
+          <button class="btn big" type="button" id="btn-site">Siteye dön</button>
         </nav>
       </div>
       <div class="title-wizard" id="title-wizard" aria-hidden="true"></div>
@@ -50,7 +51,11 @@
     <!-- Friends -->
     <main class="screen" data-screen="friends" hidden>
       <header class="bar"><button class="back" type="button" data-back data-icon="back" aria-label="Geri"></button><h2>Arkadaşınla oyna</h2></header>
-      <div class="friends">
+      <div class="tabs friend-tabs">
+        <button type="button" data-friend-tab="rooms" aria-pressed="true">Açık odalar</button>
+        <button type="button" data-friend-tab="create" aria-pressed="false">Oda kur</button>
+      </div>
+      <div class="friends" data-tab="rooms">
         <section class="panel me">
           <p id="me-account" hidden></p>
           <label id="me-name-field" class="field"><span>Adın</span><input id="inp-name" type="text" maxlength="18" autocomplete="off" spellcheck="false" /></label>

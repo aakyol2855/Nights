@@ -19,16 +19,37 @@
         const room = new URLSearchParams(location.search).get('oda');
         frame.src = '/games/minare-mystica/index.html'
             + (room && /^[a-z0-9]{4}$/i.test(room) ? `?oda=${room}` : '');
-        const phone = window.matchMedia('(max-width: 767px)');
+        const phone = window.matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 500px)');
         frame.addEventListener('load', () => {
             if (!phone.matches) {
                 // Klavye tuşları çerçeveye gitsin
                 frame.contentWindow.focus();
                 return;
             }
-            // Telefonda oyuna ilk dokunuşta çerçeve ekrana otursun; tuşlar alt kenarda kalmasın
-            frame.contentWindow.addEventListener('click', () => frame.scrollIntoView({ block: 'start' }), { once: true });
+            // Telefonda oyuna dokununca çerçeve bütün ekranı kaplar; sayfa arkada kaymaz
+            frame.contentWindow.addEventListener('click', enterFull);
         });
+
+        const setFull = (on) => {
+            frame.classList.toggle('mm-full', on);
+            document.documentElement.classList.toggle('mm-lock', on);
+            frame.contentDocument?.documentElement.classList.toggle('site-full', on);
+        };
+        const enterFull = () => {
+            if (frame.classList.contains('mm-full')) return;
+            setFull(true);
+            // Telefonun geri tuşu siteden çıkmasın, oyunu kapatsın
+            history.pushState({ minareFull: true }, '');
+            // Tarayıcı çubuğunu da gizler; iPhone desteklemez, orada çerçeve yine ekranı kaplar
+            frame.requestFullscreen?.().catch(() => {});
+        };
+        const exitFull = () => {
+            if (!frame.classList.contains('mm-full')) return;
+            setFull(false);
+            if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+            frame.scrollIntoView({ block: 'start' });
+        };
+        window.addEventListener('popstate', exitFull);
 
         const bar = document.createElement('div');
         bar.className = 'mm-bar';
@@ -110,6 +131,10 @@
 
         window.addEventListener('message', (e) => {
             if (e.origin !== location.origin || e.source !== frame.contentWindow) return;
+            if (e.data && e.data.type === 'minare-mystica:exit') {
+                if (history.state?.minareFull) history.back();
+                else exitFull();
+            }
             if (e.data && e.data.type === 'minare-mystica:result') void save(e.data.result);
         });
     });
