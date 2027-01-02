@@ -1,6 +1,7 @@
 using Nights.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
+using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 
 namespace Nights.Controllers;
@@ -29,6 +30,31 @@ public class ProjectsController : Controller
         var projects = await _projectService.GetActiveProjectsAsync();
         return View(projects);
     }
+
+    /// <summary>
+    /// Paylaşılabilir kısa demo adresi (/demo/blogna). Demo açıksa doğrudan içine, kapalıysa başlatma ekranına götürür.
+    /// </summary>
+    [HttpGet("/demo/{slug}")]
+    public async Task<IActionResult> Demo(string slug, CancellationToken ct = default)
+    {
+        var project = (await _projectService.GetActiveProjectsAsync()).FirstOrDefault(p =>
+            string.Equals(DemoSlug(p), slug, StringComparison.OrdinalIgnoreCase));
+        if (project == null)
+        {
+            return NotFound();
+        }
+
+        var demoSlug = DemoSlug(project);
+        if (project.IsDemoEnabled && await _orchestrator.GetVerifiedActiveSessionBySlugAsync(demoSlug, ct: ct) != null)
+        {
+            return LocalRedirect($"/live-demo/{demoSlug}/");
+        }
+
+        return LocalRedirect($"/projeler/{project.Id}{(project.IsDemoEnabled ? "#divanDemoStage" : string.Empty)}");
+    }
+
+    private static string DemoSlug(Models.Entities.Project project) =>
+        DockerOrchestratorService.NormalizeSlug(string.IsNullOrWhiteSpace(project.Slug) ? project.Title : project.Slug, project.Id);
 
     [HttpGet("/projeler/{id:int}")]
     public async Task<IActionResult> Detail(int id, CancellationToken ct = default)

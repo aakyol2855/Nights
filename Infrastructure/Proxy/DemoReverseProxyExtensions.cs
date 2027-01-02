@@ -17,7 +17,7 @@ public static partial class DemoReverseProxyExtensions
 {
     // HTML içindeki kök-göreli (href="/...", src="/...", action="/...") yolları
     // /live-demo/{slug}/... altına güvenli şekilde yeniden yazar.
-    [GeneratedRegex(@"(?<attr>\b(?:href|src|action|data-url)\s*=\s*)(?<quote>[""'])/(?!/|live-demo/)(?<rest>[^""']*)\k<quote>", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    [GeneratedRegex(@"(?<attr>\b(?:href|src|action|formaction|data-url)\s*=\s*)(?<quote>[""'])/(?!/|live-demo/)(?<rest>[^""']*)\k<quote>", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex HtmlRootRelativeAttrRegex();
 
     [GeneratedRegex(@"^[a-z0-9][a-z0-9-]{0,80}$", RegexOptions.IgnoreCase | RegexOptions.Compiled)]

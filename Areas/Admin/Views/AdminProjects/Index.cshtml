@@ -66,6 +66,11 @@
                     <td style="padding: 1rem 1.25rem;">
                         <strong style="color: var(--text-white);">@p.Title</strong>
                         <div style="font-size: 0.8rem; color: var(--text-muted);">@p.TechStack</div>
+                        @if (p.IsDemoEnabled && p.IsActive)
+                        {
+                            var demoPath = "/demo/" + Nights.Services.Implementations.DockerOrchestratorService.NormalizeSlug(string.IsNullOrWhiteSpace(p.Slug) ? p.Title : p.Slug, p.Id);
+                            <a href="@demoPath" target="_blank" rel="noopener" style="font-size: 0.8rem; color: var(--gold-bright);">@demoPath</a>
+                        }
                     </td>
                     <td style="padding: 1rem 1.25rem;">
                         <span class="badge-ottoman">@p.BadgeText</span>
