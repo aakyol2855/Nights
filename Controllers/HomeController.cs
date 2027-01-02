@@ -39,7 +39,7 @@ public class HomeController : Controller
 
         var articles = await _articleNoteService.GetLatestAsync(4, ct);
         ViewBag.RecentPosts = notes
-            .Select(n => new RecentPost(n.Title, Shorten(n.Content), $"/Notes/Detail/{n.Id}", n.CreatedAt, false))
+            .Select(n => new RecentPost(n.Title, Shorten(n.Content), $"/not-defteri/{n.Id}", n.CreatedAt, false))
             .Concat(articles.Select(a => new RecentPost(a.Title, Shorten(a.Summary), $"/yazilar/{a.Slug}", a.CreatedAtUtc, true)))
             .OrderByDescending(p => p.DateUtc)
             .Take(4)

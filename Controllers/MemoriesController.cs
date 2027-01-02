@@ -31,7 +31,7 @@ public class MemoriesController : Controller
         _logger = logger;
     }
 
-    [HttpGet]
+    [HttpGet("/hatiralar")]
     [RequireModule(Permissions.Hatiralar.Show)]
     public async Task<IActionResult> Index(int? year = null, string? location = null, string? q = null, int page = 1)
     {

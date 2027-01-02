@@ -22,7 +22,6 @@ public class ArticlesController : Controller
     }
 
     [HttpGet("/yazilar")]
-    [HttpGet("/Articles")]
     public async Task<IActionResult> Index(string? category = null, string? tag = null, string? q = null, CancellationToken ct = default)
     {
         var articles = await _articleService.GetPublishedArticlesAsync(category, tag, q, ct);

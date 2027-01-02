@@ -17,7 +17,7 @@
             description = Model.Content.Length > 180 ? Model.Content[..177] + "..." : Model.Content,
             datePublished = Model.CreatedAt.ToUniversalTime().ToString("o"),
             dateModified = (Model.UpdatedAt ?? Model.CreatedAt).ToUniversalTime().ToString("o"),
-            url = $"{siteBase}/Notes/Detail/{Model.Id}",
+            url = $"{siteBase}/not-defteri/{Model.Id}",
             keywords = string.Join(", ", parsedTags),
             wordCount = Model.WordCount,
             author = new { @type = "Person", name = string.IsNullOrWhiteSpace(Model.AuthorName) ? "Abdulvahab Akyol" : Nights.Infrastructure.Security.PublicName.Of(Model.AuthorName) }
@@ -114,7 +114,7 @@
                             ? rel.Content![..102].TrimEnd() + "..."
                             : rel.Content;
                         var relDate = Nights.Services.Implementations.AuditLogService.ToTurkeyTime(rel.CreatedAt).ToString("dd MMM yyyy", CultureInfo.CurrentUICulture);
-                        <article class="divan-clickable-card" data-card-href="/Notes/Detail/@rel.Id"
+                        <article class="divan-clickable-card" data-card-href="/not-defteri/@rel.Id"
                                  style="padding: 1rem 1.1rem; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(197, 160, 89, 0.24); display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem;">
                             <div>
                                 <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.35rem;">@Icon("clock") @relDate</div>

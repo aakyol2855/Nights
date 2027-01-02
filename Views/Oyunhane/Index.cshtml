@@ -116,8 +116,8 @@
                             @if (game.Slug == "sudoku")
                             {
                                 <div class="oyunhane-submode-links">
-                                    <a href="/Oyunhane/GunlukSudoku" class="oyunhane-submode-link">@Icon("calendar") @L["DailySudoku_Title"]</a>
-                                    <a href="/Oyunhane/Sudoku1v1" class="oyunhane-submode-link">@L["Games_Sudoku1v1"]</a>
+                                    <a href="/oyunhane/gunluk-sudoku" class="oyunhane-submode-link">@Icon("calendar") @L["DailySudoku_Title"]</a>
+                                    <a href="/oyunhane/sudoku-arena" class="oyunhane-submode-link">@L["Games_Sudoku1v1"]</a>
                                 </div>
                             }
                             else if (game.Slug == "mubareze")
@@ -208,7 +208,7 @@
                     <h3 style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0;">
                         @Icon("calendar") @L["DailySudoku_LeaderboardTitle"]
                     </h3>
-                    <a href="/Oyunhane/GunlukSudoku" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"]</a>
+                    <a href="/oyunhane/gunluk-sudoku" style="font-size:0.76rem; color:var(--gold-bright); text-decoration:underline; white-space:nowrap;">@L["Games_PlayBtn"]</a>
                 </div>
                 @if (!dailySudokuTop.Any())
                 {

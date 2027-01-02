@@ -495,7 +495,7 @@ public partial class NoteService : INoteService
             CreatedAtUtc = c.CreatedAtUtc,
             IsArticle = c.ArticleNoteId.HasValue,
             TargetTitle = c.ArticleNote != null ? c.ArticleNote.Title : (c.Note != null ? c.Note.Title : "Silinmiş İçerik"),
-            TargetUrl = c.ArticleNote != null ? $"/yazilar/{c.ArticleNote.Slug}" : (c.Note != null ? $"/Notes/Detail/{c.Note.Id}" : "#")
+            TargetUrl = c.ArticleNote != null ? $"/yazilar/{c.ArticleNote.Slug}" : (c.Note != null ? $"/not-defteri/{c.Note.Id}" : "#")
         }).ToList();
     }
 

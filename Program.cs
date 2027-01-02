@@ -451,6 +451,9 @@ app.UseMiddleware<TailscaleAdminIpFilterMiddleware>();
 // Demo iframe içinden gelen kök-göreli CSS/JS/Form isteklerini UseStaticFiles'tan önce /live-demo/{slug}/ altına yönlendirir
 app.UseLiveDemoSubpathRouting();
 
+// 8c. Eski adresler yeni küçük harfli Türkçe adreslere kalıcı olarak yönlenir
+app.UseMiddleware<LegacyUrlMiddleware>();
+
 // 9. Strict Güvenlik Header'ları (CSP, Nosniff, Frame-Options, Permissions-Policy, COOP/CORP)
 app.Use(async (context, next) =>
 {

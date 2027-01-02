@@ -16,8 +16,7 @@ public class FlashcardsController : Controller
         _flashcardService = flashcardService;
     }
 
-    [HttpGet("/DilKartlari")]
-    [HttpGet("/Flashcards")]
+    [HttpGet("/dil-kartlari")]
     [AllowAnonymous]
     public async Task<IActionResult> Index(int? langId = null, string? lang = null, string? category = null, CancellationToken ct = default)
     {

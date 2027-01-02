@@ -22,7 +22,7 @@ public class ProjectsController : Controller
         _logger = logger;
     }
 
-    [HttpGet]
+    [HttpGet("/projeler")]
     public async Task<IActionResult> Index()
     {
         _logger.LogInformation("[ProjectsController] Projeler listesi görüntülendi.");
@@ -30,7 +30,7 @@ public class ProjectsController : Controller
         return View(projects);
     }
 
-    [HttpGet]
+    [HttpGet("/projeler/{id:int}")]
     public async Task<IActionResult> Detail(int id, CancellationToken ct = default)
     {
         _logger.LogInformation("[ProjectsController] Proje detayı talep edildi. ProjectId={Id}", id);

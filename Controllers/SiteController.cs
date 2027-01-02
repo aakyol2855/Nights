@@ -61,7 +61,6 @@ public class SiteController(
     }
 
     [HttpGet("/gizlilik")]
-    [HttpGet("/Home/Privacy")]
     public IActionResult Privacy() => View();
 
     public sealed record AboutPage(string Html, bool OnlyTurkish);

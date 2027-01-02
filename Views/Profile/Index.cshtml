@@ -105,21 +105,21 @@
     string Of(WinLossDto w) => w.Played > 0 ? $"{w.Wins} / {w.Played}" : "–";
     var games = new (string Title, string Url, string? Image, (string Label, string Value)[] Stats)[]
     {
-        ("Sudoku", "/Oyunhane/Play/sudoku", null,
+        ("Sudoku", "/oyunhane/sudoku", null,
         [
             (T("En iyi skor", "Best score"), Score(Best("sudoku"))),
             (T("Günlük çözülen", "Dailies solved"), Num(Model.DailySolved)),
             (T("Günlükte en hızlı", "Fastest daily"), Clock(Model.DailyBestSeconds ?? 0)),
             (T("Arena galibiyeti", "Arena wins"), Of(Model.SudokuDuel)),
         ]),
-        ("Mübareze", "/Oyunhane/Play/mubareze", "mubareze",
+        ("Mübareze", "/oyunhane/mubareze", "mubareze",
         [
             (T("En iyi skor", "Best score"), Score(Best("mubareze"))),
             (T("Oyunculara karşı", "Against players"), Of(Model.MubarezePvp)),
             (T("Günlük bulmaca", "Daily puzzle"), Model.DailyPuzzleBestMs is { } ms ? $"{ms / 1000.0:0.0} {T("sn", "s")}" : "–"),
         ]),
-        (T("Tabu", "Taboo"), "/Oyunhane/Play/tabu", "tabu", [(T("Galibiyet", "Wins"), Of(Model.Taboo))]),
-        (T("Vampir Köylü", "Vampire Village"), "/Oyunhane/Play/vampir-koylu", "vampir-koylu", [(T("Galibiyet", "Wins"), Of(Model.Vampire))]),
+        (T("Tabu", "Taboo"), "/oyunhane/tabu", "tabu", [(T("Galibiyet", "Wins"), Of(Model.Taboo))]),
+        (T("Vampir Köylü", "Vampire Village"), "/oyunhane/vampir-koylu", "vampir-koylu", [(T("Galibiyet", "Wins"), Of(Model.Vampire))]),
     };
 }
 
@@ -240,7 +240,7 @@
                 else
                 {
                     <p class="pf-empty">@T("Henüz bir etkinliğin yok. Bugünün Sudokusu iyi bir başlangıç olur.", "Nothing here yet. Today's Sudoku is a good place to start.")</p>
-                    <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline">@T("Günlük Sudoku'yu aç", "Open the Daily Sudoku")</a>
+                    <a href="/oyunhane/gunluk-sudoku" class="btn-ottoman-outline">@T("Günlük Sudoku'yu aç", "Open the Daily Sudoku")</a>
                 }
             </div>
         </div>
@@ -276,14 +276,14 @@
                         <span class="pf-cal-day @state @(DateOnly.FromDateTime(d.Date) == Model.TodayTr ? "is-today" : "")" title="@d.Date.ToString("d MMMM"): @info">@d.Day</span>
                     }
                 </div>
-                <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline pf-wide">@T("Bugünün Sudokusunu oyna", "Play today's Sudoku")</a>
+                <a href="/oyunhane/gunluk-sudoku" class="btn-ottoman-outline pf-wide">@T("Bugünün Sudokusunu oyna", "Play today's Sudoku")</a>
             </div>
 
             <div class="pf-card">
                 <div class="pf-card-head"><h2>@T("Sitedeki diğer izlerin", "Around the site")</h2></div>
                 <ul class="pf-links">
                     <li>
-                        <a href="/Flashcards">
+                        <a href="/dil-kartlari">
                             @Icon("cards")
                             <span>
                                 <strong>@T("Dil kartları", "Flashcards")</strong>
@@ -308,7 +308,7 @@
                         </li>
                     }
                     <li>
-                        <a href="/Memories">
+                        <a href="/hatiralar">
                             @Icon("image")
                             <span>
                                 <strong>@T("Hatıralar", "Memories")</strong>
@@ -330,7 +330,7 @@
             <div>
                 <div class="pf-card-head">
                     <h2>Minare-Mystica</h2>
-                    <a href="/Oyunhane/Play/minare-mystica" class="btn-ottoman-outline">@(mm.Matches > 0 ? T("Oyna", "Play") : T("İlk maçını oyna", "Play your first match"))</a>
+                    <a href="/oyunhane/minare-mystica" class="btn-ottoman-outline">@(mm.Matches > 0 ? T("Oyna", "Play") : T("İlk maçını oyna", "Play your first match"))</a>
                 </div>
                 @if (mm.Matches > 0)
                 {
@@ -400,7 +400,7 @@
             else
             {
                 <p class="pf-empty">@T("Giriş yapmışken kazandığın skorlar burada listelenir.", "Scores you set while signed in are listed here.")</p>
-                <a href="/Oyunhane" class="btn-ottoman-outline">@T("Oyunlara göz at", "Browse the games")</a>
+                <a href="/oyunhane" class="btn-ottoman-outline">@T("Oyunlara göz at", "Browse the games")</a>
             }
         </div>
     </section>

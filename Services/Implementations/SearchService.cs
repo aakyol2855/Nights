@@ -44,7 +44,7 @@ public sealed class SearchService(ApplicationDbContext db, IGameRegistryService 
             .Take(PerGroup)
             .Select(n => new { n.Id, n.Title, n.Content, n.CreatedAt })
             .ToListAsync(ct);
-        Add("notes", notes.Select(n => new SearchHit(n.Title, Snippet(q, n.Content), $"/Notes/Detail/{n.Id}", n.CreatedAt)));
+        Add("notes", notes.Select(n => new SearchHit(n.Title, Snippet(q, n.Content), $"/not-defteri/{n.Id}", n.CreatedAt)));
 
         if (CanSee(Permissions.Projeler.Show))
         {
@@ -54,7 +54,7 @@ public sealed class SearchService(ApplicationDbContext db, IGameRegistryService 
                 .Take(PerGroup)
                 .Select(p => new { p.Id, p.Title, p.Summary, p.Description })
                 .ToListAsync(ct);
-            Add("projects", projects.Select(p => new SearchHit(p.Title, Snippet(q, p.Summary, p.Description), $"/Projects/Detail/{p.Id}", null)));
+            Add("projects", projects.Select(p => new SearchHit(p.Title, Snippet(q, p.Summary, p.Description), $"/projeler/{p.Id}", null)));
         }
 
         if (CanSee(Permissions.Hatiralar.Show))
@@ -66,7 +66,7 @@ public sealed class SearchService(ApplicationDbContext db, IGameRegistryService 
                 .Select(m => new { m.Title, m.Description, m.Location, Date = m.MemoryDate ?? m.CreatedAt })
                 .ToListAsync(ct);
             Add("memories", memories.Select(m => new SearchHit(
-                m.Title ?? m.Location ?? "Hatıra", Snippet(q, m.Description), $"/Memories?q={Uri.EscapeDataString(q)}", m.Date)));
+                m.Title ?? m.Location ?? "Hatıra", Snippet(q, m.Description), $"/hatiralar?q={Uri.EscapeDataString(q)}", m.Date)));
         }
 
         if (CanSee(Permissions.Oyunhane.Play))
@@ -74,7 +74,7 @@ public sealed class SearchService(ApplicationDbContext db, IGameRegistryService 
             Add("games", games.GetActiveGames()
                 .Where(g => g.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) || g.Description.Contains(q, StringComparison.CurrentCultureIgnoreCase))
                 .Take(PerGroup)
-                .Select(g => new SearchHit(g.Title, Snippet(q, g.Description), $"/Oyunhane/Play/{g.Slug}", null)));
+                .Select(g => new SearchHit(g.Title, Snippet(q, g.Description), $"/oyunhane/{g.Slug}", null)));
         }
 
         return groups;

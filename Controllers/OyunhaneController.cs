@@ -142,7 +142,7 @@ public class OyunhaneController : Controller
             ? (int)Math.Clamp(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at, 0, 3_600_000)
             : 0;
 
-    [HttpGet("Oyunhane")]
+    [HttpGet("/oyunhane")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         var allGames = _gameRegistry.GetActiveGames();
@@ -175,7 +175,7 @@ public class OyunhaneController : Controller
         return View(vm);
     }
 
-    [HttpGet("Oyunhane/GunlukBulmaca")]
+    [HttpGet("/oyunhane/gunluk-bulmaca")]
     public async Task<IActionResult> DailyPuzzle(CancellationToken ct)
     {
         MarkOpened("puzzle");
@@ -231,14 +231,9 @@ public class OyunhaneController : Controller
         public string? GuestName { get; set; }
     }
 
-    [HttpGet("Oyunhane/Play/{slug}")]
+    [HttpGet("/oyunhane/{slug}")]
     public async Task<IActionResult> Play(string slug, CancellationToken ct)
     {
-        if (string.Equals(slug, MinareMysticaGameModule.OldSlug, StringComparison.OrdinalIgnoreCase))
-        {
-            return RedirectToActionPermanent(nameof(Play), new { slug = MinareMysticaGameModule.GameSlug });
-        }
-
         var module = _gameRegistry.GetBySlug(slug);
         if (module == null)
         {
@@ -310,7 +305,7 @@ public class OyunhaneController : Controller
         return View(vm);
     }
 
-    [HttpGet("Oyunhane/GunlukSudoku")]
+    [HttpGet("/oyunhane/gunluk-sudoku")]
     public async Task<IActionResult> DailySudoku(int? year, int? month, CancellationToken ct)
     {
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
@@ -401,8 +396,7 @@ public class OyunhaneController : Controller
         });
     }
 
-    [HttpGet("Oyunhane/Sudoku1v1")]
-    [HttpGet("Oyunhane/SudokuArena")]
+    [HttpGet("/oyunhane/sudoku-arena")]
     public async Task<IActionResult> SudokuDuel(CancellationToken ct = default)
     {
         var isAuth = User.Identity?.IsAuthenticated == true;

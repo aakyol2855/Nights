@@ -210,27 +210,27 @@ public sealed class ProfileService : IProfileService
         log.AddRange(records.Select(r => new ProfileActivityDto(r.AchievedAtUtc, "trophy",
             T($"{r.GameTitle}, {r.DifficultyLabel}: {r.Score} puanla en iyi skorunu yaptın",
               $"{r.GameTitle}, {r.DifficultyLabel}: new personal best with {r.Score} points"),
-            $"/Oyunhane/Play/{r.GameSlug}")));
+            $"/oyunhane/{r.GameSlug}")));
         log.AddRange(daily.Select(d => new ProfileActivityDto(d.PlayedAtUtc, d.IsCompleted ? "check" : "grid",
             d.IsCompleted ? T("Günlük Sudoku'yu çözdün", "Solved the Daily Sudoku") : T("Günlük Sudoku'yu denedin", "Tried the Daily Sudoku"),
-            "/Oyunhane/GunlukSudoku")));
+            "/oyunhane/gunluk-sudoku")));
         log.AddRange(puzzles.Select(p => new ProfileActivityDto(p.SolvedAtUtc, "check",
             T($"Mübareze günlük bulmacasını {p.ElapsedMilliseconds / 1000.0:0.0} saniyede çözdün",
               $"Solved the daily Mübareze puzzle in {p.ElapsedMilliseconds / 1000.0:0.0} seconds"),
-            "/Oyunhane")));
+            "/oyunhane")));
         log.AddRange(duels.Select(d => new ProfileActivityDto(d.At, "swords",
             d.WinnerUserId == userId ? T($"Mübareze'de {Safe(d.Rival)} karşısında kazandın", $"Beat {Safe(d.Rival)} in Mübareze")
             : d.WinnerUserId == null ? T($"Mübareze'de {Safe(d.Rival)} ile berabere kaldın", $"Drew with {Safe(d.Rival)} in Mübareze")
             : T($"Mübareze'de {Safe(d.Rival)} karşısında kaybettin", $"Lost to {Safe(d.Rival)} in Mübareze"),
-            "/Oyunhane/Play/mubareze")));
+            "/oyunhane/mubareze")));
         log.AddRange(roomStats.Select(r =>
         {
             var (name, url) = r.GameSlug switch
             {
-                "sudoku-duel" => ("Sudoku Arena", "/Oyunhane/SudokuArena"),
-                "vampir-koylu" => (T("Vampir Köylü", "Vampire Village"), "/Oyunhane/Play/vampir-koylu"),
-                "tabu" => (T("Tabu", "Taboo"), "/Oyunhane/Play/tabu"),
-                _ => (r.GameSlug, "/Oyunhane")
+                "sudoku-duel" => ("Sudoku Arena", "/oyunhane/sudoku-arena"),
+                "vampir-koylu" => (T("Vampir Köylü", "Vampire Village"), "/oyunhane/vampir-koylu"),
+                "tabu" => (T("Tabu", "Taboo"), "/oyunhane/tabu"),
+                _ => (r.GameSlug, "/oyunhane")
             };
             return new ProfileActivityDto(r.PlayedAtUtc, "users",
                 r.IsWin ? T($"{name} maçı kazandın", $"Won a {name} match") : T($"{name} oynadın", $"Played {name}"), url);
@@ -239,11 +239,11 @@ public sealed class ProfileService : IProfileService
             T($"“{a.Title}” rozetini kazandın", $"Earned the “{BadgeTitleEn(a)}” badge"), "#rozetler")));
         log.AddRange(tower.Achievements.Where(a => a.EarnedAtUtc != null).Select(a => new ProfileActivityDto(a.EarnedAtUtc!.Value, "medal",
             T($"Minare-Mystica: “{a.Title}” başarımını kazandın", $"Minare-Mystica: earned “{a.Title}”"), "#rozetler")));
-        log.AddRange(memories.Select(m => new ProfileActivityDto(m, "image", T("Bir hatıra paylaştın", "Shared a memory"), "/Memories")));
-        log.AddRange(memoryComments.Select(m => new ProfileActivityDto(m, "comment", T("Bir hatıraya yorum yazdın", "Commented on a memory"), "/Memories")));
+        log.AddRange(memories.Select(m => new ProfileActivityDto(m, "image", T("Bir hatıra paylaştın", "Shared a memory"), "/hatiralar")));
+        log.AddRange(memoryComments.Select(m => new ProfileActivityDto(m, "comment", T("Bir hatıraya yorum yazdın", "Commented on a memory"), "/hatiralar")));
         log.AddRange(noteComments.Select(n => new ProfileActivityDto(n.CreatedAtUtc, "comment",
             n.IsArticle ? T("Bir yazıya yorum yazdın", "Commented on an article") : T("Bir nota yorum yazdın", "Commented on a note"),
-            n.IsArticle ? "/yazilar" : "/Notes")));
+            n.IsArticle ? "/yazilar" : "/not-defteri")));
 
         var today = DateOnly.FromDateTime(todayTrt);
         var since = today.AddDays(-7 * ActivityWeeks);

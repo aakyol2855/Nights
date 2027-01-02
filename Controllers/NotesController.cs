@@ -40,7 +40,7 @@ public class NotesController : Controller
         _logger = logger;
     }
 
-    [HttpGet]
+    [HttpGet("/not-defteri")]
     [AllowAnonymous]
     public async Task<IActionResult> Index(int page = 1, string? tag = null)
     {
@@ -76,7 +76,7 @@ public class NotesController : Controller
         return View(viewModel);
     }
 
-    [HttpGet]
+    [HttpGet("/not-defteri/{id:int}")]
     [AllowAnonymous]
     public async Task<IActionResult> Detail(int id)
     {
@@ -104,7 +104,7 @@ public class NotesController : Controller
             ViewData["OgTitle"] = $"{note.Title} — DİVAN";
             ViewData["OgDescription"] = metaDesc;
             ViewData["OgType"] = "article";
-            ViewData["CanonicalUrl"] = $"{_seoService.GetCanonicalBaseUrl(Request)}/Notes/Detail/{note.Id}";
+            ViewData["CanonicalUrl"] = $"{_seoService.GetCanonicalBaseUrl(Request)}/not-defteri/{note.Id}";
 
             // Benzer / Diğer güncel herkese açık 3 yazı (iç linkleme)
             var candidateNotes = await _noteService.GetPublicNotesForRssAsync(12);
@@ -181,8 +181,7 @@ public class NotesController : Controller
         });
     }
 
-    [HttpGet("/Journal/Rss")]
-    [HttpGet("/Notes/Rss")]
+    [HttpGet("/rss")]
     [AllowAnonymous]
     [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
     public async Task<IActionResult> Rss()
@@ -193,24 +192,25 @@ public class NotesController : Controller
 
         var channel = new XElement("channel",
             new XElement("title", "DİVAN: Yazılar ve notlar"),
-            new XElement("link", $"{baseUrl}/Notes"),
+            new XElement("link", $"{baseUrl}/not-defteri"),
             new XElement("description", "DİVAN'da yayımlanan yazılar ve herkese açık notlar."),
             new XElement("language", "tr-TR"),
             new XElement("lastBuildDate", DateTime.UtcNow.ToString("R")));
 
         var noteItems = publicNotes.Select(n => (
-            Date: n.CreatedAt.ToUniversalTime(), n.Title, Url: $"{baseUrl}/Notes/Detail/{n.Id}",
+            Date: n.CreatedAt.ToUniversalTime(), n.Title, Url: $"{baseUrl}/not-defteri/{n.Id}", Guid: $"{baseUrl}/Notes/Detail/{n.Id}",
             Summary: n.Content.Length > 320 ? n.Content[..317] + "..." : n.Content, Tags: NoteService.ParseTags(n.Tags).ToArray()));
         var articleItems = (await _articles.GetLatestAsync(25)).Select(a => (
-            Date: a.CreatedAtUtc, a.Title, Url: $"{baseUrl}/yazilar/{a.Slug}",
+            Date: a.CreatedAtUtc, a.Title, Url: $"{baseUrl}/yazilar/{a.Slug}", Guid: $"{baseUrl}/yazilar/{a.Slug}",
             a.Summary, Tags: new[] { a.Category }));
 
-        foreach (var (date, title, itemUrl, summary, tags) in noteItems.Concat(articleItems).OrderByDescending(i => i.Date).Take(30))
+        foreach (var (date, title, itemUrl, guid, summary, tags) in noteItems.Concat(articleItems).OrderByDescending(i => i.Date).Take(30))
         {
             var item = new XElement("item",
                 new XElement("title", title),
                 new XElement("link", itemUrl),
-                new XElement("guid", new XAttribute("isPermaLink", "true"), itemUrl),
+                // Kimlik eski adreste kalır; yoksa okuyucular bütün notları yeni sanıp bir daha gösterir
+                new XElement("guid", new XAttribute("isPermaLink", "true"), guid),
                 new XElement("pubDate", date.ToString("R")),
                 new XElement("description", summary));
             foreach (var tag in tags) item.Add(new XElement("category", tag));

@@ -576,7 +576,7 @@ public static partial class DemoReverseProxyExtensions
                     <div class="crest">۞</div>
                     <h1>{{heading}}</h1>
                     <p>{{body}}</p>
-                    <a href="/Projects" target="_top">{{btn}}</a>
+                    <a href="/projeler" target="_top">{{btn}}</a>
                 </div>
             </body>
             </html>

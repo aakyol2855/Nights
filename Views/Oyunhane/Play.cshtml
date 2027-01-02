@@ -20,7 +20,7 @@
         playMode = isWideStage ? new[] { "SinglePlayer", "MultiPlayer" } : new[] { "SinglePlayer" },
         applicationCategory = "Game",
         operatingSystem = "Web Browser",
-        url = $"{siteBase}/Oyunhane/Play/{Model.Game.Slug}",
+        url = $"{siteBase}/oyunhane/{Model.Game.Slug}",
         author = new { @type = "Person", name = "Abdulvahab Akyol", url = siteBase }
     });
     var firstDiff = Model.Game.Difficulties.FirstOrDefault()?.Key ?? "all";
@@ -66,10 +66,10 @@
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
             @if (string.Equals(Model.Game.Slug, "sudoku", StringComparison.OrdinalIgnoreCase))
             {
-                <a href="/Oyunhane/Sudoku1v1" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
+                <a href="/oyunhane/sudoku-arena" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
                     <span>@L["Games_Sudoku1v1"]</span>
                 </a>
-                <a href="/Oyunhane/GunlukSudoku" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
+                <a href="/oyunhane/gunluk-sudoku" class="btn-ottoman-outline" style="padding: 0.45rem 0.95rem; font-size: 0.84rem;">
                     <span>@Icon("calendar") @L["DailySudoku_Title"]</span>
                 </a>
             }

@@ -19,6 +19,7 @@ public sealed class SeoService : ISeoService
     private readonly IGameRegistryService _gameRegistry;
     private readonly IMemoryCache _cache;
     private readonly IConfiguration _configuration;
+    private readonly Nights.Infrastructure.SiteImages _images;
     private readonly IHostEnvironment _env;
 
     public SeoService(
@@ -29,6 +30,7 @@ public sealed class SeoService : ISeoService
         IGameRegistryService gameRegistry,
         IMemoryCache cache,
         IConfiguration configuration,
+        Nights.Infrastructure.SiteImages images,
         IHostEnvironment env)
     {
         _projectService = projectService;
@@ -38,6 +40,7 @@ public sealed class SeoService : ISeoService
         _gameRegistry = gameRegistry;
         _cache = cache;
         _configuration = configuration;
+        _images = images;
         _env = env;
     }
 
@@ -135,15 +138,16 @@ public sealed class SeoService : ISeoService
 
             // Ana kamuya açık sayfalar
             AddUrl("/", today, "weekly", "1.0");
-            AddUrl("/Projects", today, "weekly", "0.9");
-            AddUrl("/Oyunhane", today, "weekly", "0.85");
-            AddUrl("/Oyunhane/GunlukBulmaca", today, "daily", "0.85");
-            AddUrl("/Oyunhane/GunlukSudoku", today, "daily", "0.85");
-            AddUrl("/Oyunhane/Sudoku1v1", today, "weekly", "0.8");
+            AddUrl("/projeler", today, "weekly", "0.9");
+            AddUrl("/oyunhane", today, "weekly", "0.85");
+            AddUrl("/oyunhane/gunluk-bulmaca", today, "daily", "0.85");
+            AddUrl("/oyunhane/gunluk-sudoku", today, "daily", "0.85");
+            AddUrl("/oyunhane/sudoku-arena", today, "weekly", "0.8");
             AddUrl("/yazilar", today, "weekly", "0.85");
-            AddUrl("/DilKartlari", today, "weekly", "0.8");
-            AddUrl("/Notes", today, "daily", "0.8");
-            AddUrl("/Memories", today, "daily", "0.75");
+            AddUrl("/dil-kartlari", today, "weekly", "0.8");
+            AddUrl("/not-defteri", today, "daily", "0.8");
+            AddUrl("/hatiralar", today, "daily", "0.75");
+            if (_images.AboutReady) AddUrl("/hakkimda", today, "monthly", "0.7");
             AddUrl("/iletisim", today, "yearly", "0.4");
             AddUrl("/gizlilik", today, "yearly", "0.3");
 
@@ -160,13 +164,13 @@ public sealed class SeoService : ISeoService
             foreach (var p in projects)
             {
                 var mod = p.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd");
-                AddUrl($"/Projects/Detail/{p.Id}", mod, "monthly", "0.8");
+                AddUrl($"/projeler/{p.Id}", mod, "monthly", "0.8");
             }
 
             // Oyunhane Modülleri (Mübareze, Sudoku vb.)
             foreach (var game in _gameRegistry.GetActiveGames())
             {
-                AddUrl($"/Oyunhane/Play/{game.Slug}", today, "weekly", "0.8");
+                AddUrl($"/oyunhane/{game.Slug}", today, "weekly", "0.8");
             }
 
             // Yalnızca Herkese Açık (Public) Varaklar / Günlük Yazıları
@@ -174,7 +178,7 @@ public sealed class SeoService : ISeoService
             foreach (var note in publicNotes)
             {
                 var mod = (note.UpdatedAt ?? note.CreatedAt).ToUniversalTime().ToString("yyyy-MM-dd");
-                AddUrl($"/Notes/Detail/{note.Id}", mod, "monthly", "0.75");
+                AddUrl($"/not-defteri/{note.Id}", mod, "monthly", "0.75");
             }
 
             var doc = new XDocument(new XDeclaration("1.0", "utf-8", null), urlset);
@@ -199,7 +203,7 @@ public sealed class SeoService : ISeoService
             var sb = new StringBuilder();
             sb.AppendLine("# DİVAN (Nights) — Abdulvahab Akyol");
             sb.AppendLine();
-            sb.AppendLine("> Abdulvahab Akyol (Full-Stack .NET & Yazılım Geliştirici) tarafından geliştirilen kişisel dijital arşiv, canlı proje laboratuvarı, teknik varaklar (günlük) ve strateji oyun platformu.");
+            sb.AppendLine("> Abdulvahab Akyol (Full-Stack .NET & Yazılım Geliştirici) tarafından geliştirilen kişisel dijital arşiv, canlı proje laboratuvarı, teknik notlar ve strateji oyun platformu.");
             sb.AppendLine();
             sb.AppendLine("## Sahibi & Geliştirici");
             sb.AppendLine("- **Ad Soyad:** Abdulvahab Akyol");
@@ -207,11 +211,13 @@ public sealed class SeoService : ISeoService
             sb.AppendLine($"- **Web Sitesi:** {cleanBase}");
             sb.AppendLine();
             sb.AppendLine("## Platform Modülleri");
-            sb.AppendLine($"- [Ana Sayfa]({cleanBase}/): DİVAN dijital arşivine giriş, öne çıkan projeler ve son kamuya açık varaklar.");
-            sb.AppendLine($"- [İmalathane / Projeler]({cleanBase}/Projects): Geliştirilen yazılım projeleri, teknik mimari dokümanları ve izole container tabanlı canlı demo laboratuvarı.");
-            sb.AppendLine($"- [Oyunhane]({cleanBase}/Oyunhane): Mübareze Osmanlı temalı sıra tabanlı kart/strateji oyunu (Yapay Zeka & PvP) ve Sudoku.");
-            sb.AppendLine($"- [Varaklar / Günlük]({cleanBase}/Notes): Herkese açık teknik notlar, yazılım mimarisi yazıları ve RSS akışı.");
-            sb.AppendLine($"- [Albüm-i Hâtıra]({cleanBase}/Memories): Onaylı ziyaretçi anıları, fotoğraf zaman çizelgesi ve yorumlar ({approvedMemories.Count} onaylı anı).");
+            sb.AppendLine($"- [Ana Sayfa]({cleanBase}/): DİVAN dijital arşivine giriş, öne çıkan projeler ve son eklenen yazı ve notlar.");
+            sb.AppendLine($"- [Projeler]({cleanBase}/projeler): Geliştirilen yazılım projeleri, teknik mimari dokümanları ve izole container tabanlı canlı demo laboratuvarı.");
+            sb.AppendLine($"- [Oyunhane]({cleanBase}/oyunhane): Mübareze Osmanlı temalı sıra tabanlı kart/strateji oyunu (Yapay Zeka & PvP) ve Sudoku.");
+            sb.AppendLine($"- [Not Defteri]({cleanBase}/not-defteri): Herkese açık teknik notlar.");
+            sb.AppendLine($"- [Yazılar]({cleanBase}/yazilar): Hikmetli yazılar ve okuma arşivi.");
+            sb.AppendLine($"- [Dil Kartları]({cleanBase}/dil-kartlari): Kelime kartları ve aralıklı tekrar.");
+            sb.AppendLine($"- [Hatıralar]({cleanBase}/hatiralar): Onaylı ziyaretçi hatıraları, fotoğraf zaman çizelgesi ve yorumlar ({approvedMemories.Count} onaylı hatıra).");
             sb.AppendLine();
 
             if (projects.Any())
@@ -221,7 +227,7 @@ public sealed class SeoService : ISeoService
                 {
                     var tech = string.IsNullOrWhiteSpace(p.TechStack) ? string.Empty : $" ({p.TechStack})";
                     var summary = string.IsNullOrWhiteSpace(p.Summary) ? string.Empty : $": {p.Summary}";
-                    sb.AppendLine($"- [{p.Title}]({cleanBase}/Projects/Detail/{p.Id}){tech}{summary}");
+                    sb.AppendLine($"- [{p.Title}]({cleanBase}/projeler/{p.Id}){tech}{summary}");
                 }
                 sb.AppendLine();
             }
@@ -231,17 +237,17 @@ public sealed class SeoService : ISeoService
                 sb.AppendLine("## Oyunhane & Mübareze");
                 foreach (var g in games)
                 {
-                    sb.AppendLine($"- [{g.Title}]({cleanBase}/Oyunhane/Play/{g.Slug}): {g.Description}");
+                    sb.AppendLine($"- [{g.Title}]({cleanBase}/oyunhane/{g.Slug}): {g.Description}");
                 }
                 sb.AppendLine();
             }
 
             if (publicNotes.Any())
             {
-                sb.AppendLine("## Son Kamuya Açık Teknik Varaklar");
+                sb.AppendLine("## Son Herkese Açık Notlar");
                 foreach (var n in publicNotes.Take(10))
                 {
-                    sb.AppendLine($"- [{n.Title}]({cleanBase}/Notes/Detail/{n.Id}) ({n.CreatedAt:yyyy-MM-dd})");
+                    sb.AppendLine($"- [{n.Title}]({cleanBase}/not-defteri/{n.Id}) ({n.CreatedAt:yyyy-MM-dd})");
                 }
                 sb.AppendLine();
             }
@@ -249,7 +255,7 @@ public sealed class SeoService : ISeoService
             sb.AppendLine("## İndeksleme & Beslemeler");
             sb.AppendLine($"- [Sitemap XML]({cleanBase}/sitemap.xml)");
             sb.AppendLine($"- [Robots.txt]({cleanBase}/robots.txt)");
-            sb.AppendLine($"- [RSS Akışı (Public Varaklar)]({cleanBase}/Journal/Rss)");
+            sb.AppendLine($"- [RSS Akışı]({cleanBase}/rss)");
 
             return sb.ToString();
         }) ?? string.Empty;

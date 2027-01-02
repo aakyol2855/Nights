@@ -27,7 +27,7 @@
     var currentReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
     if (string.IsNullOrWhiteSpace(currentReturnUrl) || !Url.IsLocalUrl(currentReturnUrl)) currentReturnUrl = "/";
     var canonicalBase = SeoService.GetCanonicalBaseUrl(Context.Request);
-    var canonicalPath = Context.Request.Path.HasValue ? Context.Request.Path.Value : "/";
+    var canonicalPath = Context.Request.Path.Value?.TrimEnd('/') is { Length: > 0 } cleanPath ? cleanPath : "/";
     var canonicalUrl = $"{canonicalBase}{canonicalPath}";
     var isHomeIndex = string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Home", StringComparison.OrdinalIgnoreCase)
                    && string.Equals(ViewContext.RouteData.Values["action"]?.ToString(), "Index", StringComparison.OrdinalIgnoreCase);
@@ -54,7 +54,7 @@
     <link rel="shortcut icon" href="/images/brand/tugra.png" />
     <link rel="apple-touch-icon" href="/images/brand/tugra.png" />
     <meta name="author" content="Abdulvahab Akyol" />
-    <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/Journal/Rss" />
+    <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/rss" />
 
     @if (!(ViewData["DisableOpenGraph"] is true))
     {
@@ -258,7 +258,7 @@
                             </a>
                         </li>
                         <li>
-                            <a href="/DilKartlari"
+                            <a href="/dil-kartlari"
                                class="divan-nav-sublink @(activeCtrl == "Flashcards" ? "active" : "")">
                                 @Icon("globe")
                                 <span>@L["Nav_Flashcards"]</span>
@@ -498,10 +498,10 @@
                     <li><a asp-area="" asp-controller="Home" asp-action="Index">@L["Nav_Home"]</a></li>
                     <li><a asp-area="" asp-controller="Projects" asp-action="Index">@L["Footer_Projects"]</a></li>
                     <li><a asp-area="" asp-controller="Oyunhane" asp-action="Index">@L["Footer_Games"]</a></li>
-                    <li><a href="/Oyunhane/GunlukSudoku">@L["Footer_DailySudoku"]</a></li>
-                    <li><a href="/Oyunhane/GunlukBulmaca">@L["Footer_DailyPuzzle"]</a></li>
+                    <li><a href="/oyunhane/gunluk-sudoku">@L["Footer_DailySudoku"]</a></li>
+                    <li><a href="/oyunhane/gunluk-bulmaca">@L["Footer_DailyPuzzle"]</a></li>
                     <li><a href="/yazilar">@L["Footer_Articles"]</a></li>
-                    <li><a href="/DilKartlari">@L["Footer_Flashcards"]</a></li>
+                    <li><a href="/dil-kartlari">@L["Footer_Flashcards"]</a></li>
                     <li><a asp-area="" asp-controller="Memories" asp-action="Index">@L["Footer_Memories"]</a></li>
                     <li><a asp-area="" asp-controller="Notes" asp-action="Index">@L["Footer_Notes"]</a></li>
                 </ul>
@@ -524,7 +524,7 @@
                         <li><a href="/hakkimda">@L["About_Title"]</a></li>
                     }
                     <li><a href="/iletisim">@T("Mesaj gönder", "Send a message")</a></li>
-                    <li><a href="/Journal/Rss">@T("RSS akışı", "RSS feed")</a></li>
+                    <li><a href="/rss">@T("RSS akışı", "RSS feed")</a></li>
                     <li><a href="/gizlilik">@T("Gizlilik", "Privacy")</a></li>
                 </ul>
             </div>
