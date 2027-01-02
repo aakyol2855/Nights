@@ -249,7 +249,7 @@
         {
             <div style="text-align: left; margin-bottom: 1rem;">
                 <label for="guestNicknameInput" class="form-label">@L["Games_GuestNickLabel"]</label>
-                <input type="text" id="guestNicknameInput" class="form-control" maxlength="24" placeholder="@L["Games_GuestNickPlaceholder"]" />
+                <input type="text" id="guestNicknameInput" class="form-control" minlength="2" maxlength="24" autocomplete="nickname" placeholder="@L["Games_GuestNickPlaceholder"]" />
             </div>
 
             <div class="divan-guest-notice" style="margin-top: 0; margin-bottom: 1.15rem; text-align: left;">
@@ -317,6 +317,7 @@
 @section Scripts {
     <script src="~/js/games/game-leaderboard.js" asp-append-version="true"></script>
     <script src="~/js/games/game-tutorial.js" asp-append-version="true"></script>
+    <script src="~/js/games/open-rooms.js" asp-append-version="true"></script>
     @if (string.Equals(Model.Game.Slug, "tabu", StringComparison.OrdinalIgnoreCase) || string.Equals(Model.Game.Slug, "vampir-koylu", StringComparison.OrdinalIgnoreCase))
     {
         <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>

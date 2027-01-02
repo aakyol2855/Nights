@@ -1,5 +1,11 @@
 namespace Nights.Services.Games;
 
+/// <param name="Players">Kaç kişilik olduğu.</param>
+/// <param name="Solo">Tek başına oynanabilir mi.</param>
+/// <param name="Ai">Yapay zekâ rakip var mı.</param>
+/// <param name="Room">Oda kodunun ne zaman gerektiği.</param>
+public sealed record GameFacts(string Players, bool Solo, bool Ai, string Room);
+
 /// <summary>
 /// Tak-çıkar (Plugin / Strategy) oyun modülü sözleşmesi.
 /// Yeni bir oyun eklemek için yalnızca bu arayüzü implemente edip DI'a kaydetmek yeterlidir;
@@ -15,6 +21,9 @@ public interface IGameModule
 
     /// <summary>/images/games/covers altındaki kapağın adı (uzantısız). Oyunhane kartında ve paylaşım görselinde kullanılır.</summary>
     string? Cover => null;
+
+    /// <summary>Oyun kartında tek bakışta gösterilen bilgiler.</summary>
+    GameFacts Facts { get; }
 
     bool IsActive { get; }
     int SortOrder { get; }

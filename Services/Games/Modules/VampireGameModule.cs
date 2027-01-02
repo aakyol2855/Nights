@@ -10,6 +10,7 @@ public sealed class VampireGameModule : IGameModule
     public string IconClass => "icon-vampire";
     public string Category => T("Sosyal Çıkarım", "Social Deduction");
     public string? Cover => "vampir-koylu";
+    public GameFacts Facts => new(T("4–12 kişi", "4–12 players"), Solo: false, Ai: false, T("Oda kodu veya açık oda", "Room code or open room"));
     public bool IsActive => true;
     public int SortOrder => 4;
     public int DefaultTop1Points => 100;

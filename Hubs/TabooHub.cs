@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
+using Nights.Services.Games;
 using Nights.Services.Interfaces;
 using static Nights.Infrastructure.Ui;
 
@@ -23,6 +24,8 @@ public sealed class TabooHub : Hub
     {
         public RoomGate Gate { get; } = new();
         public string Code { get; init; } = string.Empty;
+        public bool IsPublic { get; init; }
+        public string ListId { get; } = Guid.NewGuid().ToString("N").ToUpperInvariant();
         public string Team1Name { get; set; } = "Takım 1";
         public string Team2Name { get; set; } = "Takım 2";
         public int Team1Score { get; set; }
@@ -65,9 +68,15 @@ public sealed class TabooHub : Hub
     {
         PruneExpiredRooms();
         normalizedCode = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (Rooms.TryGetValue(normalizedCode, out var found) &&
-            (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        if (!Rooms.TryGetValue(normalizedCode, out var found))
         {
+            // Listeden katılan oyuncu kodu değil, açık odanın liste kimliğini gönderir
+            var listId = normalizedCode;
+            found = Rooms.Values.FirstOrDefault(r => r.IsPublic && r.ListId == listId);
+        }
+        if (found != null && (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        {
+            normalizedCode = found.Code;
             found.LastActivityUtc = DateTime.UtcNow;
             room = found;
             return true;
@@ -79,6 +88,17 @@ public sealed class TabooHub : Hub
         }
         room = null!;
         return false;
+    }
+
+    public static IReadOnlyList<OpenRoom> ListOpenRooms()
+    {
+        PruneExpiredRooms();
+        return Rooms.Values
+            .Where(r => r.IsPublic && !r.Finished && (r.Narrator.ConnectionId == null) != (r.Referee.ConnectionId == null))
+            .OrderByDescending(r => r.LastActivityUtc)
+            .Select(r => new OpenRoom(r.ListId, $"{r.Team1Name} – {r.Team2Name}", 1, 2, r.Referee.ConnectionId == null ? "referee" : "narrator"))
+            .Take(20)
+            .ToList();
     }
 
     private bool IsRoomParticipant(TabooRoom room) =>
@@ -98,12 +118,18 @@ public sealed class TabooHub : Hub
         return clean.Length > 30 ? clean[..30] : clean;
     }
 
-    public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses, string seatKey)
+    public async Task CreateRoom(string team1, string team2, int turnSeconds, int maxPasses, string seatKey, bool isPublic = false)
     {
         PruneExpiredRooms();
         if (Rooms.Count >= MaxActiveRooms)
         {
             await Clients.Caller.SendAsync("TabooError", T("Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.", "The server has no free rooms right now. Please try again shortly."));
+            return;
+        }
+
+        if (isPublic && (GuestNickService.IsOffensive(team1 ?? string.Empty) || GuestNickService.IsOffensive(team2 ?? string.Empty)))
+        {
+            await Clients.Caller.SendAsync("TabooError", T("Takım adı herkese açık oda için uygun değil.", "This team name is not suitable for a public room."));
             return;
         }
 
@@ -115,6 +141,7 @@ public sealed class TabooHub : Hub
         var room = new TabooRoom
         {
             Code = code,
+            IsPublic = isPublic,
             Team1Name = string.IsNullOrWhiteSpace(team1) ? T("Takım 1", "Team 1") : Shorten(team1),
             Team2Name = string.IsNullOrWhiteSpace(team2) ? T("Takım 2", "Team 2") : Shorten(team2),
             TurnSeconds = Math.Clamp(turnSeconds, 30, 120),
@@ -308,6 +335,7 @@ public sealed class TabooHub : Hub
         return Clients.Group(room.Code).SendAsync("TabooStateUpdated", new
         {
             code = room.Code,
+            isPublic = room.IsPublic,
             team1Name = room.Team1Name,
             team2Name = room.Team2Name,
             team1Score = room.Team1Score,

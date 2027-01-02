@@ -20,7 +20,8 @@ public sealed class CoopCellOwnerDto
 
 public sealed class SudokuArenaPublicRoomDto
 {
-    public string Code { get; init; } = string.Empty;
+    /// <summary>Listeden katılmak için kimlik. Davet kodu listede yer almaz.</summary>
+    public string Id { get; init; } = string.Empty;
     public string Mode { get; init; } = "Duel";
     public string Difficulty { get; init; } = "medium";
     public int PlayerCount { get; init; }
@@ -65,6 +66,7 @@ public sealed class SudokuArenaLobbyStateDto
     /// <summary>Artan sıra numarası: paketler ters sırayla ulaşırsa istemci eskisini yok sayar.</summary>
     public long Revision { get; init; }
     public string Code { get; init; } = string.Empty;
+    public string ListId { get; init; } = string.Empty;
     public string Mode { get; init; } = "Duel";
     public string Difficulty { get; init; } = "medium";
     public bool IsPublic { get; init; }

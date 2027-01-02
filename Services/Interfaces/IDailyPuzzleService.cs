@@ -38,6 +38,7 @@ public sealed class PuzzleLeaderboardEntryDto
 {
     public int Rank { get; init; }
     public string PlayerName { get; init; } = string.Empty;
+    public bool IsGuest { get; init; }
     public int ElapsedMilliseconds { get; init; }
     public string PuzzleTitle { get; init; } = string.Empty;
     public DateTime SolvedAtUtc { get; init; }

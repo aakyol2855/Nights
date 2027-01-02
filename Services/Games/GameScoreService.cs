@@ -59,6 +59,7 @@ public sealed partial class GameScoreService : IGameScoreService
     private readonly IGameRegistryService _registry;
     private readonly IGameSettingService _settingService;
     private readonly IMemoryCache _cache;
+    private readonly GuestNickService _nicks;
     private readonly ILogger<GameScoreService> _logger;
 
     [GeneratedRegex(@"[^\p{L}\p{N}\s._-]")]
@@ -69,12 +70,14 @@ public sealed partial class GameScoreService : IGameScoreService
         IGameRegistryService registry,
         IGameSettingService settingService,
         IMemoryCache cache,
+        GuestNickService nicks,
         ILogger<GameScoreService> logger)
     {
         _context = context;
         _registry = registry;
         _settingService = settingService;
         _cache = cache;
+        _nicks = nicks;
         _logger = logger;
     }
 
@@ -194,6 +197,11 @@ public sealed partial class GameScoreService : IGameScoreService
         }
 
         // 2. ANONİM / MİSAFİR ZİYARETÇİ: Yalnızca HttpContext.Session içinde tut (DB'ye yazılmaz)
+        if (await _nicks.ValidateAsync(submission.DisplayName, ct) is { } nickError)
+        {
+            return new GameScoreSubmitResultDto { Success = false, IsGuestSession = true, Message = nickError };
+        }
+
         var guestName = SanitizeGuestDisplayName(submission.DisplayName);
         var guestScores = ReadGuestScores(session);
 

@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!card) return;
 
         // Kart içindeki ikincil link, buton veya form kontrollerine tıklandıysa ana yönlendirmeyi tetikleme
-        if (e.target.closest('a, button, input, textarea, select, label, form')) return;
+        if (e.target.closest('a, button, input, textarea, select, label, form, details')) return;
 
         // Kullanıcı metin seçiyorsa yönlendirme yapma
         const selection = window.getSelection();

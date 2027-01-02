@@ -36,6 +36,12 @@
         </div>
     </div>
 
+    <!-- Dar ekranda tablolar oyunların altında kalır; buradan doğrudan gidilir -->
+    <nav class="oyunhane-jump" aria-label="@T("Sayfa bölümleri", "Page sections")">
+        <a href="#genel-siralama" class="btn-ottoman-outline">@Icon("trophy") @L["Games_GlobalTierList"]</a>
+        <a href="#acik-odalar" class="btn-ottoman-outline">@Icon("users") @T("Açık Odalar", "Open Rooms")</a>
+    </nav>
+
     <!-- 2 Sütunlu Asimetrik Grid: Sol (1.65fr) 2x2 Oyun Kartları | Sağ (1fr) Kompakt Liderlik Tabloları -->
     <div class="oyunhane-layout-grid">
         <!-- SOL: 4 Ana Oyun Kartı (2x2 Grid) -->
@@ -100,6 +106,24 @@
                             <h3 style="font-size: 1.55rem; color: var(--text-white); margin-bottom: 0.4rem;">@game.Title</h3>
                             <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.55;">@game.Description</p>
 
+                            <ul class="game-facts">
+                                <li>@Icon("users") @game.Facts.Players</li>
+                                <li>@Icon("user") @(game.Facts.Solo ? T("Tek başına oynanır", "Playable solo") : T("Tek başına oynanmaz", "Not playable solo"))</li>
+                                <li>@Icon("cpu") @(game.Facts.Ai ? T("Yapay zekâ rakip var", "AI opponent") : T("Yapay zekâ rakip yok", "No AI opponent"))</li>
+                                <li>@Icon("key") @game.Facts.Room</li>
+                            </ul>
+
+                            <div class="game-help">
+                                <a href="/oyunhane/@game.Slug?rehber=1" class="more-link">@T("Nasıl Oynanır?", "How to Play")</a>
+                                @if (Pics.Preview(game.Slug) is { } preview)
+                                {
+                                    <details>
+                                        <summary>@T("Oynanış önizlemesi", "Gameplay preview")</summary>
+                                        <img src="@preview" alt="@T($"{game.Title} oyununun ekran görüntüsü", $"Screenshot of {game.Title}")" width="800" height="500" loading="lazy" decoding="async" />
+                                    </details>
+                                }
+                            </div>
+
                             @if (game.Difficulties.Any())
                             {
                                 <div class="oyunhane-diff-tags">
@@ -141,6 +165,45 @@
 
         <!-- SAĞ: Kompakt Liderlik Tabloları Yan Paneli -->
         <aside class="oyunhane-side-leaderboards">
+            <div class="divan-corner-box ottoman-frame tier-panel" id="genel-siralama">
+                <div class="tier-header">
+                    <div>
+                        <h2 style="font-size: 1.35rem; color: var(--gold-bright); margin: 0;">@Icon("trophy") @L["Games_GlobalTierList"]</h2>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">@L["Games_TierSubtitle"]</span>
+                    </div>
+                </div>
+                @if (Model.GlobalTopTier.Count == 0)
+                {
+                    <p class="open-rooms-empty">@L["Games_EmptyTier"]</p>
+                }
+                else
+                {
+                    <ol class="tier-list global-tier">
+                        @foreach (var entry in Model.GlobalTopTier.Take(10))
+                        {
+                            <li class="tier-row @(entry.Rank <= 3 ? $"is-top-{entry.Rank}" : "") @(entry.IsCurrentUser ? "is-current-player" : "")">
+                                <span class="tier-rank-badge">@entry.Rank</span>
+                                <div class="tier-player-meta">
+                                    <div class="tier-player-name">
+                                        <span>@entry.PlayerDisplayName</span>
+                                        @if (entry.IsGuestSession) { <span class="guest-pill">@L["Games_GuestPill"]</span> }
+                                    </div>
+                                    <div class="tier-player-sub">@Pick(entry.TierTitle) &bull; @entry.GamesRankedCount @L["Games_RankedCount"]</div>
+                                </div>
+                                <div class="tier-points-box">
+                                    <div class="tier-points-val">@entry.TotalTierPoints</div>
+                                    <div class="tier-points-lbl">@T("puan", "pts")</div>
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+
+            <div class="divan-corner-box ottoman-frame oyunhane-compact-lb">
+                <h3 id="acik-odalar" style="font-family: var(--font-serif); font-size: 1.18rem; color: var(--gold-bright); margin: 0 0 0.75rem;">@Icon("users") @T("Açık Odalar", "Open Rooms")</h3>
+                <div id="hubOpenRooms" class="open-rooms" aria-live="polite"><p class="open-rooms-empty">@T("Yükleniyor…", "Loading…")</p></div>
+            </div>
             <!-- 1. Mübareze — En Çok Galibiyet (İlk 10) -->
             <div class="divan-corner-box ottoman-frame oyunhane-compact-lb">
                 <span class="divan-corner c-tl"></span>
@@ -190,13 +253,18 @@
                         @foreach (var s in fastestSolvers)
                         {
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
-                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong style="color: var(--gold-bright); margin-right: 0.35rem;">#@s.Rank</strong> @s.PlayerName</span>
+                                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong style="color: var(--gold-bright); margin-right: 0.35rem;">#@s.Rank</strong> @s.PlayerName @if (s.IsGuest) { <span class="guest-pill">@L["Games_GuestPill"]</span> }</span>
                                 <span style="color: #2ecc71; font-weight: 600; white-space:nowrap;">@((s.ElapsedMilliseconds / 1000.0).ToString("0.0")) @L["Games_SecondsShort"]</span>
                             </div>
                         }
                     </div>
                 }
             </div>
+
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <p class="guest-cta"><a asp-area="Identity" asp-page="/Account/Login">@T("Giriş yap", "Sign in")</a>@T(", adın ve skorların kalıcı olsun.", " to keep your name and scores.")</p>
+            }
 
             <!-- 3. Günlük Sudoku — Günün En İyileri (İlk 10) -->
             <div class="divan-corner-box ottoman-frame oyunhane-compact-lb">
@@ -252,4 +320,5 @@
 
 @section Scripts {
     <script src="~/js/games/oyunhane-hub.js" asp-append-version="true"></script>
+    <script src="~/js/games/open-rooms.js" asp-append-version="true"></script>
 }

@@ -10,6 +10,7 @@ public sealed class TabooGameModule : IGameModule
     public string IconClass => "icon-taboo";
     public string Category => T("Parti & Kelime", "Party & Words");
     public string? Cover => "tabu";
+    public GameFacts Facts => new(T("2 takım, 4+ kişi", "2 teams, 4+ players"), Solo: false, Ai: false, T("Tek cihazda kod gerekmez", "No code needed on one device"));
     public bool IsActive => true;
     public int SortOrder => 3;
     public int DefaultTop1Points => 80;

@@ -208,7 +208,7 @@
   <data name="Games_EmptyLeaderboard" xml:space="preserve"><value>No records at this difficulty yet. Set the first record!</value></data>
   <data name="Games_VictoryTitle" xml:space="preserve"><value>Congratulations, Puzzle Solved!</value></data>
   <data name="Games_Score" xml:space="preserve"><value>Score</value></data>
-  <data name="Games_GuestNickLabel" xml:space="preserve"><value>Session Nickname (For Leaderboard):</value></data>
+  <data name="Games_GuestNickLabel" xml:space="preserve"><value>Your nickname (shown on the board):</value></data>
   <data name="Games_GuestNickPlaceholder" xml:space="preserve"><value>e.g. Traveler, Architect...</value></data>
   <data name="Games_SubmitScore" xml:space="preserve"><value>Submit Score</value></data>
   <data name="Games_PlayAgain" xml:space="preserve"><value>Start New Game</value></data>

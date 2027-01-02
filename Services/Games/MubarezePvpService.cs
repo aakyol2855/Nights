@@ -21,6 +21,10 @@ public interface IMubarezePvpService
         CreatePvpChallengeRequest request,
         CancellationToken ct = default);
 
+    /// <summary>Herkese açık meydan okumayı kabul eder: maç kurulur ve hemen başlar.</summary>
+    Task<(bool Success, string Message, PvpClientStateDto? State)> JoinOpenChallengeAsync(
+        OpenChallengeBoard.Challenge challenge, string userId, string? rawName, CancellationToken ct = default);
+
     Task<(bool Success, string Message, PvpClientStateDto? State)> RespondToChallengeAsync(
         int matchId,
         string userId,
@@ -186,7 +190,26 @@ public sealed class MubarezePvpService : IMubarezePvpService
             return (false, T($"'{targetInput}' kullanıcı adına sahip kayıtlı bir oyuncu bulunamadı.", $"No registered player is called '{targetInput}'."), null);
         }
 
-        if (opponent.Id == challengerUserId)
+        return await CreateMatchAsync(challengerUserId, challengerRawName, opponent.Id, opponent.UserName, request, ct);
+    }
+
+    public async Task<(bool Success, string Message, PvpClientStateDto? State)> JoinOpenChallengeAsync(
+        OpenChallengeBoard.Challenge challenge, string userId, string? rawName, CancellationToken ct = default)
+    {
+        var (success, message, match) = await CreateMatchAsync(challenge.UserId, challenge.UserName, userId, rawName,
+            new CreatePvpChallengeRequest { GeographyMode = challenge.GeographyMode, PreferredGeography = challenge.Geography }, ct);
+        return success ? await RespondToChallengeAsync(match!.MatchId, userId, true, ct) : (false, message, null);
+    }
+
+    private async Task<(bool Success, string Message, PvpLobbyMatchSummaryDto? Match)> CreateMatchAsync(
+        string challengerUserId,
+        string? challengerRawName,
+        string opponentUserId,
+        string? opponentRawName,
+        CreatePvpChallengeRequest request,
+        CancellationToken ct)
+    {
+        if (opponentUserId == challengerUserId)
         {
             return (false, T("Kendi kendinize meydan okuyamazsınız.", "You cannot challenge yourself."), null);
         }
@@ -212,7 +235,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
             ?? AllGeographies[Random.Shared.Next(AllGeographies.Length)];
 
         var challengerName = GameScoreService.SanitizeRegisteredUserName(challengerRawName);
-        var opponentName = GameScoreService.SanitizeRegisteredUserName(opponent.UserName);
+        var opponentName = GameScoreService.SanitizeRegisteredUserName(opponentRawName);
 
         var internalState = InitializeMatchState(challengerName, opponentName, initialGeo);
         var now = DateTime.UtcNow;
@@ -222,7 +245,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
             MatchCode = $"MB-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}",
             ChallengerUserId = challengerUserId,
             ChallengerUserName = challengerName,
-            OpponentUserId = opponent.Id,
+            OpponentUserId = opponentUserId,
             OpponentUserName = opponentName,
             GeographyMode = geoMode,
             CurrentGeography = initialGeo,

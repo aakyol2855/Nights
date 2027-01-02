@@ -172,6 +172,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let pvpState = null;
     let activePvpMatchId = null;
     let waitingInviteMatch = null;
+    // Açık meydan okuma: kutu, şu an bekliyor muyuz, beklemeye başlarken zaten süren maçlar
+    let openRoomsEl = null;
+    let waitingOpen = false;
+    let knownActiveMatches = null;
     let pvpPendingHornCard = null;
     let selectedMobileCard = null;
     let lastTimeoutPollVersion = -1;
@@ -1284,6 +1288,13 @@ document.addEventListener('DOMContentLoaded', () => {
         twoCol.appendChild(codeBox);
         setupScreenEl.appendChild(twoCol);
 
+        // Herkese açık meydan okumalar
+        const openWrap = document.createElement('div');
+        openWrap.className = 'open-rooms';
+        setupScreenEl.appendChild(openWrap);
+        openRoomsEl = openWrap;
+        knownActiveMatches = null;
+
         // Gelen Davetler & Aktif Maçlar Listesi
         const listTitle = document.createElement('div');
         listTitle.className = 'mub-setup-label';
@@ -1360,12 +1371,91 @@ document.addEventListener('DOMContentLoaded', () => {
         waitingSlot.appendChild(card);
     };
 
+    const renderOpenChallenges = (rooms, waitingSlot, listWrap) => {
+        if (!openRoomsEl) return;
+        const post = async (path, body) => {
+            const resp = await fetch(`/api/games/mubareze/pvp/open${path}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': getCsrfToken() },
+                body: JSON.stringify(body || {})
+            });
+            const result = await resp.json().catch(() => ({}));
+            if (!resp.ok) {
+                openRoomsEl.dataset.error = result.message || T('İşlem tamamlanamadı, tekrar deneyin.', 'That did not go through. Please try again.');
+            } else {
+                delete openRoomsEl.dataset.error;
+            }
+            return resp.ok ? result : null;
+        };
+        const button = (className, text, onClick) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = className;
+            b.textContent = text;
+            b.addEventListener('click', async () => {
+                b.disabled = true;
+                await onClick();
+                if (viewMode === 'setup') refreshPvpLobbyLists(waitingSlot, listWrap);
+            });
+            return b;
+        };
+        const line = (className, text) => {
+            const p = document.createElement('p');
+            p.className = className;
+            p.textContent = text;
+            return p;
+        };
+
+        const title = document.createElement('h3');
+        title.textContent = T('Herkese açık meydan okumalar', 'Open challenges');
+        const list = document.createElement('ul');
+        rooms.forEach((room) => {
+            const row = document.createElement('li');
+            row.className = 'open-room';
+            const name = document.createElement('strong');
+            name.textContent = room.host;
+            row.append(name, button('btn-divan-primary', T('Kabul et', 'Accept'), async () => {
+                const joined = await post(`/${encodeURIComponent(room.id)}/join`);
+                if (joined?.state) openPvpMatch(joined.state.matchId);
+            }));
+            list.append(row);
+        });
+
+        const parts = [title];
+        if (openRoomsEl.dataset.error) parts.push(line('open-rooms-error', openRoomsEl.dataset.error));
+        if (waitingOpen) {
+            parts.push(line('open-rooms-empty', T('Meydan okuman listede. Biri kabul edince maç başlar; bu sayfayı açık tut.', 'Your challenge is listed. The match starts when someone accepts; keep this page open.')),
+                button('btn-ottoman-outline', T('Listeden kaldır', 'Remove from the list'), () => post('/close')));
+        }
+        if (rooms.length) parts.push(list);
+        else if (!waitingOpen) parts.push(line('open-rooms-empty', T('Şu an bekleyen kimse yok.', 'Nobody is waiting right now.')));
+        if (!waitingOpen) {
+            parts.push(button('btn-ottoman-outline', T('Herkese açık meydan oku', 'Open a public challenge'), () => post('', {
+                geographyMode: selectedGeoMode,
+                preferredGeography: selectedPreferredGeo === 'Random' ? null : selectedPreferredGeo
+            })));
+        }
+        openRoomsEl.replaceChildren(...parts);
+    };
+
     const refreshPvpLobbyLists = async (waitingSlot, listWrap) => {
         try {
             const resp = await fetch('/api/games/mubareze/pvp/lobby', { headers: { 'Accept': 'application/json' } });
             if (!resp.ok) return;
             const data = await resp.json();
             const matches = data.matches || [];
+            const active = matches.filter((m) => m.status === 'Active').map((m) => m.matchId);
+            if (waitingOpen && knownActiveMatches) {
+                const started = active.find((id) => !knownActiveMatches.includes(id));
+                if (started && !data.isOpen) {
+                    waitingOpen = false;
+                    openPvpMatch(started);
+                    return;
+                }
+            }
+            knownActiveMatches = active;
+            waitingOpen = Boolean(data.isOpen);
+            renderOpenChallenges(data.open || [], waitingSlot, listWrap);
 
             // Eğer beklediğimiz davet rakip tarafından onaylanıp 'Active' olduysa maçı otomatik aç!
             if (waitingInviteMatch) {

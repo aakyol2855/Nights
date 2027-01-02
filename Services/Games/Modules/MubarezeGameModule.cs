@@ -13,6 +13,7 @@ public sealed class MubarezeGameModule : IGameModule
     public string Description => T("Osmanlı-Türk ordusuyla 3 savaş hattında (Piyade, Okçu, Topçu) 3 turluk taktik kart savaşı. Casus, Hekim, Mehter ve İklim kartlarıyla rakibi alt edin.", "A three-round tactical card battle with the Ottoman-Turkish army across three lines (infantry, archers, artillery). Outplay your rival with spy, medic, band and weather cards.");
     public string IconClass => "icon-mubareze";
     public string Category => T("Taktik Kart", "Tactical Cards");
+    public GameFacts Facts => new(T("1–2 kişi", "1–2 players"), Solo: true, Ai: true, T("Kod yalnızca arkadaşla oynarken", "Code only to play a friend"));
     public bool IsActive => true;
     public int SortOrder => 2;
     public int DefaultTop1Points => 100;

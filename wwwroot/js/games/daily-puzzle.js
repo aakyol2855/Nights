@@ -93,6 +93,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     };
 
+    // Misafirin rumuzu bu tarayıcıda hatırlanır ve bulmaca çözülmeden denetlenir
+    const nickInput = document.getElementById('dpGuestNick');
+    const nickError = document.getElementById('dpGuestNickError');
+    if (nickInput) {
+        nickInput.value = localStorage.getItem('divan_guest_nick') || '';
+        nickInput.addEventListener('change', async () => {
+            const nick = nickInput.value.trim();
+            try {
+                const resp = await fetch('/api/games/guest-nick', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': NightsApp.getToken() },
+                    body: JSON.stringify({ nick })
+                });
+                const check = await resp.json();
+                nickError.textContent = check.message || '';
+                if (check.ok) localStorage.setItem('divan_guest_nick', nick);
+            } catch {
+                nickError.textContent = '';
+            }
+        });
+    }
+
     const submitSolution = async () => {
         if (submitting) return;
         submitting = true;
@@ -108,7 +130,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     puzzleId: puzzle.Id,
                     playedCardIds: playedIds,
-                    elapsedMs
+                    elapsedMs,
+                    guestName: nickInput ? nickInput.value.trim() : null
                 })
             });
             const res = await resp.json();
@@ -118,6 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 showFeedback(`${res.message}`, true);
                 NightsApp.notify(res.message, false);
             } else {
+                if (res.nickError) nickInput?.focus();
                 showFeedback(`${res.message || T('Kart seçimi veya sıralaması yetersiz! Tekrar dene.', 'These cards or their order are not enough. Try again.')}`, false);
                 submitting = false;
             }

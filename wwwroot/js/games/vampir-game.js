@@ -143,7 +143,11 @@
     });
 
     function render() {
-        const hostName = document.getElementById('divanGameHost')?.dataset.playerName || '';
+        const gameHost = document.getElementById('divanGameHost');
+        const isMember = gameHost?.dataset.isAuthenticated === 'true';
+        const hostName = isMember ? gameHost.dataset.playerName || '' : localStorage.getItem('divan_guest_nick') || '';
+        // Üye kendi adıyla oynar, misafir rumuz seçer
+        const nameField = (id) => `<input id="${id}" class="divan-input" maxlength="24" value="${esc(hostName)}" ${isMember ? 'readonly' : ''} aria-label="${T('Rumuzun', 'Your nickname')}" placeholder="${T('Rumuzun', 'Your nickname')}" />`;
 
         if (!state) {
             mount.innerHTML = `
@@ -152,26 +156,38 @@
                     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
                         <div style="padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:0.6rem;">
                             <h3 style="margin:0; color:var(--gold-bright);">${T('🧛 Yeni Köy Kur', '🧛 Create a Village')}</h3>
-                            <input id="vkCreateName" class="divan-input" value="${esc(hostName)}" placeholder="${T('Oyuncu Adın', 'Your player name')}" />
+                            ${nameField('vkCreateName')}
+                            <label class="open-room-check"><input type="checkbox" id="vkPublic" /> ${T('Herkese açık oda', 'Public room')}</label>
                             <button type="button" id="vkCreateBtn" class="btn-divan-primary">${T('Oda Oluştur', 'Create Room')}</button>
                         </div>
                         <div style="padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:0.6rem;">
                             <h3 style="margin:0; color:var(--gold-bright);">${T('🔑 Köye Katıl', '🔑 Join a Village')}</h3>
                             <input id="vkJoinCode" class="divan-input" placeholder="${T('Oda Kodu (Örn: VK-12345)', 'Room code (e.g. VK-12345)')}" style="text-transform:uppercase;" />
-                            <input id="vkJoinName" class="divan-input" value="${esc(hostName)}" placeholder="${T('Oyuncu Adın', 'Your player name')}" />
+                            ${nameField('vkJoinName')}
                             <button type="button" id="vkJoinBtn" class="btn-ottoman-outline">${T('Odaya Katıl', 'Join Room')}</button>
                         </div>
                     </div>
+                    <div id="vkOpenRooms"></div>
                 </div>
             `;
+            const nick = (id) => {
+                const value = document.getElementById(id)?.value?.trim() || null;
+                if (!isMember && value) localStorage.setItem('divan_guest_nick', value);
+                return value;
+            };
             document.getElementById('vkCreateBtn')?.addEventListener('click', () => {
-                const n = document.getElementById('vkCreateName')?.value?.trim() || null;
-                call('CreateRoom', n);
+                call('CreateRoom', nick('vkCreateName'), document.getElementById('vkPublic').checked);
+            });
+            window.DivanOpenRooms?.mount(document.getElementById('vkOpenRooms'), 'vampirKoylu', {
+                onJoin: (room) => call('JoinRoom', room.id, nick('vkJoinName')),
+                onCreate: () => {
+                    document.getElementById('vkPublic').checked = true;
+                    document.getElementById('vkCreateBtn').focus();
+                }
             });
             document.getElementById('vkJoinBtn')?.addEventListener('click', () => {
                 const c = document.getElementById('vkJoinCode')?.value?.trim().toUpperCase();
-                const n = document.getElementById('vkJoinName')?.value?.trim() || null;
-                if (c) call('JoinRoom', c, n);
+                if (c) call('JoinRoom', c, nick('vkJoinName'));
             });
             return;
         }

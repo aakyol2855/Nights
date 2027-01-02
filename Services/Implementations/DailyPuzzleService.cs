@@ -358,6 +358,7 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         {
             Rank = idx + 1,
             PlayerName = r.PlayerName,
+            IsGuest = r.UserId == null,
             ElapsedMilliseconds = r.ElapsedMilliseconds,
             PuzzleTitle = r.DailyPuzzle?.Title ?? "Günlük Bulmaca",
             SolvedAtUtc = r.SolvedAtUtc

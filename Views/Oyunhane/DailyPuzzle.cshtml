@@ -53,6 +53,15 @@
                 </div>
             </div>
 
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <div class="guest-nick">
+                    <label for="dpGuestNick">@L["Games_GuestNickLabel"]</label>
+                    <input type="text" id="dpGuestNick" class="form-control" minlength="2" maxlength="24" autocomplete="nickname" placeholder="@L["Games_GuestNickPlaceholder"]" aria-describedby="dpGuestNickError" />
+                    <span id="dpGuestNickError" role="alert"></span>
+                </div>
+            }
+
             <!-- 3 Oynanabilir Kart -->
             <div id="dpCardsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.15rem; margin-bottom: 1.25rem;">
                 @foreach (var card in Model.Cards)
@@ -100,11 +109,16 @@
                             <div>
                                 <strong style="color: var(--gold-bright); margin-right: 0.5rem;">#@entry.Rank</strong>
                                 <span style="color: var(--text-white);">@entry.PlayerName</span>
+                                @if (entry.IsGuest) { <span class="guest-pill">@L["Games_GuestPill"]</span> }
                             </div>
                             <span style="color: #2ecc71; font-weight: 600;">@((entry.ElapsedMilliseconds / 1000.0).ToString("0.0")) @L["Games_SecondsShort"]</span>
                         </div>
                     }
                 </div>
+            }
+            @if (User.Identity?.IsAuthenticated != true)
+            {
+                <p class="guest-cta"><a asp-area="Identity" asp-page="/Account/Login">@T("Giriş yap", "Sign in")</a>@T(", adın ve skorların kalıcı olsun.", " to keep your name and scores.")</p>
             }
         </div>
     }

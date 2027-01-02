@@ -63,6 +63,7 @@ public static class Ui
         ["search"] = "<circle cx='11' cy='11' r='6.500'/><path d='m16 16 4.500 4.500'/>",
         ["logout"] = "<path d='M14 4H5v16h9M10 12h11M17.500 8.500 21 12l-3.500 3.500'/>",
         ["lock"] = "<rect x='5' y='11' width='14' height='9' rx='1.500'/><path d='M8 11V8a4 4 0 0 1 8 0v3'/>",
+        ["cpu"] = "<rect x='6' y='6' width='12' height='12' rx='1.500'/><path d='M10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3'/>",
         ["key"] = "<circle cx='8' cy='15' r='4.500'/><path d='M11.500 11.500 20 3M16 7l3 3'/>",
         ["bell"] = "<path d='M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'/>",
         ["calendar"] = "<rect x='4' y='5' width='16' height='15' rx='1.500'/><path d='M4 10h16M8 3v4M16 3v4'/>",

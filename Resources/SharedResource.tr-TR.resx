@@ -208,7 +208,7 @@
   <data name="Games_EmptyLeaderboard" xml:space="preserve"><value>Bu zorluk seviyesinde henüz kayıtlı bir derece yok. İlk rekoru siz kırın!</value></data>
   <data name="Games_VictoryTitle" xml:space="preserve"><value>Tebrikler, Bulmaca Çözüldü!</value></data>
   <data name="Games_Score" xml:space="preserve"><value>Skor</value></data>
-  <data name="Games_GuestNickLabel" xml:space="preserve"><value>Oturum Takma Adınız (Liderlik Tablosu İçin):</value></data>
+  <data name="Games_GuestNickLabel" xml:space="preserve"><value>Rumuzun (tabloda görünür):</value></data>
   <data name="Games_GuestNickPlaceholder" xml:space="preserve"><value>Örn: Seyyah, Mimar Sinan...</value></data>
   <data name="Games_SubmitScore" xml:space="preserve"><value>Skoru Tabloya İşle</value></data>
   <data name="Games_PlayAgain" xml:space="preserve"><value>Yeni Oyun Başlat</value></data>

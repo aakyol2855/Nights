@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
+using Nights.Services.Games;
 using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
 using static Nights.Infrastructure.Ui;
@@ -32,6 +33,8 @@ public sealed class VampireHub : Hub
     {
         public RoomGate Gate { get; } = new();
         public string Code { get; init; } = string.Empty;
+        public bool IsPublic { get; init; }
+        public string ListId { get; } = Guid.NewGuid().ToString("N").ToUpperInvariant();
         public string HostConnectionId { get; set; } = string.Empty;
         public string FounderSeatKey { get; set; } = string.Empty;
         public string Phase { get; set; } = "Lobby"; // Lobby | Night | Day | Ended
@@ -86,9 +89,15 @@ public sealed class VampireHub : Hub
     {
         PruneExpiredRooms();
         normalizedCode = (roomCode ?? string.Empty).Trim().ToUpperInvariant();
-        if (Rooms.TryGetValue(normalizedCode, out var found) &&
-            (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        if (!Rooms.TryGetValue(normalizedCode, out var found))
         {
+            // Listeden katılan oyuncu kodu değil, açık odanın liste kimliğini gönderir
+            var listId = normalizedCode;
+            found = Rooms.Values.FirstOrDefault(r => r.IsPublic && r.ListId == listId);
+        }
+        if (found != null && (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
+        {
+            normalizedCode = found.Code;
             found.LastActivityUtc = DateTime.UtcNow;
             room = found;
             return true;
@@ -102,11 +111,36 @@ public sealed class VampireHub : Hub
         return false;
     }
 
+    public static IReadOnlyList<OpenRoom> ListOpenRooms()
+    {
+        PruneExpiredRooms();
+        return Rooms.Values
+            .Where(r => r.IsPublic && r.Phase == "Lobby")
+            .Select(r => new { Room = r, Present = r.Players.ToArray().Where(p => p.IsConnected).ToList() })
+            .Where(x => x.Present.Count is > 0 and < 12)
+            .OrderByDescending(x => x.Room.LastActivityUtc)
+            .Select(x => new OpenRoom(x.Room.ListId,
+                (x.Present.FirstOrDefault(p => p.ConnectionId == x.Room.HostConnectionId) ?? x.Present[0]).Name, x.Present.Count, 12))
+            .Take(20)
+            .ToList();
+    }
+
+    private async Task<bool> IsNameAllowedAsync(string? customName)
+    {
+        if (Context.User?.Identity?.IsAuthenticated == true) return true;
+        using var scope = _scopeFactory.CreateScope();
+        var error = await scope.ServiceProvider.GetRequiredService<GuestNickService>().ValidateAsync(customName);
+        if (error == null) return true;
+        await Clients.Caller.SendAsync("VampireError", error);
+        return false;
+    }
+
     private string ResolveName(string? customName)
     {
-        if (!string.IsNullOrWhiteSpace(customName)) return customName.Trim()[..Math.Min(customName.Trim().Length, 24)];
-        var raw = Context.User?.Identity?.Name;
-        if (!string.IsNullOrWhiteSpace(raw)) return raw.Contains('@') ? raw.Split('@')[0] : raw;
+        // Üye kendi adıyla oynar; misafirin rumuzu IsNameAllowedAsync ile denetlenmiştir
+        if (Context.User?.Identity is { IsAuthenticated: true, Name: { Length: > 0 } userName })
+            return GameScoreService.SanitizeRegisteredUserName(userName);
+        if (!string.IsNullOrWhiteSpace(customName)) return customName.Trim();
         return T($"Oyuncu-{Context.ConnectionId[..4]}", $"Player-{Context.ConnectionId[..4]}");
     }
 
@@ -119,7 +153,7 @@ public sealed class VampireHub : Hub
         return prof.GetAvatarInfo(key).ImagePath;
     }
 
-    public async Task CreateRoom(string? playerName = null)
+    public async Task CreateRoom(string? playerName = null, bool isPublic = false)
     {
         PruneExpiredRooms();
         if (Rooms.Count >= MaxActiveRooms)
@@ -128,12 +162,15 @@ public sealed class VampireHub : Hub
             return;
         }
 
+        if (!await IsNameAllowedAsync(playerName)) return;
+
         var userId = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
         var avatarPath = await ResolveAvatarPathAsync(userId);
         var code = $"VK-{Guid.NewGuid().ToString("N")[..5].ToUpperInvariant()}";
         var room = new VampireRoom
         {
             Code = code,
+            IsPublic = isPublic,
             HostConnectionId = Context.ConnectionId,
             LastActivityUtc = DateTime.UtcNow
         };
@@ -156,6 +193,7 @@ public sealed class VampireHub : Hub
 
     public async Task JoinRoom(string roomCode, string? playerName = null)
     {
+        if (!await IsNameAllowedAsync(playerName)) return;
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
             await Clients.Caller.SendAsync("VampireError", T("Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.", "Room not found, or it closed after 30 idle minutes."));

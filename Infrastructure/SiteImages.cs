@@ -22,6 +22,16 @@ public sealed class SiteImages(IWebHostEnvironment env)
         return null;
     }
 
+    /// <summary>Oyunun gerçek ekran görüntüsünden üretilen önizleme (images/games/previews).</summary>
+    public string? Preview(string slug)
+        => (Ui.En ? PreviewFile(slug + "-en") : null) ?? PreviewFile(slug);
+
+    private string? PreviewFile(string name)
+    {
+        var file = env.WebRootFileProvider.GetFileInfo($"images/games/previews/{name}.webp");
+        return file.Exists ? $"/images/games/previews/{name}.webp?v={file.LastModified.ToUnixTimeSeconds()}" : null;
+    }
+
     public string Pick(string name, string fallback) => Find(name) ?? fallback;
 
     /// <summary>Hakkımda sayfası ancak Türkçe metin ve fotoğraf birlikte geldiğinde açılır.</summary>

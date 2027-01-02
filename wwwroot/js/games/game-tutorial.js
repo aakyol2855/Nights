@@ -10,6 +10,212 @@
     };
 
     const GUIDES = {
+        'tabu': {
+            "tr": {
+                "title": "Tabu — Nasıl Oynanır?",
+                "skip": "Atla & Oyna",
+                "back": "← Geri",
+                "next": "Devam Et →",
+                "start": "✦ Oyuna Başla",
+                "stepLabel": "Adım",
+                "steps": [
+                    {
+                        "icon": "👥",
+                        "heading": "1. İki Takım, Tek Cihaz",
+                        "text": "En az dört kişi iki takıma ayrılır ve telefonu sırayla kullanır.",
+                        "bullets": [
+                            "Sırası gelen takımdan bir kişi anlatır, takım arkadaşları tahmin eder.",
+                            "Süreyi ve pas hakkını oyuna başlamadan seçin.",
+                            "Herkes kendi cihazından oynasın isterseniz “Çoklu Cihaz” ile oda kurun."
+                        ]
+                    },
+                    {
+                        "icon": "🚫",
+                        "heading": "2. Yasaklı Kelimeler",
+                        "text": "Kartın başındaki kelimeyi, altındaki kelimeleri söylemeden anlatın.",
+                        "bullets": [
+                            "Doğru tahmin takıma 1 puan kazandırır.",
+                            "Yasaklı kelime söylenirse “Tabu”ya basılır ve 1 puan düşer.",
+                            "Zor kartı “Pas” ile geçebilirsiniz; hakkınız sınırlıdır."
+                        ]
+                    }
+                ]
+            },
+            "en": {
+                "title": "Taboo — How to Play",
+                "skip": "Skip & Play",
+                "back": "← Back",
+                "next": "Continue →",
+                "start": "✦ Start Playing",
+                "stepLabel": "Step",
+                "steps": [
+                    {
+                        "icon": "👥",
+                        "heading": "1. Two Teams, One Device",
+                        "text": "At least four people split into two teams and take turns with the phone.",
+                        "bullets": [
+                            "One player from the active team describes, the teammates guess.",
+                            "Choose the turn time and the number of passes before you start.",
+                            "To let everyone play on their own device, open a room with “Several Devices”."
+                        ]
+                    },
+                    {
+                        "icon": "🚫",
+                        "heading": "2. Forbidden Words",
+                        "text": "Describe the word at the top without saying any of the words below it.",
+                        "bullets": [
+                            "A correct guess earns the team 1 point.",
+                            "If a forbidden word is said, press “Taboo” and the team loses 1 point.",
+                            "Skip a hard card with “Pass”; your passes are limited."
+                        ]
+                    }
+                ]
+            }
+        },
+        'vampir-koylu': {
+            "tr": {
+                "title": "Vampir Köylü — Nasıl Oynanır?",
+                "skip": "Atla & Oyna",
+                "back": "← Geri",
+                "next": "Devam Et →",
+                "start": "✦ Oyuna Başla",
+                "stepLabel": "Adım",
+                "steps": [
+                    {
+                        "icon": "🌙",
+                        "heading": "1. Gece ve Gündüz",
+                        "text": "Köyde gizlenen vampirleri bulun ya da vampirseniz yakalanmadan köyü ele geçirin.",
+                        "bullets": [
+                            "En az 4 kişi gerekir. Oda kurun, kodu paylaşın; herkes kendi cihazından girer.",
+                            "Gece, özel rolü olanlar gizlice hedef seçer.",
+                            "Gündüz herkes tartışır ve şüphelendiği kişiye oy verir."
+                        ]
+                    },
+                    {
+                        "icon": "🎭",
+                        "heading": "2. Roller",
+                        "text": "Rolünüzü yalnızca siz görürsünüz.",
+                        "bullets": [
+                            "🧛 Vampir her gece bir kişiyi hedef alır. 7 ve daha çok oyuncuda iki vampir olur.",
+                            "🩺 Doktor bir kişiyi korur, ama üst üste iki gece aynı kişiyi koruyamaz.",
+                            "🔭 Gözcü bir kişinin vampir olup olmadığını öğrenir.",
+                            "🃏 Deli kendini Gözcü sanır ve yanıltıcı bilgi alır. 🌾 Köylünün gücü oyudur."
+                        ]
+                    }
+                ]
+            },
+            "en": {
+                "title": "Vampire Village — How to Play",
+                "skip": "Skip & Play",
+                "back": "← Back",
+                "next": "Continue →",
+                "start": "✦ Start Playing",
+                "stepLabel": "Step",
+                "steps": [
+                    {
+                        "icon": "🌙",
+                        "heading": "1. Night and Day",
+                        "text": "Find the vampires hiding in the village, or take it over unnoticed if you are one.",
+                        "bullets": [
+                            "You need at least 4 people. Open a room and share the code; everyone joins on their own device.",
+                            "At night, players with a special role secretly pick a target.",
+                            "By day everyone talks and votes for the person they suspect."
+                        ]
+                    },
+                    {
+                        "icon": "🎭",
+                        "heading": "2. Roles",
+                        "text": "Only you can see your role.",
+                        "bullets": [
+                            "🧛 The Vampire targets one person each night. With 7 or more players there are two.",
+                            "🩺 The Doctor protects one person, but never the same one two nights in a row.",
+                            "🔭 The Seer learns whether one person is a vampire.",
+                            "🃏 The Fool believes they are the Seer and gets misleading answers. 🌾 The Villager’s power is the vote."
+                        ]
+                    }
+                ]
+            }
+        },
+        'minare-mystica': {
+            "tr": {
+                "title": "Minare-Mystica — Nasıl Oynanır?",
+                "skip": "Atla & Oyna",
+                "back": "← Geri",
+                "next": "Devam Et →",
+                "start": "✦ Oyuna Başla",
+                "stepLabel": "Adım",
+                "steps": [
+                    {
+                        "icon": "🗼",
+                        "heading": "1. Kuleni Dengede Tut",
+                        "text": "Düşen blokları üst üste yerleştir, kuleyi devirmeden yüksel.",
+                        "bullets": [
+                            "Parmağını sağa sola sürükleyerek bloğu kaydır, ekrana bir kez dokunarak döndür.",
+                            "Klavyede ok tuşları ya da WASD kullanılır.",
+                            "Suya düşen blok moda göre can ya da yükseklik kaybettirir."
+                        ]
+                    },
+                    {
+                        "icon": "✨",
+                        "heading": "2. Büyüler",
+                        "text": "Oynadıkça büyü kazanırsın.",
+                        "bullets": [
+                            "E: kuleni sağlamlaştıran aydınlık büyü.",
+                            "R: rakibini zorlayan karanlık büyü.",
+                            "C: bloğu sonra kullanmak için cebe koy. Telefonda bunların düğmeleri ekrandadır."
+                        ]
+                    },
+                    {
+                        "icon": "🏁",
+                        "heading": "3. Modlar ve Rakipler",
+                        "text": "Yarış, Hayatta Kalma, Bulmaca, Sonsuz Kule ve Kristal Terazisi.",
+                        "bullets": [
+                            "Yarışta bitiş çizgisini geçen kuleyi 3 saniye ayakta tut.",
+                            "Tek başına, yapay zekâya karşı ya da arkadaşlarınla çevrimiçi oynayabilirsin."
+                        ]
+                    }
+                ]
+            },
+            "en": {
+                "title": "Minare-Mystica — How to Play",
+                "skip": "Skip & Play",
+                "back": "← Back",
+                "next": "Continue →",
+                "start": "✦ Start Playing",
+                "stepLabel": "Step",
+                "steps": [
+                    {
+                        "icon": "🗼",
+                        "heading": "1. Keep Your Tower Balanced",
+                        "text": "Stack the falling blocks and climb without toppling the tower.",
+                        "bullets": [
+                            "Drag left or right to move the block and tap once to rotate it.",
+                            "On a keyboard, use the arrow keys or WASD.",
+                            "A block that falls into the water costs a life or some height, depending on the mode."
+                        ]
+                    },
+                    {
+                        "icon": "✨",
+                        "heading": "2. Spells",
+                        "text": "You earn spells as you play.",
+                        "bullets": [
+                            "E: a light spell that strengthens your tower.",
+                            "R: a dark spell that troubles your rival.",
+                            "C: put a block in your pocket for later. On a phone these are buttons on the screen."
+                        ]
+                    },
+                    {
+                        "icon": "🏁",
+                        "heading": "3. Modes and Rivals",
+                        "text": "Race, Survival, Puzzle, Endless Tower and Crystal Balance.",
+                        "bullets": [
+                            "In a race, keep the tower standing above the finish line for 3 seconds.",
+                            "Play alone, against the computer or online with friends."
+                        ]
+                    }
+                ]
+            }
+        },
         sudoku: {
             tr: {
                 title: 'Divan Sudoku — Nasıl Oynanır?',
@@ -341,6 +547,9 @@
                 if (backBtn && stepIndex > 0) backBtn.click();
             }
         });
+
+        // Oyunhane kartındaki "Nasıl Oynanır?" bağlantısı rehberi açık getirir
+        if (new URLSearchParams(window.location.search).get('rehber') === '1') openGuide(host.dataset.gameSlug, null);
 
         window.DivanGameTutorial = {
             showBeforeStart: (slug, onReady) => openGuide(slug, onReady),

@@ -104,6 +104,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
         public int MaxPlayers { get; set; } = 2;
         public int MinPlayers { get; set; } = 2;
         public bool IsPublic { get; set; }
+        public string ListId { get; } = Guid.NewGuid().ToString("N").ToUpperInvariant();
         public string HostConnectionId { get; set; } = string.Empty;
         public List<ArenaPlayer> Players { get; } = new();
         public int[] Puzzle { get; set; } = Array.Empty<int>();
@@ -235,7 +236,15 @@ public sealed class SudokuArenaService : ISudokuArenaService
             return false;
         }
 
-        if (_rooms.TryGetValue(normalizedCode, out var found) &&
+        if (!_rooms.TryGetValue(normalizedCode, out var found))
+        {
+            // Listeden katılan oyuncu kodu değil, açık odanın liste kimliğini gönderir
+            var listId = normalizedCode;
+            found = _rooms.Values.FirstOrDefault(r => r.IsPublic && r.ListId == listId);
+            if (found != null) normalizedCode = found.Code;
+        }
+
+        if (found != null &&
             (DateTime.UtcNow - found.LastActivityUtc) <= RoomIdleTimeout)
         {
             found.LastActivityUtc = DateTime.UtcNow;
@@ -294,7 +303,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 var host = activePlayers.FirstOrDefault(p => p.IsHost) ?? activePlayers[0];
                 list.Add(new SudokuArenaPublicRoomDto
                 {
-                    Code = room.Code,
+                    Id = room.ListId,
                     Mode = room.Mode.ToString(),
                     Difficulty = room.Difficulty,
                     PlayerCount = activePlayers.Count,
@@ -2051,6 +2060,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
         {
             Revision = ++room.Revision,
             Code = room.Code,
+            ListId = room.ListId,
             Mode = room.Mode.ToString(),
             Difficulty = room.Difficulty,
             IsPublic = room.IsPublic,

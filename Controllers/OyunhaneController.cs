@@ -135,8 +135,12 @@ public class OyunhaneController : Controller
     }
 
     // Süreyi istemci bildirir; sayfanın açılışından beri geçen süreden kısa olamaz
+    // ve sayfayı yenilemek süreyi sıfırlamaz (cevabı görüp yenileyen 2 saniyelik skor yapıyordu)
     private void MarkOpened(string game)
-        => HttpContext.Session.SetString($"Divan.Opened.{game}", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+    {
+        if (SinceOpenedMs(game) is > 0 and < 600_000) return;
+        HttpContext.Session.SetString($"Divan.Opened.{game}", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+    }
 
     private int SinceOpenedMs(string game)
         => long.TryParse(HttpContext.Session.GetString($"Divan.Opened.{game}"), out var at)
@@ -191,7 +195,7 @@ public class OyunhaneController : Controller
     [HttpPost("Oyunhane/SolveDailyPuzzle")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("game-score-policy")]
-    public async Task<IActionResult> SolveDailyPuzzle([FromBody] SolveDailyPuzzleRequest request, CancellationToken ct)
+    public async Task<IActionResult> SolveDailyPuzzle([FromBody] SolveDailyPuzzleRequest request, [FromServices] GuestNickService nicks, CancellationToken ct)
     {
         if (request == null || request.PuzzleId <= 0)
             return BadRequest(new { success = false, message = T("Geçersiz bulmaca verisi.", "Invalid puzzle data.") });
@@ -211,6 +215,9 @@ public class OyunhaneController : Controller
         var playerName = User.Identity?.IsAuthenticated == true
             ? (User.Identity?.Name ?? "Üye")
             : (!string.IsNullOrWhiteSpace(request.GuestName) ? request.GuestName.Trim() : "Misafir");
+
+        if (userId == null && await nicks.ValidateAsync(request.GuestName, ct) is { } nickError)
+            return BadRequest(new { success = false, isSolved = false, nickError = true, message = nickError });
 
         var (success, isSolved, message, finalPower) = await _dailyPuzzleService.SubmitSolutionAsync(
             request.PuzzleId, request.PlayedCardIds ?? Array.Empty<int>(), Math.Max(request.ElapsedMs, SinceOpenedMs("puzzle")), userId, playerName, ct);
@@ -443,7 +450,7 @@ public class OyunhaneController : Controller
     [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("game-score-policy")]
-    public async Task<IActionResult> ClaimSudokuArenaScore([FromBody] ClaimSudokuArenaScoreRequest request, CancellationToken ct)
+    public async Task<IActionResult> ClaimSudokuArenaScore([FromBody] ClaimSudokuArenaScoreRequest request, [FromServices] GuestNickService nicks, CancellationToken ct)
     {
         if (User.Identity?.IsAuthenticated == true && !Permissions.HasPermission(User, Permissions.Oyunhane.Play))
         {
@@ -454,6 +461,10 @@ public class OyunhaneController : Controller
         {
             return BadRequest(new { success = false, message = T("Geçersiz skor doğrulama anahtarı.", "Invalid score token.") });
         }
+
+        // Rumuz reddedilirse tek kullanımlık anahtar harcanmasın; oyuncu başka rumuzla yeniden deneyebilsin
+        if (await nicks.ValidateAsync(request.DisplayName, ct) is { } nickError)
+            return BadRequest(new { success = false, message = nickError });
 
         if (!_sudokuArenaService.TryConsumeGuestClaimToken(request.ClaimToken, out var claim))
         {

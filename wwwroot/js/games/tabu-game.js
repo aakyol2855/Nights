@@ -356,6 +356,7 @@
                         <h4 style="margin:0; color:var(--gold-bright);">${T('📡 Canlı Oda Kur (Anlatıcı)', '📡 Create a Live Room (Narrator)')}</h4>
                         <input id="mtTeam1" class="divan-input" value="${T('Takım 1', 'Team 1')}" placeholder="${T('Takım 1', 'Team 1')}" />
                         <input id="mtTeam2" class="divan-input" value="${T('Takım 2', 'Team 2')}" placeholder="${T('Takım 2', 'Team 2')}" />
+                        <label class="open-room-check"><input type="checkbox" id="mtPublic" /> ${T('Herkese açık oda', 'Public room')}</label>
                         <button type="button" id="mtCreateBtn" class="btn-divan-primary">${T('Oda Oluştur', 'Create Room')}</button>
                     </div>
                     <div style="padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:0.6rem;">
@@ -368,12 +369,24 @@
                         <button type="button" id="mtJoinBtn" class="btn-ottoman-outline">${T('Odaya Katıl', 'Join Room')}</button>
                     </div>
                 </div>
+                <div id="mtOpenRooms"></div>
             `;
             document.getElementById('mtCreateBtn')?.addEventListener('click', () => {
                 multiRole = 'narrator';
                 const t1 = document.getElementById('mtTeam1')?.value || T('Takım 1', 'Team 1');
                 const t2 = document.getElementById('mtTeam2')?.value || T('Takım 2', 'Team 2');
-                call('CreateRoom', t1, t2, 60, 3, seatKey);
+                call('CreateRoom', t1, t2, 60, 3, seatKey, document.getElementById('mtPublic').checked);
+            });
+            window.DivanOpenRooms?.mount(document.getElementById('mtOpenRooms'), 'tabu', {
+                detail: (room) => (room.detail === 'referee' ? T('Hakem bekliyor', 'Waiting for a referee') : T('Anlatıcı bekliyor', 'Waiting for a narrator')),
+                onJoin: (room) => {
+                    multiRole = room.detail;
+                    call('JoinRoom', room.id, multiRole, seatKey);
+                },
+                onCreate: () => {
+                    document.getElementById('mtPublic').checked = true;
+                    document.getElementById('mtCreateBtn').focus();
+                }
             });
             document.getElementById('mtJoinBtn')?.addEventListener('click', () => {
                 const code = document.getElementById('mtCode')?.value?.trim().toUpperCase();

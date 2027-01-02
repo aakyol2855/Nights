@@ -45,9 +45,9 @@
         let onPlayAgainCallback = null;
         let scoreSubmittedForRound = false;
 
-        // Misafir son takma adını sessionStorage'dan hatırla
+        // Misafirin son rumuzu bu tarayıcıda hatırlanır
         if (guestInput) {
-            const savedNick = sessionStorage.getItem('divan_guest_nick');
+            const savedNick = localStorage.getItem('divan_guest_nick');
             if (savedNick) guestInput.value = savedNick;
         }
 
@@ -164,7 +164,7 @@
 
             const displayName = guestInput ? guestInput.value.trim() : '';
             if (!isAuthenticated && displayName) {
-                sessionStorage.setItem('divan_guest_nick', displayName);
+                localStorage.setItem('divan_guest_nick', displayName);
             }
 
             if (submitBtn) submitBtn.disabled = true;

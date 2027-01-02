@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Nights.Hubs;
 using Nights.Services.Games;
 using static Nights.Infrastructure.Ui;
 
@@ -61,6 +62,32 @@ public class GamesApiController : ControllerBase
     {
         Response.Headers.CacheControl = "no-store";
         return Ok(new { rooms = hub.List(slug) });
+    }
+
+    /// <summary>Oyunhane'de gösterilen, katılınabilir herkese açık odalar. Oda kodu içermez.</summary>
+    [HttpGet("open-rooms")]
+    public IActionResult GetOpenRooms([FromServices] OpenChallengeBoard challenges, [FromServices] ISudokuArenaService arena)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new
+        {
+            tabu = TabooHub.ListOpenRooms(),
+            vampirKoylu = VampireHub.ListOpenRooms(),
+            mubareze = challenges.List(),
+            sudokuArena = arena.GetPublicLobbyRooms().Select(r => new OpenRoom(r.Id, r.HostName, r.PlayerCount, r.MaxPlayers))
+        });
+    }
+
+    public sealed record NickDto(string? Nick);
+
+    /// <summary>Misafir rumuzunu, skor gönderilmeden önce denetler.</summary>
+    [HttpPost("guest-nick")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("write-policy")]
+    public async Task<IActionResult> CheckGuestNick([FromBody] NickDto body, [FromServices] GuestNickService nicks, CancellationToken ct)
+    {
+        var error = await nicks.ValidateAsync(body.Nick, ct);
+        return Ok(new { ok = error == null, message = error });
     }
 
     public sealed record ProgressDto(int Rev, JsonElement Data);

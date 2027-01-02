@@ -12,6 +12,7 @@ public sealed class SudokuGameModule : IGameModule
     public string Description => T("Tek çözümlü 9x9 klasik mantık bulmacası. Kalem (not) modu, satır/blok aydınlatması ve 4 farklı ustalık derecesi.", "The classic 9x9 logic puzzle with a single solution. Pencil notes, row and box highlighting, and four levels of mastery.");
     public string IconClass => "icon-sudoku";
     public string Category => T("Zeka & Mantık", "Mind & Logic");
+    public GameFacts Facts => new(T("1 kişi, Arena'da 2–4", "1 player, 2–4 in Arena"), Solo: true, Ai: false, T("Kod yalnızca Arena özel odasında", "Code only for private Arena rooms"));
     public bool IsActive => true;
     public int SortOrder => 1;
     public int DefaultTop1Points => 60;

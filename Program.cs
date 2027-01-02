@@ -216,6 +216,8 @@ builder.Services.AddScoped<IDailySudokuService, DailySudokuService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddSingleton<ISudokuArenaService, SudokuArenaService>();
 builder.Services.AddSingleton<GameRoomHub>();
+builder.Services.AddSingleton<GuestNickService>();
+builder.Services.AddSingleton<OpenChallengeBoard>();
 builder.Services.AddScoped<GameProgressService>();
 
 builder.Services.AddDistributedMemoryCache();

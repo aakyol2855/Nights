@@ -18,6 +18,7 @@ public sealed class MinareMysticaGameModule : IGameModule
     public string IconClass => "icon-minare-mystica";
     public string Category => T("Fizik & Denge", "Physics & Balance");
     public string? Cover => "minare-mystica";
+    public GameFacts Facts => new(T("1–4 kişi", "1–4 players"), Solo: true, Ai: true, T("Kod yalnızca çevrimiçi özel odada", "Code only for private online rooms"));
     public bool IsActive => true;
     public int SortOrder => 5;
     public int DefaultTop1Points => 100;

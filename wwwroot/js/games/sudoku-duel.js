@@ -107,6 +107,7 @@
     // İstemci Oyun Durumu (SEC-12: Çözüm tahtası istemcide ASLA bulunmaz)
     let selectedSetupMode = 'Duel';
     let roomCode = '';
+    let myListId = '';
     let activeMatchId = '';
     let activeMode = 'Duel';
     let activeDifficulty = 'medium';
@@ -350,12 +351,7 @@
             hostEl.style.cssText = 'color:var(--text-white); font-size:0.88rem;';
             hostEl.textContent = r.hostName || T('Oyuncu', 'Player');
 
-            const codePill = document.createElement('span');
-            codePill.style.cssText = 'font-family:monospace; font-size:0.74rem; color:var(--gold-bright);';
-            codePill.textContent = r.code;
-
             topLine.appendChild(hostEl);
-            topLine.appendChild(codePill);
 
             const subLine = document.createElement('div');
             subLine.style.cssText = 'font-size:0.76rem; color:var(--text-muted); margin-top:2px;';
@@ -369,12 +365,12 @@
             joinBtn.type = 'button';
             joinBtn.className = 'btn-divan-primary';
             joinBtn.style.cssText = 'padding:0.36rem 0.85rem; font-size:0.8rem; flex-shrink:0;';
-            joinBtn.disabled = r.code === roomCode;
+            joinBtn.disabled = r.id === myListId;
             const span = document.createElement('span');
             span.textContent = `${t('SudokuArena_QuickJoinBtn')} (${r.playerCount}/${r.maxPlayers})`;
             joinBtn.appendChild(span);
             joinBtn.addEventListener('click', () => {
-                connection.invoke('JoinRoom', r.code).catch((err) => showNotice(String(err), true));
+                connection.invoke('JoinRoom', r.id).catch((err) => showNotice(String(err), true));
             });
 
             row.appendChild(left);
@@ -387,6 +383,7 @@
     function renderWaitingLobby(lobby) {
         if (!lobby || !waitingBox) return;
         roomCode = lobby.code;
+        myListId = lobby.listId || '';
         activeMode = lobby.mode || 'Duel';
         activeDifficulty = lobby.difficulty || 'medium';
 
@@ -1458,7 +1455,7 @@
 
         if (info.isGuestSession && info.claimToken) {
             pendingGuestClaimToken = info.claimToken;
-            const savedNick = sessionStorage.getItem('divan_guest_nick') || '';
+            const savedNick = localStorage.getItem('divan_guest_nick') || '';
             if (guestNickInput && savedNick) {
                 guestNickInput.value = savedNick;
             }
@@ -1476,7 +1473,7 @@
         if (!pendingGuestClaimToken) return;
         const nick = guestNickInput ? guestNickInput.value.trim() : '';
         if (nick) {
-            sessionStorage.setItem('divan_guest_nick', nick);
+            localStorage.setItem('divan_guest_nick', nick);
         }
 
         claimGuestScoreBtn.disabled = true;
@@ -1524,7 +1521,7 @@
     createRoomBtn?.addEventListener('click', () => {
         const diff = diffSelect?.value || 'medium';
         const maxPlayers = Number(maxPlayersSelect?.value || 2);
-        const isPublic = (visibilitySelect?.value || 'public') === 'public';
+        const isPublic = (visibilitySelect?.value || 'private') === 'public';
         const target = inviteUserInput?.value?.trim() || null;
 
         connection.invoke('CreateArenaRoom', selectedSetupMode, diff, maxPlayers, isPublic, target)
