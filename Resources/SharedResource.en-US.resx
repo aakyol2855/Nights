@@ -38,7 +38,7 @@
   <data name="Home_HeroLine1" xml:space="preserve"><value>A bit of the past,</value></data>
   <data name="Home_HeroLine2" xml:space="preserve"><value>a glimpse of the future.</value></data>
   <data name="Home_HeroDesc" xml:space="preserve"><value>Welcome to my personal digital space where code, memories, thoughts, and small experiments come together.</value></data>
-  <data name="Home_EnterArchive" xml:space="preserve"><value>Enter the archive</value></data>
+  <data name="Home_EnterArchive" xml:space="preserve"><value>See my projects</value></data>
   <data name="Home_LeaveMemory" xml:space="preserve"><value>Leave a Memory</value></data>
   <data name="Home_Card1Title" xml:space="preserve"><value>Projects</value></data>
   <data name="Home_Card1Sub" xml:space="preserve"><value>Projects</value></data>

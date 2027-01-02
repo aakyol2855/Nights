@@ -38,7 +38,7 @@
   <data name="Home_HeroLine1" xml:space="preserve"><value>Biraz geçmiş,</value></data>
   <data name="Home_HeroLine2" xml:space="preserve"><value>biraz gelecek.</value></data>
   <data name="Home_HeroDesc" xml:space="preserve"><value>Kodların, hatıraların, düşüncelerin ve küçük keşiflerin bir araya geldiği şahsî dijital dünyama hoş geldin.</value></data>
-  <data name="Home_EnterArchive" xml:space="preserve"><value>Arşive gir</value></data>
+  <data name="Home_EnterArchive" xml:space="preserve"><value>Projelerimi gör</value></data>
   <data name="Home_LeaveMemory" xml:space="preserve"><value>Bir Hatıra Bırak</value></data>
   <data name="Home_Card1Title" xml:space="preserve"><value>Projeler</value></data>
   <data name="Home_Card1Sub" xml:space="preserve"><value>İmalathane</value></data>
