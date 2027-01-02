@@ -867,3 +867,56 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+// Yazı formunda kategori ve hashtag seçme: yazdıkça süzer, olmayanı ekler
+document.addEventListener('DOMContentLoaded', () => {
+    const key = (s) => s.toLocaleLowerCase('tr').replaceAll('ı', 'i').normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
+
+    document.querySelectorAll('[data-label-picker]').forEach((picker) => {
+        const { labelPicker: field, mark } = picker.dataset;
+        const options = picker.querySelector('.label-options'), input = picker.querySelector('.label-add input');
+        const chips = () => [...options.children];
+
+        const filter = () => {
+            const text = key(input.value);
+            chips().forEach((c) => { c.hidden = !c.firstElementChild.checked && !key(c.textContent).includes(text); });
+            input.setCustomValidity('');
+        };
+
+        const add = () => {
+            for (let name of input.value.split(mark ? /[,;#]/ : /[,;]|\s&\s/)) {
+                name = name.trim().slice(0, 40).trim();
+                if (!key(name)) continue;
+                if (mark) name = name.toLocaleLowerCase('tr');
+                let chip = chips().find((c) => key(c.textContent) === key(name));
+                if (!chip) {
+                    chip = document.createElement('label');
+                    chip.className = 'label-chip';
+                    const box = Object.assign(document.createElement('input'), { type: 'checkbox', name: field, value: name });
+                    chip.append(box, Object.assign(document.createElement('span'), { textContent: mark + name }));
+                }
+                options.prepend(chip);
+                chip.firstElementChild.checked = true;
+            }
+            input.value = '';
+            filter();
+            input.focus();
+        };
+
+        input.addEventListener('input', filter);
+        input.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.isComposing) return;
+            e.preventDefault();
+            add();
+        });
+        picker.querySelector('[data-label-add]').addEventListener('click', add);
+        options.addEventListener('change', () => input.setCustomValidity(''));
+
+        if (picker.dataset.required) {
+            picker.closest('form').querySelector('button[type="submit"]').addEventListener('click', () => {
+                const empty = !key(input.value) && !options.querySelector(':checked');
+                input.setCustomValidity(empty ? 'En az bir kategori seç ya da yeni bir tane yaz.' : '');
+            });
+        }
+    });
+});

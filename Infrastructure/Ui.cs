@@ -25,15 +25,21 @@ public static class Ui
     private const char Separator = '\u001f';
 
     /// <summary>Yazı kategorileri veritabanında Türkçe durur; bilinenlerin İngilizce karşılığı burada gösterilir.</summary>
-    public static string Category(string name) => En && CategoriesEn.TryGetValue(name.Trim(), out var en) ? en : name;
+    public static string Category(string name) => En && CategoriesEn.TryGetValue(ArticleLabels.Key(name), out var en) ? en : name;
 
-    private static readonly Dictionary<string, string> CategoriesEn = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> CategoriesEn = new Dictionary<string, string>
     {
-        ["Hikmet & Ahlak"] = "Wisdom & Ethics",
-        ["Hikmet & Düşünce"] = "Wisdom & Thought",
-        ["Dini & Hikmetli Yazılar"] = "Religious & Reflective",
         ["Tefekkür"] = "Contemplation",
-    };
+        ["Hikmet"] = "Wisdom",
+        ["Ahlak"] = "Ethics",
+        ["Düşünce"] = "Thought",
+        ["Dini"] = "Religious",
+        ["Din"] = "Religion",
+        ["Hikmetli Yazılar"] = "Reflective Writing",
+        ["Toplum"] = "Society",
+        ["Gönül Sohbetleri"] = "Heartfelt Talks",
+        ["Genel"] = "General",
+    }.ToDictionary(x => ArticleLabels.Key(x.Key), x => x.Value);
 
     public static IHtmlContent Icon(string name, string? cssClass = null) => new HtmlString(
         $"<svg class=\"icon{(cssClass == null ? "" : " " + cssClass)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{Shapes[name]}</svg>");

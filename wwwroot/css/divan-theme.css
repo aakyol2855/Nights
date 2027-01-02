@@ -2215,6 +2215,48 @@ table tbody tr:hover td {
 #helpfulError { color: var(--danger-rose); }
 
 /* Kategori görselleri ve 404 resmi */
+.art-page { max-width: 1020px; margin: 1.5rem auto 3.5rem; }
+.art-filter { padding: 1.1rem 1.25rem; margin-bottom: 1.4rem; }
+.art-search { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.art-search .form-control { margin: 0; min-height: 44px; }
+.art-search input[type="search"] { flex: 1 1 220px; min-width: 0; width: auto; }
+.art-search button { min-height: 44px; }
+.art-sort { display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; }
+.art-sort select { width: auto; }
+.art-group { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 0.5rem 1.1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(197, 160, 89, 0.18); }
+.art-group-head h2 { margin: 0; font-size: 1.15rem; color: var(--gold-bright); }
+.art-group-head small { display: block; color: var(--text-muted); font-size: 0.8rem; line-height: 1.4; }
+.art-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.art-count { font-size: 0.78em; opacity: 0.75; }
+.art-tag { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.15rem 0.6rem; border-radius: 6px; background: rgba(46, 155, 107, 0.16); color: var(--text-main); text-decoration: none; font-size: 0.87rem; overflow-wrap: anywhere; }
+.art-tag:hover { background: rgba(46, 155, 107, 0.3); }
+.art-tag.on { background: var(--emerald-dark, #1b4d3e); color: #fff; font-weight: 700; }
+.art-more { grid-column: 2; }
+.art-chips > a { flex: none; max-width: 100%; }
+.art-more summary { display: inline-flex; align-items: center; min-height: 36px; color: var(--gold-bright); font-size: 0.87rem; text-decoration: underline; cursor: pointer; }
+.art-more[open] summary { margin-bottom: 0.3rem; }
+.art-active { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin-bottom: 1.1rem; color: var(--text-main); }
+.art-active a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0.15rem 0.7rem; border: 1px solid var(--gold-primary); border-radius: 6px; color: var(--text-main); text-decoration: none; font-size: 0.87rem; overflow-wrap: anywhere; }
+.art-active svg { width: 13px; height: 13px; flex: none; }
+.art-active .art-clear { border: 0; padding: 0 0.3rem; color: var(--gold-bright); text-decoration: underline; }
+.art-labels { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.art-labels a, .art-badge { font-size: 0.76rem; text-decoration: none; }
+.art-labels a:hover, .art-badge:hover { border-color: var(--gold-primary); }
+.art-card-tags { display: flex; flex-wrap: wrap; gap: 0.15rem 0.7rem; margin: 0 0 0.9rem; font-size: 0.82rem; }
+.art-card-tags a { padding: 0.2rem 0; color: var(--text-muted); text-decoration: none; }
+.art-card-tags a:hover { color: var(--gold-bright); text-decoration: underline; }
+.art-detail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(197, 160, 89, 0.2); }
+.art-detail-tags > span { color: var(--text-muted); font-size: 0.87rem; }
+@media (max-width: 700px) {
+    .art-group { grid-template-columns: minmax(0, 1fr); }
+    .art-more { grid-column: 1; }
+    .art-search input[type="search"] { flex-basis: 120px; }
+    /* Yana kayan tek satır: yazılar ekranın altında kalmasın */
+    .art-scroll { flex-wrap: nowrap; overflow-x: auto; margin-right: -1.25rem; padding: 3px 1.25rem 6px 3px; scrollbar-width: none; }
+    .art-scroll::-webkit-scrollbar { display: none; }
+    .art-sort { flex: 1 1 100%; }
+    .art-sort select { flex: 1; }
+}
 .article-picture { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 1rem; }
 .article-picture.is-banner { aspect-ratio: 3 / 1; margin-bottom: 1.4rem; }
 .status-picture { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 1.5rem; }

@@ -328,8 +328,8 @@ namespace Nights.Migrations
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("nvarchar(80)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("ContentMarkdown")
                         .IsRequired()
@@ -370,8 +370,8 @@ namespace Nights.Migrations
                         .HasColumnType("nvarchar(400)");
 
                     b.Property<string>("Tags")
-                        .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("Title")
                         .IsRequired()

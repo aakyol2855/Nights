@@ -1,0 +1,20 @@
+@model (bool IsTag, List<Nights.Services.Interfaces.LabelCount> Known, List<string> Selected)
+@{
+    var field = Model.IsTag ? "tags" : "categories";
+    var mark = Model.IsTag ? "#" : "";
+}
+<fieldset class="label-picker" data-label-picker="@field" data-mark="@mark" data-required="@(Model.IsTag ? null : "true")">
+    <legend>@(Model.IsTag ? "Hashtagler" : "Kategoriler")</legend>
+    <p>@(Model.IsTag ? "Yazıda değinilen konular. İstediğin kadar seç, boş da kalabilir." : "Yazının ana konusu. Birden çok seçebilirsin.")</p>
+    <div class="label-options">
+        @foreach (var l in Model.Known.OrderByDescending(l => ArticleLabels.Has(Model.Selected, l.Name)))
+        {
+            <label class="label-chip"><input type="checkbox" name="@field" value="@l.Name" checked="@ArticleLabels.Has(Model.Selected, l.Name)" /><span>@mark@l.Name</span></label>
+        }
+    </div>
+    <div class="label-add">
+        <input type="text" name="@(Model.IsTag ? "newTags" : "newCategories")" class="form-control" maxlength="300" autocomplete="off" enterkeyhint="done"
+               placeholder="@(Model.IsTag ? "Hashtag ara ya da yeni yaz" : "Kategori ara ya da yeni yaz")" aria-label="@(Model.IsTag ? "Hashtag ara ya da yeni yaz" : "Kategori ara ya da yeni yaz")" />
+        <button type="button" class="btn-ottoman-outline" data-label-add>@Icon("plus") Ekle</button>
+    </div>
+</fieldset>

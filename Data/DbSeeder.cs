@@ -199,7 +199,7 @@ public static class DbSeeder
                 {
                     Title = "Sabır ve İstikamet Üzerine Kısa Notlar",
                     Slug = "sabir-ve-istikamet-uzerine",
-                    Category = "Hikmet & Ahlak",
+                    Category = "Hikmet,Ahlak",
                     Tags = "sabir,istikamet,tefekkur",
                     Summary = "Gündelik telaş içinde kalbi dingin tutmak, az ama devamlı olan hayra sarılmak üzerine kısa bir derleme.",
                     ContentMarkdown = "### Az Ama Devamlı Olan İş\n\nİnsanı olgunlaştıran şey bir gecede yapılan büyük hamleler değil, her gün istikrarla sürdürülen küçük iyiliklerdir.\n\n> \"Amellerin en makbulü, az da olsa devamlı olanıdır.\"\n\n### Günün Muhasebesi\n- Niyetini tazele.\n- Sözünü tartarak söyle.\n- Vaktini faydalı ilim ve güzel ahlakla bereketlendir.",
@@ -211,7 +211,7 @@ public static class DbSeeder
                 {
                     Title = "İlim, Edep ve Tevazu Hakkında",
                     Slug = "ilim-edep-ve-tevazu-hakkinda",
-                    Category = "Dini & Hikmetli Yazılar",
+                    Category = "Din,Hikmet",
                     Tags = "ilim,edep,tevazu",
                     Summary = "Bilginin gerçek değerini edeple bulması ve insanın bildikçe tevazusunun artması üzerine düşünceler.",
                     ContentMarkdown = "### Edep İlmin Tacıdır\n\nBüyüklerimiz daima *\"Edep, ilimden önce gelir\"* buyurmuşlardır. İnsan ne kadar çok bilirse bilsin, kalbinde nezaket ve merhamet yoksa o bilgi yalnızca yük olur.\n\n### Tevazu\nBaşak doldukça boynunu eğer; gerçek hikmet sahibi de bildikçe mütevazılaşır.",

@@ -1,68 +1,115 @@
-@model List<Nights.Models.Entities.ArticleNote>
+@model Nights.Services.Interfaces.ArticleListing
 @inject Nights.Services.Interfaces.IArticleNoteService ArticleService
 @{
-    var categories = ViewBag.Categories as List<string> ?? new();
-    var tags = ViewBag.Tags as List<string> ?? new();
-    string? activeCategory = ViewBag.ActiveCategory as string;
-    string? activeTag = ViewBag.ActiveTag as string;
-    string? searchQuery = ViewBag.SearchQuery as string;
+    string? q = ViewBag.SearchQuery as string;
+    bool IsCategory(string name) => Model.Category != null && ArticleLabels.Key(Model.Category) == ArticleLabels.Key(name);
+    bool IsTag(string name) => Model.Tag != null && ArticleLabels.Key(Model.Tag) == ArticleLabels.Key(name);
+    // Bağlantılar arama ve sıralamayı korur
+    string Link(string? category, string? tag) => Url.Action("Index", "Articles", new { category, tag, q = string.IsNullOrEmpty(q) ? null : q, sort = Model.Sort == "yeni" ? null : Model.Sort })!;
+    (string Key, string Name)[] sorts =
+    [
+        ("yeni", T("En yeni", "Newest")), ("eski", T("En eski", "Oldest")), ("faydali", T("En faydalı bulunan", "Most helpful")),
+        ("kisa", T("En kısa okuma", "Shortest read")), ("ad", T("Başlık (A-Z)", "Title (A-Z)"))
+    ];
+    const int firstTags = 10;
+    var filtered = Model.Category != null || Model.Tag != null || !string.IsNullOrEmpty(q);
 }
 
-<div style="max-width: 1020px; margin: 1.5rem auto 3.5rem;">
-    <div style="text-align: center; margin-bottom: 2rem;">
+<div class="art-page">
+    <div style="text-align: center; margin-bottom: 1.6rem;">
         <h1 class="divan-page-title" style="margin: 0.45rem 0;">@L["Nav_Articles"]</h1>
-        <p style="color: var(--text-muted); font-size: 1.02rem; max-width: 620px; margin: 0 auto;">
-            @L["Articles_Subtitle"]
-        </p>
+        <p class="fc-lead">@L["Articles_Subtitle"]</p>
     </div>
 
-    <!-- Arama ve Kategori Filtresi -->
-    <form method="get" action="/yazilar" class="divan-corner-box" style="padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
-        <input type="text" name="q" value="@searchQuery" class="form-control" placeholder="@T("Başlık, içerik veya kaynak ara...", "Search title, text or source...")" aria-label="@T("Yazılarda ara", "Search articles")" style="flex: 1; min-width: 200px; padding: 0.45rem 0.75rem;" />
-        @if (!string.IsNullOrWhiteSpace(activeCategory))
-        {
-            <input type="hidden" name="category" value="@activeCategory" />
-        }
-        <button type="submit" class="btn-divan-primary" style="padding: 0.45rem 1.1rem; cursor: pointer;">@Icon("search") @T("Ara", "Search")</button>
-        @if (!string.IsNullOrWhiteSpace(activeCategory) || !string.IsNullOrWhiteSpace(activeTag) || !string.IsNullOrWhiteSpace(searchQuery))
-        {
-            <a href="/yazilar" class="btn-ottoman-outline" style="padding: 0.45rem 0.85rem;">@T("Sıfırla", "Reset")</a>
-        }
-    </form>
+    <section class="divan-corner-box art-filter" aria-label="@T("Yazıları süz", "Filter articles")">
+        <form method="get" action="/yazilar" class="art-search">
+            <input type="search" name="q" value="@q" class="form-control" maxlength="100" placeholder="@T("Yazılarda ara", "Search articles")" aria-label="@T("Yazılarda ara", "Search articles")" />
+            <button type="submit" class="btn-divan-primary">@Icon("search") @T("Ara", "Search")</button>
+            <label class="art-sort">@T("Sırala", "Sort by")
+                <select name="sort" class="form-control" data-auto-submit>
+                    @foreach (var (key, name) in sorts)
+                    {
+                        <option value="@key" selected="@(Model.Sort == key)">@name</option>
+                    }
+                </select>
+            </label>
+            @if (Model.Category != null) { <input type="hidden" name="category" value="@Model.Category" /> }
+            @if (Model.Tag != null) { <input type="hidden" name="tag" value="@Model.Tag" /> }
+        </form>
 
-    @if (categories.Any())
+        @if (Model.Categories.Count > 0)
+        {
+            <div class="art-group">
+                <div class="art-group-head"><h2>@T("Kategoriler", "Categories")</h2><small>@T("Yazının ana konusu", "What the article is about")</small></div>
+                <nav class="art-chips art-scroll" aria-label="@T("Kategoriler", "Categories")">
+                    <a href="@Link(null, null)" class="fc-chip @(Model.Category == null ? "on" : "")" aria-current="@(Model.Category == null ? "true" : null)">@T("Tümü", "All") <span class="art-count">@Model.Total</span></a>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <a href="@Link(c.Name, null)" class="fc-chip @(IsCategory(c.Name) ? "on" : "")" aria-current="@(IsCategory(c.Name) ? "true" : null)">@Category(c.Name) <span class="art-count">@c.Count</span></a>
+                    }
+                </nav>
+            </div>
+        }
+
+        @if (Model.Tags.Count > 0)
+        {
+            <div class="art-group">
+                <div class="art-group-head"><h2>@T("Hashtagler", "Hashtags")</h2><small>@(Model.Category == null
+                    ? T("Yazılarda değinilen konular", "Topics touched on in the articles")
+                    : T("Bu kategoride değinilen konular", "Topics touched on in this category"))</small></div>
+                <nav class="art-chips art-scroll" aria-label="@T("Hashtagler", "Hashtags")">
+                    @foreach (var t in Model.Tags.Take(firstTags))
+                    {
+                        <a href="@Link(Model.Category, IsTag(t.Name) ? null : t.Name)" class="art-tag @(IsTag(t.Name) ? "on" : "")" aria-current="@(IsTag(t.Name) ? "true" : null)">#@t.Name <span class="art-count">@t.Count</span></a>
+                    }
+                </nav>
+                @if (Model.Tags.Count > firstTags)
+                {
+                    <details class="art-more" open="@Model.Tags.Skip(firstTags).Any(t => IsTag(t.Name))">
+                        <summary>@T($"{Model.Tags.Count - firstTags} hashtag daha", $"{Model.Tags.Count - firstTags} more")</summary>
+                        <div class="art-chips">
+                            @foreach (var t in Model.Tags.Skip(firstTags))
+                            {
+                                <a href="@Link(Model.Category, IsTag(t.Name) ? null : t.Name)" class="art-tag @(IsTag(t.Name) ? "on" : "")" aria-current="@(IsTag(t.Name) ? "true" : null)">#@t.Name <span class="art-count">@t.Count</span></a>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        }
+    </section>
+
+    @if (filtered)
     {
-        <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.25rem;">
-            <a href="/yazilar" class="@(string.IsNullOrWhiteSpace(activeCategory) ? "btn-divan-primary" : "btn-ottoman-outline")" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.82rem;">@T("Tümü", "All")</a>
-            @foreach (var cat in categories)
+        <div class="art-active">
+            <strong role="status">@T($"{Model.Articles.Count} yazı bulundu", Model.Articles.Count == 1 ? "1 article found" : $"{Model.Articles.Count} articles found")</strong>
+            @if (Model.Category != null)
             {
-                var isAct = string.Equals(activeCategory, cat, StringComparison.OrdinalIgnoreCase);
-                <a href="/yazilar?category=@Uri.EscapeDataString(cat)" class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.82rem;">@Category(cat)</a>
+                <a href="@Link(null, Model.Tag)" aria-label="@T("Kategori süzgecini kaldır", "Remove the category filter")">@T("Kategori:", "Category:") @string.Join(", ", ArticleLabels.Categories(Model.Category).Select(Category)) @Icon("close")</a>
             }
+            @if (Model.Tag != null)
+            {
+                <a href="@Link(Model.Category, null)" aria-label="@T("Hashtag süzgecini kaldır", "Remove the hashtag filter")">#@Model.Tag @Icon("close")</a>
+            }
+            @if (!string.IsNullOrEmpty(q))
+            {
+                <a href="@Url.Action("Index", "Articles", new { category = Model.Category, tag = Model.Tag, sort = Model.Sort == "yeni" ? null : Model.Sort })" aria-label="@T("Aramayı kaldır", "Remove the search")">“@q” @Icon("close")</a>
+            }
+            <a href="/yazilar" class="art-clear">@T("Hepsini temizle", "Clear all")</a>
         </div>
     }
 
-    @if (tags.Any())
-    {
-        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.75rem;">
-            @foreach (var tg in tags)
-            {
-                var isAct = string.Equals(activeTag, tg, StringComparison.OrdinalIgnoreCase);
-                <a href="/yazilar?tag=@Uri.EscapeDataString(tg)" class="badge-ottoman" style="text-decoration: none; font-size: 0.74rem; @(isAct ? "border-color: var(--gold-bright); background: rgba(197,160,89,0.22);" : "")">#@tg</a>
-            }
-        </div>
-    }
-
-    @if (!Model.Any())
+    @if (Model.Articles.Count == 0)
     {
         <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center; color: var(--text-muted);">
-            @T("Aradığınız kritere uygun yazı bulunamadı.", "No articles match your search.")
+            <p style="margin: 0 0 1rem;">@T("Bu seçime uyan yazı yok.", "No articles match this selection.")</p>
+            <a href="/yazilar" class="btn-ottoman-outline">@T("Bütün yazıları göster", "Show all articles")</a>
         </div>
     }
     else
     {
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.4rem;">
-            @foreach (var art in Model)
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1.4rem;">
+            @foreach (var art in Model.Articles)
             {
                 var minRead = ArticleService.EstimateReadingMinutes(art.ContentMarkdown);
                 <article class="divan-corner-box divan-clickable-card" data-card-href="/yazilar/@art.Slug" style="padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between;">
@@ -77,14 +124,27 @@
                             <img src="@picture" alt="" class="article-picture" width="1200" height="675" loading="lazy" decoding="async" />
                         }
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem; flex-wrap: wrap;">
-                            <span><span class="badge-ottoman" style="font-size: 0.72rem;">@Category(art.Category)</span>
+                            <span class="art-labels">
+                                @foreach (var c in ArticleLabels.Categories(art.Category))
+                                {
+                                    <a href="@Link(c, null)" class="badge-ottoman">@Category(c)</a>
+                                }
                             @if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }</span>
                             <span style="font-size: 0.76rem; color: var(--text-muted);">@Icon("clock") @minRead @T("dk okuma", "min read")</span>
                         </div>
                         <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--text-white); margin: 0 0 0.55rem; line-height: 1.35;">
                             <a href="/yazilar/@art.Slug" style="color: inherit; text-decoration: none;">@art.Title</a>
                         </h2>
-                        <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">@art.Summary</p>
+                        <p style="font-size: 0.92rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 0.8rem;">@art.Summary</p>
+                        @if (ArticleLabels.Tags(art.Tags) is { Count: > 0 } artTags)
+                        {
+                            <p class="art-card-tags">
+                                @foreach (var t in artTags.Take(5))
+                                {
+                                    <a href="@Link(null, t)">#@t</a>
+                                }
+                            </p>
+                        }
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197,160,89,0.18); padding-top: 0.75rem; font-size: 0.8rem;">
@@ -96,3 +156,7 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script src="~/js/articles.js" asp-append-version="true"></script>
+}

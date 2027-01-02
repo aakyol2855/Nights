@@ -28,6 +28,7 @@ public class AdminArticlesController : Controller
         {
             ViewBag.EditArticle = await _articleService.GetByIdForAdminAsync(editId.Value, ct);
         }
+        ViewBag.Labels = await _articleService.GetLabelsForAdminAsync(ct);
         ViewBag.NoteComments = await _noteService.GetAllCommentsForAdminAsync(ct);
         return View(articles);
     }
@@ -36,23 +37,37 @@ public class AdminArticlesController : Controller
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(5 * 1024 * 1024)]
     public async Task<IActionResult> Save(
-        int? id, string title, string category, string? tags, string summary,
+        int? id, string title, List<string>? categories, string? newCategories, List<string>? tags, string? newTags, string summary,
         string contentMarkdown, string? sourceAuthorOrReference, IFormFile? scanImage,
         bool isPublished = false, CancellationToken ct = default)
     {
         var actor = User.Identity?.Name ?? "Admin";
+        // Seçilenler ile kutuya yazılıp "Ekle" denmemiş olanlar birlikte kaydedilir
+        var category = string.Join(',', [.. categories ?? [], newCategories]);
+        var tagList = string.Join(',', [.. tags ?? [], newTags]);
         if (id.HasValue && id.Value > 0)
         {
             var (ok, msg) = await _articleService.UpdateAsync(
-                id.Value, title, category, tags, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
+                id.Value, title, category, tagList, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
             TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
         }
         else
         {
             var (ok, msg, _) = await _articleService.CreateAsync(
-                title, category, tags, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
+                title, category, tagList, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
             TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
         }
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReplaceLabel(bool isTag, string from, string? to, bool remove = false, CancellationToken ct = default)
+    {
+        var (ok, msg) = !remove && string.IsNullOrWhiteSpace(to)
+            ? (false, "Yeni adı yaz.")
+            : await _articleService.ReplaceLabelAsync(isTag, from ?? "", remove ? null : to, User.Identity?.Name ?? "Admin", ct);
+        TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
         return RedirectToAction(nameof(Index));
     }
 

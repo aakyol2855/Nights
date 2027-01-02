@@ -2,6 +2,9 @@
 @{
     ViewData["Title"] = "Yazılar Yönetimi";
     var edit = ViewBag.EditArticle as Nights.Models.Entities.ArticleNote;
+    var (categories, tags) = ((List<Nights.Services.Interfaces.LabelCount>, List<Nights.Services.Interfaces.LabelCount>))ViewBag.Labels;
+    var categoryPicker = (false, categories, ArticleLabels.Categories(edit?.Category));
+    var tagPicker = (true, tags, ArticleLabels.Tags(edit?.Tags));
 }
 
 @if (TempData["AdminSuccess"] != null)
@@ -29,14 +32,16 @@
             <input type="hidden" name="id" value="@edit.Id" />
         }
 
-        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.65rem;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0.65rem;">
             <input type="text" name="title" value="@edit?.Title" class="form-control" placeholder="Yazı Başlığı" maxlength="180" required />
-            <input type="text" name="category" value="@(edit?.Category ?? "Hikmet & Ahlak")" class="form-control" placeholder="Kategori" maxlength="80" required />
             <input type="text" name="sourceAuthorOrReference" value="@edit?.SourceAuthorOrReference" class="form-control" placeholder="Kaynak / Yazar (Opsiyonel)" maxlength="150" />
         </div>
 
         <input type="text" name="summary" value="@edit?.Summary" class="form-control" placeholder="Kısa Özet (Ana sayfa vitrininde ve listede görünür)" maxlength="400" />
-        <input type="text" name="tags" value="@edit?.Tags" class="form-control" placeholder="Etiketler (virgülle ayırın: sabir,ilim,tefekkur)" maxlength="250" />
+        <div class="label-pickers">
+            <partial name="_LabelPicker" model="categoryPicker" />
+            <partial name="_LabelPicker" model="tagPicker" />
+        </div>
 
         <textarea name="contentMarkdown" class="form-control" rows="8" required placeholder="Yazı içeriği (Markdown desteklidir)...">@edit?.ContentMarkdown</textarea>
 
@@ -65,7 +70,7 @@
         <thead>
             <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
                 <th style="padding: 0.55rem;">Başlık</th>
-                <th style="padding: 0.55rem;">Kategori</th>
+                <th style="padding: 0.55rem;">Kategori ve hashtag</th>
                 <th style="padding: 0.55rem;">Durum</th>
                 <th style="padding: 0.55rem;">Tarih</th>
                 <th style="padding: 0.55rem; text-align: right;">İşlem</th>
@@ -78,7 +83,7 @@
                     <td style="padding: 0.55rem;">
                         <a href="/yazilar/@art.Slug" target="_blank" style="color: #f8fafc; font-weight: 600; text-decoration: none;">@art.Title</a>
                     </td>
-                    <td style="padding: 0.55rem; color: #94a3b8;">@art.Category</td>
+                    <td style="padding: 0.55rem; color: #94a3b8;">@string.Join(", ", ArticleLabels.Categories(art.Category))<br /><small>@string.Join(" ", ArticleLabels.Tags(art.Tags).Select(t => "#" + t))</small></td>
                     <td style="padding: 0.55rem;">
                         <span style="color: @(art.IsPublished ? "#4ade80" : "#facc15");">@(art.IsPublished ? "Yayında" : "Taslak, yalnızca sen görürsün")</span>
                     </td>
@@ -97,6 +102,30 @@
     </table>
 </div>
 
+@if (categories.Count > 0)
+{
+    <details class="divan-corner-box label-manage">
+        <summary>Kategori ve hashtag adlarını düzenle</summary>
+        <p>Değişiklik bütün yazılara işler. Var olan bir adı yazarsan ikisi birleşir. Kaldırınca yazılar silinmez.</p>
+        @foreach (var (isTag, title, list) in new[] { (false, "Kategori", categories), (true, "Hashtag", tags) }.Where(x => x.Item3.Count > 0))
+        {
+            <form asp-action="ReplaceLabel" method="post" class="label-manage-row">
+                <input type="hidden" name="isTag" value="@(isTag ? "true" : "false")" />
+                <label>@title
+                    <select name="from" class="form-control">
+                        @foreach (var l in list)
+                        {
+                            <option value="@l.Name">@(isTag ? "#" : "")@l.Name (@l.Count yazı)</option>
+                        }
+                    </select>
+                </label>
+                <label>Yeni adı <input type="text" name="to" class="form-control" maxlength="100" autocomplete="off" /></label>
+                <button type="submit" class="btn-divan-primary">Değiştir</button>
+                <button type="submit" name="remove" value="true" class="btn-ottoman-outline" data-confirm="Seçili @title.ToLowerInvariant() bütün yazılardan kaldırılsın mı?">Kaldır</button>
+            </form>
+        }
+    </details>
+}
 
 @{
     var noteComments = ViewBag.NoteComments as List<Nights.Services.Interfaces.NoteCommentDisplayDto> ?? new();

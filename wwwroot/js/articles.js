@@ -30,6 +30,12 @@ document.addEventListener('DOMContentLoaded', () => {
     applyFont();
 });
 
+/* Sıralama seçilince liste hemen yenilenir */
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelector('[data-auto-submit]')?.addEventListener('change', (e) => e.target.form.requestSubmit());
+    document.querySelectorAll('.art-scroll .on').forEach((el) => { el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft - 40; });
+});
+
 /* "Faydalı buldum": ikinci tıklama oyu geri alır */
 document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('helpfulBtn');

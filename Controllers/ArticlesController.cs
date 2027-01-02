@@ -24,23 +24,16 @@ public class ArticlesController : Controller
     }
 
     [HttpGet("/yazilar")]
-    public async Task<IActionResult> Index(string? category = null, string? tag = null, string? q = null, CancellationToken ct = default)
+    public async Task<IActionResult> Index(string? category = null, string? tag = null, string? q = null, string? sort = null, CancellationToken ct = default)
     {
-        var articles = await _articleService.GetPublishedArticlesAsync(category, tag, q, ct);
-        var categories = await _articleService.GetPublishedCategoriesAsync(ct);
-        var tags = await _articleService.GetPublishedTagsAsync(ct);
-
-        ViewBag.Categories = categories;
-        ViewBag.Tags = tags;
-        ViewBag.ActiveCategory = category;
-        ViewBag.ActiveTag = tag;
-        ViewBag.SearchQuery = q;
+        var listing = await _articleService.GetListingAsync(category, tag, q, sort, ct);
+        ViewBag.SearchQuery = q?.Trim();
 
         ViewData["Title"] = T("Yazılar", "Articles");
         ViewData["OgTitle"] = T("Yazılar — DİVAN", "Articles — DİVAN");
         ViewData["OgDescription"] = T("Dini, ahlaki ve hikmetli yazılar, derlemeler ve sade okuma köşesi.", "Religious, moral and reflective writing and a quiet reading corner.");
 
-        return View(articles);
+        return View(listing);
     }
 
     [HttpGet("/yazilar/{slug}")]
@@ -55,9 +48,6 @@ public class ArticlesController : Controller
         ViewBag.HelpfulMine = helpfulMine;
         ViewBag.RenderedHtml = _articleService.RenderSafeMarkdownHtml(article.ContentMarkdown);
         ViewBag.ReadingMinutes = _articleService.EstimateReadingMinutes(article.ContentMarkdown);
-        ViewBag.ParsedTags = string.IsNullOrWhiteSpace(article.Tags)
-            ? Array.Empty<string>()
-            : article.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         ViewBag.NoteComments = await _noteService.GetApprovedCommentsForArticleAsync(article.Id, ct);
 
         // Aynı kategoriden veya en güncel 3 diğer herkese açık yazı (iç linkleme)

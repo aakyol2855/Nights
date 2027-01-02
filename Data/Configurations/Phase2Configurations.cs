@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Nights.Infrastructure;
 using Nights.Models.Entities;
 
 namespace Nights.Data.Configurations;
@@ -95,8 +96,8 @@ public class ArticleNoteConfiguration : IEntityTypeConfiguration<ArticleNote>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Title).HasMaxLength(180).IsRequired();
         builder.Property(x => x.Slug).HasMaxLength(200).IsRequired();
-        builder.Property(x => x.Category).HasMaxLength(80).IsRequired();
-        builder.Property(x => x.Tags).HasMaxLength(250);
+        builder.Property(x => x.Category).HasMaxLength(ArticleLabels.MaxStored).IsRequired();
+        builder.Property(x => x.Tags).HasMaxLength(ArticleLabels.MaxStored);
         builder.Property(x => x.Summary).HasMaxLength(400).IsRequired();
         builder.Property(x => x.SourceAuthorOrReference).HasMaxLength(150);
         builder.Property(x => x.OptionalScanImagePath).HasMaxLength(260);

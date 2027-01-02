@@ -8,7 +8,9 @@ public class ArticleNote : ISoftDeletable
     public int Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
-    public string Category { get; set; } = "Hikmet & Düşünce";
+    /// <summary>Virgülle ayrılmış kategoriler; okumak için <see cref="Infrastructure.ArticleLabels"/>.</summary>
+    public string Category { get; set; } = Infrastructure.ArticleLabels.DefaultCategory;
+    /// <summary>Virgülle ayrılmış hashtagler.</summary>
     public string? Tags { get; set; }
     public string Summary { get; set; } = string.Empty;
     public string ContentMarkdown { get; set; } = string.Empty;

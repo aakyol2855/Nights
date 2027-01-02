@@ -152,7 +152,7 @@ public sealed class SeoService : ISeoService
             AddUrl("/gizlilik", today, "yearly", "0.3");
 
             // Yayınlanmış Notlar & Yazılar (/yazilar/{slug})
-            var articles = await _articleNoteService.GetPublishedArticlesAsync(ct: ct);
+            var articles = await _articleNoteService.GetLatestAsync(int.MaxValue, ct);
             foreach (var art in articles)
             {
                 var mod = (art.UpdatedAtUtc ?? art.CreatedAtUtc).ToUniversalTime().ToString("yyyy-MM-dd");

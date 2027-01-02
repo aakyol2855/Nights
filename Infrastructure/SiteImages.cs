@@ -34,8 +34,13 @@ public sealed class SiteImages(IWebHostEnvironment env)
 
     public string Pick(string name, string fallback) => Find(name) ?? fallback;
 
-    /// <summary>Yazı kategorisinin görseli: "Hikmet & Ahlak" için kategori-hikmet-ahlak.</summary>
-    public string? Category(string? category)
+    /// <summary>
+    /// Yazının görseli: kategorileri "Hikmet,Ahlak" ise önce kategori-hikmet-ahlak, sonra kategori-hikmet ve kategori-ahlak aranır.
+    /// </summary>
+    public string? Category(string? category) =>
+        CategoryFile(category) ?? ArticleLabels.Categories(category).Select(CategoryFile).FirstOrDefault(x => x != null);
+
+    private string? CategoryFile(string? category)
     {
         if (string.IsNullOrWhiteSpace(category)) return null;
         var folded = category.ToLower(new System.Globalization.CultureInfo("tr-TR"))

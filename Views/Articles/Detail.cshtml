@@ -3,7 +3,8 @@
 @{
     string renderedHtml = ViewBag.RenderedHtml as string ?? string.Empty;
     int readingMinutes = ViewBag.ReadingMinutes is int rm ? rm : 1;
-    var parsedTags = ViewBag.ParsedTags as string[] ?? Array.Empty<string>();
+    var categories = ArticleLabels.Categories(Model.Category);
+    var tags = ArticleLabels.Tags(Model.Tags);
     var isAuth = User.Identity?.IsAuthenticated == true;
     var trCreated = Nights.Services.Implementations.AuditLogService.ToTurkeyTime(Model.CreatedAtUtc);
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
@@ -16,7 +17,8 @@
         datePublished = Model.CreatedAtUtc.ToString("o"),
         dateModified = (Model.UpdatedAtUtc ?? Model.CreatedAtUtc).ToString("o"),
         url = $"{siteBase}/yazilar/{Model.Slug}",
-        articleSection = Model.Category,
+        articleSection = categories,
+        keywords = tags,
         author = new { @type = "Person", name = string.IsNullOrWhiteSpace(Model.SourceAuthorOrReference) ? "Abdulvahab Akyol" : Model.SourceAuthorOrReference }
     });
 }
@@ -52,7 +54,10 @@
             <img src="@picture" alt="" class="article-picture is-banner" width="1200" height="675" decoding="async" />
         }
         <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem;">
-            <span class="badge-ottoman" style="font-size: 0.76rem;">@Category(Model.Category)</span>
+            @foreach (var c in categories)
+            {
+                <a href="@Url.Action("Index", "Articles", new { category = c })" class="badge-ottoman art-badge">@Category(c)</a>
+            }
             @if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }
             <span class="badge-ottoman" style="font-size: 0.76rem;">@Icon("clock") @readingMinutes @T("dk okuma", "min read")</span>
             <time datetime="@Model.CreatedAtUtc.ToString("yyyy-MM-dd")" style="font-size: 0.82rem; color: var(--text-muted);">
@@ -98,12 +103,13 @@
             </div>
         }
 
-        @if (parsedTags.Any())
+        @if (tags.Count > 0)
         {
-            <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(197,160,89,0.2);">
-                @foreach (var tg in parsedTags)
+            <div class="art-detail-tags">
+                <span>@T("Hashtagler", "Hashtags")</span>
+                @foreach (var tg in tags)
                 {
-                    <a href="/yazilar?tag=@Uri.EscapeDataString(tg)" class="badge-ottoman" style="text-decoration: none; font-size: 0.74rem;">#@tg</a>
+                    <a href="@Url.Action("Index", "Articles", new { tag = tg })" class="art-tag">#@tg</a>
                 }
             </div>
         }
@@ -139,7 +145,7 @@
                                  style="padding: 1rem 1.1rem; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(197, 160, 89, 0.24); display: flex; flex-direction: column; justify-content: space-between; gap: 0.55rem;">
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem;">
-                                    <span class="badge-ottoman" style="font-size: 0.68rem; padding: 0.1rem 0.45rem;">@Category(rel.Category)</span>
+                                    <span class="badge-ottoman" style="font-size: 0.68rem; padding: 0.1rem 0.45rem;">@string.Join(", ", ArticleLabels.Categories(rel.Category).Take(2).Select(Category))</span>
                                     <span style="font-size: 0.72rem; color: var(--text-muted);">@relDate</span>
                                 </div>
                                 <h3 style="font-family: var(--font-serif); font-size: 1.05rem; margin: 0 0 0.45rem; line-height: 1.3;">
