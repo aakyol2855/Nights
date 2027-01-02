@@ -27,6 +27,10 @@ public sealed class VampireHub : Hub
         public string RealRole { get; set; } = "Koylu"; // Vampir | Koylu | Doktor | Gozcu | Deli
         public string PerceivedRole => RealRole == "Deli" ? "Gozcu" : RealRole; // Feign mekaniği!
         public string? LastProtectedTargetId { get; set; }
+
+        // Bot: bağlantısı yoktur, yalnızca kendi rolünün bildiğiyle karar verir
+        public bool IsBot { get; init; }
+        public Dictionary<VampirePlayer, bool> Reports { get; } = new(); // Gözcü ve Deli botun gördükleri
     }
 
     private sealed class VampireRoom
@@ -44,9 +48,15 @@ public sealed class VampireHub : Hub
         public Dictionary<string, string> DayVotes { get; } = new(); // voterConnId -> targetConnId
         public List<LogLine> Logs { get; } = new();
         public string? WinnerSide { get; set; }
+        public bool HasBots => Players.Any(p => p.IsBot);
+        public List<(VampirePlayer Accuser, VampirePlayer Target)> Claims { get; } = new(); // o günün bot iddiaları
         public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
 
-        public void Log(string tr, string en) => Logs.Add(new LogLine(tr, en));
+        public void Log(string tr, string en)
+        {
+            Logs.Add(new LogLine(tr, en));
+            if (Logs.Count > 40) Logs.RemoveRange(0, Logs.Count - 20); // ekranda son 12 satır görünür
+        }
     }
 
     // Odadakiler farklı dilde olabilir; her satır iki dilde gider, tarayıcı kendi dilini gösterir
@@ -117,7 +127,7 @@ public sealed class VampireHub : Hub
         return Rooms.Values
             .Where(r => r.IsPublic && r.Phase == "Lobby")
             .Select(r => new { Room = r, Present = r.Players.ToArray().Where(p => p.IsConnected).ToList() })
-            .Where(x => x.Present.Count is > 0 and < 12)
+            .Where(x => x.Present.Count < 12 && x.Present.Any(p => !p.IsBot))
             .OrderByDescending(x => x.Room.LastActivityUtc)
             .Select(x => new OpenRoom(x.Room.ListId,
                 (x.Present.FirstOrDefault(p => p.ConnectionId == x.Room.HostConnectionId) ?? x.Present[0]).Name, x.Present.Count, 12))
@@ -206,6 +216,8 @@ public sealed class VampireHub : Hub
             return;
         }
         if (room.Players.Count >= 12) room.Players.RemoveAll(p => !p.IsConnected);
+        // Gerçek oyuncu bottan önceliklidir
+        if (room.Players.Count >= 12 && room.Players.FindLast(p => p.IsBot) is { } spare) room.Players.Remove(spare);
         if (room.Players.Count >= 12)
         {
             await Clients.Caller.SendAsync("VampireError", T("Oda dolu (en fazla 12 oyuncu).", "The room is full (12 players at most)."));
@@ -288,7 +300,7 @@ public sealed class VampireHub : Hub
     private void HandOverHost(VampireRoom room)
     {
         if (room.HostConnectionId != Context.ConnectionId) return;
-        var next = room.Players.FirstOrDefault(p => p.IsConnected && p.ConnectionId != Context.ConnectionId);
+        var next = room.Players.FirstOrDefault(p => p.IsConnected && !p.IsBot && p.ConnectionId != Context.ConnectionId);
         if (next != null) room.HostConnectionId = next.ConnectionId;
     }
 
@@ -305,7 +317,7 @@ public sealed class VampireHub : Hub
         HandOverHost(room);
         player.IsConnected = false;
 
-        if (room.Players.All(p => !p.IsConnected))
+        if (room.Players.All(p => p.IsBot || !p.IsConnected))
         {
             Rooms.TryRemove(code, out _);
             return;
@@ -328,7 +340,7 @@ public sealed class VampireHub : Hub
         await BroadcastRoomStateAsync(room);
     }
 
-    private Task SendRoleAsync(VampirePlayer p) =>
+    private Task SendRoleAsync(VampirePlayer p) => p.IsBot ? Task.CompletedTask :
         Clients.Client(p.ConnectionId).SendAsync("RoleAssigned", new
         {
             role = p.PerceivedRole,
@@ -346,6 +358,138 @@ public sealed class VampireHub : Hub
         player.IsReady = !player.IsReady;
         await BroadcastRoomStateAsync(room);
     }
+
+    private static readonly string[] BotNames =
+        ["Kerem", "Zühre", "Nergis", "Bekir", "Hacer", "İlyas", "Safiye", "Yunus", "Leman", "Cafer", "Mihri", "Rüstem"];
+
+    /// <summary>Lobideki bot sayısını ayarlar; en çok 11 bot, toplam 12 oyuncu.</summary>
+    public async Task SetBots(string roomCode, int count)
+    {
+        if (!TryGetActiveRoom(roomCode, out _, out var room)) return;
+        using var gate = await room.Gate.EnterAsync();
+        if (room.Phase != "Lobby" || room.HostConnectionId != Context.ConnectionId) return;
+
+        var humans = room.Players.Count(p => !p.IsBot);
+        count = Math.Clamp(count, 0, 12 - humans);
+        while (room.Players.Count(p => p.IsBot) > count) room.Players.Remove(room.Players.Last(p => p.IsBot));
+        while (room.Players.Count(p => p.IsBot) < count)
+        {
+            var free = BotNames.Where(n => room.Players.All(p => !p.Name.Equals(n, StringComparison.OrdinalIgnoreCase))).ToArray();
+            room.Players.Add(new VampirePlayer
+            {
+                ConnectionId = $"bot-{Guid.NewGuid():N}",
+                Name = free.Length > 0 ? free[Random.Shared.Next(free.Length)] : $"Bot {room.Players.Count + 1}",
+                IsBot = true,
+                IsReady = true
+            });
+        }
+        await BroadcastRoomStateAsync(room);
+    }
+
+    private static T PickRandom<T>(IReadOnlyList<T> items) => items[Random.Shared.Next(items.Count)];
+
+    /// <summary>Botlar gece hamlesini, gece biterken yapar; arka planda çalışan bir süreç yoktur.</summary>
+    private static void AddBotNightActions(VampireRoom room)
+    {
+        var alive = room.Players.Where(p => p.IsAlive).ToList();
+        foreach (var bot in alive.Where(p => p.IsBot))
+        {
+            var others = alive.Where(p => p != bot).ToList();
+            var claimers = room.Claims.Select(c => c.Accuser).Where(others.Contains).ToList();
+            List<VampirePlayer> options;
+            switch (bot.RealRole)
+            {
+                case "Vampir":
+                    // Gerçek vampirin ya da diğer botun seçimi varsa ona uyar
+                    if (alive.Any(p => p.RealRole == "Vampir" && room.NightActions.ContainsKey(p.ConnectionId))) continue;
+                    options = others.Where(p => p.RealRole != "Vampir").ToList();
+                    claimers = claimers.Where(p => p.RealRole != "Vampir").ToList();
+                    if (claimers.Count > 0 && Random.Shared.Next(100) < 60) options = claimers;
+                    break;
+                case "Doktor":
+                    options = others.Where(p => p.ConnectionId != bot.LastProtectedTargetId).ToList();
+                    claimers = claimers.Where(options.Contains).ToList();
+                    if (claimers.Count > 0 && Random.Shared.Next(100) < 50) options = claimers;
+                    break;
+                case "Gozcu" or "Deli":
+                    options = others.Where(p => !bot.Reports.ContainsKey(p)).ToList();
+                    break;
+                default:
+                    continue;
+            }
+            if (options.Count > 0) room.NightActions[bot.ConnectionId] = PickRandom(options).ConnectionId;
+        }
+    }
+
+    /// <summary>Gündüz başında birkaç bot konuşur: Gözcü (ve kendini Gözcü sanan Deli) gördüğünü, diğerleri şüphesini söyler.</summary>
+    private async Task BotsSpeakAsync(VampireRoom room)
+    {
+        room.Claims.Clear();
+        var alive = room.Players.Where(p => p.IsAlive).ToList();
+        var lines = 0;
+        foreach (var bot in alive.Where(p => p.IsBot).OrderByDescending(p => p.Reports.Any(r => r.Value && r.Key.IsAlive)).ThenBy(_ => Random.Shared.Next()))
+        {
+            if (lines >= 3) break;
+            var found = bot.Reports.FirstOrDefault(r => r.Value && r.Key.IsAlive).Key;
+            LogLine text;
+            if (found != null)
+            {
+                room.Claims.Add((bot, found));
+                text = new($"Ben Gözcüyüm. {found.Name} vampir çıktı!", $"I am the Seer. {found.Name} is a vampire!");
+            }
+            else if (Random.Shared.Next(100) < 35)
+            {
+                var suspects = alive.Where(p => p != bot && !bot.Reports.ContainsKey(p) && (bot.RealRole != "Vampir" || p.RealRole != "Vampir")).ToList();
+                if (suspects.Count == 0) continue;
+                var suspect = PickRandom(suspects);
+                text = PickRandom<LogLine>(
+                [
+                    new($"{suspect.Name} bana şüpheli geliyor.", $"{suspect.Name} looks suspicious to me."),
+                    new($"{suspect.Name} neden bu kadar sessiz?", $"Why is {suspect.Name} so quiet?"),
+                    new($"Gece {suspect.Name} tarafından ses duydum.", $"I heard noises from {suspect.Name}'s side last night.")
+                ]);
+            }
+            else continue;
+
+            lines++;
+            await Clients.Group(room.Code).SendAsync("ChatReceived", new
+            {
+                sender = $"🤖 {bot.Name}",
+                text,
+                time = AuditLogService.ToTurkeyTime(DateTime.UtcNow).ToString("HH:mm")
+            });
+        }
+    }
+
+    /// <summary>Botlar gerçek oyunculardan sonra oy verir; günde bir kez.</summary>
+    private static void AddBotVotes(VampireRoom room)
+    {
+        var alive = room.Players.Where(p => p.IsAlive).ToList();
+        var bots = alive.Where(p => p.IsBot && !room.DayVotes.ContainsKey(p.ConnectionId)).ToList();
+        if (bots.Count == 0) return;
+
+        // Köyün ortak şüphesi: gerçek oyuncuların oyları ve Gözcü iddiaları
+        var hints = room.DayVotes.Values.Concat(room.Claims.Select(c => c.Target.ConnectionId)).ToList();
+        var votes = new List<(VampirePlayer Bot, VampirePlayer Target)>();
+        foreach (var bot in bots)
+        {
+            var options = alive.Where(p => p != bot).ToList();
+            if (bot.RealRole == "Vampir") options = options.Where(p => p.RealRole != "Vampir").ToList();
+            else if (bot.Reports.FirstOrDefault(r => r.Value && r.Key.IsAlive).Key is { } seen) options = [seen];
+            else if (options.Where(p => !bot.Reports.ContainsKey(p)).ToList() is { Count: > 0 } unknown) options = unknown;
+
+            var hinted = hints.Select(id => options.FirstOrDefault(p => p.ConnectionId == id)).OfType<VampirePlayer>().ToList();
+            if (hinted.Count > 0 && Random.Shared.Next(100) < 65) options = hinted;
+            if (options.Count > 0) votes.Add((bot, PickRandom(options)));
+        }
+
+        foreach (var (bot, target) in votes) room.DayVotes[bot.ConnectionId] = target.ConnectionId;
+        var list = string.Join(", ", votes.Select(v => $"{v.Bot.Name} → {v.Target.Name}"));
+        room.Log($"🤖 Bot oyları: {list}", $"🤖 Bot votes: {list}");
+    }
+
+    private static bool HumansDoneVoting(VampireRoom room) =>
+        room.Players.Where(p => p.IsAlive && !p.IsBot && p.IsConnected).All(p => room.DayVotes.ContainsKey(p.ConnectionId));
 
     public async Task StartGame(string roomCode)
     {
@@ -380,6 +524,7 @@ public sealed class VampireHub : Hub
             room.Players[i].RealRole = roles[i];
             room.Players[i].IsAlive = true;
             room.Players[i].LastProtectedTargetId = null;
+            room.Players[i].Reports.Clear();
         }
 
         room.DayNumber = 1;
@@ -424,6 +569,7 @@ public sealed class VampireHub : Hub
         if (room.Phase != "Night") return;
         if (room.HostConnectionId != Context.ConnectionId) return;
 
+        AddBotNightActions(room);
         string? vampireTargetId = null;
         string? doctorTargetId = null;
 
@@ -445,14 +591,16 @@ public sealed class VampireHub : Hub
             else if (actor.RealRole == "Gozcu")
             {
                 var isVamp = target.RealRole == "Vampir";
-                await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
+                if (actor.IsBot) actor.Reports[target] = isVamp;
+                else await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
                     SeerReport(target.Name, isVamp));
             }
             else if (actor.RealRole == "Deli")
             {
                 // Feign Mekaniği: Deli kendini Gözcü sanır ama rastgele/yanıltıcı bilgi alır!
                 var fakeIsVamp = Random.Shared.Next(2) == 0;
-                await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
+                if (actor.IsBot) actor.Reports[target] = fakeIsVamp;
+                else await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
                     SeerReport(target.Name, fakeIsVamp));
             }
         }
@@ -477,7 +625,9 @@ public sealed class VampireHub : Hub
         room.Phase = "Day";
         room.DayVotes.Clear();
         room.Log($"⚖ {room.DayNumber}. Gündüz Tartışması ve Oylama başladı (60 sn).", $"⚖ Day {room.DayNumber}: discussion and voting begin (60 s).");
+        if (HumansDoneVoting(room)) AddBotVotes(room); // yaşayan gerçek oyuncu kalmadı
         await BroadcastRoomStateAsync(room);
+        await BotsSpeakAsync(room);
     }
 
     public async Task SendChat(string roomCode, string message)
@@ -512,6 +662,7 @@ public sealed class VampireHub : Hub
 
         room.DayVotes[voter.ConnectionId] = target.ConnectionId;
         room.Log($"🗳 {voter.Name}, {target.Name} için oy kullandı.", $"🗳 {voter.Name} voted for {target.Name}.");
+        if (HumansDoneVoting(room)) AddBotVotes(room);
         await BroadcastRoomStateAsync(room);
     }
 
@@ -522,6 +673,7 @@ public sealed class VampireHub : Hub
         if (room.Phase != "Day") return;
         if (room.HostConnectionId != Context.ConnectionId) return;
 
+        AddBotVotes(room);
         if (room.DayVotes.Count > 0)
         {
             var tally = room.DayVotes.Values
@@ -578,8 +730,10 @@ public sealed class VampireHub : Hub
             return false;
         }
 
-        using (var scope = _scopeFactory.CreateScope())
+        // Botlu oyun istatistiğe ve rozetlere sayılmaz
+        if (!room.HasBots)
         {
+            using var scope = _scopeFactory.CreateScope();
             var prof = scope.ServiceProvider.GetRequiredService<IProfileService>();
             foreach (var p in room.Players.Where(x => !string.IsNullOrWhiteSpace(x.UserId)))
             {
@@ -610,6 +764,7 @@ public sealed class VampireHub : Hub
                 isReady = p.IsReady,
                 isAlive = p.IsAlive,
                 isConnected = p.IsConnected,
+                isBot = p.IsBot,
                 revealedRole = room.Phase == "Ended" || !p.IsAlive ? p.RealRole : null
             }).ToList(),
             logs = room.Logs.TakeLast(12).ToList()

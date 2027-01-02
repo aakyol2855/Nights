@@ -32,6 +32,7 @@
     let chatMessages = [];
     let phaseSeconds = 0;
     let phaseTimer = null;
+    let soloPending = false;
 
     // Koltuk anahtarı: sayfa yenilense ya da bağlantı kopsa da oyuncu aynı rolle devam eder
     const SEAT_STORE = 'divanVampirSeat';
@@ -89,6 +90,7 @@
     });
 
     hub.on('VampireError', (msg) => {
+        soloPending = false;
         lastNotice = `⚠️ ${msg}`;
         render();
     });
@@ -110,6 +112,7 @@
     });
 
     hub.on('ChatReceived', (msg) => {
+        msg.text = pick(msg.text); // botların sözü iki dilde gelir
         chatMessages.push(msg);
         if (chatMessages.length > 40) chatMessages.shift();
         const box = document.getElementById('vkChatBox');
@@ -136,10 +139,19 @@
                     phaseSeconds = Math.max(0, phaseSeconds - 1);
                     const el = document.getElementById('vkPhaseTimer');
                     if (el) el.textContent = `${phaseSeconds} ${T('sn', 's')}`;
+                    // Süre dolunca fazı oda sahibinin tarayıcısı bitirir; sunucuda zamanlayıcı çalışmaz
+                    if (phaseSeconds === 0) {
+                        clearInterval(phaseTimer);
+                        if (state?.hostConnectionId === hub.connectionId) call(state.phase === 'Night' ? 'ResolveNight' : 'ResolveDayVote', state.code);
+                    }
                 }, 1000);
             }
         }
         render();
+        if (soloPending && state.phase === 'Lobby') {
+            soloPending = false;
+            call('SetBots', state.code, 6).then(() => call('StartGame', state.code));
+        }
     });
 
     function render() {
@@ -167,6 +179,10 @@
                             <button type="button" id="vkJoinBtn" class="btn-ottoman-outline">${T('Odaya Katıl', 'Join Room')}</button>
                         </div>
                     </div>
+                    <div style="margin-top:1rem; padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+                        <span>${T('Yanında kimse yok mu? 6 botla hemen başla.', 'Nobody around? Start right away with 6 bots.')}</span>
+                        <button type="button" id="vkSoloBtn" class="btn-divan-primary">🤖 ${T('Tek Başına Oyna', 'Play Solo')}</button>
+                    </div>
                     <div id="vkOpenRooms"></div>
                 </div>
             `;
@@ -177,6 +193,10 @@
             };
             document.getElementById('vkCreateBtn')?.addEventListener('click', () => {
                 call('CreateRoom', nick('vkCreateName'), document.getElementById('vkPublic').checked);
+            });
+            document.getElementById('vkSoloBtn')?.addEventListener('click', () => {
+                soloPending = true;
+                call('CreateRoom', nick('vkCreateName'), false);
             });
             window.DivanOpenRooms?.mount(document.getElementById('vkOpenRooms'), 'vampirKoylu', {
                 onJoin: (room) => call('JoinRoom', room.id, nick('vkJoinName')),
@@ -195,6 +215,7 @@
         const myId = hub.connectionId;
         const isHost = state.hostConnectionId === myId;
         const me = state.players.find((p) => p.connectionId === myId);
+        const botCount = state.players.filter((p) => p.isBot).length;
         const info = myRole ? (roleMeta[myRole] || roleMeta.Koylu) : null;
 
         // Ekran her güncellemede baştan çizilir; yazılmakta olan mesaj ve kaydırma konumu korunur
@@ -248,7 +269,7 @@
                                     <div style="display:flex; align-items:center; gap:0.55rem;">
                                         <span class="vk-player-avatar" data-avatar="${esc(safeAvatar)}" data-initial="${initial}" style="width:30px; height:30px; border-radius:50%; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid rgba(197,160,89,0.55); background:rgba(197,160,89,0.16); color:var(--gold-bright); font-weight:700; font-size:0.82rem;">${initial}</span>
                                         <div>
-                                            <strong>${esc(p.name)}</strong> ${p.connectionId === state.hostConnectionId ? '👑' : ''}
+                                            <strong>${esc(p.name)}</strong> ${p.isBot ? '<span class="guest-pill">🤖 bot</span>' : ''} ${p.connectionId === state.hostConnectionId ? '👑' : ''}
                                             <div style="font-size:0.75rem; color:var(--text-muted);">
                                                 ${state.phase === 'Lobby' ? (p.isReady ? T('✅ Hazır', '✅ Ready') : T('⏳ Bekliyor', '⏳ Waiting')) : (p.isAlive ? T('❤️ Hayatta', '❤️ Alive') : `💀 ${T('Elendi', 'Out')} (${esc(roleMeta[p.revealedRole]?.label || '?')})`)}${p.isConnected === false ? ` • 📴 ${T('Bağlantı koptu', 'Disconnected')}` : ''}
                                             </div>
@@ -263,11 +284,15 @@
 
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.85rem;">
                         ${state.phase === 'Lobby' ? `<button type="button" id="vkReadyBtn" class="btn-ottoman-outline">${T('✅ Hazırım / İptal', '✅ Ready / Cancel')}</button>` : ''}
+                        ${state.phase === 'Lobby' && isHost ? `
+                            <button type="button" class="btn-ottoman-outline vk-bot-btn" data-count="${botCount + 1}" ${state.players.length >= 12 ? 'disabled' : ''}>🤖 ${T('Bot ekle', 'Add bot')}</button>
+                            <button type="button" class="btn-ottoman-outline vk-bot-btn" data-count="${botCount - 1}" ${botCount === 0 ? 'disabled' : ''}>${T('Bot çıkar', 'Remove bot')}</button>` : ''}
                         ${state.phase === 'Lobby' && isHost ? `<button type="button" id="vkStartBtn" class="btn-divan-primary">🌙 ${T('Oyunu Başlat (en az 4)', 'Start Game (min. 4)')}</button>` : ''}
                         ${state.phase === 'Night' && isHost ? `<button type="button" id="vkResolveNightBtn" class="btn-divan-primary">☀️ ${T('Geceyi Bitir', 'End the Night')}</button>` : ''}
                         ${state.phase === 'Day' && isHost ? `<button type="button" id="vkResolveDayBtn" class="btn-divan-primary">${T('⚖️ Oylamayı Sonuçlandır', '⚖️ Close the Vote')}</button>` : ''}
                         ${state.phase !== 'Ended' ? `<button type="button" id="vkLeaveBtn" class="btn-ottoman-outline">${T('🚪 Odadan Ayrıl', '🚪 Leave Room')}</button>` : ''}
                     </div>
+                    ${botCount > 0 ? `<p style="margin:0.7rem 0 0; font-size:0.78rem; color:var(--text-muted);">${T('Botlu oyunlar istatistiklere sayılmaz.', 'Games with bots do not count towards your statistics.')}</p>` : ''}
                 </div>
 
                 <div>
@@ -341,6 +366,7 @@
             });
         });
         document.getElementById('vkReadyBtn')?.addEventListener('click', () => call('ToggleReady', state.code));
+        document.querySelectorAll('.vk-bot-btn').forEach((btn) => btn.addEventListener('click', () => call('SetBots', state.code, Number(btn.dataset.count))));
         document.getElementById('vkStartBtn')?.addEventListener('click', () => call('StartGame', state.code));
         document.getElementById('vkResolveNightBtn')?.addEventListener('click', () => call('ResolveNight', state.code));
         document.getElementById('vkResolveDayBtn')?.addEventListener('click', () => call('ResolveDayVote', state.code));

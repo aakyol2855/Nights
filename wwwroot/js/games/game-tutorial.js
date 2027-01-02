@@ -86,7 +86,7 @@
                         "heading": "1. Gece ve Gündüz",
                         "text": "Köyde gizlenen vampirleri bulun ya da vampirseniz yakalanmadan köyü ele geçirin.",
                         "bullets": [
-                            "En az 4 kişi gerekir. Oda kurun, kodu paylaşın; herkes kendi cihazından girer.",
+                            "Oyun 4–12 kişiliktir. Tek başına botlarla başlayabilir ya da oda kurup kodu paylaşabilirsin; eksik yerlere bot eklenir.",
                             "Gece, özel rolü olanlar gizlice hedef seçer.",
                             "Gündüz herkes tartışır ve şüphelendiği kişiye oy verir."
                         ]
@@ -117,7 +117,7 @@
                         "heading": "1. Night and Day",
                         "text": "Find the vampires hiding in the village, or take it over unnoticed if you are one.",
                         "bullets": [
-                            "You need at least 4 people. Open a room and share the code; everyone joins on their own device.",
+                            "The game takes 4–12 players. Start alone with bots, or open a room and share the code; bots can fill the empty seats.",
                             "At night, players with a special role secretly pick a target.",
                             "By day everyone talks and votes for the person they suspect."
                         ]

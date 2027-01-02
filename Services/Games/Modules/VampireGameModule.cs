@@ -6,11 +6,11 @@ public sealed class VampireGameModule : IGameModule
 {
     public string Slug => "vampir-koylu";
     public string Title => T("Vampir Köylü", "Vampire Village");
-    public string Description => T("4–12 kişilik sosyal çıkarım oyunu! Vampir, Doktor, Gözcü ve Deli gece hamlesini yapar; köy gündüz oylamayla karar verir.", "A social deduction game for 4–12 players! Vampire, Doctor, Seer and Fool act at night, then the village votes by day.");
+    public string Description => T("4–12 kişilik sosyal çıkarım oyunu! Vampir, Doktor, Gözcü ve Deli gece hamlesini yapar; köy gündüz oylamayla karar verir. Eksik yerleri botlar doldurur.", "A social deduction game for 4–12 players! Vampire, Doctor, Seer and Fool act at night, then the village votes by day. Bots fill the empty seats.");
     public string IconClass => "icon-vampire";
     public string Category => T("Sosyal Çıkarım", "Social Deduction");
     public string? Cover => "vampir-koylu";
-    public GameFacts Facts => new(T("4–12 kişi", "4–12 players"), Solo: false, Ai: false, T("Oda kodu veya açık oda", "Room code or open room"));
+    public GameFacts Facts => new(T("1–12 kişi, eksikler bot", "1–12 players, bots fill in"), Solo: true, Ai: true, T("Arkadaşla oda kodu veya açık oda", "Room code or open room with friends"));
     public bool IsActive => true;
     public int SortOrder => 4;
     public int DefaultTop1Points => 100;
