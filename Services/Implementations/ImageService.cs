@@ -8,6 +8,20 @@ namespace Nights.Services.Implementations;
 
 public class ImageService : IImageService
 {
+    private sealed class DecodeSlot : IDisposable
+    {
+        private static readonly SemaphoreSlim Slots = new(2, 2);
+
+        public static async Task<DecodeSlot> EnterAsync()
+        {
+            if (!await Slots.WaitAsync(TimeSpan.FromSeconds(20)))
+                throw new InvalidOperationException("Sunucu şu an başka görselleri işliyor, lütfen biraz sonra tekrar deneyin.");
+            return new DecodeSlot();
+        }
+
+        public void Dispose() => Slots.Release();
+    }
+
     private readonly string _pendingPath;
     private readonly string _approvedPath;
     private readonly string _trashPath;
@@ -66,6 +80,8 @@ public class ImageService : IImageService
         var targetFilePath = ResolveSafePath(targetDir, safeFileName)
             ?? throw new InvalidOperationException("Güvenli dosya yolu oluşturulamadı.");
 
+        // 40 megapiksellik tek görsel açılırken ~160 MB ister; aynı anda en çok iki görsel işlenir
+        using var slot = await DecodeSlot.EnterAsync();
         using (var image = await SafeImage.LoadAsync(stream))
         {
             // 1. ÖNCE mobil cihaz EXIF Orientation etiketine göre fiziksel pikselleri doğru açıya döndür

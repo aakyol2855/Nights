@@ -1,0 +1,39 @@
+@model Nights.Areas.Admin.Controllers.AdminAuditLogsController.VisitsViewModel
+@{
+    ViewData["Title"] = "Ziyaret edilen sayfalar";
+    var today = Nights.Services.Stats.VisitCounter.Today;
+}
+<h1>Ziyaret edilen sayfalar</h1>
+<p class="page-lead">@Model.Day.ToString("d MMMM yyyy, dddd"): @Model.Visitors.ToString("N0") ziyaretçi, @Model.Views.ToString("N0") sayfa açılışı. Kimin açtığı kaydedilmez, botlar ve yönetim paneli sayılmaz. Sayılar dakikada bir güncellenir.</p>
+<nav class="admin-tabs" aria-label="Günlük">
+    <a asp-action="Index">Olaylar</a>
+    <a asp-action="Visits" aria-current="page">Ziyaretler</a>
+</nav>
+<form method="get" class="admin-filter">
+    <input type="date" name="day" value="@Model.Day.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" class="form-control" aria-label="Gün" />
+    <button type="submit" class="btn-divan-primary btn-small">Göster</button>
+    <a asp-action="Visits" asp-route-day="@Model.Day.AddDays(-1).ToString("yyyy-MM-dd")" class="btn-ottoman-outline btn-small">Önceki gün</a>
+    @if (Model.Day < today) { <a asp-action="Visits" asp-route-day="@Model.Day.AddDays(1).ToString("yyyy-MM-dd")" class="btn-ottoman-outline btn-small">Sonraki gün</a> }
+</form>
+@if (Model.Pages.Count == 0)
+{
+    <p class="page-lead">Bu gün için kayıtlı ziyaret yok.</p>
+}
+else
+{
+    <div class="panel table-wrap">
+        <table>
+            <thead><tr><th>Sayfa</th><th>Açılış</th><th>Ziyaretçi</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Pages)
+                {
+                    <tr>
+                        <td>@if (p.Path.StartsWith('/')) { <a href="@p.Path">@p.Path</a> } else { @p.Path }</td>
+                        <td>@p.Views.ToString("N0")</td>
+                        <td>@p.Visitors.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

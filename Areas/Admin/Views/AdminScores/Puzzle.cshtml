@@ -1,0 +1,51 @@
+@model Nights.Areas.Admin.Controllers.AdminScoresController.PuzzleViewModel
+@{
+    ViewData["Title"] = "Günlük bulmaca skorları";
+}
+<h1>Günlük bulmaca skorları</h1>
+<p class="page-lead">En hızlıdan yavaşa sıralıdır; ilk 10 kayıt Oyunhane'deki tabloda görünür. İşaretlediklerin kalıcı olarak silinir, geri alınamaz.</p>
+<partial name="_Flash" />
+<nav class="admin-tabs" aria-label="Skor listesi">
+    <a asp-action="Index">Tablodakiler</a>
+    <a asp-action="Index" asp-route-removed="true">Kaldırılanlar</a>
+    <a asp-action="Puzzle" aria-current="page">Günlük bulmaca</a>
+</nav>
+<form method="get" class="admin-filter">
+    <input type="search" name="player" value="@Model.Player" class="form-control" placeholder="Oyuncu adı" aria-label="Oyuncu adı" />
+    <button type="submit" class="btn-divan-primary btn-small">Filtrele</button>
+</form>
+@if (Model.Attempts.Count == 0)
+{
+    <p class="page-lead">Kayıtlı bulmaca skoru yok.</p>
+}
+else
+{
+    <form asp-action="DeletePuzzle" asp-route-player="@Model.Player" method="post">
+        <div class="panel table-wrap">
+            <table>
+                <thead><tr><th>Seç</th><th>Oyuncu</th><th>Süre</th><th>Bulmaca</th><th>Tarih</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Attempts)
+                    {
+                        <tr>
+                            <td><input type="checkbox" name="ids" value="@a.Id" aria-label="@a.PlayerName skorunu seç" /></td>
+                            <td>@a.PlayerName @if (a.UserId == null) { <span class="badge-ottoman">misafir</span> }</td>
+                            <td>@((a.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</td>
+                            <td>@a.DailyPuzzle?.Title</td>
+                            <td>@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(a.SolvedAtUtc).ToString("dd.MM.yyyy HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <button type="submit" class="btn-danger-soft">İşaretlileri sil</button>
+    </form>
+}
+@if (Model.TotalPages > 1)
+{
+    <nav class="pager" aria-label="Sayfalar">
+        @if (Model.Page > 1) { <a asp-action="Puzzle" asp-route-player="@Model.Player" asp-route-page="@(Model.Page - 1)">Önceki</a> }
+        <span>@Model.Page / @Model.TotalPages</span>
+        @if (Model.Page < Model.TotalPages) { <a asp-action="Puzzle" asp-route-player="@Model.Player" asp-route-page="@(Model.Page + 1)">Sonraki</a> }
+    </nav>
+}

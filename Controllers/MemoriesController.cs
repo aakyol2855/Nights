@@ -114,7 +114,7 @@ public class MemoriesController : Controller
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("upload-policy")]
     [RequestSizeLimit(5 * 1024 * 1024)]
-    public async Task<IActionResult> Submit([FromForm] MemorySubmitInputModel model)
+    public async Task<IActionResult> Submit([FromForm] MemorySubmitInputModel model, [FromServices] IAuditLogService audit)
     {
         if (!ModelState.IsValid)
         {
@@ -160,6 +160,8 @@ public class MemoriesController : Controller
         catch (InvalidOperationException ex)
         {
             _logger.LogWarning(ex, "[MemoriesController] Doğrulama hatası oluştu.");
+            await audit.LogAsync("SecurityWarning", $"Anı görseli reddedildi: {ex.Message}", "Memory", logLevel: "Warning",
+                username: User.Identity?.Name, ipAddress: ip, component: "MemoriesController");
             return Json(new { success = false, message = ex.Message });
         }
         catch (Exception ex)

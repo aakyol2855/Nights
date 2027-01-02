@@ -25,6 +25,7 @@ public class MemoryService : IMemoryService
     private readonly IMemoryCache _cache;
     private readonly IAuditLogService _auditLogService;
     private readonly ILogger<MemoryService> _logger;
+    private const int MaxPendingPerUser = 20;
     internal const string ApprovedMemoriesCacheKey = "cache_approved_memories";
 
     public MemoryService(
@@ -127,6 +128,11 @@ public class MemoryService : IMemoryService
         string? authorName = null,
         string? title = null)
     {
+        // Onay bekleyen kayıtlarla disk ve onay listesi doldurulamasın
+        if (!string.IsNullOrWhiteSpace(userId) &&
+            await _context.Memories.CountAsync(m => !m.IsApproved && m.UserId == userId.Trim()) >= MaxPendingPerUser)
+            throw new InvalidOperationException(T($"Onay bekleyen {MaxPendingPerUser} anınız var. Yenisini eklemeden önce onaylanmalarını bekleyin.", $"You have {MaxPendingPerUser} memories awaiting review. Please wait for them to be reviewed first."));
+
         var safeFileName = await _imageService.ProcessAndSavePendingAsync(file);
 
         var ipHash = string.IsNullOrEmpty(ipAddress)

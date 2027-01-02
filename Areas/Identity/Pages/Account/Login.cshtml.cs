@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.RateLimiting;
+using Nights.Infrastructure.Security;
 using Nights.Services.Interfaces;
 
 namespace Nights.Areas.Identity.Pages.Account;
@@ -130,8 +131,9 @@ public class LoginModel : PageModel
             if (result.Succeeded)
             {
                 _logger.LogInformation("[Auth-Security] Kullanıcı başarıyla giriş yaptı: {User}, IP: {Ip}", userNameToSignIn, remoteIp);
+                var isAdmin = user != null && DivanPermissions.IsAnyAdmin(await _signInManager.CreateUserPrincipalAsync(user));
                 await _auditLogService.LogAsync(
-                    category: "AdminLoginSuccess",
+                    category: isAdmin ? "AdminLoginSuccess" : "UserLoginSuccess",
                     summary: $"Başarılı oturum açma: {userNameToSignIn}",
                     targetEntityType: "IdentityUser",
                     targetEntityId: user?.Id,

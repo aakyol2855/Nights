@@ -156,6 +156,16 @@ public class RegisterModel : PageModel
                     ipAddress: remoteIp,
                     component: "RegisterPage");
                 await _signInManager.SignInAsync(user, isPersistent: false);
+                // Kayıttan sonra oturum kendiliğinden açılır; günlükte giriş olarak da görünsün
+                await _auditLogService.LogAsync(
+                    category: "UserLoginSuccess",
+                    summary: $"Kayıt sonrası ilk oturum açıldı: {normalizedEmail}",
+                    targetEntityType: "IdentityUser",
+                    targetEntityId: user.Id,
+                    logLevel: "Security",
+                    username: normalizedEmail,
+                    ipAddress: remoteIp,
+                    component: "RegisterPage");
                 return LocalRedirect(returnUrl);
             }
 

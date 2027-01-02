@@ -8,6 +8,7 @@
 <nav class="admin-tabs" aria-label="Skor listesi">
     <a asp-action="Index" aria-current="@(Model.Removed ? null : "page")">Tablodakiler</a>
     <a asp-action="Index" asp-route-removed="true" aria-current="@(Model.Removed ? "page" : null)">Kaldırılanlar</a>
+    <a asp-action="Puzzle">Günlük bulmaca</a>
 </nav>
 <form method="get" class="admin-filter">
     <input type="hidden" name="removed" value="@(Model.Removed ? "true" : "false")" />

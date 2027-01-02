@@ -2,9 +2,13 @@ using System.Text;
 using Nights.Services.Implementations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Nights.Data;
 using Nights.Infrastructure.Security;
+using Nights.Models.Entities;
 using Nights.Security;
 using Nights.Services.Interfaces;
+using Nights.Services.Stats;
 
 namespace Nights.Areas.Admin.Controllers;
 
@@ -47,6 +51,21 @@ public class AdminAuditLogsController : Controller
         ViewBag.Filter = filter;
         ViewBag.RetentionDays = _configuration.GetValue<int?>("Maintenance:AuditLogRetentionDays") ?? 30;
         return View(result);
+    }
+
+    public sealed record VisitsViewModel(DateOnly Day, int Views, int Visitors, IReadOnlyList<DailyPageView> Pages);
+
+    /// <summary>Seçilen günde açılan sayfalar. Kimin açtığı bilinmez; yalnızca sayılar tutulur.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Visits([FromServices] ApplicationDbContext db, DateOnly? day = null, CancellationToken ct = default)
+    {
+        var selected = day ?? VisitCounter.Today;
+        var rows = await db.DailyPageViews.AsNoTracking()
+            .Where(v => v.Day == selected)
+            .OrderByDescending(v => v.Views).ThenBy(v => v.Path)
+            .ToListAsync(ct);
+        var total = rows.FirstOrDefault(v => v.Path == DailyPageView.AllPaths);
+        return View(new VisitsViewModel(selected, total?.Views ?? 0, total?.Visitors ?? 0, rows.Where(v => v.Path != DailyPageView.AllPaths).ToList()));
     }
 
     /// <summary>Ekrandaki filtreye uyan en yeni 5000 kaydı CSV olarak indirir.</summary>
