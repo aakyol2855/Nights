@@ -12,6 +12,10 @@ public interface IGameModule
     string Description { get; }
     string IconClass { get; }
     string Category { get; }
+
+    /// <summary>/images/games/covers altındaki kapağın adı (uzantısız). Oyunhane kartında ve paylaşım görselinde kullanılır.</summary>
+    string? Cover => null;
+
     bool IsActive { get; }
     int SortOrder { get; }
 

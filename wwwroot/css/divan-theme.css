@@ -437,6 +437,9 @@ a.divan-corner-box:hover {
     padding: 0.75rem 0;
     z-index: 1050;
     display: none;
+    max-height: calc(100vh - 5rem);
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
 }
@@ -1014,22 +1017,13 @@ table tbody tr:hover td {
     }
 }
 
-@media (max-width: 992px) {
+/* Üye menüsü yaklaşık 1160 px istiyor; daha darında öğeler üst üste bineceği için açılır menüye geçilir */
+@media (max-width: 1180px) {
     .divan-nav {
         padding: 0.6rem 1.25rem;
     }
     .divan-nav-inner {
         gap: 0.75rem;
-    }
-    .divan-hero-content {
-        grid-template-columns: 1fr;
-        gap: 2.5rem;
-    }
-    .divan-bottom-grid {
-        grid-template-columns: 1fr;
-    }
-    .divan-project-detail-grid {
-        grid-template-columns: 1fr;
     }
     .divan-menu {
         display: none;
@@ -1045,6 +1039,10 @@ table tbody tr:hover td {
         padding: 0.85rem 1.25rem;
         gap: 0.35rem;
         z-index: 1040;
+        /* Uzun menü küçük ekranda kendi içinde kayar; son öğe (çıkış) hep erişilebilir kalır */
+        max-height: calc(100vh - 4rem);
+        max-height: calc(100dvh - 4rem);
+        overflow-y: auto;
     }
     .divan-menu.show {
         display: flex;
@@ -1065,6 +1063,19 @@ table tbody tr:hover td {
     .divan-nav-right {
         margin-left: auto;
         gap: 0.6rem;
+    }
+}
+
+@media (max-width: 992px) {
+    .divan-hero-content {
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+    }
+    .divan-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+    .divan-project-detail-grid {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -1807,7 +1818,7 @@ table tbody tr:hover td {
     transform: translateY(0);
 }
 
-@media (hover: hover) and (min-width: 992px) {
+@media (hover: hover) and (min-width: 1181px) {
     .divan-nav-dropdown:hover > .divan-nav-dropdown-menu {
         opacity: 1;
         visibility: visible;
@@ -1842,7 +1853,7 @@ table tbody tr:hover td {
     color: var(--gold-bright);
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1180px) {
     .divan-nav-dropdown {
         width: 100%;
     }
@@ -2096,11 +2107,13 @@ table tbody tr:hover td {
     .site-announcement { padding: 0.55rem 2.75rem 0.55rem 1rem; justify-content: flex-start; text-align: left; }
 }
 .mobile-only { display: none; }
-@media (max-width: 992px) { .mobile-only { display: block; } }
+@media (max-width: 1180px) { .mobile-only { display: block; } }
 .divan-menu form { margin: 0; }
+.divan-menu-logout { background: transparent; font-family: inherit; cursor: pointer; }
+.divan-menu-logout:hover { background: rgba(217, 83, 79, 0.12); color: var(--danger-rose); }
 .ottoman-divider-crest { display: none; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 0 auto 3rem; }
-@media (max-width: 991px) {
+@media (max-width: 1180px) {
     .divan-nav-dropdown-trigger { justify-content: flex-start; }
     .divan-nav-caret { margin-left: auto; }
 }

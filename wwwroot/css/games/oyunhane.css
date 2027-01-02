@@ -70,7 +70,8 @@
 }
 
 .oyunhane-game-card {
-    padding: 1.85rem;
+    --kart-bosluk: 1.85rem;
+    padding: var(--kart-bosluk);
     border-radius: var(--radius-sm);
     display: flex;
     flex-direction: column;
@@ -78,6 +79,20 @@
     min-height: 290px;
     background: var(--bg-card);
 }
+
+.oyunhane-game-cover {
+    display: block;
+    width: calc(100% + 2 * var(--kart-bosluk));
+    max-width: none;
+    height: auto;
+    aspect-ratio: 5 / 2;
+    margin: calc(-1 * var(--kart-bosluk)) calc(-1 * var(--kart-bosluk)) 1.35rem;
+    object-fit: cover;
+    border-bottom: 1px solid var(--gold-border);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.oyunhane-game-cover.cover-tabu { object-position: 50% 82%; }
 
 .oyunhane-game-icon {
     width: 48px;
@@ -607,7 +622,9 @@
     .oyunhane-container {
         margin: 1rem auto 2.5rem;
     }
-    .oyunhane-game-card,
+    .oyunhane-game-card {
+        --kart-bosluk: 1.15rem;
+    }
     .tier-panel {
         padding: 1.15rem;
     }

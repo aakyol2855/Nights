@@ -7,6 +7,7 @@ public sealed class TabooGameModule : IGameModule
     public string Description => "Yasaklı 5 kelimeyi kullanmadan takımına anlat! Tek cihazda Pass & Play veya davet kodlu çoklu cihaz odası.";
     public string IconClass => "icon-taboo";
     public string Category => "Parti & Kelime";
+    public string? Cover => "tabu";
     public bool IsActive => true;
     public int SortOrder => 3;
     public int DefaultTop1Points => 80;

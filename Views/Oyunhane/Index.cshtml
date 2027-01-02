@@ -58,6 +58,10 @@
                         <span class="divan-corner c-br"></span>
 
                         <div>
+                            @if (game.Cover != null)
+                            {
+                                <img class="oyunhane-game-cover cover-@game.Cover" src="@Url.Content($"~/images/games/covers/{game.Cover}-768.webp")" alt="" width="768" height="512" loading="lazy" decoding="async" />
+                            }
                             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                                 <div class="oyunhane-game-icon" aria-hidden="true">
                                     @if (game.Slug == "mubareze")
@@ -73,11 +77,11 @@
                                     }
                                     else if (game.Slug == "vampir-koylu")
                                     {
-                                        <span style="font-size:1.35rem;"></span>
+                                        <span style="font-size:1.35rem;">@Icon("bat")</span>
                                     }
                                     else if (game.Slug == "minare-mystica")
                                     {
-                                        <span style="font-size:1.35rem;"></span>
+                                        <span style="font-size:1.35rem;">@Icon("minaret")</span>
                                     }
                                     else
                                     {

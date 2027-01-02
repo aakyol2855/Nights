@@ -15,6 +15,7 @@ public sealed class MinareMysticaGameModule : IGameModule
     public string Description => "Fizik tabanlı büyücü kulesi oyunu! Blokları rüzgâra karşı dengede tut, büyülerle kuleni sağlamlaştır, lanetlerle rakibini zorla. Beş mod, yapay zekâ rakipler ve arkadaşlarınla çevrimiçi odalar.";
     public string IconClass => "icon-minare-mystica";
     public string Category => "Fizik & Denge";
+    public string? Cover => "minare-mystica";
     public bool IsActive => true;
     public int SortOrder => 5;
     public int DefaultTop1Points => 100;

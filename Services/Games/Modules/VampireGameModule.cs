@@ -7,6 +7,7 @@ public sealed class VampireGameModule : IGameModule
     public string Description => "4–12 kişilik sosyal çıkarım oyunu! Vampir, Doktor, Gözcü ve Deli (Feign mekaniği) ile gece aksiyonları ve gündüz oylaması.";
     public string IconClass => "icon-vampire";
     public string Category => "Sosyal Çıkarım";
+    public string? Cover => "vampir-koylu";
     public bool IsActive => true;
     public int SortOrder => 4;
     public int DefaultTop1Points => 100;

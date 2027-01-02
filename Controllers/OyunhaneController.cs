@@ -288,9 +288,9 @@ public class OyunhaneController : Controller
         ViewData["OgTitle"] = $"{module.Title} — DİVAN Oyunhane";
         ViewData["OgDescription"] = cleanGameDesc;
         ViewData["OgType"] = "website";
-        if (module.Slug == MinareMysticaGameModule.GameSlug)
+        if (module.Cover != null)
         {
-            ViewData["OgImage"] = "/images/games/covers/minare-mystica.webp";
+            ViewData["OgImage"] = $"/images/games/covers/{module.Cover}.webp";
         }
 
         var vm = new OyunhanePlayViewModel
