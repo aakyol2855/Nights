@@ -177,6 +177,7 @@ builder.Services.AddScoped<LanguageLevelService>();
 builder.Services.AddScoped<LanguageTestService>();
 builder.Services.AddScoped<LanguageCardPackageService>();
 builder.Services.AddSingleton<CardPackageUploads>();
+builder.Services.AddSingleton<DemoImageUploads>();
 builder.Services.AddScoped<MedicalCardService>();
 builder.Services.AddScoped<MedicalCardPackageService>();
 builder.Services.AddScoped<IArticleNoteService, ArticleNoteService>();
@@ -569,6 +570,13 @@ app.UseAuthorization();
 // /Identity/Home veya ambient routing hatalı çağrılarını ana sayfaya yönlendir
 app.MapGet("/Identity/Home", () => Results.Redirect("/"));
 app.MapGet("/Identity/Home/{*path}", () => Results.Redirect("/"));
+
+// Yükleme göstergesi takılan bir yüklemede sitenin ayakta olup olmadığını buradan anlar
+app.MapGet("/durum", (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.NoContent();
+});
 
 // 10b. YARP Dinamik Canlı Demo Reverse Proxy (/live-demo/{slug}/)
 app.MapLiveDemoProxy();

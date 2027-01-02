@@ -105,7 +105,13 @@
 
                     <div class="form-group">
                         <label asp-for="DockerImageTarFile" class="form-label">Yeni Container İmaj Arşivi Yükle (.tar - Max 500MB)</label>
-                        <input asp-for="DockerImageTarFile" type="file" class="form-control" accept=".tar" />
+                        <input asp-for="DockerImageTarFile" type="file" class="form-control" accept=".tar" data-max-mb="500" data-upload-id="#DockerImageUploadId"
+                               data-status="@Url.Action("UploadStatus", "AdminDemoImage")" data-chunk="@Url.Action("UploadChunk", "AdminDemoImage")" />
+                        <input asp-for="DockerImageUploadId" type="hidden" />
+                        @if (!string.IsNullOrEmpty(Model.DockerImageUploadId))
+                        {
+                            <p style="margin: 0.4rem 0; color: var(--gold-bright); font-size: 0.86rem;">Dosya sunucuda duruyor, yeniden seçmeden kaydedebilirsin. Başka dosya seçersen onun yerine geçer.</p>
+                        }
                         <span style="font-size: 0.78rem; color: var(--text-muted);">
                             <code>docker save -o proje.tar proje-imaji:latest</code> ile alınan arşiv sunucuda otomatik <code>docker load -i</code> ile kaydedilir ve geçici dosya silinir.
                         </span>

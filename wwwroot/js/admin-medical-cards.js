@@ -1,16 +1,11 @@
 /**
- * Kart paketi yükleme. Sunucunun Wi-Fi kartı yük altında kopup kendini yeniden başlattığı için
- * dosya 96 KB'lık parçalarla, birer birer ve araya kısa mola koyarak gider; kopunca kaldığı yerden sürer.
+ * Kart paketi yükleme. Dosyayı upload-progress.js parça parça gönderir; kopunca kaldığı yerden sürer.
  */
 (() => {
     const panel = document.getElementById('kartYukle');
     if (!panel) return;
 
-    const PIECE = 96 * 1024;
-    const REST = 250;
-    const PIECE_TIMEOUT = 45000;
     const WORK_TIMEOUT = 180000;
-    const MAX_TRIES = 14;
     const MAX_SIZE = 40 * 1024 * 1024;
 
     const el = (id) => document.getElementById(id);
@@ -18,35 +13,9 @@
     const wait = (ms) => new Promise((done) => setTimeout(done, ms));
     let uploadId = '', busy = false, lastStep = null;
 
-    class Refused extends Error {}
-
-    // Bağlantı hatasında bekleyip yeniden dener; sunucunun açıkça reddettiği istek yinelenmez
-    async function request(url, params, options, timeout) {
-        for (let attempt = 1; ; attempt++) {
-            try {
-                const response = await fetch(`${url}?${new URLSearchParams(params)}`, {
-                    ...options, signal: AbortSignal.timeout(timeout),
-                    headers: { Accept: 'application/json', RequestVerificationToken: NightsApp.getToken(), 'Content-Type': 'application/octet-stream' }
-                });
-                if (response.redirected || [400, 401, 403].includes(response.status)) throw new Refused('Oturumun kapanmış olabilir. Sayfayı yenileyip aynı dosyayı seç, kaldığı yerden sürer.');
-                if (response.status === 422) throw new Refused((await response.json()).message);
-                if (!response.ok) throw new Error(String(response.status));
-                return await response.json();
-            } catch (error) {
-                if (error instanceof Refused) throw error;
-                if (attempt >= MAX_TRIES) throw new Refused('Sunucuya ulaşılamadı. Bağlantı gelince "Yeniden dene" düğmesine bas, kaldığı yerden sürer.');
-                const pause = Math.min(60, 2 ** attempt);
-                message.textContent = `Bağlantı koptu, ${pause} saniye sonra kaldığı yerden sürecek…`;
-                await wait(pause * 1000);
-            }
-        }
-    }
-
-    function fnv1a(bytes) {
-        let hash = 0x811c9dc5;
-        for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes[i], 0x01000193);
-        return (hash >>> 0).toString(16).padStart(8, '0');
-    }
+    const { Refused } = DivanUpload;
+    const onWait = (pause) => { message.textContent = `Bağlantı koptu, ${pause} saniye sonra kaldığı yerden sürecek…`; };
+    const work = (url) => DivanUpload.request(url, { id: uploadId }, { method: 'POST' }, { timeout: WORK_TIMEOUT, onWait });
 
     async function run(step) {
         if (busy) return;
@@ -71,28 +40,23 @@
         if (!file) { message.textContent = ''; return; }
         if (!file.size || file.size > MAX_SIZE) { message.textContent = 'Paket boş olamaz, en fazla 40 MB olabilir.'; return; }
 
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        uploadId = `${bytes.length}-${fnv1a(bytes)}`;
+        const meter = DivanUpload.meter(file.size);
         el('kartIlerleme').hidden = false;
-        let { received } = await request(panel.dataset.durum, { id: uploadId }, {}, PIECE_TIMEOUT);
-        const show = () => {
-            const percent = Math.floor(100 * received / bytes.length);
-            bar.style.width = `${percent}%`;
-            message.textContent = `Yükleniyor: %${percent}`;
-        };
-        show();
-        while (received < bytes.length) {
-            ({ received } = await request(panel.dataset.parca, { id: uploadId, offset: received },
-                { method: 'POST', body: bytes.subarray(received, received + PIECE) }, PIECE_TIMEOUT));
-            show();
-            await wait(REST);
-        }
+        uploadId = await DivanUpload.chunked(file, {
+            statusUrl: panel.dataset.durum, chunkUrl: panel.dataset.parca,
+            onWait: (pause) => { meter.restart(); onWait(pause); },
+            onProgress: (received) => {
+                meter.update(received);
+                bar.style.width = `${meter.percent()}%`;
+                message.textContent = `Yükleniyor: ${DivanUpload.percentText(meter.percent())} · ${meter.text()}`;
+            }
+        });
         await preview();
     }
 
     async function preview() {
         message.textContent = 'Paket inceleniyor…';
-        const p = await request(panel.dataset.incele, { id: uploadId }, { method: 'POST' }, WORK_TIMEOUT);
+        const p = await work(panel.dataset.incele);
         const list = (title, items, total) => {
             if (!total) return;
             const details = document.createElement('details'), head = document.createElement('summary'), ul = document.createElement('ul');
@@ -118,7 +82,7 @@
 
     async function apply() {
         message.textContent = 'Kartlar ekleniyor, sayfayı kapatma…';
-        const r = await request(panel.dataset.ekle, { id: uploadId }, { method: 'POST' }, WORK_TIMEOUT);
+        const r = await work(panel.dataset.ekle);
         message.textContent = `Bitti: ${r.added} kart eklendi, ${r.changed} kart güncellendi${r.badImages ? `, ${r.badImages} resim alınamadı` : ''}. Sayfa yenileniyor…`;
         await wait(2500);
         location.reload();

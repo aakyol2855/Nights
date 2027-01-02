@@ -45,6 +45,9 @@ public interface IDockerOrchestratorService
     TimeSpan IdleTimeout { get; }
 
     Task<DemoLoadImageResult> LoadImageFromTarAsync(Stream tarStream, string originalFileName, CancellationToken ct = default);
+
+    /// <summary>Sunucuda hazır duran arşivi kurar. Yol istemciden gelmez, dosyayı çağıran siler.</summary>
+    Task<DemoLoadImageResult> LoadImageFromFileAsync(string path, CancellationToken ct = default);
     Task<DemoStartResult> StartDemoAsync(int projectId, CancellationToken ct = default);
     Task<bool> StopActiveDemoAsync(string reason = "ManualStop", CancellationToken ct = default);
     Task CleanupIdleDemoAsync(CancellationToken ct = default);

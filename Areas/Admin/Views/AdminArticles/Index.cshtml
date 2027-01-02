@@ -26,7 +26,7 @@
         }
     </div>
 
-    <form asp-action="Save" method="post" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.8rem;">
+    <form asp-action="Save" method="post" enctype="multipart/form-data" data-upload-form style="display: flex; flex-direction: column; gap: 0.8rem;">
         @if (edit != null)
         {
             <input type="hidden" name="id" value="@edit.Id" />
@@ -49,7 +49,7 @@
             <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
                 <label style="font-size: 0.84rem; color: #94a3b8;">
                     El Yazısı / Defter Fotoğrafı (Opsiyonel):
-                    <input type="file" name="scanImage" accept="image/jpeg,image/png,image/webp" style="margin-left: 0.4rem;" />
+                    <input type="file" name="scanImage" accept="image/jpeg,image/png,image/webp" data-max-mb="5" style="margin-left: 0.4rem;" />
                 </label>
                 <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-size: 0.88rem;">
                     <input type="checkbox" name="isPublished" value="true" checked="@(edit == null || edit.IsPublished ? "checked" : null)" />

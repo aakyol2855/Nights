@@ -18,17 +18,20 @@ public class AdminProjectsController : Controller
     private readonly IProjectService _projectService;
     private readonly IDockerOrchestratorService _orchestrator;
     private readonly IAuditLogService _auditLogService;
+    private readonly DemoImageUploads _imageUploads;
     private readonly ILogger<AdminProjectsController> _logger;
 
     public AdminProjectsController(
         IProjectService projectService,
         IDockerOrchestratorService orchestrator,
         IAuditLogService auditLogService,
+        DemoImageUploads imageUploads,
         ILogger<AdminProjectsController> logger)
     {
         _projectService = projectService;
         _orchestrator = orchestrator;
         _auditLogService = auditLogService;
+        _imageUploads = imageUploads;
         _logger = logger;
     }
 
@@ -71,7 +74,7 @@ public class AdminProjectsController : Controller
 
         var isSuperAdmin = User.IsInRole(DivanPermissions.RoleSuperAdmin);
         var hasContainerConfigurationAttempt =
-            (model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0) ||
+            HasImageArchive(model) ||
             model.IsDemoEnabled ||
             !string.IsNullOrWhiteSpace(model.DockerImageName) ||
             !string.IsNullOrWhiteSpace(model.EnvironmentVariables);
@@ -87,16 +90,9 @@ public class AdminProjectsController : Controller
 
         var dockerImageName = isSuperAdmin ? model.DockerImageName?.Trim() : null;
 
-        if (isSuperAdmin && model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0)
+        if (isSuperAdmin && HasImageArchive(model))
         {
-            if (!model.DockerImageTarFile.FileName.EndsWith(".tar", StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError(nameof(model.DockerImageTarFile), "Yalnızca '.tar' uzantılı Docker imaj arşivleri yüklenebilir.");
-                return View(model);
-            }
-
-            await using var stream = model.DockerImageTarFile.OpenReadStream();
-            var loadResult = await _orchestrator.LoadImageFromTarAsync(stream, model.DockerImageTarFile.FileName, ct);
+            var loadResult = await LoadImageArchiveAsync(model);
             if (!loadResult.Success)
             {
                 ModelState.AddModelError(nameof(model.DockerImageTarFile), loadResult.Message);
@@ -208,7 +204,7 @@ public class AdminProjectsController : Controller
 
         var isSuperAdmin = User.IsInRole(DivanPermissions.RoleSuperAdmin);
         var hasSubmittedContainerFields =
-            (model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0) ||
+            HasImageArchive(model) ||
             (Request.HasFormContentType && (
                 Request.Form.ContainsKey(nameof(model.IsDemoEnabled)) ||
                 Request.Form.ContainsKey(nameof(model.UseSharedDemoNetwork)) ||
@@ -228,17 +224,9 @@ public class AdminProjectsController : Controller
 
         var dockerImageName = isSuperAdmin ? model.DockerImageName?.Trim() : existing.DockerImageName;
 
-        if (isSuperAdmin && model.DockerImageTarFile != null && model.DockerImageTarFile.Length > 0)
+        if (isSuperAdmin && HasImageArchive(model))
         {
-            if (!model.DockerImageTarFile.FileName.EndsWith(".tar", StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError(nameof(model.DockerImageTarFile), "Yalnızca '.tar' uzantılı Docker imaj arşivleri yüklenebilir.");
-                ViewBag.Tutorials = existing.Tutorials.OrderBy(t => t.StepOrder).ToList();
-                return View(model);
-            }
-
-            await using var stream = model.DockerImageTarFile.OpenReadStream();
-            var loadResult = await _orchestrator.LoadImageFromTarAsync(stream, model.DockerImageTarFile.FileName, ct);
+            var loadResult = await LoadImageArchiveAsync(model);
             if (!loadResult.Success)
             {
                 ModelState.AddModelError(nameof(model.DockerImageTarFile), loadResult.Message);
@@ -331,5 +319,32 @@ public class AdminProjectsController : Controller
             component: "AdminProjectsController");
         _logger.LogInformation("[AdminProjectsController] Proje çöp kutusuna taşındı. ProjectId={Id}", id);
         return Json(new { success = true });
+    }
+
+    private static bool HasImageArchive(ProjectEditViewModel model) =>
+        model.DockerImageTarFile is { Length: > 0 } || !string.IsNullOrWhiteSpace(model.DockerImageUploadId);
+
+    // Kurulum, tarayıcı bağlantısı kopsa da yarım kalmaz
+    private async Task<DemoLoadImageResult> LoadImageArchiveAsync(ProjectEditViewModel model)
+    {
+        if (model.DockerImageTarFile is { Length: > 0 } file)
+        {
+            if (!file.FileName.EndsWith(".tar", StringComparison.OrdinalIgnoreCase))
+                return new DemoLoadImageResult { Message = "Yalnızca '.tar' uzantılı Docker imaj arşivleri yüklenebilir." };
+            await using var stream = file.OpenReadStream();
+            return await _orchestrator.LoadImageFromTarAsync(stream, file.FileName, CancellationToken.None);
+        }
+
+        try
+        {
+            var path = await _imageUploads.GetCompleteFileAsync(model.DockerImageUploadId!, CancellationToken.None);
+            var result = await _orchestrator.LoadImageFromFileAsync(path, CancellationToken.None);
+            if (result.Success) _imageUploads.Delete(model.DockerImageUploadId!);
+            return result;
+        }
+        catch (CardPackageException ex)
+        {
+            return new DemoLoadImageResult { Message = ex.Message };
+        }
     }
 }

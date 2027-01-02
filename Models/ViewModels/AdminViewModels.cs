@@ -58,6 +58,10 @@ public class ProjectEditViewModel
     public string? MarkdownGuide { get; set; }
 
     public IFormFile? DockerImageTarFile { get; set; }
+
+    /// <summary>Arşiv parçalı yüklendiyse sunucudaki kimliği.</summary>
+    [StringLength(20)]
+    public string? DockerImageUploadId { get; set; }
 }
 
 public class TutorialEditViewModel

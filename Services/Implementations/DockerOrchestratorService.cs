@@ -177,32 +177,7 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 await tarStream.CopyToAsync(fs, ct);
             }
 
-            _logger.LogInformation("[DockerOrchestrator] .tar imaj arşivi yüklendi, engine'e aktarılıyor. TempPath={Path}", tempFilePath);
-
-            var (exitCode, stdout, stderr) = await RunCliAsync(new[] { "load", "-i", tempFilePath }, TimeSpan.FromMinutes(5), ct);
-
-            if (exitCode != 0)
-            {
-                var safeErr = ContainerCliHelper.SanitizeSensitiveOutput(string.IsNullOrWhiteSpace(stderr) ? stdout : stderr, 300);
-                _logger.LogError("[DockerOrchestrator] Container imajı yüklenemedi. ExitCode={Code}, Stderr={Err}", exitCode, safeErr);
-                return new DemoLoadImageResult
-                {
-                    Success = false,
-                    Message = $"İmaj yüklenirken hata oluştu: {safeErr}"
-                };
-            }
-
-            var parsedImageName = ParseLoadedImageName(stdout, stderr);
-            _logger.LogInformation("[DockerOrchestrator] İmaj başarıyla yüklendi. ParsedImage={Image}", parsedImageName);
-
-            return new DemoLoadImageResult
-            {
-                Success = true,
-                LoadedImageName = parsedImageName,
-                Message = string.IsNullOrWhiteSpace(parsedImageName)
-                    ? "İmaj başarıyla Docker Engine'e yüklendi. İmaj adını manuel doğrulayınız."
-                    : $"İmaj başarıyla yüklendi: {parsedImageName}"
-            };
+            return await LoadImageFromFileAsync(tempFilePath, ct);
         }
         catch (Exception ex)
         {
@@ -229,6 +204,36 @@ public sealed partial class DockerOrchestratorService : IDockerOrchestratorServi
                 _logger.LogWarning(ex, "[DockerOrchestrator] Geçici tar dosyası silinemedi: {Path}", tempFilePath);
             }
         }
+    }
+
+    public async Task<DemoLoadImageResult> LoadImageFromFileAsync(string path, CancellationToken ct = default)
+    {
+        _logger.LogInformation("[DockerOrchestrator] .tar imaj arşivi yüklendi, engine'e aktarılıyor. TempPath={Path}", path);
+
+        var (exitCode, stdout, stderr) = await RunCliAsync(new[] { "load", "-i", path }, TimeSpan.FromMinutes(5), ct);
+
+        if (exitCode != 0)
+        {
+            var safeErr = ContainerCliHelper.SanitizeSensitiveOutput(string.IsNullOrWhiteSpace(stderr) ? stdout : stderr, 300);
+            _logger.LogError("[DockerOrchestrator] Container imajı yüklenemedi. ExitCode={Code}, Stderr={Err}", exitCode, safeErr);
+            return new DemoLoadImageResult
+            {
+                Success = false,
+                Message = $"İmaj yüklenirken hata oluştu: {safeErr}"
+            };
+        }
+
+        var parsedImageName = ParseLoadedImageName(stdout, stderr);
+        _logger.LogInformation("[DockerOrchestrator] İmaj başarıyla yüklendi. ParsedImage={Image}", parsedImageName);
+
+        return new DemoLoadImageResult
+        {
+            Success = true,
+            LoadedImageName = parsedImageName,
+            Message = string.IsNullOrWhiteSpace(parsedImageName)
+                ? "İmaj başarıyla Docker Engine'e yüklendi. İmaj adını manuel doğrulayınız."
+                : $"İmaj başarıyla yüklendi: {parsedImageName}"
+        };
     }
 
     public async Task<DemoStartResult> StartDemoAsync(int projectId, CancellationToken ct = default)

@@ -729,10 +729,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             saveBtn.disabled = true;
             try {
-                const resp = await fetch(`${adminPrefix}/AdminMemories/Edit`, {
-                    method: 'POST',
-                    body: fd
-                });
+                const resp = await DivanUpload.send(`${adminPrefix}/AdminMemories/Edit`, fd);
                 const res = await resp.json();
                 NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
                 if (res.success) {
@@ -741,8 +738,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     saveBtn.disabled = false;
                 }
-            } catch {
-                NightsApp.notify('Anı güncellenirken sunucu hatası oluştu.', true);
+            } catch (error) {
+                NightsApp.notify(error instanceof DivanUpload.Cancelled ? error.message : 'Anı güncellenirken sunucu hatası oluştu.', true);
                 saveBtn.disabled = false;
             }
         });

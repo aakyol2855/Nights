@@ -869,7 +869,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                     const fd = new FormData();
                     fd.append('file', this.selectedAvatarFile);
                     fd.append('__RequestVerificationToken', NightsApp.getToken());
-                    const resp = await fetch('/Tasniflow/UploadAvatar', { method: 'POST', body: fd });
+                    const resp = await DivanUpload.send('/Tasniflow/UploadAvatar', fd);
                     res = await resp.json();
                 } else {
                     res = await this.postJson('/Tasniflow/UpdateAvatarUrl', { url: urlVal });
@@ -885,8 +885,8 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 this.renderAvatarPreview(this.state.avatarUrl);
                 this.setFormMsg(this.el.avatarMsg, res.message || T('Profil resmi güncellendi!', 'Profile picture updated!'), 'success');
                 setTimeout(() => this.closeModal('tfAvatarModal'), 900);
-            } catch {
-                this.setFormMsg(this.el.avatarMsg, T('Sunucu hatası oluştu.', 'A server error occurred.'), 'error');
+            } catch (error) {
+                this.setFormMsg(this.el.avatarMsg, error instanceof DivanUpload.Cancelled ? error.message : T('Sunucu hatası oluştu.', 'A server error occurred.'), 'error');
             } finally {
                 this.el.saveAvatarBtn.disabled = false;
             }

@@ -234,10 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
             submitBtn.innerHTML = `<span>${T('Yükleniyor...', 'Uploading...')}</span>`;
 
             try {
-                const response = await fetch('/Memories/Submit', {
-                    method: 'POST',
-                    body: formData
-                });
+                const response = await DivanUpload.send('/Memories/Submit', formData);
 
                 if (response.status === 429) {
                     NightsApp.notify(T('Çok fazla yükleme isteği gönderdiniz. Lütfen 1 dakika bekleyiniz.', 'Too many uploads. Please wait a minute.'), true);
@@ -255,8 +252,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     NightsApp.notify(data.message || T('Yükleme sırasında hata oluştu.', 'The upload failed.'), true);
                     if (window.DivanTurnstile) window.DivanTurnstile.reset(memoryForm);
                 }
-            } catch {
-                NightsApp.notify(T('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', 'Connection error, or the file is too large.'), true);
+            } catch (error) {
+                if (window.DivanTurnstile) window.DivanTurnstile.reset(memoryForm);
+                NightsApp.notify(error instanceof DivanUpload.Cancelled ? error.message : T('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', 'Connection error, or the file is too large.'), true);
             } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalBtnText;
@@ -325,7 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             saveBtn.disabled = true;
             try {
-                const resp = await fetch('/Memories/EditOwn', { method: 'POST', body: fd });
+                const resp = await DivanUpload.send('/Memories/EditOwn', fd);
                 const res = await resp.json();
                 NightsApp.notify(res.message || T('İşlem tamamlandı.', 'Done.'), !res.success);
                 if (res.success) {
@@ -334,8 +332,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     saveBtn.disabled = false;
                 }
-            } catch {
-                NightsApp.notify(T('Güncelleme sırasında hata oluştu.', 'Could not update.'), true);
+            } catch (error) {
+                NightsApp.notify(error instanceof DivanUpload.Cancelled ? error.message : T('Güncelleme sırasında hata oluştu.', 'Could not update.'), true);
                 saveBtn.disabled = false;
             }
         });

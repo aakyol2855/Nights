@@ -3,8 +3,8 @@ using Nights.Services.Implementations;
 
 namespace Nights.Areas.Admin.Controllers;
 
-/// <summary>Tıp ve dil kartı sayfalarının ortak yükleme uçları.</summary>
-public abstract class CardPackageController(CardPackageUploads uploads) : Controller
+/// <summary>Parçalı yükleme uçları: tıp kartı, dil kartı ve demo imajı sayfaları ortak kullanır.</summary>
+public abstract class CardPackageController(ChunkedUploads uploads) : Controller
 {
     // ---- yükleme: tarayıcı dosyayı küçük parçalarla, birer birer gönderir ----
 
@@ -12,7 +12,7 @@ public abstract class CardPackageController(CardPackageUploads uploads) : Contro
     public IActionResult UploadStatus(string id) => Run(() => Json(new { received = uploads.GetReceived(id) }));
 
     [HttpPost]
-    [RequestSizeLimit(CardPackageUploads.MaxChunkBytes)]
+    [RequestSizeLimit(ChunkedUploads.MaxChunkBytes)]
     public Task<IActionResult> UploadChunk(string id, long offset, CancellationToken ct) => RunAsync(async () =>
     {
         // Parça önce tümüyle alınır: bağlantı yarıda koparsa diske eksik parça yazılmaz

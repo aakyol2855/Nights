@@ -57,6 +57,8 @@ public class AdminArticlesController : Controller
                 title, category, tagList, summary, contentMarkdown, sourceAuthorOrReference, scanImage, isPublished, actor, ct);
             TempData[ok ? "AdminSuccess" : "AdminError"] = msg;
         }
+        // Resimli kayıt ilerleme göstergesiyle gönderilir; adres yanıtla döner ki sonuç iletisi kaybolmasın
+        if (Request.Headers.XRequestedWith == "XMLHttpRequest") return Json(new { redirect = Url.Action(nameof(Index)) });
         return RedirectToAction(nameof(Index));
     }
 
