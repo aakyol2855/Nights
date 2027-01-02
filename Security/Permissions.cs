@@ -112,12 +112,12 @@ public static class Permissions
             new(Notlar.Write, "Yazma / Düzenleme", "Yeni özel/genel not oluşturabilir ve düzenleyebilir"),
             new(Notlar.Delete, "Silme", "Not kayıtlarını çöp kutusuna taşıyabilir veya silebilir")
         ]),
-        new("Sohbetler", "Sohbetler (Yazılar)", "📖",
+        new("Sohbetler", "Yazılar", "📖",
         [
-            new(Sohbetler.Show, "Görüntüleme", "Sohbetler vitrinini görüntüleyebilir"),
-            new(Sohbetler.Write, "Yazı Ekleme", "Yeni sohbet ve okuma köşesi yazısı kaleme alabilir"),
-            new(Sohbetler.Comment, "Yorum Yapma", "Sohbet ve not kayıtlarına yorum bırakabilir"),
-            new(Sohbetler.Moderate, "Moderasyon", "Sohbet, yazı ve not yorumlarını onaylayabilir veya silebilir")
+            new(Sohbetler.Show, "Görüntüleme", "Yazıları görüntüleyebilir"),
+            new(Sohbetler.Write, "Yazı Ekleme", "Yeni yazı ekleyebilir"),
+            new(Sohbetler.Comment, "Yorum Yapma", "Yazılara ve notlara yorum bırakabilir"),
+            new(Sohbetler.Moderate, "Moderasyon", "Yazı ve not yorumlarını onaylayabilir veya silebilir")
         ]),
         new("Hatiralar", "Hatıralar", "📷",
         [

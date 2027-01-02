@@ -1,0 +1,28 @@
+@model Nights.Controllers.SiteController.AboutPage
+@{
+    ViewData["Title"] = L["About_Title"];
+    ViewData["OgTitle"] = "Abdulvahab Akyol — DİVAN";
+    ViewData["OgDescription"] = T("Abdulvahab Akyol kimdir, neler yapar?", "Who is Abdulvahab Akyol and what do they build?");
+    var banner = Pics.Find("hakkimda-banner");
+}
+<article class="about-page">
+    @if (banner != null)
+    {
+        <img src="@banner" alt="" class="about-banner" decoding="async" />
+    }
+    <header class="about-head @(banner != null ? "has-banner" : "")">
+        <img src="@Pics.Find("vahap")" alt="@L["About_PhotoAlt"]" class="about-photo" width="200" height="200" decoding="async" />
+        <div>
+            <h1 class="divan-page-title">@L["About_Title"]</h1>
+            @if (Model.OnlyTurkish)
+            {
+                <span class="badge-ottoman">@L["Common_OnlyTurkish"]</span>
+            }
+        </div>
+    </header>
+    <div class="panel article-reader-body about-text">@Html.Raw(Model.Html)</div>
+    <p class="about-links">
+        <a href="/iletisim" class="btn-divan-primary">@T("Mesaj gönder", "Send a message")</a>
+        <a asp-controller="Projects" asp-action="Index" class="btn-ottoman-outline">@L["Nav_Projects"]</a>
+    </p>
+</article>

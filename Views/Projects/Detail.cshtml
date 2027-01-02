@@ -2,8 +2,8 @@
 @inject Nights.Services.Interfaces.ITurnstileService TurnstileService
 @inject Nights.Services.Interfaces.ISeoService SeoService
 @{
-    ViewData["Title"] = Model.Project.Title + " - Canlı Demo & Rehber";
-    ViewData["OgTitle"] = Model.Project.Title + " — DİVAN İmalathane";
+    ViewData["Title"] = Model.Project.Status == ProjectStatus.Live ? $"{Model.Project.Title}: {L["Detail_PageTitleSuffix"].Value}" : Model.Project.Title;
+    ViewData["OgTitle"] = Model.Project.Title + " — DİVAN";
     ViewData["OgDescription"] = Model.Project.Summary;
     ViewData["OgType"] = "article";
     var isDockerDemo = Model.Project.IsDemoEnabled && !string.IsNullOrWhiteSpace(Model.Project.DockerImageName);
@@ -35,7 +35,7 @@
     <!-- Üst Başlık & Butonlar -->
     <div style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <a asp-area="" asp-action="Index" style="font-size: 0.92rem; color: var(--gold-bright); font-weight: 500;">&larr; Tüm Projelere Dön</a>
+            <a asp-area="" asp-action="Index" style="font-size: 0.92rem; color: var(--gold-bright); font-weight: 500;">&larr; @L["Detail_BackToProjects"]</a>
             <h1 style="font-family: var(--font-serif); font-size: 2.4rem; color: var(--text-white); margin-top: 0.35rem;">@Model.Project.Title</h1>
             <p style="color: var(--text-muted); font-size: 1rem; max-width: 750px;">@Model.Project.Summary</p>
         </div>
@@ -44,19 +44,19 @@
             @if (!string.IsNullOrEmpty(Model.Project.GitHubUrl))
             {
                 <a href="@Model.Project.GitHubUrl" target="_blank" rel="noopener noreferrer" class="btn-ottoman-outline">
-                    GitHub Kaynak Kodu &nearr;
+                    @L["Detail_Source"] &nearr;
                 </a>
             }
             @if (isDockerDemo)
             {
                 <a id="demoOpenNewTabTopBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn-divan-primary js-demo-open-new-tab" style="display: none;">
-                    Yeni Sekmede Aç &nearr;
+                    @L["Detail_OpenNewTab"] &nearr;
                 </a>
             }
             else if (!string.IsNullOrEmpty(Model.Project.LiveDemoUrl))
             {
                 <a href="@Model.Project.LiveDemoUrl" target="_blank" rel="noopener noreferrer" class="btn-divan-primary">
-                    Yeni Sekmede Aç &nearr;
+                    @L["Detail_OpenNewTab"] &nearr;
                 </a>
             }
         </div>
@@ -78,7 +78,7 @@
                 <div style="display: flex; align-items: center; gap: 0.6rem;">
                     <span id="demoStatusDot" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: @(isDockerDemo ? "#C5A059" : "#2ecc71"); box-shadow: 0 0 8px @(isDockerDemo ? "rgba(197,160,89,0.5)" : "#2ecc71");"></span>
                     <span id="demoStatusText" style="font-size: 0.85rem; font-weight: 600; color: #FFFFFF;">
-                        @(isDockerDemo ? L["Detail_OnDemandSleep"].Value : $"{L["Detail_LiveEnv"].Value}: {Model.Project.BadgeText}")
+                        @(isDockerDemo ? L["Detail_OnDemandSleep"].Value : Model.Project.Status == ProjectStatus.Live ? $"{L["Detail_LiveEnv"].Value}: {Model.Project.BadgeText}" : L[$"Projects_Status_{Model.Project.Status}"].Value)
                     </span>
                     <span id="demoIdleTimer" class="badge-ottoman" style="display: none; font-size: 0.72rem; padding: 0.15rem 0.55rem;">
                         @L["Detail_SleepLabel"] <span>15:00</span>
@@ -165,7 +165,7 @@
 
                 <!-- 4. Aktif Canlı Demo iFrame -->
                 <div id="demoIframeContainer" style="display: none;">
-                    <iframe id="liveDemoIframe" src="about:blank" class="demo-iframe" style="width: 100%; height: 620px; border: none; background: #fff;" title="@Model.Project.Title Canlı Demo" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+                    <iframe id="liveDemoIframe" src="about:blank" class="demo-iframe" style="width: 100%; height: 620px; border: none; background: #fff;" title="@Model.Project.Title" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
                 </div>
             }
             else if (!string.IsNullOrEmpty(Model.Project.LiveDemoUrl))
@@ -174,10 +174,10 @@
             }
             else
             {
-                <div style="height: 500px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; background: var(--bg-card);">
-                    <h3 style="color: var(--text-white); margin-bottom: 0.4rem; font-family: var(--font-serif); font-size: 1.4rem;">@L["Detail_NoDemoTitle"]</h3>
+                <div style="min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; background: var(--bg-card);">
+                    <h3 style="color: var(--text-white); margin-bottom: 0.4rem; font-family: var(--font-serif); font-size: 1.4rem;">@L[Model.Project.Status == ProjectStatus.Live ? "Detail_NoDemoTitle" : $"Detail_{Model.Project.Status}Title"]</h3>
                     <p style="color: var(--text-muted); max-width: 420px; font-size: 0.92rem;">
-                        @L["Detail_NoDemoDesc"]
+                        @L[Model.Project.Status == ProjectStatus.Live ? "Detail_NoDemoDesc" : $"Detail_{Model.Project.Status}Desc"]
                     </p>
                 </div>
             }
@@ -202,6 +202,11 @@
                 <div style="padding: 1.15rem; margin-bottom: 1.25rem; background: var(--bg-surface); border: 1px solid var(--gold-border); border-radius: var(--radius-sm); font-size: 0.9rem; color: var(--text-main); line-height: 1.65;">
                     @Html.Raw(Model.MarkdownGuideHtml)
                 </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Model.Project.Description) && Model.Project.Description != Model.Project.Summary)
+            {
+                <p style="color: var(--text-main); line-height: 1.7; margin-bottom: 1.25rem; white-space: pre-line;">@Model.Project.Description</p>
             }
 
             @if (!Model.RenderedTutorials.Any() && string.IsNullOrWhiteSpace(Model.MarkdownGuideHtml))

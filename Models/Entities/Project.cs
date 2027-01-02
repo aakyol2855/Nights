@@ -11,6 +11,7 @@ public class Project : ISoftDeletable
     public string? GitHubUrl { get; set; }
     public string? ImageUrl { get; set; }
     public string BadgeText { get; set; } = "Canlı";
+    public ProjectStatus Status { get; set; } = ProjectStatus.Live;
     public string TechStack { get; set; } = ".NET Core, C#";
     public int DisplayOrder { get; set; } = 0;
     public bool IsActive { get; set; } = true;

@@ -69,6 +69,7 @@
                     </td>
                     <td style="padding: 1rem 1.25rem;">
                         <span class="badge-ottoman">@p.BadgeText</span>
+                        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">@(p.Status switch { ProjectStatus.InProgress => "Geliştiriliyor", ProjectStatus.Planned => "Yakında", _ => "Yayında" })</div>
                     </td>
                     <td style="padding: 1rem 1.25rem; color: var(--text-main);">
                         <span style="font-weight: 600; color: var(--gold-bright);">@p.Tutorials.Count</span> Adım

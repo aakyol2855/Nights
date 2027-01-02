@@ -28,7 +28,7 @@ public class HomeController : Controller
         _logger = logger;
     }
 
-    public sealed record RecentPost(string Title, string Summary, string Url, DateTime DateUtc);
+    public sealed record RecentPost(string Title, string Summary, string Url, DateTime DateUtc, bool IsArticle);
 
     private static string Shorten(string text) => text.Length > 140 ? text[..137].TrimEnd() + "…" : text;
 
@@ -39,8 +39,8 @@ public class HomeController : Controller
 
         var articles = await _articleNoteService.GetLatestAsync(4, ct);
         ViewBag.RecentPosts = notes
-            .Select(n => new RecentPost(n.Title, Shorten(n.Content), $"/Notes/Detail/{n.Id}", n.CreatedAt))
-            .Concat(articles.Select(a => new RecentPost(a.Title, Shorten(a.Summary), $"/yazilar/{a.Slug}", a.CreatedAtUtc)))
+            .Select(n => new RecentPost(n.Title, Shorten(n.Content), $"/Notes/Detail/{n.Id}", n.CreatedAt, false))
+            .Concat(articles.Select(a => new RecentPost(a.Title, Shorten(a.Summary), $"/yazilar/{a.Slug}", a.CreatedAtUtc, true)))
             .OrderByDescending(p => p.DateUtc)
             .Take(4)
             .ToList();

@@ -120,6 +120,7 @@ public class AdminProjectsController : Controller
             GitHubUrl = model.GitHubUrl?.Trim(),
             ImageUrl = model.ImageUrl?.Trim(),
             BadgeText = string.IsNullOrWhiteSpace(model.BadgeText) ? "Canlı" : model.BadgeText.Trim(),
+            Status = Enum.IsDefined(model.Status) ? model.Status : ProjectStatus.Live,
             TechStack = string.IsNullOrWhiteSpace(model.TechStack) ? ".NET, C#" : model.TechStack.Trim(),
             DisplayOrder = model.DisplayOrder,
             IsActive = model.IsActive,
@@ -162,6 +163,7 @@ public class AdminProjectsController : Controller
             GitHubUrl = project.GitHubUrl,
             ImageUrl = project.ImageUrl,
             BadgeText = project.BadgeText,
+            Status = project.Status,
             TechStack = project.TechStack,
             DisplayOrder = project.DisplayOrder,
             IsActive = project.IsActive,
@@ -259,6 +261,7 @@ public class AdminProjectsController : Controller
         existing.GitHubUrl = model.GitHubUrl?.Trim();
         existing.ImageUrl = model.ImageUrl?.Trim();
         existing.BadgeText = string.IsNullOrWhiteSpace(model.BadgeText) ? "Canlı" : model.BadgeText.Trim();
+        existing.Status = Enum.IsDefined(model.Status) ? model.Status : ProjectStatus.Live;
         existing.TechStack = model.TechStack.Trim();
         existing.DisplayOrder = model.DisplayOrder;
         existing.IsActive = model.IsActive;

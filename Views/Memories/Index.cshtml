@@ -12,13 +12,13 @@
     {
         @context = "https://schema.org",
         @type = "CollectionPage",
-        name = "Albüm-i Hâtıra & Ziyaretçi Defteri",
-        description = "DİVAN dijital arşivindeki onaylı ziyaretçi anıları ve fotoğraflar.",
+        name = T("Hatıralar", "Memories"),
+        description = "DİVAN dijital arşivindeki onaylı ziyaretçi hatıraları ve fotoğraflar.",
         url = $"{siteBase}/Memories",
         hasPart = Model.Memories.Take(10).Select(m => new
         {
             @type = "SocialMediaPosting",
-            headline = !string.IsNullOrWhiteSpace(m.Title) ? m.Title : "Ziyaretçi Anısı",
+            headline = !string.IsNullOrWhiteSpace(m.Title) ? m.Title : T("Ziyaretçi hatırası", "Visitor memory"),
             articleBody = m.Description,
             datePublished = (m.MemoryDate ?? m.CreatedAt).ToUniversalTime().ToString("yyyy-MM-dd"),
             image = $"{siteBase}/Memories/Image?f={Uri.EscapeDataString(m.ImageFileName)}"
@@ -441,7 +441,7 @@
 
         <form id="memoryUploadForm">
             <div class="form-group" style="margin-bottom: 1.05rem;">
-                <label for="memoryTitleInput" class="form-label">Başlık (Opsiyonel):</label>
+                <label for="memoryTitleInput" class="form-label">@T("Başlık (isteğe bağlı):", "Title (optional):")</label>
                 <input type="text" id="memoryTitleInput" class="form-control" maxlength="120"
                        placeholder="Örn: Boğaz'da Akşam Çayı..." />
             </div>
@@ -534,7 +534,7 @@
                 <input type="hidden" id="userEditMemoryId" />
 
                 <div class="form-group" style="margin-bottom: 1rem;">
-                    <label for="userEditMemoryTitle" class="form-label">Başlık (Opsiyonel):</label>
+                    <label for="userEditMemoryTitle" class="form-label">@T("Başlık (isteğe bağlı):", "Title (optional):")</label>
                     <input type="text" id="userEditMemoryTitle" class="form-control" maxlength="120" />
                 </div>
 
@@ -555,7 +555,7 @@
                 </div>
 
                 <div class="form-group" style="margin-bottom: 1.25rem;">
-                    <label for="userEditMemoryFile" class="form-label">Yeni Fotoğraf (Opsiyonel — JPG, PNG, WebP, max 5MB):</label>
+                    <label for="userEditMemoryFile" class="form-label">@T("Yeni fotoğraf (isteğe bağlı; JPG, PNG, WebP, en çok 5 MB):", "New photo (optional; JPG, PNG, WebP, up to 5 MB):")</label>
                     <input type="file" id="userEditMemoryFile" class="form-control" accept="image/jpeg,image/png,image/webp" />
                 </div>
 

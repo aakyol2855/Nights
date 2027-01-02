@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Nights.Data;
+using Nights.Infrastructure;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
 using static Nights.Infrastructure.Ui;
@@ -17,6 +18,8 @@ public class SiteController(
     ISettingService settings,
     ITurnstileService turnstile,
     IAuditLogService audit,
+    SiteImages images,
+    IArticleNoteService articles,
     ApplicationDbContext db) : Controller
 {
     public sealed class SearchViewModel
@@ -60,6 +63,18 @@ public class SiteController(
     [HttpGet("/gizlilik")]
     [HttpGet("/Home/Privacy")]
     public IActionResult Privacy() => View();
+
+    public sealed record AboutPage(string Html, bool OnlyTurkish);
+
+    /// <summary>Metin ve fotoğraf wwwroot/images/divan klasörüne konana kadar 404 döner.</summary>
+    [HttpGet("/hakkimda")]
+    public IActionResult About()
+    {
+        if (!images.AboutReady) return NotFound();
+        var english = En ? images.Text("hakkimda-en") : null;
+        ViewData["OgImage"] = images.Find("vahap");
+        return View(new AboutPage(articles.RenderSafeMarkdownHtml(english ?? images.Text("hakkimda-tr")!), En && english == null));
+    }
 
     [HttpGet("/iletisim")]
     public IActionResult Contact()

@@ -1,12 +1,12 @@
 @model Nights.Models.ViewModels.AdminMemoriesOverviewViewModel
 @{
-    ViewData["Title"] = "Hatıra & Anı Yönetimi";
+    ViewData["Title"] = "Hatıralar Yönetimi";
 }
 
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
     <div>
         <h1 style="font-family: var(--font-serif); font-size: 2.1rem; color: var(--text-white); margin-bottom: 0.35rem;">
-            Hatıra &amp; Ziyaretçi Anıları Yönetimi
+            Hatıralar Yönetimi
         </h1>
         <p style="color: var(--text-muted); font-size: 0.94rem; margin: 0;">
             Onay bekleyen (<strong>@Model.PendingMemories.Count</strong>) ve yayındaki (<strong>@Model.ApprovedMemories.Count</strong>) tüm anıları düzenleyebilir, onay durumunu değiştirebilir, yorumları yönetebilir ve görselleriyle birlikte silebilirsiniz.
@@ -16,7 +16,7 @@
 
 <!-- 1. ONAY BEKLEYEN ANILAR -->
 <h2 style="font-family: var(--font-serif); font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 1rem;">
-    @Icon("clock") Onay Bekleyen Anılar (@Model.PendingMemories.Count)
+    @Icon("clock") Onay Bekleyen Hatıralar (@Model.PendingMemories.Count)
 </h2>
 
 @if (!Model.PendingMemories.Any())
@@ -44,7 +44,7 @@ else
                 <div>
                     <div style="width: 100%; height: 210px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 0.9rem;">
                         <img src="@Url.Action("PreviewPendingImage", "AdminMemories", new { f = memory.ImageFileName, area = "Admin" })"
-                             alt="@(memory.Title ?? "Onay Bekleyen Anı")" style="width: 100%; height: 100%; object-fit: cover;" />
+                             alt="@(memory.Title ?? "Onay Bekleyen Hatıra")" style="width: 100%; height: 100%; object-fit: cover;" />
                     </div>
                     @if (!string.IsNullOrWhiteSpace(memory.Title))
                     {
@@ -87,7 +87,7 @@ else
 
 <!-- 2. ONAYLANMIŞ (YAYINDAKİ) ANILAR -->
 <h2 style="font-family: var(--font-serif); font-size: 1.45rem; color: var(--gold-bright); margin-bottom: 1rem;">
-    Onaylanmış / Yayındaki Anılar (@Model.ApprovedMemories.Count)
+    Onaylanmış / Yayındaki Hatıralar (@Model.ApprovedMemories.Count)
 </h2>
 
 @if (!Model.ApprovedMemories.Any())
@@ -111,7 +111,7 @@ else
                 <div>
                     <div style="width: 100%; height: 200px; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); margin-bottom: 0.85rem;">
                         <img src="@Url.Action("Image", "Memories", new { f = memory.ImageFileName, area = "" })"
-                             alt="@(memory.Title ?? "Onaylı Anı")" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
+                             alt="@(memory.Title ?? "Onaylı Hatıra")" style="width: 100%; height: 100%; object-fit: cover;" loading="lazy" />
                     </div>
                     @if (!string.IsNullOrWhiteSpace(memory.Title))
                     {
@@ -184,7 +184,7 @@ else
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
             <h3 id="adminMemoryEditTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.4rem;">
-                Anıyı Düzenle
+                Hatırayı Düzenle
             </h3>
             <button type="button" id="closeAdminMemoryEditBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; border-radius: 50%; cursor: pointer;">✕</button>
         </div>
@@ -208,7 +208,7 @@ else
                     <input type="text" id="adminEditMemoryLocation" class="form-control" maxlength="100" />
                 </div>
                 <div class="form-group">
-                    <label for="adminEditMemoryDate" class="form-label">Anı Tarihi:</label>
+                    <label for="adminEditMemoryDate" class="form-label">Hatıra Tarihi:</label>
                     <input type="date" id="adminEditMemoryDate" class="form-control" />
                 </div>
             </div>

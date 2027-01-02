@@ -32,6 +32,8 @@ public class ProjectEditViewModel
     [StringLength(50)]
     public string BadgeText { get; set; } = "Canlı";
 
+    public Nights.Models.Entities.ProjectStatus Status { get; set; } = Nights.Models.Entities.ProjectStatus.Live;
+
     [StringLength(100)]
     public string TechStack { get; set; } = ".NET, C#";
 

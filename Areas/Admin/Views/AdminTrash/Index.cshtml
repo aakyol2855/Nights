@@ -39,7 +39,7 @@
         </a>
         <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" asp-route-type="Memory"
            class="@(activeFilter == "Memory" ? "btn-divan-primary" : "btn-ottoman-outline")" style="font-size: 0.84rem; padding: 0.45rem 0.95rem;">
-            Anılar (@Model.MemoryCount)
+            Hatıralar (@Model.MemoryCount)
         </a>
         <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" asp-route-type="Project"
            class="@(activeFilter == "Project" ? "btn-divan-primary" : "btn-ottoman-outline")" style="font-size: 0.84rem; padding: 0.45rem 0.95rem;">
@@ -47,7 +47,7 @@
         </a>
         <a asp-area="Admin" asp-controller="AdminTrash" asp-action="Index" asp-route-type="Note"
            class="@(activeFilter == "Note" ? "btn-divan-primary" : "btn-ottoman-outline")" style="font-size: 0.84rem; padding: 0.45rem 0.95rem;">
-            Varaklar / Notlar (@Model.NoteCount)
+            Notlar (@Model.NoteCount)
         </a>
     </div>
 

@@ -11,6 +11,7 @@ using Nights.Models.ViewModels;
 using Nights.Security;
 using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers;
 
@@ -54,8 +55,8 @@ public class NotesController : Controller
         var availableTags = await _noteService.GetAvailableTagsAsync(includeHalfPrivate: hasNoteRead);
 
         // OpenGraph (yalnızca genel sayfa bilgisi; HalfPrivate içerik sızdırılmaz)
-        ViewData["OgTitle"] = normTag != null ? $"#{normTag} — Varaklar (Günlük)" : "Varaklar — DİVAN Günlük";
-        ViewData["OgDescription"] = "DİVAN dijital arşivindeki herkese açık (Public) teknik notlar, yazılar ve düşünceler.";
+        ViewData["OgTitle"] = normTag != null ? $"#{normTag} — {T("Not Defteri", "Notebook")}" : T("Not Defteri — DİVAN", "Notebook — DİVAN");
+        ViewData["OgDescription"] = T("DİVAN'daki herkese açık teknik notlar ve düşünceler.", "Public technical notes and thoughts on DİVAN.");
         ViewData["OgType"] = "website";
 
         var viewModel = new NoteListViewModel

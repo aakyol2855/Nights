@@ -264,6 +264,15 @@
                                 <span>@L["Nav_Flashcards"]</span>
                             </a>
                         </li>
+                        @if (Pics.AboutReady)
+                        {
+                            <li>
+                                <a href="/hakkimda" class="divan-nav-sublink @(activeCtrl == "Site" && activeAction == "About" ? "active" : "")">
+                                    @Icon("user")
+                                    <span>@L["About_Title"]</span>
+                                </a>
+                            </li>
+                        }
                     </ul>
                 </li>
                 <li>
@@ -509,6 +518,10 @@
                     @if (!string.IsNullOrWhiteSpace(settings.LinkedinUrl))
                     {
                         <li><a href="@settings.LinkedinUrl" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+                    }
+                    @if (Pics.AboutReady)
+                    {
+                        <li><a href="/hakkimda">@L["About_Title"]</a></li>
                     }
                     <li><a href="/iletisim">@T("Mesaj gönder", "Send a message")</a></li>
                     <li><a href="/Journal/Rss">@T("RSS akışı", "RSS feed")</a></li>

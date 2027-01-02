@@ -1,10 +1,6 @@
 @inject Nights.Services.Interfaces.ISettingService SettingService
 @inject Nights.Services.Interfaces.ISeoService SeoService
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment HostEnv
 @{
-    // Kutu resmi: wwwroot/images/brand/projeler.webp (veya hatiralar.webp) konursa kendiliğinden kullanılır
-    string Cover(string name, string fallback)
-        => HostEnv.WebRootFileProvider.GetFileInfo($"images/brand/{name}.webp").Exists ? $"/images/brand/{name}.webp" : fallback;
     ViewData["Title"] = L["Home_Title"];
     ViewData["FullTitle"] = "aakyol | DİVAN";
     ViewData["OgTitle"] = "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv";
@@ -107,19 +103,19 @@
 
     <nav class="home-sections" aria-label="@T("Bölümler", "Sections")">
         <a asp-controller="Oyunhane" asp-action="Index" class="home-section">
-            <img src="~/images/games/covers/minare-mystica-768.webp" alt="" loading="lazy" decoding="async" />
+            <img src="@Pics.Pick("oyunhane", "/images/games/covers/minare-mystica-768.webp")" alt="" loading="lazy" decoding="async" />
             <div><h2>@L["Home_Card3Title"]</h2><p>@L["Home_Card3Desc"]</p></div>
         </a>
         <a asp-controller="Projects" asp-action="Index" class="home-section">
-            <img src="@Cover("projeler", "/images/avatars/mimar.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
+            <img src="@Pics.Pick("projeler", "/images/avatars/mimar.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
             <div><h2>@L["Home_Card1Title"]</h2><p>@L["Home_Card1Desc"]</p></div>
         </a>
         <a asp-controller="Memories" asp-action="Index" class="home-section">
-            <img src="@Cover("hatiralar", "/images/avatars/seyyah.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
+            <img src="@Pics.Pick("hatiralar", "/images/avatars/seyyah.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
             <div><h2>@L["Home_Card2Title"]</h2><p>@L["Home_Card2Desc"]</p></div>
         </a>
         <a href="/yazilar" class="home-section">
-            <img src="~/images/avatars/hattat.webp" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
+            <img src="@Pics.Pick("yazilar", "/images/avatars/hattat.webp")" alt="" style="object-position: 50% 18%;" loading="lazy" decoding="async" />
             <div><h2>@L["Home_Card4Title"]</h2><p>@L["Home_Card4Desc"]</p></div>
         </a>
     </nav>
@@ -128,7 +124,6 @@
         <div class="panel">
             <div class="panel-head">
                 <h2>@L["Home_RecentNotes"]</h2>
-                <a href="/yazilar">@L["Home_ViewAll"]</a>
             </div>
             @if (recentPosts.Count > 0)
             {
@@ -137,13 +132,17 @@
                     {
                         <li>
                             <a href="@post.Url">
-                                <strong>@post.Title</strong>
+                                <span class="home-note-title"><span class="badge-ottoman">@L[post.IsArticle ? "Home_KindArticle" : "Home_KindNote"]</span><strong>@post.Title</strong></span>
                                 <time datetime="@post.DateUtc.ToString("yyyy-MM-ddTHH:mm:ssZ")">@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(post.DateUtc).ToString("d MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                                 <p>@post.Summary</p>
                             </a>
                         </li>
                     }
                 </ul>
+                <div class="home-note-links">
+                    <a href="/yazilar" class="more-link">@L["Home_AllArticles"]</a>
+                    <a asp-controller="Notes" asp-action="Index" class="more-link">@L["Home_AllNotes"]</a>
+                </div>
             }
             else
             {

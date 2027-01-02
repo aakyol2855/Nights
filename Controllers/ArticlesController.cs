@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Security;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers;
 
@@ -34,9 +35,9 @@ public class ArticlesController : Controller
         ViewBag.ActiveTag = tag;
         ViewBag.SearchQuery = q;
 
-        ViewData["Title"] = "Notlar & Yazılar";
-        ViewData["OgTitle"] = "Notlar & Yazılar (Okuma Köşesi) — DİVAN";
-        ViewData["OgDescription"] = "Dini, ahlaki ve hikmetli notlar, derlemeler ve sade okuma köşesi.";
+        ViewData["Title"] = T("Yazılar", "Articles");
+        ViewData["OgTitle"] = T("Yazılar — DİVAN", "Articles — DİVAN");
+        ViewData["OgDescription"] = T("Dini, ahlaki ve hikmetli yazılar, derlemeler ve sade okuma köşesi.", "Religious, moral and reflective writing and a quiet reading corner.");
 
         return View(articles);
     }
@@ -66,7 +67,7 @@ public class ArticlesController : Controller
 
         ViewData["Title"] = article.Title;
         ViewData["MetaDescription"] = cleanDesc;
-        ViewData["OgTitle"] = $"{article.Title} — DİVAN Sohbetler";
+        ViewData["OgTitle"] = $"{article.Title} — DİVAN";
         ViewData["OgDescription"] = cleanDesc;
         ViewData["OgType"] = "article";
         if (!string.IsNullOrWhiteSpace(article.OptionalScanImagePath))

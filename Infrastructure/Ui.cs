@@ -13,6 +13,17 @@ public static class Ui
 
     public static string T(string tr, string en) => En ? en : tr;
 
+    /// <summary>Yazı kategorileri veritabanında Türkçe durur; bilinenlerin İngilizce karşılığı burada gösterilir.</summary>
+    public static string Category(string name) => En && CategoriesEn.TryGetValue(name.Trim(), out var en) ? en : name;
+
+    private static readonly Dictionary<string, string> CategoriesEn = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Hikmet & Ahlak"] = "Wisdom & Ethics",
+        ["Hikmet & Düşünce"] = "Wisdom & Thought",
+        ["Dini & Hikmetli Yazılar"] = "Religious & Reflective",
+        ["Tefekkür"] = "Contemplation",
+    };
+
     public static IHtmlContent Icon(string name, string? cssClass = null) => new HtmlString(
         $"<svg class=\"icon{(cssClass == null ? "" : " " + cssClass)}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">{Shapes[name]}</svg>");
 

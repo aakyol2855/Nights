@@ -21,13 +21,13 @@
   <data name="Nav_Login" xml:space="preserve"><value>Giriş</value></data>
   <data name="Nav_LoginTitle" xml:space="preserve"><value>Giriş Yap</value></data>
   <data name="Nav_Logout" xml:space="preserve"><value>Güvenli Çıkış</value></data>
-  <data name="Nav_MyNotes" xml:space="preserve"><value>Not Defterim</value></data>
+  <data name="Nav_MyNotes" xml:space="preserve"><value>Not Defteri</value></data>
   <data name="Nav_SysAdmin" xml:space="preserve"><value>Sistem Yöneticisi</value></data>
   <data name="Nav_SignedIn" xml:space="preserve"><value>Giriş Yapıldı</value></data>
   <data name="Nav_SiteSettings" xml:space="preserve"><value>Site Ayarları</value></data>
   <data name="Nav_UserPermissions" xml:space="preserve"><value>Kullanıcı İzinleri</value></data>
   <data name="Nav_ProjectsGuides" xml:space="preserve"><value>Projeler &amp; Rehberler</value></data>
-  <data name="Nav_PendingMemories" xml:space="preserve"><value>Onay Bekleyen Anılar</value></data>
+  <data name="Nav_PendingMemories" xml:space="preserve"><value>Onay Bekleyen Hatıralar</value></data>
   <data name="Nav_ThemeToggle" xml:space="preserve"><value>Karanlık / Aydınlık Mod</value></data>
   <data name="Nav_Menu" xml:space="preserve"><value>Menü</value></data>
   <data name="Nav_AccountMenu" xml:space="preserve"><value>Hesap Menüsü</value></data>
@@ -43,17 +43,17 @@
   <data name="Home_Card1Title" xml:space="preserve"><value>Projeler</value></data>
   <data name="Home_Card1Sub" xml:space="preserve"><value>İmalathane</value></data>
   <data name="Home_Card1Desc" xml:space="preserve"><value>Geliştirdiğim projelere, canlı demolara ve kaynak kodlara göz at.</value></data>
-  <data name="Home_Card2Title" xml:space="preserve"><value>Anılar</value></data>
+  <data name="Home_Card2Title" xml:space="preserve"><value>Hatıralar</value></data>
   <data name="Home_Card2Sub" xml:space="preserve"><value>Hatıra Defteri</value></data>
-  <data name="Home_Card2Desc" xml:space="preserve"><value>Paylaştığımız anılar, özel fotoğraflar ve ziyaretçi notları.</value></data>
+  <data name="Home_Card2Desc" xml:space="preserve"><value>Paylaştığımız hatıralar, özel fotoğraflar ve ziyaretçi notları.</value></data>
   <data name="Home_Card3Title" xml:space="preserve"><value>Oyunhane</value></data>
   <data name="Home_Card3Sub" xml:space="preserve"><value>Mübareze &amp; Günlük Bulmaca</value></data>
   <data name="Home_Card3Desc" xml:space="preserve"><value>Mübareze kart stratejisi, günlük bulmaca ve liderlik tablosu.</value></data>
-  <data name="Home_Card4Title" xml:space="preserve"><value>Notlar &amp; Yazılar</value></data>
+  <data name="Home_Card4Title" xml:space="preserve"><value>Yazılar</value></data>
   <data name="Home_Card4Sub" xml:space="preserve"><value>Okuma Köşesi</value></data>
-  <data name="Home_Card4Desc" xml:space="preserve"><value>Hikmetli yazılar, notlar, düşünceler ve okuma arşivi.</value></data>
+  <data name="Home_Card4Desc" xml:space="preserve"><value>Hikmetli yazılar, düşünceler ve okuma arşivi.</value></data>
   <data name="Home_Explore" xml:space="preserve"><value>Keşfet</value></data>
-  <data name="Home_RecentNotes" xml:space="preserve"><value>Son Yazılar</value></data>
+  <data name="Home_RecentNotes" xml:space="preserve"><value>Son Eklenenler</value></data>
   <data name="Home_ViewAll" xml:space="preserve"><value>Tümünü Gör</value></data>
   <data name="Home_NoNotes" xml:space="preserve"><value>Henüz yayınlanmış bir not veya yazı bulunmuyor.</value></data>
   <data name="Home_QuickAccess" xml:space="preserve"><value>Hızlı Erişim</value></data>
@@ -103,9 +103,9 @@
   <data name="Demo_ErrGeneric" xml:space="preserve"><value>Canlı demo başlatılırken bir hata oluştu.</value></data>
   <data name="Demo_ErrNetwork" xml:space="preserve"><value>Sunucuya bağlanırken ağ hatası oluştu. Lütfen tekrar deneyin.</value></data>
 
-  <data name="Memories_PageTitle" xml:space="preserve"><value>Hatıra Defteri &amp; Anılar</value></data>
+  <data name="Memories_PageTitle" xml:space="preserve"><value>Hatıralar</value></data>
   <data name="Memories_Badge" xml:space="preserve"><value>ANILAR &amp; HATIRA DEFTERİ</value></data>
-  <data name="Memories_Heading" xml:space="preserve"><value>Anılar &amp; Hatıra Defteri</value></data>
+  <data name="Memories_Heading" xml:space="preserve"><value>Hatıralar</value></data>
   <data name="Memories_Subtitle" xml:space="preserve"><value>Ziyaretinizden geriye hoş bir sadâ bırakmak için fotoğraf ve birkaç cümlelik hatıra notu düşebilirsiniz.</value></data>
   <data name="Memories_FormTitle" xml:space="preserve"><value>Bir Hatıra Bırakın</value></data>
   <data name="Memories_FormDesc" xml:space="preserve"><value>Yüklediğiniz görsel güvenle WebP formatına dönüştürülür, zararlı kodlardan arındırılır ve onay sonrasında vitrinde yer alır. (Maksimum 5MB)</value></data>
@@ -114,13 +114,13 @@
   <data name="Memories_PhotoLabel" xml:space="preserve"><value>Fotoğraf (JPG, PNG veya WebP):</value></data>
   <data name="Memories_SubmitBtn" xml:space="preserve"><value>Hatırayı Kaydet</value></data>
   <data name="Memories_ApprovedHeading" xml:space="preserve"><value>Onaylanmış Hatıralar</value></data>
-  <data name="Memories_Empty" xml:space="preserve"><value>Henüz yayınlanmış bir anı bulunmuyor. İlk hatırayı yukarıdaki formdan siz bırakabilirsiniz!</value></data>
-  <data name="Memories_GuestMemory" xml:space="preserve"><value>Misafir Anısı</value></data>
+  <data name="Memories_Empty" xml:space="preserve"><value>Henüz yayınlanmış bir hatıra bulunmuyor. İlk hatırayı yukarıdaki formdan siz bırakabilirsiniz!</value></data>
+  <data name="Memories_GuestMemory" xml:space="preserve"><value>Misafir Hatırası</value></data>
 
-  <data name="Notes_PageTitle" xml:space="preserve"><value>Özel Not Defteri</value></data>
+  <data name="Notes_PageTitle" xml:space="preserve"><value>Not Defteri</value></data>
   <data name="Notes_Badge" xml:space="preserve"><value>GÜNLÜK &amp; NOT DEFTERİ</value></data>
-  <data name="Notes_Heading" xml:space="preserve"><value>Not Defteri &amp; Günlük</value></data>
-  <data name="Notes_Subtitle" xml:space="preserve"><value>Yalnızca yetkili kullanıcıların erişebildiği, sunucuda yerel olarak saklanan kişisel not ve fikir kayıt alanı.</value></data>
+  <data name="Notes_Heading" xml:space="preserve"><value>Not Defteri</value></data>
+  <data name="Notes_Subtitle" xml:space="preserve"><value>Kısa notlar, fikirler ve teknik kayıtlar.</value></data>
   <data name="Notes_NewTitle" xml:space="preserve"><value>Yeni Bir Not Düşün</value></data>
   <data name="Notes_AdminUnlimited" xml:space="preserve"><value>Yönetici: Sınırsız Yazım Yetkisi</value></data>
   <data name="Notes_WordCount" xml:space="preserve"><value>Kelime Sayısı:</value></data>
@@ -365,7 +365,7 @@
   <data name="Notes_Visibility_Label" xml:space="preserve"><value>Görünürlük:</value></data>
   <data name="Notes_Visibility_Public" xml:space="preserve"><value>Herkese Açık (Public)</value></data>
   <data name="Notes_Visibility_HalfPrivate" xml:space="preserve"><value>Yarı Özel (HalfPrivate)</value></data>
-  <data name="Notes_PublicReadOnlyNotice" xml:space="preserve"><value>Şu anda herkese açık (Public) varakları görüntülüyorsunuz. Yarı özel notları görmek ve yeni varak eklemek için yetkili hesapla giriş yapınız.</value></data>
+  <data name="Notes_PublicReadOnlyNotice" xml:space="preserve"><value>Şu anda herkese açık notları görüyorsunuz. Yarı özel notları görmek ve not eklemek için yetkili hesapla giriş yapın.</value></data>
   <data name="Auth_ForgotPasswordLink" xml:space="preserve"><value>Şifremi Unuttum?</value></data>
   <data name="Auth_ForgotPasswordBadge" xml:space="preserve"><value>HESAP KURTARMA</value></data>
   <data name="Auth_ForgotPasswordTitle" xml:space="preserve"><value>Şifre Sıfırlama Talebi</value></data>
@@ -446,7 +446,7 @@
   <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Kaydet</value></data>
 
   <data name="Nav_Articles" xml:space="preserve">
-    <value>Sohbetler</value>
+    <value>Yazılar</value>
   </data>
   <data name="Nav_Flashcards" xml:space="preserve">
     <value>Dil Kartları</value>
@@ -464,7 +464,7 @@
     <value>İletişim &amp; Sosyal Ağlar</value>
   </data>
   <data name="Footer_Projects" xml:space="preserve">
-    <value>Projeler (İmalathane)</value>
+    <value>Projeler</value>
   </data>
   <data name="Footer_Games" xml:space="preserve">
     <value>Oyunhane &amp; Mübareze</value>
@@ -476,16 +476,16 @@
     <value>Günlük Sudoku</value>
   </data>
   <data name="Footer_Articles" xml:space="preserve">
-    <value>Notlar &amp; Yazılar</value>
+    <value>Yazılar</value>
   </data>
   <data name="Footer_Flashcards" xml:space="preserve">
     <value>Dil Kartları</value>
   </data>
   <data name="Footer_Memories" xml:space="preserve">
-    <value>Anılar &amp; Hatıra Defteri</value>
+    <value>Hatıralar</value>
   </data>
   <data name="Footer_Notes" xml:space="preserve">
-    <value>Günlük &amp; Not Defteri</value>
+    <value>Not Defteri</value>
   </data>
   <data name="Footer_Email" xml:space="preserve">
     <value>E-posta / İletişim</value>
@@ -961,4 +961,23 @@
   <data name="SudokuArena_SaveGuestBtn" xml:space="preserve">
     <value>Skoru Sıralamaya Kaydet</value>
   </data>
+  <data name="Home_AllArticles" xml:space="preserve"><value>Bütün yazılar</value></data>
+  <data name="Home_AllNotes" xml:space="preserve"><value>Bütün notlar</value></data>
+  <data name="Home_KindArticle" xml:space="preserve"><value>Yazı</value></data>
+  <data name="Home_KindNote" xml:space="preserve"><value>Not</value></data>
+  <data name="Projects_Status_Live" xml:space="preserve"><value>Yayında</value></data>
+  <data name="Projects_Status_InProgress" xml:space="preserve"><value>Geliştiriliyor</value></data>
+  <data name="Projects_Status_Planned" xml:space="preserve"><value>Yakında</value></data>
+  <data name="Projects_Details" xml:space="preserve"><value>Ayrıntılar</value></data>
+  <data name="Detail_InProgressTitle" xml:space="preserve"><value>Bu proje geliştiriliyor</value></data>
+  <data name="Detail_InProgressDesc" xml:space="preserve"><value>Denenebilir sürüm hazır olduğunda burada açılacak.</value></data>
+  <data name="Detail_PlannedTitle" xml:space="preserve"><value>Bu proje yakında</value></data>
+  <data name="Detail_PlannedDesc" xml:space="preserve"><value>Hazırlıkları sürüyor. Ayrıntılar netleştikçe bu sayfaya eklenecek.</value></data>
+  <data name="Detail_Source" xml:space="preserve"><value>GitHub Kaynak Kodu</value></data>
+  <data name="Detail_PageTitleSuffix" xml:space="preserve"><value>Canlı Demo ve Rehber</value></data>
+  <data name="Articles_Subtitle" xml:space="preserve"><value>Dini, ahlaki ve hikmetli yazılar, aile defterinden derlemeler ve sade bir okuma arşivi.</value></data>
+  <data name="About_Title" xml:space="preserve"><value>Hakkımda</value></data>
+  <data name="About_Banner" xml:space="preserve"><value>Hakkımda sayfasının üst görseli</value></data>
+  <data name="About_PhotoAlt" xml:space="preserve"><value>Abdulvahab Akyol</value></data>
+  <data name="Common_OnlyTurkish" xml:space="preserve"><value>Yalnızca Türkçe</value></data>
 </root>

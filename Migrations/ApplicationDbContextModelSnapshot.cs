@@ -1503,6 +1503,9 @@ namespace Nights.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<byte>("Status")
+                        .HasColumnType("tinyint");
+
                     b.Property<string>("Summary")
                         .IsRequired()
                         .HasMaxLength(300)

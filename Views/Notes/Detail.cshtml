@@ -92,7 +92,7 @@
         var relatedNotes = ViewBag.RelatedNotes as List<Nights.Models.Entities.Note> ?? new();
         if (relatedNotes.Any())
         {
-            <section class="divan-corner-box ottoman-frame" style="padding: 1.5rem 1.85rem; margin-top: 1.75rem;" aria-label="Diğer Sohbetler ve Yazılar">
+            <section class="divan-corner-box ottoman-frame" style="padding: 1.5rem 1.85rem; margin-top: 1.75rem;" aria-label="@T("Diğer notlar", "More notes")">
                 <span class="divan-corner c-tl"></span>
                 <span class="divan-corner c-tr"></span>
                 <span class="divan-corner c-bl"></span>
@@ -100,10 +100,10 @@
 
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1.1rem; border-bottom: 1px solid rgba(197, 160, 89, 0.22); padding-bottom: 0.65rem;">
                     <h2 style="font-family: var(--font-serif); font-size: 1.35rem; color: var(--gold-bright); margin: 0;">
-                        Diğer Sohbetler &amp; Yazılar
+                        @T("Diğer Notlar", "More Notes")
                     </h2>
                     <a asp-controller="Notes" asp-action="Index" style="font-size: 0.82rem; color: var(--gold-primary); text-decoration: none;">
-                        Tümünü Gör
+                        @L["Home_ViewAll"]
                     </a>
                 </div>
 
@@ -125,7 +125,7 @@
                                 </h3>
                                 <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin: 0;">@relSnippet</p>
                             </div>
-                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">Devamını Oku</span>
+                            <span style="font-size: 0.78rem; color: var(--gold-bright); font-weight: 600;">@T("Devamını Oku", "Read more")</span>
                         </article>
                     }
                 </div>

@@ -8,6 +8,7 @@ using Nights.Models.ViewModels;
 using Nights.Security;
 using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers;
 
@@ -84,8 +85,8 @@ public class MemoriesController : Controller
             .Select(c => c.UserId!);
         var userAvatarPaths = await _memoryService.GetAvatarPathsByUserIdsAsync(commentUserIds);
 
-        ViewData["OgTitle"] = "Albüm-i Hâtıra & Ziyaretçi Defteri — DİVAN";
-        ViewData["OgDescription"] = "DİVAN dijital arşivinden onaylanmış ziyaretçi anıları, fotoğraflar ve zaman çizelgesi.";
+        ViewData["OgTitle"] = T("Hatıralar — DİVAN", "Memories — DİVAN");
+        ViewData["OgDescription"] = T("Ziyaretçilerin bıraktığı hatıralar, fotoğraflar ve zaman çizelgesi.", "Memories and photos left by visitors, with a timeline.");
         ViewData["OgType"] = "website";
 
         var vm = new MemoryListViewModel

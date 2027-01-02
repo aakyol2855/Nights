@@ -2083,6 +2083,21 @@ table tbody tr:hover td {
 .home-notes { list-style: none; }
 .home-notes li + li { border-top: 1px solid var(--gold-border); }
 .home-notes a { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 1rem; padding: 0.8rem 0; color: var(--text-main); }
+.about-page { max-width: 860px; margin: 1.5rem auto 3.5rem; }
+.about-banner { display: block; width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--gold-border); }
+.about-head { display: flex; align-items: flex-end; gap: 1.5rem; margin: 0 0 1.5rem; }
+.about-head.has-banner { margin-top: -70px; padding: 0 1.5rem; }
+.about-photo { width: 150px; height: 150px; object-fit: cover; border-radius: 50%; border: 3px solid var(--gold-primary); background: var(--bg-card); }
+.about-text { font-size: 1.05rem; line-height: 1.85; }
+.about-links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+@media (max-width: 560px) { .about-head { flex-direction: column; align-items: center; text-align: center; gap: 0.75rem; } }
+.project-status { display: inline-flex; align-items: center; gap: 0.45rem; }
+.project-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #2fae74; }
+.project-status.status-inprogress::before { background: var(--gold-bright); }
+.project-status.status-planned::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--gold-bright); }
+.home-note-title { display: flex; align-items: baseline; gap: 0.55rem; min-width: 0; }
+.home-note-title .badge-ottoman { flex: none; font-size: 0.7rem; padding: 0.1rem 0.5rem; }
+.home-note-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; margin-top: 0.9rem; }
 .home-notes strong { color: var(--text-white); }
 .home-notes a:hover strong { color: var(--gold-bright); }
 .home-notes p { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.92rem; }

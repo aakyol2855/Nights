@@ -21,7 +21,7 @@
   <data name="Nav_Login" xml:space="preserve"><value>Sign In</value></data>
   <data name="Nav_LoginTitle" xml:space="preserve"><value>Sign In</value></data>
   <data name="Nav_Logout" xml:space="preserve"><value>Sign Out</value></data>
-  <data name="Nav_MyNotes" xml:space="preserve"><value>My Journal</value></data>
+  <data name="Nav_MyNotes" xml:space="preserve"><value>Notebook</value></data>
   <data name="Nav_SysAdmin" xml:space="preserve"><value>System Administrator</value></data>
   <data name="Nav_SignedIn" xml:space="preserve"><value>Signed In</value></data>
   <data name="Nav_SiteSettings" xml:space="preserve"><value>Site Settings</value></data>
@@ -40,20 +40,20 @@
   <data name="Home_HeroDesc" xml:space="preserve"><value>Welcome to my personal digital space where code, memories, thoughts, and small experiments come together.</value></data>
   <data name="Home_EnterArchive" xml:space="preserve"><value>Enter the archive</value></data>
   <data name="Home_LeaveMemory" xml:space="preserve"><value>Leave a Memory</value></data>
-  <data name="Home_Card1Title" xml:space="preserve"><value>Workshop</value></data>
+  <data name="Home_Card1Title" xml:space="preserve"><value>Projects</value></data>
   <data name="Home_Card1Sub" xml:space="preserve"><value>Projects</value></data>
   <data name="Home_Card1Desc" xml:space="preserve"><value>Explore the software projects, live demos, and source guides I built.</value></data>
-  <data name="Home_Card2Title" xml:space="preserve"><value>Memory Album</value></data>
+  <data name="Home_Card2Title" xml:space="preserve"><value>Memories</value></data>
   <data name="Home_Card2Sub" xml:space="preserve"><value>Memories</value></data>
-  <data name="Home_Card2Desc" xml:space="preserve"><value>Shared moments, curated photos, and guestbook notes.</value></data>
+  <data name="Home_Card2Desc" xml:space="preserve"><value>Shared moments, curated photos and visitor notes.</value></data>
   <data name="Home_Card3Title" xml:space="preserve"><value>Arcade</value></data>
   <data name="Home_Card3Sub" xml:space="preserve"><value>Games</value></data>
   <data name="Home_Card3Desc" xml:space="preserve"><value>Small interactive experiments filled with logic, strategy, and nostalgia.</value></data>
-  <data name="Home_Card4Title" xml:space="preserve"><value>Folios</value></data>
+  <data name="Home_Card4Title" xml:space="preserve"><value>Articles</value></data>
   <data name="Home_Card4Sub" xml:space="preserve"><value>Journal</value></data>
-  <data name="Home_Card4Desc" xml:space="preserve"><value>My personal notes, writings, and inner reflections.</value></data>
+  <data name="Home_Card4Desc" xml:space="preserve"><value>Reflections, essays and a reading archive.</value></data>
   <data name="Home_Explore" xml:space="preserve"><value>Explore</value></data>
-  <data name="Home_RecentNotes" xml:space="preserve"><value>Recent Notes</value></data>
+  <data name="Home_RecentNotes" xml:space="preserve"><value>Recently Added</value></data>
   <data name="Home_ViewAll" xml:space="preserve"><value>View All</value></data>
   <data name="Home_NoNotes" xml:space="preserve"><value>No published notes or articles yet.</value></data>
   <data name="Home_QuickAccess" xml:space="preserve"><value>Quick Access</value></data>
@@ -103,9 +103,9 @@
   <data name="Demo_ErrGeneric" xml:space="preserve"><value>An error occurred while starting the live demo.</value></data>
   <data name="Demo_ErrNetwork" xml:space="preserve"><value>A network error occurred while connecting to the server. Please try again.</value></data>
 
-  <data name="Memories_PageTitle" xml:space="preserve"><value>Guestbook &amp; Memories</value></data>
+  <data name="Memories_PageTitle" xml:space="preserve"><value>Memories</value></data>
   <data name="Memories_Badge" xml:space="preserve"><value>CHERISHED MEMORIES</value></data>
-  <data name="Memories_Heading" xml:space="preserve"><value>Memory Album &amp; Guestbook</value></data>
+  <data name="Memories_Heading" xml:space="preserve"><value>Memories</value></data>
   <data name="Memories_Subtitle" xml:space="preserve"><value>Leave a photo and a short note to share a lasting memory from your visit.</value></data>
   <data name="Memories_FormTitle" xml:space="preserve"><value>Leave a Memory</value></data>
   <data name="Memories_FormDesc" xml:space="preserve"><value>Your uploaded image is safely converted to WebP, stripped of metadata, and published after moderation. (Max 5MB)</value></data>
@@ -114,13 +114,13 @@
   <data name="Memories_PhotoLabel" xml:space="preserve"><value>Photo (JPG, PNG, or WebP):</value></data>
   <data name="Memories_SubmitBtn" xml:space="preserve"><value>Save Memory</value></data>
   <data name="Memories_ApprovedHeading" xml:space="preserve"><value>Approved Memories</value></data>
-  <data name="Memories_Empty" xml:space="preserve"><value>No approved memories yet. Be the first to leave one using the form above!</value></data>
+  <data name="Memories_Empty" xml:space="preserve"><value>No memories have been published yet. Be the first to leave one using the form above!</value></data>
   <data name="Memories_GuestMemory" xml:space="preserve"><value>Guest Memory</value></data>
 
-  <data name="Notes_PageTitle" xml:space="preserve"><value>Private Journal</value></data>
+  <data name="Notes_PageTitle" xml:space="preserve"><value>Notebook</value></data>
   <data name="Notes_Badge" xml:space="preserve"><value>PRIVATE FOLIOS &amp; NOTES</value></data>
-  <data name="Notes_Heading" xml:space="preserve"><value>Private Notebook &amp; Journal</value></data>
-  <data name="Notes_Subtitle" xml:space="preserve"><value>A locally hosted personal note and idea space accessible only to authorized members.</value></data>
+  <data name="Notes_Heading" xml:space="preserve"><value>Notebook</value></data>
+  <data name="Notes_Subtitle" xml:space="preserve"><value>Short notes, ideas and technical records.</value></data>
   <data name="Notes_NewTitle" xml:space="preserve"><value>Write a New Note</value></data>
   <data name="Notes_AdminUnlimited" xml:space="preserve"><value>Administrator: Unlimited Writing</value></data>
   <data name="Notes_WordCount" xml:space="preserve"><value>Word Count:</value></data>
@@ -364,7 +364,7 @@
   <data name="Notes_Visibility_Label" xml:space="preserve"><value>Visibility:</value></data>
   <data name="Notes_Visibility_Public" xml:space="preserve"><value>Public</value></data>
   <data name="Notes_Visibility_HalfPrivate" xml:space="preserve"><value>Half-Private (Members)</value></data>
-  <data name="Notes_PublicReadOnlyNotice" xml:space="preserve"><value>You are viewing public journal entries. Sign in with an authorized account to view Half-Private notes and write new entries.</value></data>
+  <data name="Notes_PublicReadOnlyNotice" xml:space="preserve"><value>You are viewing public notes. Sign in with an authorized account to see half-private notes and write new ones.</value></data>
   <data name="Auth_ForgotPasswordLink" xml:space="preserve"><value>Forgot Password?</value></data>
   <data name="Auth_ForgotPasswordBadge" xml:space="preserve"><value>ACCOUNT RECOVERY</value></data>
   <data name="Auth_ForgotPasswordTitle" xml:space="preserve"><value>Password Reset Request</value></data>
@@ -445,7 +445,7 @@
   <data name="Tasniflow_SaveBtn" xml:space="preserve"><value>Save</value></data>
 
   <data name="Nav_Articles" xml:space="preserve">
-    <value>Reflections</value>
+    <value>Articles</value>
   </data>
   <data name="Nav_Flashcards" xml:space="preserve">
     <value>Flashcards</value>
@@ -463,7 +463,7 @@
     <value>Contact &amp; Social</value>
   </data>
   <data name="Footer_Projects" xml:space="preserve">
-    <value>Projects (Workshop)</value>
+    <value>Projects</value>
   </data>
   <data name="Footer_Games" xml:space="preserve">
     <value>Arcade &amp; Mübareze</value>
@@ -475,16 +475,16 @@
     <value>Daily Sudoku</value>
   </data>
   <data name="Footer_Articles" xml:space="preserve">
-    <value>Notes &amp; Articles</value>
+    <value>Articles</value>
   </data>
   <data name="Footer_Flashcards" xml:space="preserve">
     <value>Language Cards</value>
   </data>
   <data name="Footer_Memories" xml:space="preserve">
-    <value>Memories &amp; Guestbook</value>
+    <value>Memories</value>
   </data>
   <data name="Footer_Notes" xml:space="preserve">
-    <value>Journal &amp; Notebook</value>
+    <value>Notebook</value>
   </data>
   <data name="Footer_Email" xml:space="preserve">
     <value>Email / Contact</value>
@@ -960,4 +960,23 @@
   <data name="SudokuArena_SaveGuestBtn" xml:space="preserve">
     <value>Save Score to Leaderboard</value>
   </data>
+  <data name="Home_AllArticles" xml:space="preserve"><value>All articles</value></data>
+  <data name="Home_AllNotes" xml:space="preserve"><value>All notes</value></data>
+  <data name="Home_KindArticle" xml:space="preserve"><value>Article</value></data>
+  <data name="Home_KindNote" xml:space="preserve"><value>Note</value></data>
+  <data name="Projects_Status_Live" xml:space="preserve"><value>Live</value></data>
+  <data name="Projects_Status_InProgress" xml:space="preserve"><value>In development</value></data>
+  <data name="Projects_Status_Planned" xml:space="preserve"><value>Coming soon</value></data>
+  <data name="Projects_Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Detail_InProgressTitle" xml:space="preserve"><value>This project is in development</value></data>
+  <data name="Detail_InProgressDesc" xml:space="preserve"><value>A version you can try will open here once it is ready.</value></data>
+  <data name="Detail_PlannedTitle" xml:space="preserve"><value>This project is coming soon</value></data>
+  <data name="Detail_PlannedDesc" xml:space="preserve"><value>It is being prepared. Details will be added to this page as they become clear.</value></data>
+  <data name="Detail_Source" xml:space="preserve"><value>Source on GitHub</value></data>
+  <data name="Detail_PageTitleSuffix" xml:space="preserve"><value>Live Demo and Guide</value></data>
+  <data name="Articles_Subtitle" xml:space="preserve"><value>Religious, moral and reflective writing, pieces from a family notebook and a quiet reading archive.</value></data>
+  <data name="About_Title" xml:space="preserve"><value>About</value></data>
+  <data name="About_Banner" xml:space="preserve"><value>Banner of the about page</value></data>
+  <data name="About_PhotoAlt" xml:space="preserve"><value>Abdulvahab Akyol</value></data>
+  <data name="Common_OnlyTurkish" xml:space="preserve"><value>Turkish only</value></data>
 </root>

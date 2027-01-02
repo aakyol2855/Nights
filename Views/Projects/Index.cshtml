@@ -41,8 +41,12 @@
                     <span class="divan-corner c-br"></span>
 
                     <div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                            <span class="badge-ottoman">@project.BadgeText</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+                            <span class="badge-ottoman project-status status-@project.Status.ToString().ToLowerInvariant()">@L[$"Projects_Status_{project.Status}"]</span>
+                            @if (project.Status == ProjectStatus.Live && !string.IsNullOrWhiteSpace(project.BadgeText) && project.BadgeText != "Canlı")
+                            {
+                                <span class="badge-ottoman">@project.BadgeText</span>
+                            }
                         </div>
 
                         <h2 style="font-family: var(--font-serif); font-size: 1.6rem; color: var(--text-white); margin-bottom: 0.5rem;">
@@ -64,7 +68,7 @@
 
                     <div style="display: flex; gap: 0.75rem; border-top: 1px solid rgba(197, 160, 89, 0.18); padding-top: 1.25rem;">
                         <a asp-area="" asp-action="Detail" asp-route-id="@project.Id" class="btn-divan-primary" style="flex: 1; justify-content: center; padding: 0.65rem 1rem; font-size: 0.85rem;">
-                            @L["Projects_LiveDemoGuide"]
+                            @L[project.IsDemoEnabled || !string.IsNullOrEmpty(project.LiveDemoUrl) ? "Projects_LiveDemoGuide" : "Projects_Details"]
                         </a>
                         @if (!string.IsNullOrEmpty(project.GitHubUrl))
                         {

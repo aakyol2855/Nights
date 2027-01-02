@@ -45,7 +45,15 @@
                 <input asp-for="GitHubUrl" class="form-control" placeholder="https://github.com/..." />
             </div>
 
-            <div class="divan-form-row-2">
+            <div class="divan-form-row-3">
+                <div class="form-group">
+                    <label asp-for="Status" class="form-label">Durum</label>
+                    <select asp-for="Status" class="form-control">
+                        <option value="Live">Yayında</option>
+                        <option value="InProgress">Geliştiriliyor</option>
+                        <option value="Planned">Yakında</option>
+                    </select>
+                </div>
                 <div class="form-group">
                     <label asp-for="BadgeText" class="form-label">Rozet Metni</label>
                     <input asp-for="BadgeText" class="form-control" placeholder="Örn: DİTİB, Canlı Demo, Microservice" />
