@@ -1,0 +1,140 @@
+@model Nights.Controllers.FlashcardsController.TestPage
+@using Nights.Services.Implementations
+@{
+    var level = LanguageLevelService.Name(Model.Level);
+    var language = FlashcardText.Language(Model.Language.Code, Model.Language.Name);
+    ViewData["Title"] = T($"{language} {level}: kendimi dene", $"{language} {level}: test myself");
+    ViewData["DisableOpenGraph"] = true;
+}
+<div class="fc-page fc-exam">
+    <a asp-action="Index" asp-route-langId="@Model.Language.Id" class="more-link">← @T("Kartlara dön", "Back to the cards")</a>
+    <h1 class="divan-page-title">@ViewData["Title"]</h1>
+    <partial name="_Flash" />
+
+    @if (Model.Result is { } r)
+    {
+        <section class="divan-corner-box ottoman-frame fc-pick">
+            <h2><span id="fcTotal">@r.Scores.Sum(s => s.Correct)</span> / @r.Scores.Sum(s => s.Total)</h2>
+            <ul class="fc-scores">
+                @foreach (var s in r.Scores)
+                {
+                    <li><strong>@LanguageLevelService.Name(s.Level)</strong><progress data-level="@s.Level" value="@s.Correct" max="@s.Total" aria-label="@LanguageLevelService.Name(s.Level)"></progress><span><span data-level-score="@s.Level">@s.Correct</span> / @s.Total</span></li>
+                }
+            </ul>
+            <p>@(r.Mistakes.Count == 0
+                ? T("Hepsini bildin, harika!", "You knew them all, great!")
+                : T("Bilemediklerin aşağıda ve \"Zorlandıklarım\" listende. Seviyen değişmedi.", "The ones you missed are below and in \"My hard ones\". Your level has not changed."))</p>
+            @if (r.CloseCount > 0)
+            {
+                <p>@T($"{r.CloseCount} cevapta küçük yazım hatası vardı, doğru sayıldı.", $"Answers with a small spelling slip, counted as right: {r.CloseCount}.")</p>
+            }
+            <div class="fc-row">
+                @if (r.Mistakes.Count > 0)
+                {
+                    <button type="button" id="fcReplay" class="btn-divan-primary">@T("Yanlışlarımı tekrar sor", "Ask me those again")</button>
+                }
+                <a asp-action="Test" asp-route-langId="@Model.Language.Id" class="btn-ottoman-outline">@T("Yeni test", "New test")</a>
+            </div>
+        </section>
+        @if (r.Mistakes.Count > 0)
+        {
+            var replay = r.Mistakes.Select(m => FlashcardService.ToItem(m.Question.Card, "Hard", 1)).ToList();
+            <section id="fcReplayBox" hidden>
+                <partial name="_Player" model="replay" />
+            </section>
+            <h2>@T("Öğrenilecekler", "Words to learn")</h2>
+            <ul class="fc-mistakes">
+                @foreach (var m in r.Mistakes)
+                {
+                    var c = m.Question.Card;
+                    <li>
+                        <div><strong>@c.FrontWordOrPhrase</strong> <span class="badge-ottoman">@LanguageLevelService.Name(c.DifficultyLevel)</span></div>
+                        <div>@c.BackMeaning</div>
+                        @if (c.ExampleSentence != null)
+                        {
+                            <p><em>@c.ExampleSentence</em><small>@c.ExampleTranslation</small></p>
+                        }
+                        <small>@(m.Given == null ? T("Boş bıraktın", "Left blank") : T($"Senin cevabın: {m.Given}", $"Your answer: {m.Given}"))</small>
+                        <div class="fc-mistake-actions">
+                            <button type="button" class="btn-ottoman-outline" data-fc-say="@c.FrontWordOrPhrase" data-lang="@Model.Language.Code" hidden>@T("Dinle", "Listen")</button>
+                            @if (m.Question.Choice == null && m.Given != null)
+                            {
+                                <button type="button" class="btn-ottoman-outline" data-fc-accept="@c.Id" data-level="@c.DifficultyLevel">@T("Doğru say", "Count it as right")</button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+    else if (Model.Test is { } test)
+    {
+        <form asp-action="FinishTest" method="post" autocomplete="off" data-fc-form>
+            <input type="hidden" name="langId" value="@Model.Language.Id" />
+            <input type="hidden" name="testId" value="@test.Id" />
+            @for (var i = 0; i < test.Questions.Count; i++)
+            {
+                var q = test.Questions[i];
+                <fieldset class="divan-corner-box fc-question">
+                    <legend>@(i + 1) / @test.Questions.Count</legend>
+                    @if (q.Choice is { } choice)
+                    {
+                        <small>@choice.Instruction</small>
+                        <p class="fc-prompt">@choice.Prompt</p>
+                        @if (choice.Hint != null)
+                        {
+                            <p class="fc-hint">@choice.Hint</p>
+                        }
+                        <div class="fc-options">
+                            @for (var o = 0; o < choice.Options.Count; o++)
+                            {
+                                <label><input type="radio" name="answers[@i]" value="@o" /> <span>@choice.Options[o]</span></label>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <small id="soru-@i">@(q.ToForeign ? T($"{language} karşılığını yaz", $"Write it in {language}") : T("Türkçesini yaz", "Write the Turkish meaning"))</small>
+                        <p class="fc-prompt" id="soru-metin-@i">@(q.ToForeign ? q.Card.BackMeaning : q.Card.FrontWordOrPhrase)</p>
+                        @if (q.ToForeign)
+                        {
+                            <p class="fc-hint">@T("İlk harfi:", "First letter:") <strong>@AnswerChecker.FirstLetter(q.Card.FrontWordOrPhrase)</strong></p>
+                        }
+                        <input type="text" name="answers[@i]" class="form-control" maxlength="@AnswerChecker.MaxLength" aria-labelledby="soru-@i soru-metin-@i" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" />
+                    }
+                </fieldset>
+            }
+            <p class="fc-verdict is-wrong" role="alert" data-fc-blank hidden></p>
+            <button type="submit" class="btn-divan-primary">@T("Testi bitir", "Finish the test")</button>
+        </form>
+    }
+    else
+    {
+        <section class="divan-corner-box ottoman-frame fc-pick">
+            <p>@(Model.Level == 1
+                ? T($"{LanguageTestService.QuestionCount} soru var, bir kısmında cevabı kendin yazarsın.", $"There are {LanguageTestService.QuestionCount} questions; in some you write the answer yourself.")
+                : T($"{LanguageTestService.QuestionCount} soru var: çoğu {level}, birkaçı önceki seviyelerden. Bir kısmında cevabı kendin yazarsın.", $"There are {LanguageTestService.QuestionCount} questions: most from {level}, a few from earlier levels. In some you write the answer yourself."))</p>
+            <p>@T("Bu test seviyeni değiştirmez. Bilemediklerini sonunda anlamı ve örneğiyle görürsün.", "This test does not change your level. At the end you see the ones you missed, with meanings and examples.")</p>
+            <form asp-action="StartTest" method="post">
+                <input type="hidden" name="langId" value="@Model.Language.Id" />
+                <button type="submit" class="btn-divan-primary">@T("Başla", "Start")</button>
+            </form>
+        </section>
+        @if (Model.History.Count > 0)
+        {
+            <h2>@T("Son testlerin", "Your latest tests")</h2>
+            <ul class="fc-mistakes">
+                @foreach (var h in Model.History)
+                {
+                    <li>
+                        <strong>@LanguageLevelService.Name(h.Level): @h.OwnCorrect / @h.OwnTotal</strong>@(h.LowerTotal > 0 ? T($", önceki seviyeler: {h.LowerCorrect} / {h.LowerTotal}", $", earlier levels: {h.LowerCorrect} / {h.LowerTotal}") : "")
+                        <small>@AuditLogService.ToTurkeyTime(h.CreatedAtUtc).ToString("d MMMM yyyy, HH:mm")</small>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</div>
+@section Scripts {
+    <script src="~/js/flashcards.js" asp-append-version="true"></script>
+}

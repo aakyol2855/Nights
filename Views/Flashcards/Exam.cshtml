@@ -2,7 +2,7 @@
 @using Nights.Services.Implementations
 @{
     var target = LanguageLevelService.Name(Model.From + 1);
-    var language = Model.Language.Code switch { "en" => L["Fc_Lang_en"].Value, "fr" => L["Fc_Lang_fr"].Value, _ => Model.Language.Name };
+    var language = FlashcardText.Language(Model.Language.Code, Model.Language.Name);
     ViewData["Title"] = T($"{language} {target} sınavı", $"{language} {target} exam");
     ViewData["DisableOpenGraph"] = true;
 }
@@ -36,7 +36,7 @@
     }
     else if (Model.Exam is { } exam)
     {
-        <form asp-action="FinishExam" method="post">
+        <form asp-action="FinishExam" method="post" data-fc-form>
             <input type="hidden" name="langId" value="@Model.Language.Id" />
             <input type="hidden" name="examId" value="@exam.Id" />
             @for (var i = 0; i < exam.Questions.Count; i++)
@@ -58,6 +58,7 @@
                     </div>
                 </fieldset>
             }
+            <p class="fc-verdict is-wrong" role="alert" data-fc-blank hidden></p>
             <button type="submit" class="btn-divan-primary">@T("Sınavı bitir", "Finish the exam")</button>
         </form>
     }
@@ -73,3 +74,6 @@
         </section>
     }
 </div>
+@section Scripts {
+    <script src="~/js/flashcards.js" asp-append-version="true"></script>
+}

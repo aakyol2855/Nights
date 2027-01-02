@@ -174,6 +174,7 @@ builder.Services.AddScoped<ISettingService, SettingService>();
 builder.Services.AddScoped<ISeoService, SeoService>();
 builder.Services.AddScoped<IFlashcardService, FlashcardService>();
 builder.Services.AddScoped<LanguageLevelService>();
+builder.Services.AddScoped<LanguageTestService>();
 builder.Services.AddScoped<LanguageCardPackageService>();
 builder.Services.AddSingleton<CardPackageUploads>();
 builder.Services.AddScoped<MedicalCardService>();

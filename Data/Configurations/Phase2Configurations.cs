@@ -61,6 +61,15 @@ public class UserLanguageLevelConfiguration : IEntityTypeConfiguration<UserLangu
     }
 }
 
+public class UserLanguageTestConfiguration : IEntityTypeConfiguration<UserLanguageTest>
+{
+    public void Configure(EntityTypeBuilder<UserLanguageTest> builder)
+    {
+        builder.Property(x => x.UserId).HasMaxLength(450).IsRequired();
+        builder.HasIndex(x => new { x.UserId, x.LanguageId });
+    }
+}
+
 public class UserFlashcardProgressConfiguration : IEntityTypeConfiguration<UserFlashcardProgress>
 {
     public void Configure(EntityTypeBuilder<UserFlashcardProgress> builder)

@@ -34,8 +34,9 @@ public interface IFlashcardService
     Task<(bool Success, string Message)> CreateLanguageAsync(string code, string name, string flagIcon, string performedBy, CancellationToken ct = default);
     Task<(bool Success, string Message)> ToggleLanguageAsync(int id, string performedBy, CancellationToken ct = default);
 
-    Task<List<FlashcardStudyItemDto>> GetStudyDeckAsync(int languageId, int level, string? category, bool? phrases, string? userId, CancellationToken ct = default);
+    Task<List<FlashcardStudyItemDto>> GetStudyDeckAsync(int languageId, int level, string? category, bool? phrases, string? userId, bool onlyHard = false, CancellationToken ct = default);
     Task<List<string>> GetCategoriesAsync(int languageId, int level, CancellationToken ct = default);
+    Task RecordManyAsync(string userId, IReadOnlyDictionary<int, string> statuses, CancellationToken ct = default);
     Task<(bool Success, string Message, string Status, DateTime NextReviewUtc)> RecordProgressAsync(string userId, int flashcardId, string status, CancellationToken ct = default);
 
     Task<(List<Flashcard> Cards, int Total)> GetForAdminAsync(int? languageId, int? level, string? search, CancellationToken ct = default);

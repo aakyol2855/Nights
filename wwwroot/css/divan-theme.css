@@ -1695,6 +1695,28 @@ table tbody tr:hover td {
 .fc-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.5rem; }
 .fc-options label { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.4rem 0.8rem; border: 1px solid rgba(197, 160, 89, 0.3); border-radius: 8px; cursor: pointer; }
 .fc-options label:has(:checked) { border-color: var(--gold-primary); background: rgba(197, 160, 89, 0.15); }
+.fc-page [hidden] { display: none !important; }
+.fc-exam > h2 { margin: 1.6rem 0 0.7rem; }
+.fc-answer { max-width: 680px; margin: 1.1rem auto 0; }
+.fc-answer label { display: block; margin-bottom: 0.35rem; color: var(--text-muted); font-size: 0.9rem; }
+.fc-answer-row { display: flex; gap: 0.6rem; }
+.fc-answer-row .form-control { flex: 1; min-width: 0; margin: 0; }
+.fc-answer .form-control, .fc-question .form-control { min-height: 46px; font-size: 1rem; }
+.fc-answer-row button { flex: none; }
+.fc-answer-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-top: 0.4rem; }
+.fc-swap { min-height: 40px; padding: 0.2rem 0; border: 0; background: none; color: var(--gold-bright); font: inherit; font-size: 0.88rem; text-decoration: underline; cursor: pointer; }
+.fc-verdict { margin: 0.7rem 0 0.3rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--gold-primary); background: rgba(197, 160, 89, 0.12); color: var(--text-main); overflow-wrap: anywhere; }
+.fc-verdict.is-right { border-color: #2e9b6b; background: rgba(46, 155, 107, 0.16); }
+.fc-verdict.is-wrong { border-color: var(--danger-rose); background: rgba(200, 60, 70, 0.14); }
+.fc-scores { display: grid; gap: 0.55rem; max-width: 420px; margin: 0 auto 1rem; padding: 0; list-style: none; }
+.fc-scores li { display: grid; grid-template-columns: 2.2rem 1fr 3.6rem; align-items: center; gap: 0.7rem; }
+.fc-scores progress { width: 100%; height: 10px; border: 0; border-radius: 99px; overflow: hidden; background: rgba(197, 160, 89, 0.2); accent-color: var(--gold-primary); }
+.fc-scores progress::-webkit-progress-bar { background: rgba(197, 160, 89, 0.2); }
+.fc-scores progress::-webkit-progress-value { background: var(--gold-primary); }
+.fc-scores progress::-moz-progress-bar { background: var(--gold-primary); }
+.fc-mistakes p { margin: 0.35rem 0; }
+.fc-mistake-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; }
+#fcReplayBox { margin: 1.5rem 0 2rem; scroll-margin-top: 90px; }
 .fc-mistakes { display: grid; gap: 0.6rem; padding: 0; list-style: none; }
 .fc-mistakes li { padding: 0.6rem 0.9rem; border-left: 3px solid var(--gold-primary); background: rgba(197, 160, 89, 0.07); }
 .fc-mistakes small { display: block; color: var(--text-muted); }

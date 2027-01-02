@@ -652,36 +652,6 @@
   <data name="Fc_ConnError" xml:space="preserve">
     <value>Sunucuya bağlanılamadı.</value>
   </data>
-  <data name="Fc_Lang_en" xml:space="preserve">
-    <value>İngilizce</value>
-  </data>
-  <data name="Fc_Lang_fr" xml:space="preserve">
-    <value>Fransızca</value>
-  </data>
-  <data name="Fc_Lang_de" xml:space="preserve">
-    <value>Almanca</value>
-  </data>
-  <data name="Fc_Lang_es" xml:space="preserve">
-    <value>İspanyolca</value>
-  </data>
-  <data name="Fc_Lang_ar" xml:space="preserve">
-    <value>Arapça</value>
-  </data>
-  <data name="Fc_Cat_DailyConversation" xml:space="preserve">
-    <value>Günlük Konuşma</value>
-  </data>
-  <data name="Fc_Cat_BusinessSoftware" xml:space="preserve">
-    <value>İş &amp; Yazılım</value>
-  </data>
-  <data name="Fc_Cat_Idioms" xml:space="preserve">
-    <value>Deyimler</value>
-  </data>
-  <data name="Fc_Cat_Politeness" xml:space="preserve">
-    <value>Nezaket</value>
-  </data>
-  <data name="Fc_Cat_General" xml:space="preserve">
-    <value>Genel</value>
-  </data>
 
   <data name="Turnstile_Failed" xml:space="preserve">
     <value>Güvenlik doğrulaması başarısız oldu, lütfen tekrar deneyin.</value>

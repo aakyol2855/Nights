@@ -652,36 +652,6 @@
   <data name="Fc_ConnError" xml:space="preserve">
     <value>Could not connect to server.</value>
   </data>
-  <data name="Fc_Lang_en" xml:space="preserve">
-    <value>English</value>
-  </data>
-  <data name="Fc_Lang_fr" xml:space="preserve">
-    <value>French</value>
-  </data>
-  <data name="Fc_Lang_de" xml:space="preserve">
-    <value>German</value>
-  </data>
-  <data name="Fc_Lang_es" xml:space="preserve">
-    <value>Spanish</value>
-  </data>
-  <data name="Fc_Lang_ar" xml:space="preserve">
-    <value>Arabic</value>
-  </data>
-  <data name="Fc_Cat_DailyConversation" xml:space="preserve">
-    <value>Daily Conversation</value>
-  </data>
-  <data name="Fc_Cat_BusinessSoftware" xml:space="preserve">
-    <value>Business &amp; Software</value>
-  </data>
-  <data name="Fc_Cat_Idioms" xml:space="preserve">
-    <value>Idioms</value>
-  </data>
-  <data name="Fc_Cat_Politeness" xml:space="preserve">
-    <value>Politeness</value>
-  </data>
-  <data name="Fc_Cat_General" xml:space="preserve">
-    <value>General</value>
-  </data>
 
   <data name="Turnstile_Failed" xml:space="preserve">
     <value>Security verification failed, please try again.</value>

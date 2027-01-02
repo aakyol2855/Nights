@@ -111,7 +111,7 @@ public sealed partial class LanguageLevelService(ApplicationDbContext db, IMemor
 
     private static string CacheKey(string userId) => $"dil_sinav_{userId}";
 
-    private static Question Ask(Flashcard card, IReadOnlyList<Flashcard> pool, int index)
+    internal static Question Ask(Flashcard card, IReadOnlyList<Flashcard> pool, int index)
     {
         // Anlamı örtüşen kart yanlış şık olamaz; önce aynı konudan, sonra aynı türden seçilir
         var meanings = Meanings(card);

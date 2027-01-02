@@ -77,3 +77,18 @@ public class UserLanguageLevel
     public int ProvenLevel { get; set; }
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
+
+/// <summary>"Kendimi dene" testinin puanı: üyenin kendi seviyesi ve önceki seviyeler ayrı.</summary>
+public class UserLanguageTest
+{
+    public int Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
+    public int LanguageId { get; set; }
+    public Language? Language { get; set; }
+    public int Level { get; set; }
+    public int OwnCorrect { get; set; }
+    public int OwnTotal { get; set; }
+    public int LowerCorrect { get; set; }
+    public int LowerTotal { get; set; }
+    public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+}

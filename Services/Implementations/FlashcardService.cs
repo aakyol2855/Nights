@@ -65,9 +65,13 @@ public sealed class FlashcardService : IFlashcardService
     public static IQueryable<Flashcard> Visible(ApplicationDbContext db) => db.Flashcards.AsNoTracking()
         .Where(f => f.Language != null && f.Language.IsActive && (f.Pack == null || f.Pack.IsActive));
 
-    public async Task<List<FlashcardStudyItemDto>> GetStudyDeckAsync(int languageId, int level, string? category, bool? phrases, string? userId, CancellationToken ct = default)
+    public async Task<List<FlashcardStudyItemDto>> GetStudyDeckAsync(int languageId, int level, string? category, bool? phrases, string? userId, bool onlyHard = false, CancellationToken ct = default)
     {
-        var query = Visible(_context).Include(f => f.Language).Where(f => f.LanguageId == languageId && f.DifficultyLevel == level);
+        // Zorlanılan kartlar bütün seviyelerden gelir; önceki seviyedeki bir eksik gözden kaçmasın
+        var query = Visible(_context).Include(f => f.Language).Where(f => f.LanguageId == languageId);
+        query = onlyHard
+            ? query.Where(f => _context.UserFlashcardProgresses.Any(p => p.UserId == userId && p.FlashcardId == f.Id && p.Status == "Hard"))
+            : query.Where(f => f.DifficultyLevel == level);
         if (phrases.HasValue)
             query = query.Where(f => f.IsPhrase == phrases.Value);
 
@@ -84,7 +88,7 @@ public sealed class FlashcardService : IFlashcardService
         {
             progressMap = await _context.UserFlashcardProgresses
                 .AsNoTracking()
-                .Where(p => p.UserId == userId && p.Flashcard!.LanguageId == languageId && p.Flashcard.DifficultyLevel == level)
+                .Where(p => p.UserId == userId && p.Flashcard!.LanguageId == languageId && (onlyHard ? p.Status == "Hard" : p.Flashcard.DifficultyLevel == level))
                 .ToDictionaryAsync(p => p.FlashcardId, ct);
         }
 
@@ -104,24 +108,7 @@ public sealed class FlashcardService : IFlashcardService
                     _ => 3
                 };
 
-                return (Priority: priority, NextReview: pr?.NextReviewDateUtc ?? DateTime.MinValue, Item: new FlashcardStudyItemDto
-                {
-                    Id = c.Id,
-                    LanguageId = c.LanguageId,
-                    LanguageCode = c.Language?.Code ?? string.Empty,
-                    LanguageName = c.Language?.Name ?? string.Empty,
-                    FlagIcon = c.Language?.FlagIcon ?? "🌐",
-                    Category = c.Category,
-                    FrontWordOrPhrase = c.FrontWordOrPhrase,
-                    BackMeaning = c.BackMeaning,
-                    ExampleSentence = c.ExampleSentence,
-                    ExampleTranslation = c.ExampleTranslation,
-                    IsPhrase = c.IsPhrase,
-                    PronunciationHint = c.PronunciationHint,
-                    DifficultyLevel = c.DifficultyLevel,
-                    UserStatus = status,
-                    ReviewCount = pr?.ReviewCount ?? 0
-                });
+                return (Priority: priority, NextReview: pr?.NextReviewDateUtc ?? DateTime.MinValue, Item: ToItem(c, status, pr?.ReviewCount ?? 0));
             })
             .OrderBy(x => x.Priority)
             .ThenBy(x => x.NextReview)
@@ -129,6 +116,25 @@ public sealed class FlashcardService : IFlashcardService
             .Select(x => x.Item)
             .ToList();
     }
+
+    public static FlashcardStudyItemDto ToItem(Flashcard c, string status, int reviewCount) => new FlashcardStudyItemDto
+    {
+        Id = c.Id,
+        LanguageId = c.LanguageId,
+        LanguageCode = c.Language?.Code ?? string.Empty,
+        LanguageName = c.Language?.Name ?? string.Empty,
+        FlagIcon = c.Language?.FlagIcon ?? "🌐",
+        Category = c.Category,
+        FrontWordOrPhrase = c.FrontWordOrPhrase,
+        BackMeaning = c.BackMeaning,
+        ExampleSentence = c.ExampleSentence,
+        ExampleTranslation = c.ExampleTranslation,
+        IsPhrase = c.IsPhrase,
+        PronunciationHint = c.PronunciationHint,
+        DifficultyLevel = c.DifficultyLevel,
+        UserStatus = status,
+        ReviewCount = reviewCount
+    };
 
     public Task<List<string>> GetCategoriesAsync(int languageId, int level, CancellationToken ct = default) =>
         Visible(_context).Where(f => f.LanguageId == languageId && f.DifficultyLevel == level)
@@ -158,12 +164,7 @@ public sealed class FlashcardService : IFlashcardService
         if (!exists) return (false, T("Kart bulunamadı.", "Card not found."), normalized, DateTime.UtcNow);
 
         var now = DateTime.UtcNow;
-        var nextReview = normalized switch
-        {
-            "Mastered" => now.AddDays(7),
-            "Hard" => now.AddHours(4),
-            _ => now.AddMinutes(30)
-        };
+        var nextReview = NextReview(normalized, now);
 
         var record = await _context.UserFlashcardProgresses
             .FirstOrDefaultAsync(p => p.UserId == userId && p.FlashcardId == flashcardId, ct);
@@ -198,6 +199,31 @@ public sealed class FlashcardService : IFlashcardService
             _ => T("Tekrar listesine eklendi.", "Added to your review list.")
         };
         return (true, msg, normalized, nextReview);
+    }
+
+    private static DateTime NextReview(string status, DateTime now) => status switch
+    {
+        "Mastered" => now.AddDays(7),
+        "Hard" => now.AddHours(4),
+        _ => now.AddMinutes(30)
+    };
+
+    /// <summary>Bir testin sonuçlarını tek seferde işler; bağlamda bekleyen diğer kayıtlar da birlikte yazılır.</summary>
+    public async Task RecordManyAsync(string userId, IReadOnlyDictionary<int, string> statuses, CancellationToken ct = default)
+    {
+        var ids = statuses.Keys.ToList();
+        var now = DateTime.UtcNow;
+        var rows = await _context.UserFlashcardProgresses.Where(p => p.UserId == userId && ids.Contains(p.FlashcardId)).ToDictionaryAsync(p => p.FlashcardId, ct);
+        // Test sürerken silinen kart atlanır
+        foreach (var id in await _context.Flashcards.Where(f => ids.Contains(f.Id)).Select(f => f.Id).ToListAsync(ct))
+        {
+            if (!rows.TryGetValue(id, out var row)) _context.UserFlashcardProgresses.Add(row = new UserFlashcardProgress { UserId = userId, FlashcardId = id });
+            row.Status = statuses[id];
+            row.NextReviewDateUtc = NextReview(row.Status, now);
+            row.ReviewCount++;
+            row.LastReviewedAtUtc = now;
+        }
+        await _context.SaveChangesAsync(ct);
     }
 
     public async Task<(List<Flashcard> Cards, int Total)> GetForAdminAsync(int? languageId, int? level, string? search, CancellationToken ct = default)

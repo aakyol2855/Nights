@@ -35,6 +35,7 @@ public class ApplicationDbContext : IdentityDbContext
     public DbSet<Flashcard> Flashcards => Set<Flashcard>();
     public DbSet<FlashcardPack> FlashcardPacks => Set<FlashcardPack>();
     public DbSet<UserLanguageLevel> UserLanguageLevels => Set<UserLanguageLevel>();
+    public DbSet<UserLanguageTest> UserLanguageTests => Set<UserLanguageTest>();
     public DbSet<UserFlashcardProgress> UserFlashcardProgresses => Set<UserFlashcardProgress>();
     public DbSet<ArticleNote> ArticleNotes => Set<ArticleNote>();
     public DbSet<ArticleHelpfulVote> ArticleHelpfulVotes => Set<ArticleHelpfulVote>();

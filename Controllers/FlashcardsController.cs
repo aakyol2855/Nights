@@ -10,7 +10,7 @@ using static Nights.Infrastructure.Ui;
 namespace Nights.Controllers;
 
 [RequireModule(Permissions.DilKartlari.Show)]
-public class FlashcardsController(IFlashcardService flashcards, LanguageLevelService levels) : Controller
+public class FlashcardsController(IFlashcardService flashcards, LanguageLevelService levels, LanguageTestService tests) : Controller
 {
     private readonly IFlashcardService _flashcardService = flashcards;
 
@@ -19,6 +19,7 @@ public class FlashcardsController(IFlashcardService flashcards, LanguageLevelSer
     /// <param name="Reach">Sınavsız bakabildiği en yüksek seviye</param>
     public sealed record PageModel(IReadOnlyList<Language> Languages, Language? Selected, bool IsMember, int Level, int Viewing, int Reach,
         IReadOnlyDictionary<int, int> Counts, bool HasExam, IReadOnlyList<FlashcardStudyItemDto> Deck, IReadOnlyList<string> Categories, string? Category, string? Kind);
+    public sealed record TestPage(Language Language, int Level, IReadOnlyList<UserLanguageTest> History, LanguageTestService.Test? Test, LanguageTestService.Result? Result);
     public sealed record ExamPage(Language Language, int From, LanguageLevelService.Exam? Exam, LanguageLevelService.Result? Result);
 
     private string? UserId => User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
@@ -45,9 +46,9 @@ public class FlashcardsController(IFlashcardService flashcards, LanguageLevelSer
         // Misafirin seviyesi saklanmaz, her seviyeye bakabilir
         var reach = UserId == null ? LanguageLevelService.Highest : row == null ? 0 : Math.Max(row.Level, row.ProvenLevel);
         var viewing = level >= 1 && level <= reach ? level : row?.Level ?? 0;
+        if (kind == "zor") category = null;
         if (kind is not ("kelime" or "kalip") && (kind != "zor" || UserId == null)) kind = null;
-        var deck = viewing == 0 ? [] : await _flashcardService.GetStudyDeckAsync(selected.Id, viewing, category, kind is "kelime" or "kalip" ? kind == "kalip" : null, UserId, ct);
-        if (kind == "zor") deck = deck.Where(c => c.UserStatus == "Hard").ToList();
+        var deck = viewing == 0 ? [] : await _flashcardService.GetStudyDeckAsync(selected.Id, viewing, category, kind is "kelime" or "kalip" ? kind == "kalip" : null, UserId, kind == "zor", ct);
 
         return View(new PageModel(languages, selected, UserId != null, row?.Level ?? 0, viewing, reach, counts,
             row != null && row.ProvenLevel <= row.Level && LanguageLevelService.HasExam(counts, row.Level),
@@ -107,6 +108,68 @@ public class FlashcardsController(IFlashcardService flashcards, LanguageLevelSer
         var language = (await _flashcardService.GetActiveLanguagesAsync(ct)).FirstOrDefault(l => l.Id == langId);
         var level = (await levels.GetLevelsAsync(UserId!, ct)).FirstOrDefault(m => m.LanguageId == langId)?.Level ?? 0;
         return language != null && level > 0 && LanguageLevelService.HasExam(await levels.GetCountsAsync(langId, ct), level) ? (language, level) : (null, 0);
+    }
+
+    // ---------------------------------------------------------------- kendimi dene
+
+    [HttpGet("/dil-kartlari/test")]
+    [Authorize(Policy = Permissions.DilKartlari.Show)]
+    public async Task<IActionResult> Test(int langId, CancellationToken ct)
+    {
+        var (language, level) = await GetTestLanguageAsync(langId, ct);
+        return language == null ? NoTest(langId) : View(new TestPage(language, level, await tests.GetHistoryAsync(UserId!, langId, ct), null, null));
+    }
+
+    [HttpPost("/dil-kartlari/test")]
+    [Authorize(Policy = Permissions.DilKartlari.Show)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> StartTest(int langId, CancellationToken ct)
+    {
+        var (language, level) = await GetTestLanguageAsync(langId, ct);
+        return language == null ? NoTest(langId) : View("Test", new TestPage(language, level, [], await tests.StartAsync(UserId!, langId, level, ct), null));
+    }
+
+    [HttpGet("/dil-kartlari/test/sonuc")]
+    public IActionResult TestResult() => RedirectToAction(nameof(Index));
+
+    [HttpPost("/dil-kartlari/test/sonuc")]
+    [Authorize(Policy = Permissions.DilKartlari.Show)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> FinishTest(int langId, string testId, Dictionary<int, string?>? answers, CancellationToken ct)
+    {
+        var language = (await _flashcardService.GetActiveLanguagesAsync(ct)).FirstOrDefault(l => l.Id == langId);
+        var result = language == null ? null : await tests.FinishAsync(UserId!, langId, testId ?? "", answers ?? [], ct);
+        if (result != null) return View("Test", new TestPage(language!, result.Level, [], null, result));
+        TempData["ErrorMessage"] = T("Test değerlendirilemedi: hiç cevap vermemiş olabilirsin ya da süresi dolmuş. Yeniden başlayabilirsin.", "The test could not be graded: you may not have answered anything, or it has expired. You can start again.");
+        return RedirectToAction(nameof(Test), new { langId });
+    }
+
+    [HttpPost("/dil-kartlari/test/dogru-say")]
+    [Authorize(Policy = Permissions.DilKartlari.Show)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptAnswer([FromForm] int flashcardId, CancellationToken ct) =>
+        Json(new { success = await tests.AcceptAsync(UserId!, flashcardId, ct) });
+
+    /// <summary>Kartın altına yazılan cevabı kontrol eder; kaydetmez, misafir de kullanabilir.</summary>
+    [HttpPost("/dil-kartlari/cevap")]
+    [AllowAnonymous]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CheckAnswer([FromForm] int flashcardId, [FromForm] string? answer, [FromForm] bool reverse, CancellationToken ct) =>
+        await tests.CheckAsync(flashcardId, answer, reverse, ct) is { } verdict
+            ? Json(new { verdict = verdict.ToString() })
+            : NotFound();
+
+    private RedirectToActionResult NoTest(int langId)
+    {
+        TempData["ErrorMessage"] = T("Test için önce bu dilde seviyeni seç.", "Choose your level in this language first.");
+        return RedirectToAction(nameof(Index), new { langId });
+    }
+
+    private async Task<(Language? Language, int Level)> GetTestLanguageAsync(int langId, CancellationToken ct)
+    {
+        var language = (await _flashcardService.GetActiveLanguagesAsync(ct)).FirstOrDefault(l => l.Id == langId);
+        var level = (await levels.GetLevelsAsync(UserId!, ct)).FirstOrDefault(m => m.LanguageId == langId)?.Level ?? 0;
+        return language != null && level > 0 && LanguageTestService.CanTest(await levels.GetCountsAsync(langId, ct), level) ? (language, level) : (null, 0);
     }
 
     [HttpPost("/Flashcards/Progress")]

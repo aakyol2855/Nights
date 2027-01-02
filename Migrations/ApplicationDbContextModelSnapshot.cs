@@ -2262,6 +2262,49 @@ namespace Nights.Migrations
                     b.ToTable("UserLanguageLevels");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.UserLanguageTest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LanguageId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LowerCorrect")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LowerTotal")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OwnCorrect")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OwnTotal")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("UserId", "LanguageId");
+
+                    b.ToTable("UserLanguageTests");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.UserProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -2480,6 +2523,17 @@ namespace Nights.Migrations
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.UserLanguageLevel", b =>
+                {
+                    b.HasOne("Nights.Models.Entities.Language", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.UserLanguageTest", b =>
                 {
                     b.HasOne("Nights.Models.Entities.Language", "Language")
                         .WithMany()

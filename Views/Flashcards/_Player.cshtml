@@ -1,0 +1,101 @@
+@model IReadOnlyList<Nights.Services.Interfaces.FlashcardStudyItemDto>
+@using Nights.Services.Implementations
+@{
+    var isMember = User.Identity?.IsAuthenticated == true;
+    var deckJson = System.Text.Json.JsonSerializer.Serialize(Model.Select(item => new
+    {
+        item.Id,
+        item.LanguageCode,
+        LanguageName = FlashcardText.Language(item.LanguageCode, item.LanguageName),
+        item.FlagIcon,
+        Level = LanguageLevelService.Name(item.DifficultyLevel),
+        Category = FlashcardText.Category(item.Category),
+        item.FrontWordOrPhrase,
+        item.BackMeaning,
+        item.ExampleSentence,
+        item.ExampleTranslation,
+        item.PronunciationHint,
+        item.UserStatus,
+        item.ReviewCount
+    }));
+}
+<div id="flashcardDeckData"
+     data-deck="@deckJson"
+     data-auth="@(isMember ? "true" : "false")"
+     data-lbl-card="@L["Fc_CardLabel"]"
+     data-lbl-new="@L["Fc_StatusNew"]"
+     data-lbl-mastered="@L["Fc_StatusMastered"]"
+     data-lbl-hard="@L["Fc_StatusHard"]"
+     data-lbl-review="@L["Fc_StatusReview"]"
+     data-lbl-save-failed="@L["Fc_SaveFailed"]"
+     data-lbl-conn-error="@L["Fc_ConnError"]"
+     hidden></div>
+
+<!-- İlerleme Çubuğu -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; font-size: 0.88rem; color: var(--text-muted);">
+    <span id="fcCounter">@L["Fc_CardLabel"] 1 / @Model.Count</span>
+    <span id="fcStatusBadge" class="badge-ottoman" style="font-size: 0.75rem;">@L["Fc_StatusNew"]</span>
+</div>
+
+<!-- 3D Flip Kart Sahnesi -->
+<div class="fc-scene" id="fcCardScene" tabindex="0" role="button" aria-label="@L["Fc_FlipAria"]">
+    <div class="fc-card" id="fcCardInner">
+        <!-- Ön Yüz -->
+        <div class="fc-face fc-front divan-corner-box ottoman-frame">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+            <div id="fcFrontMeta" style="font-size: 0.8rem; color: var(--gold-primary); margin-bottom: 0.75rem;"></div>
+            <div id="fcFrontText" style="font-family: var(--font-serif); font-size: 2rem; color: var(--text-white); font-weight: 600; text-align: center; line-height: 1.35;"></div>
+            <div id="fcPronunciation" style="font-size: 0.9rem; color: var(--text-muted); margin-top: 0.75rem; font-style: italic;"></div>
+            <div style="margin-top: 1.5rem; font-size: 0.78rem; color: var(--gold-bright); opacity: 0.85;">@L["Fc_FlipHint"]</div>
+        </div>
+
+        <!-- Arka Yüz -->
+        <div class="fc-face fc-back divan-corner-box ottoman-frame">
+            <span class="divan-corner c-tl"></span>
+            <span class="divan-corner c-tr"></span>
+            <span class="divan-corner c-bl"></span>
+            <span class="divan-corner c-br"></span>
+            <div id="fcBackHeader" style="font-size: 0.78rem; color: var(--gold-primary); margin-bottom: 0.6rem;">@L["Fc_MeaningHeader"]</div>
+            <div id="fcBackText" style="font-family: var(--font-serif); font-size: 1.7rem; color: var(--gold-bright); font-weight: 600; text-align: center; line-height: 1.4;"></div>
+            <div id="fcExample" style="margin-top: 1.15rem; padding: 0.75rem 1rem; border-radius: 6px; background: rgba(0,0,0,0.22); border-left: 3px solid var(--gold-primary); color: var(--text-main); font-size: 0.92rem; max-width: 560px; text-align: center;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Cevabı yazarak deneme -->
+<form id="fcAnswerForm" class="fc-answer" autocomplete="off">
+    <label for="fcAnswer" id="fcAnswerLabel"></label>
+    <div class="fc-answer-row">
+        <input type="text" id="fcAnswer" class="form-control" maxlength="300" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />
+        <button type="submit" id="fcCheck" class="btn-divan-primary">@T("Kontrol et", "Check")</button>
+    </div>
+    <p id="fcVerdict" class="fc-verdict" role="status" hidden></p>
+    <div class="fc-answer-more">
+        <button type="button" id="fcAccept" class="btn-ottoman-outline" hidden>@T("Doğru say", "Count it as right")</button>
+        <button type="button" id="fcDirection" class="fc-swap"></button>
+    </div>
+</form>
+
+<!-- Kontrol & Aralıklı Tekrar Butonları -->
+<div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem;">
+    <button type="button" id="fcPrevBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">@L["Fc_PrevBtn"]</button>
+
+    @if (isMember)
+    {
+        <button type="button" class="btn-ottoman-outline" data-fc-rate="Unknown" style="padding: 0.5rem 1rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">@L["Fc_RateAgain"]</button>
+        <button type="button" class="btn-ottoman-outline" data-fc-rate="Hard" style="padding: 0.5rem 1rem; border-color: #f39c12; color: #f39c12 !important; cursor: pointer;">@L["Fc_RateHard"]</button>
+        <button type="button" class="btn-divan-primary" data-fc-rate="Mastered" style="padding: 0.5rem 1.1rem; cursor: pointer;">@L["Fc_RateMastered"]</button>
+    }
+    else
+    {
+        <a asp-area="Identity" asp-page="/Account/Login" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; font-size: 0.84rem;">
+            @L["Fc_LoginToSave"]
+        </a>
+    }
+
+    <button type="button" id="fcListen" class="btn-ottoman-outline" hidden style="padding: 0.5rem 1rem; cursor: pointer;">@T("Dinle", "Listen")</button>
+    <button type="button" id="fcNextBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">@L["Fc_NextBtn"]</button>
+</div>
