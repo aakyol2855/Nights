@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Nights.Security;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers;
 
@@ -42,9 +43,9 @@ public class FlashcardsController : Controller
         ViewBag.SelectedCategory = category;
         ViewBag.IsAuthenticated = User.Identity?.IsAuthenticated == true;
 
-        ViewData["Title"] = "Dil Öğrenme Kartları";
-        ViewData["OgTitle"] = "Dil Kartları (İngilizce & Fransızca) — DİVAN";
-        ViewData["OgDescription"] = "İngilizce, Fransızca ve yeni diller için interaktif çevirmeli kelime kartları ve aralıklı tekrar sistemi.";
+        ViewData["Title"] = T("Dil Öğrenme Kartları", "Language Flashcards");
+        ViewData["OgTitle"] = T("Dil Kartları (İngilizce & Fransızca) — DİVAN", "Flashcards (English & French) — DİVAN");
+        ViewData["OgDescription"] = T("İngilizce, Fransızca ve yeni diller için interaktif çevirmeli kelime kartları ve aralıklı tekrar sistemi.", "Interactive flip cards with spaced repetition for English, French and more.");
 
         return View(deck);
     }
@@ -56,7 +57,7 @@ public class FlashcardsController : Controller
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
-            return Unauthorized(new { success = false, message = "Geçersiz oturum." });
+            return Unauthorized(new { success = false, message = T("Geçersiz oturum.", "Invalid session.") });
 
         var (success, message, normalizedStatus, nextReview) = await _flashcardService.RecordProgressAsync(userId, flashcardId, status, ct);
         if (!success)

@@ -121,18 +121,18 @@ public class MemoriesController : Controller
             var firstError = ModelState.Values
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage)
-                .FirstOrDefault() ?? "Geçersiz form verisi.";
+                .FirstOrDefault() ?? T("Geçersiz form verisi.", "Invalid form data.");
             return Json(new { success = false, message = firstError });
         }
 
         if (!DivanPermissions.IsAnyAdmin(User) && !(await _settings.GetSettingsAsync()).MemorySubmissionsEnabled)
-            return Json(new { success = false, message = "Anı gönderimi şu an kapalı." });
+            return Json(new { success = false, message = T("Anı gönderimi şu an kapalı.", "Sharing memories is closed right now.") });
 
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
         if (model.File == null || model.File.Length == 0)
         {
-            return Json(new { success = false, message = "Lütfen bir resim dosyası seçiniz." });
+            return Json(new { success = false, message = T("Lütfen bir resim dosyası seçiniz.", "Please choose a picture.") });
         }
 
         try
@@ -154,7 +154,7 @@ public class MemoriesController : Controller
             return Json(new
             {
                 success = true,
-                message = "Anınız başarıyla alındı. Yönetici onayının ardından burada yayınlanacaktır."
+                message = T("Anınız başarıyla alındı. Yönetici onayının ardından burada yayınlanacaktır.", "Your memory was received. It will appear here after review.")
             });
         }
         catch (InvalidOperationException ex)
@@ -165,7 +165,7 @@ public class MemoriesController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "[MemoriesController] Anı yüklenirken beklenmeyen sunucu hatası oluştu.");
-            return Json(new { success = false, message = "Dosya işlenirken bir sunucu hatası oluştu." });
+            return Json(new { success = false, message = T("Dosya işlenirken bir sunucu hatası oluştu.", "A server error occurred while processing the file.") });
         }
     }
 
@@ -181,7 +181,7 @@ public class MemoriesController : Controller
             var firstError = ModelState.Values
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage)
-                .FirstOrDefault() ?? "Geçersiz form verisi.";
+                .FirstOrDefault() ?? T("Geçersiz form verisi.", "Invalid form data.");
             return Json(new { success = false, message = firstError });
         }
 
@@ -209,7 +209,7 @@ public class MemoriesController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "[MemoriesController] Kullanıcı anı güncelleme hatası. MemoryId={Id}", model.Id);
-            return Json(new { success = false, message = "Anı güncellenirken sunucu hatası oluştu." });
+            return Json(new { success = false, message = T("Anı güncellenirken sunucu hatası oluştu.", "A server error occurred while updating the memory.") });
         }
     }
 
@@ -232,14 +232,14 @@ public class MemoriesController : Controller
     public async Task<IActionResult> AddComment([FromForm] MemoryCommentInputModel model)
     {
         if (!DivanPermissions.IsAnyAdmin(User) && !(await _settings.GetSettingsAsync()).CommentsEnabled)
-            return Json(new { success = false, message = "Yorumlar şu an kapalı." });
+            return Json(new { success = false, message = T("Yorumlar şu an kapalı.", "Comments are closed right now.") });
 
         if (!ModelState.IsValid)
         {
             var firstError = ModelState.Values
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage)
-                .FirstOrDefault() ?? "Geçersiz yorum verisi.";
+                .FirstOrDefault() ?? T("Geçersiz yorum verisi.", "Invalid comment.");
             return Json(new { success = false, message = firstError });
         }
 

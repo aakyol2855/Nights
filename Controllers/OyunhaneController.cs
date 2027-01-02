@@ -11,6 +11,7 @@ using Nights.Security;
 using Nights.Services.Games;
 using Nights.Services.Games.Modules;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers;
 
@@ -181,9 +182,9 @@ public class OyunhaneController : Controller
         MarkOpened("puzzle");
         var puzzle = await _dailyPuzzleService.GetTodayPuzzleAsync(ct);
         ViewBag.FastestSolvers = await _dailyPuzzleService.GetFastestSolversAsync(10, ct);
-        ViewData["Title"] = "Günlük Bulmaca — Mübareze";
-        ViewData["OgTitle"] = "Mübareze Günlük Bulmaca — DİVAN Oyunhane";
-        ViewData["OgDescription"] = "Elindeki 3 kartla tek turda rakibi yen! Her gün yenilenen 1 dakikalık strateji bulmacası.";
+        ViewData["Title"] = T("Günlük Bulmaca — Mübareze", "Daily Puzzle — Mubareze");
+        ViewData["OgTitle"] = T("Mübareze Günlük Bulmaca — DİVAN Oyunhane", "Mubareze Daily Puzzle — DİVAN Arcade");
+        ViewData["OgDescription"] = T("Elindeki 3 kartla tek turda rakibi yen! Her gün yenilenen 1 dakikalık strateji bulmacası.", "Beat the target in one turn with 3 cards! A one-minute strategy puzzle, new every day.");
         return View(puzzle);
     }
 
@@ -193,7 +194,7 @@ public class OyunhaneController : Controller
     public async Task<IActionResult> SolveDailyPuzzle([FromBody] SolveDailyPuzzleRequest request, CancellationToken ct)
     {
         if (request == null || request.PuzzleId <= 0)
-            return BadRequest(new { success = false, message = "Geçersiz bulmaca verisi." });
+            return BadRequest(new { success = false, message = T("Geçersiz bulmaca verisi.", "Invalid puzzle data.") });
 
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         var sessionSolveKey = $"Divan.DailyPuzzleSolved.{DateTime.UtcNow:yyyyMMdd}";
@@ -203,7 +204,7 @@ public class OyunhaneController : Controller
             {
                 success = false,
                 isSolved = false,
-                message = "Bugünün günlük bulmacasından bu oturumda zaten puan aldınız."
+                message = T("Bugünün günlük bulmacasından bu oturumda zaten puan aldınız.", "You already scored today's puzzle in this session.")
             });
         }
 
@@ -280,7 +281,7 @@ public class OyunhaneController : Controller
 
         ViewData["Title"] = module.Title;
         ViewData["MetaDescription"] = cleanGameDesc;
-        ViewData["OgTitle"] = $"{module.Title} — DİVAN Oyunhane";
+        ViewData["OgTitle"] = $"{module.Title} — DİVAN {_localizer["Nav_Games"].Value}";
         ViewData["OgDescription"] = cleanGameDesc;
         ViewData["OgType"] = "website";
         if (module.Cover != null)
@@ -329,9 +330,9 @@ public class OyunhaneController : Controller
         ViewBag.Streak = streak;
         ViewBag.TodayLeaderboard = todayLeaderboard;
         ViewBag.IsAuthenticated = !string.IsNullOrWhiteSpace(userId);
-        ViewData["Title"] = "Günlük Sudoku — Oyunhane";
-        ViewData["OgTitle"] = "Günlük Sudoku & Aylık Takvim — DİVAN Oyunhane";
-        ViewData["OgDescription"] = "Her gün herkes için aynı zorlukta tek denemelik Günlük Sudoku! Serini koru, aylık takvimi yeşile boya.";
+        ViewData["Title"] = T("Günlük Sudoku — Oyunhane", "Daily Sudoku — Arcade");
+        ViewData["OgTitle"] = T("Günlük Sudoku & Aylık Takvim — DİVAN Oyunhane", "Daily Sudoku & Monthly Calendar — DİVAN Arcade");
+        ViewData["OgDescription"] = T("Her gün herkes için aynı zorlukta tek denemelik Günlük Sudoku! Serini koru, aylık takvimi yeşile boya.", "One Daily Sudoku, one attempt, the same board for everyone. Keep your streak and turn the calendar green.");
         return View(todayPuzzle);
     }
 
@@ -348,7 +349,7 @@ public class OyunhaneController : Controller
     public async Task<IActionResult> SubmitDailySudoku([FromBody] SubmitDailySudokuRequest request, CancellationToken ct)
     {
         if (request?.Board == null || request.Board.Length != 81)
-            return BadRequest(new { success = false, message = "Geçersiz Sudoku tahtası verisi." });
+            return BadRequest(new { success = false, message = T("Geçersiz Sudoku tahtası verisi.", "Invalid Sudoku board.") });
 
         var userId = User.Identity?.IsAuthenticated == true
             ? User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -357,7 +358,7 @@ public class OyunhaneController : Controller
         var sessionSudokuKey = $"Divan.DailySudokuPlayed.{_dailySudokuService.GetTodayTurkeyDate():yyyyMMdd}";
         if (string.IsNullOrWhiteSpace(userId) && HttpContext.Session.GetString(sessionSudokuKey) == "1")
         {
-            return BadRequest(new { success = false, message = "Bugünün Günlük Sudoku hakkını bu oturumda zaten kullandınız." });
+            return BadRequest(new { success = false, message = T("Bugünün Günlük Sudoku hakkını bu oturumda zaten kullandınız.", "You already used today's attempt in this session.") });
         }
 
         var result = await _dailySudokuService.SubmitTodayAttemptAsync(
@@ -422,12 +423,12 @@ public class OyunhaneController : Controller
         var initialLeaderboard = await _scoreService.GetGameLeaderboardAsync("sudoku", "all", User, HttpContext.Session, ct);
 
         ViewBag.IsAuthenticated = isAuth;
-        ViewBag.PlayerName = isAuth ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : "Misafir";
+        ViewBag.PlayerName = isAuth ? GameScoreService.SanitizeRegisteredUserName(User.Identity?.Name) : T("Misafir", "Guest");
         ViewBag.PlayerAvatarPath = playerAvatarPath;
         ViewBag.ArenaI18nJson = JsonSerializer.Serialize(i18nDict);
         ViewBag.InitialLeaderboard = initialLeaderboard;
-        ViewData["Title"] = $"{_localizer["SudokuDuel_Title"].Value} — Oyunhane";
-        ViewData["OgTitle"] = $"{_localizer["SudokuDuel_Title"].Value} — DİVAN Oyunhane";
+        ViewData["Title"] = $"{_localizer["SudokuDuel_Title"].Value} — {_localizer["Nav_Games"].Value}";
+        ViewData["OgTitle"] = $"{_localizer["SudokuDuel_Title"].Value} — DİVAN {_localizer["Nav_Games"].Value}";
         ViewData["OgDescription"] = _localizer["SudokuDuel_Subtitle"].Value;
         return View();
     }
@@ -451,12 +452,12 @@ public class OyunhaneController : Controller
 
         if (request == null || string.IsNullOrWhiteSpace(request.ClaimToken))
         {
-            return BadRequest(new { success = false, message = "Geçersiz skor doğrulama anahtarı." });
+            return BadRequest(new { success = false, message = T("Geçersiz skor doğrulama anahtarı.", "Invalid score token.") });
         }
 
         if (!_sudokuArenaService.TryConsumeGuestClaimToken(request.ClaimToken, out var claim))
         {
-            return BadRequest(new { success = false, message = "Bu maç skoru zaten işlendi veya doğrulama süresi doldu." });
+            return BadRequest(new { success = false, message = T("Bu maç skoru zaten işlendi veya doğrulama süresi doldu.", "This score was already recorded or the token expired.") });
         }
 
         var nick = string.IsNullOrWhiteSpace(request.DisplayName)

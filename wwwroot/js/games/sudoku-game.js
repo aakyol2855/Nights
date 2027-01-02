@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!mount) return;
 
     const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const pickLang = (tr, en) => (isEn ? en : tr);
     const T = isEn ? {
         easy: 'Easy', medium: 'Medium', hard: 'Hard', impossible: 'Impossible',
         liveScore: 'Live Score', mistakes: 'Mistakes', timer: 'Time',
@@ -485,8 +486,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const flawlessBonus = getFlawlessBonus();
         const finalPreview = computePreviewScore(true);
         const customSummary = flawlessBonus > 0
-            ? `${cfg.label} seviyesini 0 hata ile tamamladınız! ✦ Kusursuz Çözüm Bonusu: +${flawlessBonus} Puan`
-            : `${cfg.label} seviyesini başarıyla tamamladınız.`;
+            ? pickLang(`${cfg.label} seviyesini 0 hata ile tamamladınız! ✦ Kusursuz Çözüm Bonusu: +${flawlessBonus} puan`, `You completed the ${cfg.label} level with no mistakes! ✦ Flawless bonus: +${flawlessBonus} points`)
+            : pickLang(`${cfg.label} seviyesini başarıyla tamamladınız.`, `You completed the ${cfg.label} level.`);
 
         if (window.DivanGameSDK && typeof window.DivanGameSDK.openVictoryModal === 'function') {
             window.DivanGameSDK.openVictoryModal({
@@ -510,8 +511,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.DivanGameSDK && typeof window.DivanGameSDK.openResultModal === 'function') {
             window.DivanGameSDK.openResultModal({
                 icon: '✕',
-                title: '3 Hata Hakkınız Doldu — Oyun Bitti',
-                summary: '3 kez hatalı rakam girdiğiniz için tahta kilitlendi. Yeni bir tahta ile tekrar deneyebilir veya Oyunhane\'ye dönebilirsiniz.',
+                title: pickLang('3 Hata Hakkınız Doldu — Oyun Bitti', 'Three Mistakes — Game Over'),
+                summary: pickLang('3 kez hatalı rakam girdiğiniz için tahta kilitlendi. Yeni bir tahta ile tekrar deneyebilir veya Oyunhane\'ye dönebilirsiniz.', 'The board is locked after three wrong digits. Try again with a new board or go back to the Arcade.'),
                 score: 0,
                 durationSeconds: elapsedSeconds,
                 mistakes,

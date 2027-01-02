@@ -71,7 +71,7 @@
         <link rel="alternate" hreflang="x-default" href="@resolvedCanonical" />
         <meta name="robots" content="index, follow, max-image-preview:large" />
         <meta name="description" content="@ogDesc" />
-        <meta property="og:site_name" content="DİVAN — Personal Digital Archive" />
+        <meta property="og:site_name" content="@L["Layout_SiteName"]" />
         <meta property="og:title" content="@ogTitle" />
         <meta property="og:description" content="@ogDesc" />
         <meta property="og:type" content="@ogType" />
@@ -175,11 +175,11 @@
             <a asp-area="" asp-controller="Home" asp-action="Index" class="divan-brand">
                 @if (!string.IsNullOrWhiteSpace(settings.CustomLogoUrl))
                 {
-                    <img src="@settings.CustomLogoUrl" alt="@settings.LogoText — Dijital Arşiv Logosu" style="max-height: 44px; width: auto;" decoding="async" />
+                    <img src="@settings.CustomLogoUrl" alt="@settings.LogoText @T("logosu", "logo")" style="max-height: 44px; width: auto;" decoding="async" />
                 }
                 else
                 {
-                    <img src="~/images/brand/tugra.webp" alt="Osmanlı Tuğrası - DİVAN Dijital Arşiv Logosu" decoding="async" />
+                    <img src="~/images/brand/tugra.webp" alt="@T("DİVAN logosu: Osmanlı tuğrası", "DİVAN logo: Ottoman tughra")" decoding="async" />
                 }
                 <div class="divan-brand-text">
                     @if (isHomeIndex)
@@ -190,7 +190,7 @@
                     {
                         <span class="divan-brand-heading">@settings.LogoText</span>
                     }
-                    <span>@settings.LogoSubText</span>
+                    <span>@(settings.LogoSubText is "PERSONAL DIGITAL ARCHIVE" or "KİŞİSEL DİJİTAL ARŞİV" ? L["Layout_ArchiveSubtitle"].Value : settings.LogoSubText)</span>
                 </div>
             </a>
 
@@ -287,6 +287,14 @@
                 </li>
                 <li class="mobile-only">
                     <a href="/ara" class="divan-menu-link">@Icon("search") <span>@T("Ara", "Search")</span></a>
+                </li>
+                <li class="menu-lang-item">
+                    <form action="/set-language" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="culture" value="@nextCulture" />
+                        <input type="hidden" name="returnUrl" value="@currentReturnUrl" />
+                        <button type="submit" class="divan-menu-link divan-menu-lang" lang="@(isEnglish ? "tr" : "en")">@Icon("globe") <span>@(isEnglish ? "Türkçe" : "English")</span></button>
+                    </form>
                 </li>
                 @if (isAuthenticated)
                 {

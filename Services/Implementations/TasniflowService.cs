@@ -11,6 +11,7 @@ using Nights.Services.Interfaces;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Implementations;
 
@@ -171,7 +172,7 @@ public sealed class TasniflowService : ITasniflowService
         _context.TasniflowLists.Add(entity);
         await _context.SaveChangesAsync(ct);
 
-        return (true, "Liste oluşturuldu.", new TasniflowListDto
+        return (true, T("Liste oluşturuldu.", "List created."), new TasniflowListDto
         {
             Id = entity.Id,
             Name = entity.Name,
@@ -196,14 +197,14 @@ public sealed class TasniflowService : ITasniflowService
             .FirstOrDefaultAsync(l => l.Id == listId && l.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Liste bulunamadı.", null);
+            return (false, T("Liste bulunamadı.", "List not found."), null);
 
         var duplicate = await _context.TasniflowLists
             .AsNoTracking()
             .AnyAsync(l => l.UserId == userId && l.Id != listId && l.Name.ToLower() == trimmed.ToLower(), ct);
 
         if (duplicate)
-            return (false, "Bu isimde başka bir listeniz bulunuyor.", null);
+            return (false, T("Bu isimde başka bir listeniz bulunuyor.", "You already have a list with this name."), null);
 
         entity.Name = trimmed;
         entity.UpdatedAtUtc = DateTime.UtcNow;
@@ -213,7 +214,7 @@ public sealed class TasniflowService : ITasniflowService
             .AsNoTracking()
             .CountAsync(t => t.UserId == userId && t.ListId == entity.Id && !t.IsCompleted, ct);
 
-        return (true, "Liste adı güncellendi.", new TasniflowListDto
+        return (true, T("Liste adı güncellendi.", "List renamed."), new TasniflowListDto
         {
             Id = entity.Id,
             Name = entity.Name,
@@ -232,7 +233,7 @@ public sealed class TasniflowService : ITasniflowService
             .FirstOrDefaultAsync(l => l.Id == listId && l.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Liste bulunamadı.");
+            return (false, T("Liste bulunamadı.", "List not found."));
 
         // Cascade ile bağlı görevler de silinir
         _context.TasniflowLists.Remove(entity);
@@ -246,7 +247,7 @@ public sealed class TasniflowService : ITasniflowService
         }
 
         await _context.SaveChangesAsync(ct);
-        return (true, "Liste ve içindeki görevler silindi.");
+        return (true, T("Liste ve içindeki görevler silindi.", "The list and its tasks were deleted."));
     }
 
     public async Task<(bool Success, string Message)> ReorderListsAsync(
@@ -255,7 +256,7 @@ public sealed class TasniflowService : ITasniflowService
         CancellationToken ct = default)
     {
         if (orderedIds == null || orderedIds.Count == 0)
-            return (false, "Sıralama listesi boş.");
+            return (false, T("Sıralama listesi boş.", "Nothing to sort."));
 
         var lists = await _context.TasniflowLists
             .Where(l => l.UserId == userId && orderedIds.Contains(l.Id))
@@ -272,7 +273,7 @@ public sealed class TasniflowService : ITasniflowService
         }
 
         await _context.SaveChangesAsync(ct);
-        return (true, "Liste sıralaması güncellendi.");
+        return (true, T("Liste sıralaması güncellendi.", "List order updated."));
     }
 
     public async Task SaveSelectedListAsync(string userId, string listKey, CancellationToken ct = default)
@@ -295,7 +296,7 @@ public sealed class TasniflowService : ITasniflowService
     {
         var title = (input.Title ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(title))
-            return (false, "Görev adı boş olamaz.", null);
+            return (false, T("Görev adı boş olamaz.", "The task needs a name."), null);
 
         string? listName = null;
         int? validListId = null;
@@ -352,7 +353,7 @@ public sealed class TasniflowService : ITasniflowService
         _context.TasniflowTasks.Add(entity);
         await _context.SaveChangesAsync(ct);
 
-        return (true, "Görev eklendi.", MapTaskDto(entity, listName));
+        return (true, T("Görev eklendi.", "Task added."), MapTaskDto(entity, listName));
     }
 
     public async Task<(bool Success, string Message, TasniflowTaskDto? Task)> UpdateTaskAsync(
@@ -361,17 +362,17 @@ public sealed class TasniflowService : ITasniflowService
         CancellationToken ct = default)
     {
         if (!input.Id.HasValue || input.Id.Value <= 0)
-            return (false, "Geçersiz görev kimliği.", null);
+            return (false, T("Geçersiz görev kimliği.", "Invalid task."), null);
 
         var title = (input.Title ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(title))
-            return (false, "Görev adı boş olamaz.", null);
+            return (false, T("Görev adı boş olamaz.", "The task needs a name."), null);
 
         var entity = await _context.TasniflowTasks
             .FirstOrDefaultAsync(t => t.Id == input.Id.Value && t.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Görev bulunamadı.", null);
+            return (false, T("Görev bulunamadı.", "Task not found."), null);
 
         string? listName = null;
         int? validListId = null;
@@ -417,7 +418,7 @@ public sealed class TasniflowService : ITasniflowService
 
         await _context.SaveChangesAsync(ct);
 
-        return (true, "Görev güncellendi.", MapTaskDto(entity, listName));
+        return (true, T("Görev güncellendi.", "Task updated."), MapTaskDto(entity, listName));
     }
 
     public async Task<(bool Success, string Message, TasniflowTaskDto? Task)> ToggleTaskCompletionAsync(
@@ -431,7 +432,7 @@ public sealed class TasniflowService : ITasniflowService
             .FirstOrDefaultAsync(t => t.Id == taskId && t.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Görev bulunamadı.", null);
+            return (false, T("Görev bulunamadı.", "Task not found."), null);
 
         var now = DateTime.UtcNow;
 
@@ -459,7 +460,7 @@ public sealed class TasniflowService : ITasniflowService
         }
 
         await _context.SaveChangesAsync(ct);
-        return (true, completed ? "Görev tamamlandı." : "Görev bekleyenlere alındı.", MapTaskDto(entity, entity.List?.Name));
+        return (true, completed ? T("Görev tamamlandı.", "Task completed.") : T("Görev bekleyenlere alındı.", "Task moved back to pending."), MapTaskDto(entity, entity.List?.Name));
     }
 
     public async Task<(bool Success, string Message, TasniflowTaskDto? Task)> ToggleTaskTimerAsync(
@@ -472,7 +473,7 @@ public sealed class TasniflowService : ITasniflowService
             .FirstOrDefaultAsync(t => t.Id == taskId && t.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Görev bulunamadı.", null);
+            return (false, T("Görev bulunamadı.", "Task not found."), null);
 
         var now = DateTime.UtcNow;
 
@@ -496,7 +497,7 @@ public sealed class TasniflowService : ITasniflowService
             }
 
             await _context.SaveChangesAsync(ct);
-            return (true, "Zamanlayıcı duraklatıldı.", MapTaskDto(entity, entity.List?.Name));
+            return (true, T("Zamanlayıcı duraklatıldı.", "Timer paused."), MapTaskDto(entity, entity.List?.Name));
         }
 
         // Tamamlanmış bir görevde sayaç başlatılırsa tekrar aktif duruma geçir
@@ -510,7 +511,7 @@ public sealed class TasniflowService : ITasniflowService
         entity.UpdatedAtUtc = now;
 
         await _context.SaveChangesAsync(ct);
-        return (true, "Görev zamanlayıcısı başlatıldı.", MapTaskDto(entity, entity.List?.Name));
+        return (true, T("Görev zamanlayıcısı başlatıldı.", "Timer started."), MapTaskDto(entity, entity.List?.Name));
     }
 
     public async Task<(bool Success, string Message, TasniflowTaskDto? Task)> AdjustTaskProgressAsync(
@@ -524,10 +525,10 @@ public sealed class TasniflowService : ITasniflowService
             .FirstOrDefaultAsync(t => t.Id == taskId && t.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Görev bulunamadı.", null);
+            return (false, T("Görev bulunamadı.", "Task not found."), null);
 
         if (!entity.IsDaily || entity.GoalType != TasniflowGoalType.Count || !entity.TargetValue.HasValue)
-            return (false, "Bu görev sayı hedefli değil.", null);
+            return (false, T("Bu görev sayı hedefli değil.", "This task has no count goal."), null);
 
         // Gün dönmüşse önce sıfırla (sayfa açık kalmış olabilir)
         ResetIfNewDay(entity, DateTime.UtcNow, TodayTr());
@@ -539,7 +540,7 @@ public sealed class TasniflowService : ITasniflowService
         entity.UpdatedAtUtc = now;
 
         await _context.SaveChangesAsync(ct);
-        return (true, entity.IsCompleted ? "Günlük hedef tamamlandı." : "İlerleme güncellendi.", MapTaskDto(entity, entity.List?.Name));
+        return (true, entity.IsCompleted ? T("Günlük hedef tamamlandı.", "Daily goal reached.") : T("İlerleme güncellendi.", "Progress updated."), MapTaskDto(entity, entity.List?.Name));
     }
 
     public async Task<(bool Success, string Message)> DeleteTaskAsync(
@@ -551,11 +552,11 @@ public sealed class TasniflowService : ITasniflowService
             .FirstOrDefaultAsync(t => t.Id == taskId && t.UserId == userId, ct);
 
         if (entity == null)
-            return (false, "Görev bulunamadı.");
+            return (false, T("Görev bulunamadı.", "Task not found."));
 
         _context.TasniflowTasks.Remove(entity);
         await _context.SaveChangesAsync(ct);
-        return (true, "Görev silindi.");
+        return (true, T("Görev silindi.", "Task deleted."));
     }
 
     public async Task<(bool Success, string Message)> ReorderTasksAsync(
@@ -564,7 +565,7 @@ public sealed class TasniflowService : ITasniflowService
         CancellationToken ct = default)
     {
         if (orderedIds == null || orderedIds.Count == 0)
-            return (false, "Sıralama listesi boş.");
+            return (false, T("Sıralama listesi boş.", "Nothing to sort."));
 
         var tasks = await _context.TasniflowTasks
             .Where(t => t.UserId == userId && orderedIds.Contains(t.Id))
@@ -581,7 +582,7 @@ public sealed class TasniflowService : ITasniflowService
         }
 
         await _context.SaveChangesAsync(ct);
-        return (true, "Görev sıralaması güncellendi.");
+        return (true, T("Görev sıralaması güncellendi.", "Task order updated."));
     }
 
     // ==================== PROFİL & AVATAR İŞLEMLERİ ====================
@@ -592,22 +593,22 @@ public sealed class TasniflowService : ITasniflowService
         CancellationToken ct = default)
     {
         if (file == null || file.Length == 0)
-            return (false, "Lütfen bir resim dosyası seçin.", null);
+            return (false, T("Lütfen bir resim dosyası seçin.", "Please choose a picture."), null);
 
         if (file.Length > MaxAvatarSizeBytes)
             return (false, "Dosya boyutu en fazla 5MB olabilir.", null);
 
         var ext = Path.GetExtension(file.FileName ?? string.Empty).ToLowerInvariant();
         if (!AllowedAvatarExtensions.Contains(ext))
-            return (false, "Yalnızca JPEG, PNG, GIF ve WebP formatları desteklenir.", null);
+            return (false, T("Yalnızca JPEG, PNG, GIF ve WebP formatları desteklenir.", "Only JPEG, PNG, GIF and WebP are supported."), null);
 
         var rawMime = (file.ContentType ?? string.Empty).Split(';', 2)[0].Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(rawMime) || !AllowedAvatarContentTypes.Contains(rawMime))
-            return (false, "Geçersiz görsel MIME türü.", null);
+            return (false, T("Geçersiz görsel MIME türü.", "Invalid picture type."), null);
 
         await using var stream = file.OpenReadStream();
         if (!IsValidImageHeader(stream, ext))
-            return (false, "Dosya içeriği geçerli bir görsel imzasına sahip değil.", null);
+            return (false, T("Dosya içeriği geçerli bir görsel imzasına sahip değil.", "The file is not a valid picture."), null);
 
         stream.Position = 0;
         var safeFileName = $"{Guid.NewGuid():N}.webp";
@@ -634,7 +635,7 @@ public sealed class TasniflowService : ITasniflowService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "[TasniflowService] Profil resmi işlenemedi. UserId={UserId}", userId);
-            return (false, "Görsel işlenirken bir hata oluştu.", null);
+            return (false, T("Görsel işlenirken bir hata oluştu.", "The picture could not be processed."), null);
         }
 
         var profile = await GetOrCreateProfileAsync(userId, string.Empty, ct);
@@ -645,7 +646,7 @@ public sealed class TasniflowService : ITasniflowService
         profile.UpdatedAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync(ct);
 
-        return (true, "Profil resmi güncellendi.", ResolveAvatarUrl(profile));
+        return (true, T("Profil resmi güncellendi.", "Profile picture updated."), ResolveAvatarUrl(profile));
     }
 
     public async Task<(bool Success, string Message, string? AvatarUrl)> UpdateAvatarUrlAsync(
@@ -655,17 +656,17 @@ public sealed class TasniflowService : ITasniflowService
     {
         var sanitized = (imageUrl ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(sanitized) || sanitized.Length > 2048)
-            return (false, "Geçersiz resim URL'si.", null);
+            return (false, T("Geçersiz resim URL'si.", "Invalid picture address."), null);
 
         if (!Uri.TryCreate(sanitized, UriKind.Absolute, out var uri) ||
             !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
         {
-            return (false, "Güvenlik nedeniyle yalnızca HTTPS resim URL'leri kabul edilir.", null);
+            return (false, T("Güvenlik nedeniyle yalnızca HTTPS resim URL'leri kabul edilir.", "Only HTTPS picture addresses are accepted."), null);
         }
 
         if (uri.IsLoopback || IPAddress.TryParse(uri.Host, out _))
         {
-            return (false, "Yerel veya doğrudan IP tabanlı adresler kullanılamaz.", null);
+            return (false, T("Yerel veya doğrudan IP tabanlı adresler kullanılamaz.", "Local or IP-based addresses are not allowed."), null);
         }
 
         var profile = await GetOrCreateProfileAsync(userId, string.Empty, ct);
@@ -676,7 +677,7 @@ public sealed class TasniflowService : ITasniflowService
         profile.UpdatedAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync(ct);
 
-        return (true, "Profil resmi URL üzerinden güncellendi.", ResolveAvatarUrl(profile));
+        return (true, T("Profil resmi URL üzerinden güncellendi.", "Profile picture updated from the address."), ResolveAvatarUrl(profile));
     }
 
     public async Task<(bool Success, string Message, string? FallbackAvatarUrl)> RemoveAvatarAsync(
@@ -696,7 +697,7 @@ public sealed class TasniflowService : ITasniflowService
         }
 
         var fallbackUrl = await ResolveCharacterAvatarPathAsync(userId, ct);
-        return (true, "Özel profil resmi kaldırıldı; karakter avatarınız aktif.", fallbackUrl);
+        return (true, T("Özel profil resmi kaldırıldı; karakter avatarınız aktif.", "Your picture was removed; your character avatar is active."), fallbackUrl);
     }
 
     public async Task<(byte[] Bytes, string ContentType)?> GetUserAvatarBytesAsync(
@@ -725,23 +726,23 @@ public sealed class TasniflowService : ITasniflowService
     {
         var displayName = (input.DisplayName ?? string.Empty).Trim();
         if (displayName.Length is < 2 or > 80)
-            return (false, "Görünen ad 2 ile 80 karakter arasında olmalıdır.", string.Empty);
+            return (false, T("Görünen ad 2 ile 80 karakter arasında olmalıdır.", "The display name must be 2 to 80 characters."), string.Empty);
 
         // Yeni şifre girilmişse Identity üzerinden doğrula ve güncelle
         if (!string.IsNullOrWhiteSpace(input.NewPassword))
         {
             if (string.IsNullOrWhiteSpace(input.CurrentPassword))
-                return (false, "Şifre değiştirmek için mevcut şifrenizi girmelisiniz.", displayName);
+                return (false, T("Şifre değiştirmek için mevcut şifrenizi girmelisiniz.", "Enter your current password to change it."), displayName);
 
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
-                return (false, "Kullanıcı hesabı bulunamadı.", displayName);
+                return (false, T("Kullanıcı hesabı bulunamadı.", "Account not found."), displayName);
 
             var pwdResult = await _userManager.ChangePasswordAsync(user, input.CurrentPassword, input.NewPassword);
             if (!pwdResult.Succeeded)
             {
                 var err = pwdResult.Errors.Select(e => e.Description).FirstOrDefault()
-                          ?? "Şifre güncellenemedi. Mevcut şifrenizi ve parola kurallarını kontrol edin.";
+                          ?? T("Şifre güncellenemedi. Mevcut şifrenizi ve parola kurallarını kontrol edin.", "The password could not be changed. Check your current password and the password rules.");
                 return (false, err, displayName);
             }
         }
@@ -751,7 +752,7 @@ public sealed class TasniflowService : ITasniflowService
         profile.UpdatedAtUtc = DateTime.UtcNow;
         await _context.SaveChangesAsync(ct);
 
-        return (true, "Profil ayarlarınız kaydedildi.", displayName);
+        return (true, T("Profil ayarlarınız kaydedildi.", "Your profile settings are saved."), displayName);
     }
 
     // ==================== YARDIMCI METOTLAR ====================
@@ -961,11 +962,11 @@ public sealed class TasniflowService : ITasniflowService
     private static string? ValidateListName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-            return "Liste adı boş olamaz.";
+            return T("Liste adı boş olamaz.", "The list needs a name.");
         if (name.Length < 2)
-            return "Liste adı en az 2 karakter olmalıdır.";
+            return T("Liste adı en az 2 karakter olmalıdır.", "The list name needs at least 2 characters.");
         if (name.Length > 50)
-            return "Liste adı en fazla 50 karakter olabilir.";
+            return T("Liste adı en fazla 50 karakter olabilir.", "The list name can be at most 50 characters.");
         return null;
     }
 

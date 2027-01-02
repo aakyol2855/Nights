@@ -20,6 +20,8 @@
         const host = document.getElementById('divanGameHost');
         if (!host) return;
 
+        const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+        const T = (tr, en) => (isEn ? en : tr);
         const gameSlug = host.dataset.gameSlug || '';
         const isAuthenticated = host.dataset.isAuthenticated === 'true';
         const lbContainer = document.getElementById('gameLeaderboardContainer');
@@ -28,7 +30,7 @@
         const modal = document.getElementById('gameVictoryModal');
         const modalIcon = document.getElementById('victoryModalIcon');
         const modalTitle = document.getElementById('victoryModalTitle');
-        const defaultModalTitle = modalTitle ? modalTitle.textContent : 'Tebrikler!';
+        const defaultModalTitle = modalTitle ? modalTitle.textContent : T('Tebrikler!', 'Congratulations!');
         const summaryText = document.getElementById('victorySummaryText');
         const modalScore = document.getElementById('modalFinalScore');
         const modalTime = document.getElementById('modalFinalTime');
@@ -49,7 +51,6 @@
             if (savedNick) guestInput.value = savedNick;
         }
 
-        const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
         const L = isEn ? {
             empty: 'No records at this difficulty yet. Set the first record!',
             player: 'Player', guest: 'Guest', time: 'Time', mistakes: 'Mistakes'
@@ -112,7 +113,7 @@
                 ptsVal.textContent = String(item.score);
                 const ptsLbl = document.createElement('div');
                 ptsLbl.className = 'tier-points-lbl';
-                ptsLbl.textContent = `+${item.tierPoints} Tier`;
+                ptsLbl.textContent = T(`+${item.tierPoints} puan`, `+${item.tierPoints} pts`);
                 ptsBox.appendChild(ptsVal);
                 ptsBox.appendChild(ptsLbl);
 
@@ -197,7 +198,7 @@
                     }
                     if (feedbackBox) {
                         const rankInfo = data.currentRank
-                            ? ` Sıralamanız: #${data.currentRank} (+${data.earnedTierPoints} Tier Puanı).`
+                            ? T(` Sıralamanız: #${data.currentRank} (+${data.earnedTierPoints} puan).`, ` Your rank: #${data.currentRank} (+${data.earnedTierPoints} pts).`)
                             : '';
                         feedbackBox.textContent = `${data.message}${rankInfo}`;
                         feedbackBox.style.display = 'block';
@@ -213,13 +214,13 @@
                         await loadLeaderboard(pendingSubmission.difficulty);
                     }
                 } else if (feedbackBox) {
-                    feedbackBox.textContent = data.message || 'Skor gönderilirken bir hata oluştu.';
+                    feedbackBox.textContent = data.message || T('Skor gönderilirken bir hata oluştu.', 'The score could not be submitted.');
                     feedbackBox.style.display = 'block';
                     if (submitBtn) submitBtn.disabled = false;
                 }
             } catch {
                 if (feedbackBox) {
-                    feedbackBox.textContent = 'Sunucuya ulaşılamadı. Lütfen tekrar deneyin.';
+                    feedbackBox.textContent = T('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.', 'Could not reach the server. Please try again.');
                     feedbackBox.style.display = 'block';
                 }
                 if (submitBtn) submitBtn.disabled = false;
@@ -250,7 +251,7 @@
                 if (modalIcon) modalIcon.textContent = opts.icon || '♛';
                 if (modalTitle) modalTitle.textContent = opts.title || defaultModalTitle;
                 if (summaryText) {
-                    summaryText.textContent = opts.customSummary || `${opts.difficultyLabel || opts.difficulty} seviyesini başarıyla tamamladınız.`;
+                    summaryText.textContent = opts.customSummary || T(`${opts.difficultyLabel || opts.difficulty} seviyesini başarıyla tamamladınız.`, `You completed the ${opts.difficultyLabel || opts.difficulty} level.`);
                 }
                 if (modalScore) modalScore.textContent = String(opts.previewScore || 0);
                 if (modalTime) modalTime.textContent = formatDuration(opts.durationSeconds);
@@ -280,7 +281,7 @@
                 scoreSubmittedForRound = true;
 
                 if (modalIcon) modalIcon.textContent = opts.icon || '⚖';
-                if (modalTitle) modalTitle.textContent = opts.title || 'Oyun Bitti';
+                if (modalTitle) modalTitle.textContent = opts.title || T('Oyun Bitti', 'Game Over');
                 if (summaryText) summaryText.textContent = opts.summary || '';
                 if (modalScore) modalScore.textContent = String(opts.score || 0);
                 if (modalTime) modalTime.textContent = formatDuration(opts.durationSeconds || 0);

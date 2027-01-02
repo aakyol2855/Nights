@@ -115,7 +115,9 @@ public sealed class SudokuArenaMatchEndedDto
     public string Difficulty { get; init; } = "medium";
     public string ReasonCode { get; init; } = string.Empty;
     public string ReasonText { get; init; } = string.Empty;
+    public string ReasonTextEn { get; init; } = string.Empty;
     public string WinnerName { get; init; } = string.Empty;
+    public string WinnerNameEn { get; init; } = string.Empty;
     public int? WinnerSlotIndex { get; init; }
     public int? MvpSlotIndex { get; init; }
     public string? MvpName { get; init; }

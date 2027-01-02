@@ -11,10 +11,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
     const L = isEn ? {
         empty: 'No players ranked yet. Complete the first game to claim the top spot!',
-        player: 'Player', guest: 'Guest', rankTitle: 'Title: ', rankedSuffix: ' Ranked Games', tierPts: 'Tier Points'
+        player: 'Player', guest: 'Guest', rankTitle: 'Title: ', rankedSuffix: ' Ranked Games', tierPts: 'Ranking Points'
     } : {
         empty: 'Henüz sıralamaya giren bir oyuncu bulunmuyor. İlk oyunu tamamlayarak zirvenin ilk sahibi olun!',
-        player: 'Oyuncu', guest: 'Misafir', rankTitle: 'Ünvan: ', rankedSuffix: ' Oyun Derecesi', tierPts: 'Tier Puanı'
+        player: 'Oyuncu', guest: 'Misafir', rankTitle: 'Ünvan: ', rankedSuffix: ' Oyun Derecesi', tierPts: 'Sıralama Puanı'
     };
 
     const renderGlobalTier = (entries) => {
@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rankVal = entry.rank ?? 0;
             const displayName = entry.displayName || entry.playerDisplayName || L.player;
             const isGuest = Boolean(entry.isGuest ?? entry.isGuestSession);
-            const levelTitle = entry.level || entry.tierTitle || 'Ehliyetli';
+            const levelTitle = entry.level || entry.tierTitle || '';
             const gamesPlayed = entry.gamesPlayed ?? entry.gamesRankedCount ?? 0;
             const scoreVal = entry.score ?? entry.totalTierPoints ?? 0;
 

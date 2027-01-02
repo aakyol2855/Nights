@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Nights.Data;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Games;
 
@@ -169,7 +170,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         var targetInput = (request.OpponentUsername ?? string.Empty).Trim();
         if (targetInput.Length < 2)
         {
-            return (false, "Geçerli bir rakip kullanıcı adı giriniz.", null);
+            return (false, T("Geçerli bir rakip kullanıcı adı giriniz.", "Enter a valid opponent username."), null);
         }
 
         // Kullanıcı adını hem tam eşleşme hem e-posta ön eki (@ öncesi) üzerinden güvenli ara (e-posta ifşa edilmez)
@@ -182,12 +183,12 @@ public sealed class MubarezePvpService : IMubarezePvpService
 
         if (opponent == null)
         {
-            return (false, $"'{targetInput}' kullanıcı adına sahip kayıtlı bir oyuncu bulunamadı.", null);
+            return (false, T($"'{targetInput}' kullanıcı adına sahip kayıtlı bir oyuncu bulunamadı.", $"No registered player is called '{targetInput}'."), null);
         }
 
         if (opponent.Id == challengerUserId)
         {
-            return (false, "Kendi kendinize meydan okuyamazsınız.", null);
+            return (false, T("Kendi kendinize meydan okuyamazsınız.", "You cannot challenge yourself."), null);
         }
 
         // Eski sunucuyu korumak için kullanıcı başına en fazla 4 eşzamanlı aktif/bekleyen PvP maçı
@@ -199,7 +200,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
 
         if (activeCount >= 4)
         {
-            return (false, "Aynı anda en fazla 4 aktif veya bekleyen PvP maçınız olabilir.", null);
+            return (false, T("Aynı anda en fazla 4 aktif veya bekleyen PvP maçınız olabilir.", "You can have at most 4 active or pending PvP matches."), null);
         }
 
         var geoMode = string.Equals(request.GeographyMode, "DynamicPerRound", StringComparison.OrdinalIgnoreCase)
@@ -242,7 +243,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         _logger.LogInformation("[MubarezePvp] Yeni PvP daveti oluşturuldu. Match={Code}, {Challenger} vs {Opponent}, Geo={Geo}/{Mode}",
             match.MatchCode, challengerName, opponentName, initialGeo, geoMode);
 
-        return (true, $"'{opponentName}' oyuncusuna meydan okuma daveti gönderildi!", new PvpLobbyMatchSummaryDto
+        return (true, T($"'{opponentName}' oyuncusuna meydan okuma daveti gönderildi!", $"Your challenge was sent to '{opponentName}'!"), new PvpLobbyMatchSummaryDto
         {
             MatchId = match.Id,
             MatchCode = match.MatchCode,
@@ -266,25 +267,25 @@ public sealed class MubarezePvpService : IMubarezePvpService
     {
         var normalized = (matchCode ?? string.Empty).Trim().ToUpperInvariant();
         if (normalized.Length < 4)
-            return (false, "Geçerli bir davet kodu giriniz.", null);
+            return (false, T("Geçerli bir davet kodu giriniz.", "Enter a valid invite code."), null);
 
         var match = await _context.MubarezeMatches
             .FirstOrDefaultAsync(m => !m.IsDeleted && m.MatchCode == normalized, ct);
 
         if (match == null)
-            return (false, "Bu davet koduna ait bir maç bulunamadı.", null);
+            return (false, T("Bu davet koduna ait bir maç bulunamadı.", "No match has this invite code."), null);
 
         if (match.Status == "Active" && (match.ChallengerUserId == userId || match.OpponentUserId == userId))
         {
             var activeState = DeserializeState(match.StateJson);
-            return (true, "Aktif maça bağlanıldı.", await BuildClientStateAsync(match, activeState, userId, ct));
+            return (true, T("Aktif maça bağlanıldı.", "Connected to the active match."), await BuildClientStateAsync(match, activeState, userId, ct));
         }
 
         if (match.Status != "Pending")
-            return (false, "Bu davet kodu artık geçerli değil.", null);
+            return (false, T("Bu davet kodu artık geçerli değil.", "This invite code is no longer valid."), null);
 
         if (match.OpponentUserId != userId)
-            return (false, "Bu davet kodu yalnızca davet edilen oyuncu tarafından onaylanabilir.", null);
+            return (false, T("Bu davet kodu yalnızca davet edilen oyuncu tarafından onaylanabilir.", "Only the invited player can use this code."), null);
 
         return await RespondToChallengeAsync(match.Id, userId, true, ct);
     }
@@ -298,13 +299,13 @@ public sealed class MubarezePvpService : IMubarezePvpService
             .FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
 
         if (match == null)
-            return (false, "Davet bulunamadı.");
+            return (false, T("Davet bulunamadı.", "Invitation not found."));
 
         if (match.ChallengerUserId != userId)
-            return (false, "Yalnızca kendi gönderdiğiniz daveti iptal edebilirsiniz.");
+            return (false, T("Yalnızca kendi gönderdiğiniz daveti iptal edebilirsiniz.", "You can only cancel your own invitation."));
 
         if (match.Status != "Pending")
-            return (false, "Yalnızca beklemedeki davetler iptal edilebilir.");
+            return (false, T("Yalnızca beklemedeki davetler iptal edilebilir.", "Only pending invitations can be cancelled."));
 
         match.Status = "Cancelled";
         match.UpdatedAtUtc = DateTime.UtcNow;
@@ -312,7 +313,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         await _context.SaveChangesAsync(ct);
         InvalidateMatchCache(match.Id);
 
-        return (true, "Davet iptal edildi.");
+        return (true, T("Davet iptal edildi.", "The invitation was cancelled."));
     }
 
     public Task<(bool Success, string Message, PvpClientStateDto? State)> RespondToChallengeAsync(
@@ -330,14 +331,14 @@ public sealed class MubarezePvpService : IMubarezePvpService
     {
         var match = await _context.MubarezeMatches.FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
         if (match == null)
-            return (false, "Maç bulunamadı.", null);
+            return (false, T("Maç bulunamadı.", "Match not found."), null);
 
         // IDOR koruması: yalnızca davet edilen kişi kabul/reddedebilir
         if (match.OpponentUserId != userId)
-            return (false, "Bu davete yanıt verme yetkiniz yok.", null);
+            return (false, T("Bu davete yanıt verme yetkiniz yok.", "You cannot answer this invitation."), null);
 
         if (match.Status != "Pending")
-            return (false, "Bu davet artık bekleme durumunda değil.", null);
+            return (false, T("Bu davet artık bekleme durumunda değil.", "This invitation is no longer pending."), null);
 
         var now = DateTime.UtcNow;
         match.Status = accept ? "Active" : "Declined";
@@ -350,7 +351,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         InvalidateMatchCache(match.Id);
 
         var state = DeserializeState(match.StateJson);
-        return (true, accept ? "Meydan okuma kabul edildi! Savaş başladı." : "Davet reddedildi.",
+        return (true, accept ? T("Meydan okuma kabul edildi! Savaş başladı.", "Challenge accepted! The battle begins.") : T("Davet reddedildi.", "The invitation was declined."),
             await BuildClientStateAsync(match, state, userId, ct));
     }
 
@@ -365,7 +366,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         if (_cache.TryGetValue(cacheKey, out CachedMatchRecord? cached) && cached != null)
         {
             if (cached.Match.ChallengerUserId != userId && cached.Match.OpponentUserId != userId)
-                return (false, "Bu maça erişim yetkiniz yok.", null);
+                return (false, T("Bu maça erişim yetkiniz yok.", "You do not have access to this match."), null);
 
             var isTimedOut = cached.Match.Status == "Active" &&
                              (DateTime.UtcNow - cached.Match.TurnStartedAtUtc).TotalSeconds >= cached.Match.TurnTimeoutSeconds;
@@ -386,10 +387,10 @@ public sealed class MubarezePvpService : IMubarezePvpService
     {
         var match = await _context.MubarezeMatches.FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
         if (match == null)
-            return (false, "Maç bulunamadı.", null);
+            return (false, T("Maç bulunamadı.", "Match not found."), null);
 
         if (match.ChallengerUserId != userId && match.OpponentUserId != userId)
-            return (false, "Bu maça erişim yetkiniz yok.", null);
+            return (false, T("Bu maça erişim yetkiniz yok.", "You do not have access to this match."), null);
 
         var internalState = DeserializeState(match.StateJson);
         var changed = await CheckAndApplyTurnTimeoutAsync(match, internalState, ct);
@@ -417,14 +418,14 @@ public sealed class MubarezePvpService : IMubarezePvpService
     {
         var match = await _context.MubarezeMatches.FirstOrDefaultAsync(m => !m.IsDeleted && m.Id == matchId, ct);
         if (match == null)
-            return (false, "Maç bulunamadı.", null);
+            return (false, T("Maç bulunamadı.", "Match not found."), null);
 
         // IDOR koruması
         if (match.ChallengerUserId != userId && match.OpponentUserId != userId)
-            return (false, "Bu maçta hamle yapma yetkiniz yok.", null);
+            return (false, T("Bu maçta hamle yapma yetkiniz yok.", "You cannot move in this match."), null);
 
         if (match.Status != "Active")
-            return (false, "Bu maç aktif değil.", null);
+            return (false, T("Bu maç aktif değil.", "This match is not active."), null);
 
         var state = DeserializeState(match.StateJson);
 
@@ -435,18 +436,18 @@ public sealed class MubarezePvpService : IMubarezePvpService
             CacheMatch(match, state);
             if (match.Status != "Active" || match.CurrentTurnUserId != userId)
             {
-                return (false, "30 saniyelik hamle süresi dolduğu için sıra karşı tarafa geçti.", await BuildClientStateAsync(match, state, userId, ct));
+                return (false, T("30 saniyelik hamle süresi dolduğu için sıra karşı tarafa geçti.", "Your 30 seconds ran out, so the turn passed to your opponent."), await BuildClientStateAsync(match, state, userId, ct));
             }
         }
 
         // Çift tetiklenme / ağ gecikmesi koruması (TurnNumber / StateVersion kontrolü)
         if (request.ExpectedStateVersion.HasValue && request.ExpectedStateVersion.Value != match.StateVersion)
         {
-            return (false, "Tur durumu güncellendi, güncel hamle senkronize edildi.", await BuildClientStateAsync(match, state, userId, ct));
+            return (false, T("Tur durumu güncellendi, güncel hamle senkronize edildi.", "The round changed; your view is now up to date."), await BuildClientStateAsync(match, state, userId, ct));
         }
 
         if (match.CurrentTurnUserId != userId)
-            return (false, "Şu anda hamle sırası rakibinizde.", await BuildClientStateAsync(match, state, userId, ct));
+            return (false, T("Şu anda hamle sırası rakibinizde.", "It is your opponent's turn."), await BuildClientStateAsync(match, state, userId, ct));
 
         var isChallenger = match.ChallengerUserId == userId;
         var actor = isChallenger ? state.Challenger : state.Opponent;
@@ -454,7 +455,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         var actorName = isChallenger ? match.ChallengerUserName : match.OpponentUserName;
 
         if (actor.Passed)
-            return (false, "Bu turda zaten pas geçtiniz.", await BuildClientStateAsync(match, state, userId, ct));
+            return (false, T("Bu turda zaten pas geçtiniz.", "You already passed this round."), await BuildClientStateAsync(match, state, userId, ct));
 
         var moveType = (request.MoveType ?? "PlayCard").Trim();
         string moveSummary;
@@ -463,11 +464,11 @@ public sealed class MubarezePvpService : IMubarezePvpService
         if (string.Equals(moveType, "NizamFocus", StringComparison.OrdinalIgnoreCase))
         {
             if (actor.NizamUsedThisRound)
-                return (false, "Nizam / Odaklanma bu turda zaten kullanıldı.", ProjectClientState(match, state, userId));
+                return (false, T("Nizam / Odaklanma bu turda zaten kullanıldı.", "Nizam / Focus was already used this round."), ProjectClientState(match, state, userId));
 
             actor.NizamUsedThisRound = true;
             actor.NizamActive = true;
-            moveSummary = $"{actorName}: Nizam / Odaklanma aktifleştirdi (Sonraki kart garantili kritik!).";
+            moveSummary = Both($"{actorName}: Nizam / Odaklanma aktifleştirdi (Sonraki kart garantili kritik!).", $"{actorName}: activated Nizam / Focus (the next card is a sure critical!).");
             AppendLog(state, moveSummary);
             RecordMove(match, state, userId, actorName, "NizamFocus", null, null, moveSummary);
 
@@ -477,45 +478,47 @@ public sealed class MubarezePvpService : IMubarezePvpService
             match.StateVersion++;
             await _context.SaveChangesAsync(ct);
             CacheMatch(match, state);
-            return (true, "Nizam aktifleştirildi! Sonraki birliğiniz garantili kritik vuracak.", ProjectClientState(match, state, userId));
+            return (true, T("Nizam aktifleştirildi! Sonraki birliğiniz garantili kritik vuracak.", "Nizam activated! Your next unit will land a sure critical."), ProjectClientState(match, state, userId));
         }
 
         if (string.Equals(moveType, "Pass", StringComparison.OrdinalIgnoreCase))
         {
             actor.Passed = true;
-            moveSummary = $"{actorName} pas geçti.";
+            moveSummary = Both($"{actorName} pas geçti.", $"{actorName} passed.");
             AppendLog(state, moveSummary);
             RecordMove(match, state, userId, actorName, "Pass", null, null, moveSummary);
         }
         else if (string.Equals(moveType, "ArtilleryFire", StringComparison.OrdinalIgnoreCase))
         {
             if (request.CardUid == null)
-                return (false, "Ateşlenecek topçu birliği seçilmedi.", null);
+                return (false, T("Ateşlenecek topçu birliği seçilmedi.", "No artillery unit was chosen."), null);
 
             var cannon = actor.Rows["siege"].FirstOrDefault(c => c.Uid == request.CardUid.Value && c.MaxCooldown > 0);
             if (cannon == null)
-                return (false, "Seçilen topçu birliği sahada bulunamadı.", null);
+                return (false, T("Seçilen topçu birliği sahada bulunamadı.", "That artillery unit is not on the field."), null);
 
             if (cannon.CooldownLeft > 0)
-                return (false, $"Bu topçu henüz hazır değil (Cooldown: {cannon.CooldownLeft} tur).", null);
+                return (false, T($"Bu topçu henüz hazır değil (bekleme: {cannon.CooldownLeft} tur).", $"This cannon is not ready yet ({cannon.CooldownLeft} turns left)."), null);
 
             var dmg = cannon.CritDamage + (actor.NizamActive ? 2 : 0);
             actor.NizamActive = false;
             var hitInfo = ApplyDamageToStrongestEnemy(enemy, dmg, match.CurrentGeography, state.Weather);
             cannon.CooldownLeft = cannon.MaxCooldown + (match.CurrentGeography == "SwampMarsh" ? 1 : 0);
             movedCardId = cannon.Id;
-            moveSummary = $"{actorName} [{cannon.Id}] topçu yaylım ateşi açtı! ({hitInfo}, CD: {cannon.CooldownLeft} tur)";
+            moveSummary = Both(
+                $"{actorName}: [{cannon.Id}] yaylım ateşi açtı! ({HitText(hitInfo, false)}, bekleme: {cannon.CooldownLeft} tur)",
+                $"{actorName}: [{cannon.Id}] fired a volley! ({HitText(hitInfo, true)}, cooldown: {cannon.CooldownLeft} turns)");
             AppendLog(state, moveSummary);
             RecordMove(match, state, userId, actorName, "ArtilleryFire", movedCardId, "siege", moveSummary);
         }
         else if (string.Equals(moveType, "PlayCard", StringComparison.OrdinalIgnoreCase))
         {
             if (request.CardUid == null)
-                return (false, "Oynanacak kart seçilmedi.", null);
+                return (false, T("Oynanacak kart seçilmedi.", "No card was chosen."), null);
 
             var cardIdx = actor.Hand.FindIndex(c => c.Uid == request.CardUid.Value);
             if (cardIdx < 0)
-                return (false, "Seçilen kart elinizde bulunmuyor.", null);
+                return (false, T("Seçilen kart elinizde bulunmuyor.", "That card is not in your hand."), null);
 
             var card = actor.Hand[cardIdx];
             actor.Hand.RemoveAt(cardIdx);
@@ -526,7 +529,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         }
         else
         {
-            return (false, "Geçersiz hamle türü.", null);
+            return (false, T("Geçersiz hamle türü.", "Invalid move."), null);
         }
 
         // Sıra geçişi, Cooldown azaltma ve Raunt/Maç çözümleme
@@ -539,7 +542,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         await _context.SaveChangesAsync(ct);
         CacheMatch(match, state);
 
-        return (true, moveSummary, await BuildClientStateAsync(match, state, userId, ct));
+        return (true, Pick(moveSummary), await BuildClientStateAsync(match, state, userId, ct));
     }
 
     private async Task<bool> CheckAndApplyTurnTimeoutAsync(MubarezeMatch match, PvpMatchInternalState state, CancellationToken ct)
@@ -559,7 +562,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         if (!timedOutSide.Passed)
         {
             timedOutSide.Passed = true;
-            var summary = $"⏱ {timedOutName} 30 saniye içinde hamle yapmadı (Zaman Aşımı -> Otomatik Pas).";
+            var summary = Both($"⏱ {timedOutName} 30 saniye içinde hamle yapmadı (Zaman Aşımı -> Otomatik Pas).", $"⏱ {timedOutName} did not move within 30 seconds (time out, automatic pass).");
             AppendLog(state, summary);
             RecordMove(match, state, match.CurrentTurnUserId, timedOutName, "TurnTimeout", null, null, summary);
         }
@@ -586,19 +589,19 @@ public sealed class MubarezePvpService : IMubarezePvpService
         {
             state.Weather["melee"] = true;
             actor.Graveyard.Add(card);
-            return $"{actorName}: Balkan Ayazı oynadı (Piyade hattı etkilendi).";
+            return Both($"{actorName}: Balkan Ayazı oynadı (Piyade hattı etkilendi).", $"{actorName}: played Balkan Frost (infantry line affected).");
         }
         if (card.Ability == "weather_ranged")
         {
             state.Weather["ranged"] = true;
             actor.Graveyard.Add(card);
-            return $"{actorName}: Boğaz Sisi oynadı (Okçu hattı etkilendi).";
+            return Both($"{actorName}: Boğaz Sisi oynadı (Okçu hattı etkilendi).", $"{actorName}: played Bosphorus Fog (archer line affected).");
         }
         if (card.Ability == "weather_siege")
         {
             state.Weather["siege"] = true;
             actor.Graveyard.Add(card);
-            return $"{actorName}: Sağanak Yağmur oynadı (Topçu hattı etkilendi).";
+            return Both($"{actorName}: Sağanak Yağmur oynadı (Topçu hattı etkilendi).", $"{actorName}: played Torrential Rain (artillery line affected).");
         }
         if (card.Ability == "clear_weather")
         {
@@ -606,20 +609,26 @@ public sealed class MubarezePvpService : IMubarezePvpService
             state.Weather["ranged"] = false;
             state.Weather["siege"] = false;
             actor.Graveyard.Add(card);
-            return $"{actorName}: Güneşli Sancak ile tüm hava etkilerini temizledi.";
+            return Both($"{actorName}: Güneşli Sancak ile tüm hava etkilerini temizledi.", $"{actorName}: cleared all weather with the Sunlit Banner.");
         }
         if (card.Ability == "horn")
         {
             var row = Rows.Contains(targetRow) ? targetRow! : "melee";
             actor.Horns[row] = true;
             actor.Graveyard.Add(card);
-            return $"{actorName}: Mehter Takımı ile {row} hattını 2 katına çıkardı!";
+            var (rowTr, rowEn) = row switch
+            {
+                "ranged" => ("okçu", "archer"),
+                "siege" => ("topçu", "artillery"),
+                _ => ("piyade", "infantry")
+            };
+            return Both($"{actorName}: Mehter Takımı ile {rowTr} hattını 2 katına çıkardı!", $"{actorName}: doubled the {rowEn} line with the Mehter Band!");
         }
         if (card.Ability == "spy")
         {
             enemy.Rows[card.Row].Add(card);
             DrawCards(actor, 2);
-            return $"{actorName}: Casus [{card.Id}] oynadı ve 2 kart çekti.";
+            return Both($"{actorName}: Casus [{card.Id}] oynadı ve 2 kart çekti.", $"{actorName}: played the spy [{card.Id}] and drew 2 cards.");
         }
 
         // Birlik sahaya iner
@@ -636,7 +645,8 @@ public sealed class MubarezePvpService : IMubarezePvpService
             }
         }
 
-        var extraNote = string.Empty;
+        var noteTr = string.Empty;
+        var noteEn = string.Empty;
 
         // Hekim diriltme
         if (card.Ability == "medic")
@@ -651,7 +661,8 @@ public sealed class MubarezePvpService : IMubarezePvpService
                 actor.Graveyard.Remove(picked);
                 picked.DamageTaken = 0;
                 actor.Rows[picked.Row].Add(picked);
-                extraNote += $" + [{picked.Id}] diriltildi";
+                noteTr += $" + [{picked.Id}] diriltildi";
+                noteEn += $" + revived [{picked.Id}]";
             }
         }
 
@@ -660,7 +671,8 @@ public sealed class MubarezePvpService : IMubarezePvpService
         {
             card.CooldownLeft = card.MaxCooldown + (match.CurrentGeography == "SwampMarsh" ? 1 : 0);
             var hit = ApplyDamageToStrongestEnemy(enemy, card.CritDamage, match.CurrentGeography, state.Weather);
-            extraNote += $" | Salvo: {hit}, CD: {card.CooldownLeft} tur";
+            noteTr += $" | Salvo: {HitText(hit, false)}, bekleme: {card.CooldownLeft} tur";
+            noteEn += $" | Salvo: {HitText(hit, true)}, cooldown: {card.CooldownLeft} turns";
         }
         else if (card.Power > 0)
         {
@@ -669,19 +681,21 @@ public sealed class MubarezePvpService : IMubarezePvpService
             if (guaranteedCrit || Random.Shared.Next(100) < effCrit)
             {
                 var hit = ApplyDamageToStrongestEnemy(enemy, card.CritDamage, match.CurrentGeography, state.Weather);
-                if (hit.StartsWith("Hedef yok"))
+                if (hit == null)
                 {
                     card.MoraleBonus += card.CritDamage;
-                    extraNote += $" | ⚡ KRİTİK MORAL (+{card.CritDamage})";
+                    noteTr += $" | ⚡ KRİTİK MORAL (+{card.CritDamage})";
+                    noteEn += $" | ⚡ CRITICAL MORALE (+{card.CritDamage})";
                 }
                 else
                 {
-                    extraNote += $" | ⚡ KRİTİK VURUŞ ({hit})";
+                    noteTr += $" | ⚡ KRİTİK VURUŞ ({HitText(hit, false)})";
+                    noteEn += $" | ⚡ CRITICAL HIT ({HitText(hit, true)})";
                 }
             }
         }
 
-        return $"{actorName}: [{card.Id}] oynadı{extraNote}.";
+        return Both($"{actorName}: [{card.Id}] oynadı{noteTr}.", $"{actorName}: played [{card.Id}]{noteEn}.");
     }
 
     private async Task AdvanceTurnOrResolveRoundAsync(
@@ -728,14 +742,14 @@ public sealed class MubarezePvpService : IMubarezePvpService
             state.Opponent.Gems--;
             state.Opponent.RoundsLost++;
             nextStarterChallenger = true;
-            AppendLog(state, $"✦ {match.CurrentRound}. Tur: {match.ChallengerUserName} kazandı ({chPower} - {opPower})!");
+            AppendLog(state, Both($"✦ {match.CurrentRound}. Tur: {match.ChallengerUserName} kazandı ({chPower} - {opPower})!", $"✦ Round {match.CurrentRound}: {match.ChallengerUserName} won ({chPower} - {opPower})!"));
         }
         else if (opPower > chPower)
         {
             state.Challenger.Gems--;
             state.Challenger.RoundsLost++;
             nextStarterChallenger = false;
-            AppendLog(state, $"✦ {match.CurrentRound}. Tur: {match.OpponentUserName} kazandı ({opPower} - {chPower})!");
+            AppendLog(state, Both($"✦ {match.CurrentRound}. Tur: {match.OpponentUserName} kazandı ({opPower} - {chPower})!", $"✦ Round {match.CurrentRound}: {match.OpponentUserName} won ({opPower} - {chPower})!"));
         }
         else
         {
@@ -743,7 +757,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
             state.Opponent.Gems--;
             state.Challenger.RoundsLost++;
             state.Opponent.RoundsLost++;
-            AppendLog(state, $"⚖ {match.CurrentRound}. Tur Berabere ({chPower} - {opPower}).");
+            AppendLog(state, Both($"⚖ {match.CurrentRound}. Tur Berabere ({chPower} - {opPower}).", $"⚖ Round {match.CurrentRound} is a draw ({chPower} - {opPower})."));
         }
 
         // Maç bitti mi?
@@ -801,7 +815,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         {
             var others = AllGeographies.Where(g => g != match.CurrentGeography).ToArray();
             match.CurrentGeography = others[Random.Shared.Next(others.Length)];
-            AppendLog(state, $"🗺 {match.CurrentRound}. Tur Meydan Coğrafyası değişti: {match.CurrentGeography}");
+            AppendLog(state, Both($"🗺 {match.CurrentRound}. Tur Meydan Coğrafyası değişti: {match.CurrentGeography}", $"🗺 Round {match.CurrentRound}: the terrain changed to {match.CurrentGeography}"));
         }
 
         // Başlayan tarafın eli boşsa sırayı otomatik olarak kartı olan tarafa devret
@@ -850,7 +864,11 @@ public sealed class MubarezePvpService : IMubarezePvpService
         }
     }
 
-    private static string ApplyDamageToStrongestEnemy(PvpSideState enemy, int dmg, string geography, Dictionary<string, bool> weather)
+    private static string HitText((string CardId, int Damage)? hit, bool english) => hit is { } h
+        ? $"[{h.CardId}] -{h.Damage}{(english ? " damage" : " hasar")}"
+        : english ? "no target" : "hedef yok";
+
+    private static (string CardId, int Damage)? ApplyDamageToStrongestEnemy(PvpSideState enemy, int dmg, string geography, Dictionary<string, bool> weather)
     {
         PvpCardInstance? target = null;
         int bestPower = 0;
@@ -870,10 +888,10 @@ public sealed class MubarezePvpService : IMubarezePvpService
         }
 
         if (target == null)
-            return "Hedef yok";
+            return null;
 
         target.DamageTaken += dmg;
-        return $"[{target.Id}] -{dmg} hasar";
+        return (target.Id, dmg);
     }
 
     private static int GetGeographyPowerMod(PvpCardInstance card, string geography)
@@ -943,7 +961,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
         {
             Challenger = ch,
             Opponent = op,
-            BattleLog = [$"⚔ {challengerName} vs {opponentName} — Meydan: {initialGeo}"]
+            BattleLog = [Both($"⚔ {challengerName} vs {opponentName} — Meydan: {initialGeo}", $"⚔ {challengerName} vs {opponentName} — Terrain: {initialGeo}")]
         };
     }
 
@@ -1000,8 +1018,9 @@ public sealed class MubarezePvpService : IMubarezePvpService
     }
 
     private void RecordMove(MubarezeMatch match, PvpMatchInternalState state, string actorUserId, string actorName,
-        string moveType, string? cardId, string? targetRow, string summary)
+        string moveType, string? cardId, string? targetRow, string bothSummary)
     {
+        var summary = bothSummary.Split('\u001f')[0];
         state.MoveCounter++;
         _context.MubarezeMatchMoves.Add(new MubarezeMatchMove
         {
@@ -1081,7 +1100,7 @@ public sealed class MubarezePvpService : IMubarezePvpService
             DidIWin = didIWin,
             IsDraw = isDraw,
             Weather = state.Weather,
-            BattleLog = state.BattleLog,
+            BattleLog = state.BattleLog.Select(Pick).ToList(),
             MyHand = me.Hand,
             MyGraveyard = me.Graveyard,
             MyDeckCount = me.Deck.Count,

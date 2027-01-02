@@ -4,6 +4,11 @@
     const mount = document.getElementById('gameBoardMount');
     if (!mount || typeof signalR === 'undefined') return;
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+    // Sunucunun odadaki herkese gönderdiği metin iki dilde gelir
+    const pick = (msg) => (msg && typeof msg === 'object' ? T(msg.tr, msg.en) : msg);
+
     function esc(str) {
         return String(str ?? '')
             .replace(/&/g, '&amp;')
@@ -13,11 +18,11 @@
     }
 
     const roleMeta = {
-        Vampir: { icon: '🧛', label: 'Vampir', desc: 'Her gece gizlice bir köylüyü hedef seç. Sayıca üstünlüğü ele geçir!' },
-        Doktor: { icon: '🩺', label: 'Doktor', desc: 'Her gece bir oyuncuyu koru. Üst üste iki gece aynı kişiyi koruyamazsın.' },
-        Gozcu: { icon: '🔭', label: 'Gözcü', desc: 'Her gece bir oyuncuyu araştır ve Vampir olup olmadığını öğren.' },
-        Koylu: { icon: '🌾', label: 'Köylü', desc: 'Gündüz tartışmalarında ipuçlarını birleştir ve vampirleri oyla!' },
-        Deli: { icon: '🃏', label: 'Deli', desc: 'Gözcü olduğunu sanıyorsun...' }
+        Vampir: { icon: '🧛', label: T('Vampir', 'Vampire'), desc: T('Her gece gizlice bir köylüyü hedef seç. Sayıca üstünlüğü ele geçir!', 'Secretly pick a villager each night. Outnumber the village!') },
+        Doktor: { icon: '🩺', label: T('Doktor', 'Doctor'), desc: T('Her gece bir oyuncuyu koru. Üst üste iki gece aynı kişiyi koruyamazsın.', 'Protect one player each night. You cannot protect the same person two nights in a row.') },
+        Gozcu: { icon: '🔭', label: T('Gözcü', 'Seer'), desc: T('Her gece bir oyuncuyu araştır ve Vampir olup olmadığını öğren.', 'Inspect one player each night to learn whether they are a Vampire.') },
+        Koylu: { icon: '🌾', label: T('Köylü', 'Villager'), desc: T('Gündüz tartışmalarında ipuçlarını birleştir ve vampirleri oyla!', 'Piece the clues together by day and vote the vampires out!') },
+        Deli: { icon: '🃏', label: T('Deli', 'Fool'), desc: T('Gözcü olduğunu sanıyorsun...', 'You believe you are the Seer...') }
     };
 
     let state = null;
@@ -59,13 +64,13 @@
             state = null;
             myRole = null;
             clearInterval(phaseTimer);
-            lastNotice = '⚠️ Oda kapandı veya süresi doldu.';
+            lastNotice = T('⚠️ Oda kapandı veya süresi doldu.', '⚠️ The room closed or expired.');
             render();
         }
     });
 
     hub.onreconnecting(() => {
-        lastNotice = '⚠️ Bağlantı koptu, yeniden bağlanılıyor…';
+        lastNotice = T('⚠️ Bağlantı koptu, yeniden bağlanılıyor…', '⚠️ Connection lost, reconnecting…');
         render();
     });
 
@@ -79,7 +84,7 @@
     const call = (method, ...args) => hub.invoke(method, ...args).catch((err) => {
         const text = String(err?.message || err);
         const reason = text.split('HubException: ')[1];
-        lastNotice = `⚠️ ${reason || 'İşlem gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.'}`;
+        lastNotice = `⚠️ ${reason || T('İşlem gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.', 'That did not go through. Check your connection and try again.')}`;
         render();
     });
 
@@ -100,7 +105,7 @@
     });
 
     hub.on('InspectionResult', (msg) => {
-        lastNotice = msg;
+        lastNotice = pick(msg);
         render();
     });
 
@@ -130,7 +135,7 @@
                 phaseTimer = setInterval(() => {
                     phaseSeconds = Math.max(0, phaseSeconds - 1);
                     const el = document.getElementById('vkPhaseTimer');
-                    if (el) el.textContent = `${phaseSeconds} sn`;
+                    if (el) el.textContent = `${phaseSeconds} ${T('sn', 's')}`;
                 }, 1000);
             }
         }
@@ -146,15 +151,15 @@
                     ${lastNotice ? `<div style="padding:0.75rem; border-radius:8px; background:rgba(239,68,68,0.16); color:#fca5a5; margin-bottom:0.9rem;">${esc(lastNotice)}</div>` : ''}
                     <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem;">
                         <div style="padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:0.6rem;">
-                            <h3 style="margin:0; color:var(--gold-bright);">🧛 Yeni Köy Kur</h3>
-                            <input id="vkCreateName" class="divan-input" value="${esc(hostName)}" placeholder="Oyuncu Adın" />
-                            <button type="button" id="vkCreateBtn" class="btn-divan-primary">Oda Oluştur</button>
+                            <h3 style="margin:0; color:var(--gold-bright);">${T('🧛 Yeni Köy Kur', '🧛 Create a Village')}</h3>
+                            <input id="vkCreateName" class="divan-input" value="${esc(hostName)}" placeholder="${T('Oyuncu Adın', 'Your player name')}" />
+                            <button type="button" id="vkCreateBtn" class="btn-divan-primary">${T('Oda Oluştur', 'Create Room')}</button>
                         </div>
                         <div style="padding:1rem; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:0.6rem;">
-                            <h3 style="margin:0; color:var(--gold-bright);">🔑 Köye Katıl</h3>
-                            <input id="vkJoinCode" class="divan-input" placeholder="Oda Kodu (Örn: VK-12345)" style="text-transform:uppercase;" />
-                            <input id="vkJoinName" class="divan-input" value="${esc(hostName)}" placeholder="Oyuncu Adın" />
-                            <button type="button" id="vkJoinBtn" class="btn-ottoman-outline">Odaya Katıl</button>
+                            <h3 style="margin:0; color:var(--gold-bright);">${T('🔑 Köye Katıl', '🔑 Join a Village')}</h3>
+                            <input id="vkJoinCode" class="divan-input" placeholder="${T('Oda Kodu (Örn: VK-12345)', 'Room code (e.g. VK-12345)')}" style="text-transform:uppercase;" />
+                            <input id="vkJoinName" class="divan-input" value="${esc(hostName)}" placeholder="${T('Oyuncu Adın', 'Your player name')}" />
+                            <button type="button" id="vkJoinBtn" class="btn-ottoman-outline">${T('Odaya Katıl', 'Join Room')}</button>
                         </div>
                     </div>
                 </div>
@@ -184,9 +189,9 @@
 
         mount.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
-                <span class="badge-ottoman">🔑 Oda: <strong>${esc(state.code)}</strong></span>
-                <span class="badge-ottoman">Faz: <strong>${esc(state.phase === 'Night' ? `🌙 ${state.dayNumber}. Gece` : state.phase === 'Day' ? `☀️ ${state.dayNumber}. Gündüz` : state.phase === 'Ended' ? '🏆 Oyun Bitti' : '🏟️ Lobi')}</strong></span>
-                ${state.phase === 'Night' || state.phase === 'Day' ? `<span class="badge-ottoman">⏱ <strong id="vkPhaseTimer">${phaseSeconds} sn</strong></span>` : ''}
+                <span class="badge-ottoman">🔑 ${T('Oda', 'Room')}: <strong>${esc(state.code)}</strong></span>
+                <span class="badge-ottoman">${T('Faz', 'Phase')}: <strong>${esc(state.phase === 'Night' ? T(`🌙 ${state.dayNumber}. Gece`, `🌙 Night ${state.dayNumber}`) : state.phase === 'Day' ? T(`☀️ ${state.dayNumber}. Gündüz`, `☀️ Day ${state.dayNumber}`) : state.phase === 'Ended' ? T('🏆 Oyun Bitti', '🏆 Game Over') : T('🏟️ Lobi', '🏟️ Lobby'))}</strong></span>
+                ${state.phase === 'Night' || state.phase === 'Day' ? `<span class="badge-ottoman">⏱ <strong id="vkPhaseTimer">${phaseSeconds} ${T('sn', 's')}</strong></span>` : ''}
             </div>
 
             ${lastNotice ? `<div style="padding:0.75rem 1rem; border-radius:10px; background:rgba(212,175,55,0.16); border:1px solid var(--gold-bright); color:var(--gold-bright); margin-bottom:0.9rem; font-weight:600;">${esc(lastNotice)}</div>` : ''}
@@ -197,7 +202,7 @@
                         <span>${info.icon}</span>
                     </div>
                     <div>
-                        <div style="font-size:0.78rem; color:var(--text-muted);">GİZLİ ROLÜN</div>
+                        <div style="font-size:0.78rem; color:var(--text-muted);">${T('GİZLİ ROLÜN', 'YOUR SECRET ROLE')}</div>
                         <div style="font-size:1.15rem; font-weight:800; color:var(--gold-bright);">${info.icon} ${esc(info.label)}</div>
                         <div style="font-size:0.82rem; color:var(--text-muted);">${esc(info.desc)}</div>
                     </div>
@@ -206,14 +211,14 @@
 
             ${state.phase === 'Ended' ? `
                 <div style="padding:1.25rem; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.5); text-align:center; margin-bottom:1rem;">
-                    <h2 style="margin:0; color:#6ee7b7;">🏆 Kazanan Taraf: ${esc(state.winnerSide || '')}</h2>
-                    <button type="button" id="vkNewGameBtn" class="btn-divan-primary" style="margin-top:0.9rem;">↻ Yeni Oyun</button>
+                    <h2 style="margin:0; color:#6ee7b7;">🏆 ${T('Kazanan Taraf', 'Winning Side')}: ${esc(state.winnerSide === 'Vampirler' ? T('Vampirler', 'Vampires') : T('Köylüler', 'Villagers'))}</h2>
+                    <button type="button" id="vkNewGameBtn" class="btn-divan-primary" style="margin-top:0.9rem;">${T('↻ Yeni Oyun', '↻ New Game')}</button>
                 </div>
             ` : ''}
 
             <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:1rem;">
                 <div>
-                    <h4 style="margin:0 0 0.55rem; color:var(--gold-bright);">👥 Oyuncular (${state.players.length}/12)</h4>
+                    <h4 style="margin:0 0 0.55rem; color:var(--gold-bright);">👥 ${T('Oyuncular', 'Players')} (${state.players.length}/12)</h4>
                     <div style="display:flex; flex-direction:column; gap:0.45rem;">
                         ${state.players.map((p) => {
                             const canNightAct = state.phase === 'Night' && me?.isAlive && p.isAlive && p.connectionId !== myId && (myRole === 'Vampir' || myRole === 'Doktor' || myRole === 'Gozcu');
@@ -229,37 +234,37 @@
                                         <div>
                                             <strong>${esc(p.name)}</strong> ${p.connectionId === state.hostConnectionId ? '👑' : ''}
                                             <div style="font-size:0.75rem; color:var(--text-muted);">
-                                                ${state.phase === 'Lobby' ? (p.isReady ? '✅ Hazır' : '⏳ Bekliyor') : (p.isAlive ? '❤️ Hayatta' : `💀 Elendi (${esc(p.revealedRole || '?')})`)}${p.isConnected === false ? ' • 📴 Bağlantı koptu' : ''}
+                                                ${state.phase === 'Lobby' ? (p.isReady ? T('✅ Hazır', '✅ Ready') : T('⏳ Bekliyor', '⏳ Waiting')) : (p.isAlive ? T('❤️ Hayatta', '❤️ Alive') : `💀 ${T('Elendi', 'Out')} (${esc(roleMeta[p.revealedRole]?.label || '?')})`)}${p.isConnected === false ? ` • 📴 ${T('Bağlantı koptu', 'Disconnected')}` : ''}
                                             </div>
                                         </div>
                                     </div>
-                                    ${canNightAct ? `<button type="button" class="btn-ottoman-outline vk-night-btn" data-target="${esc(p.connectionId)}" style="padding:0.3rem 0.65rem; font-size:0.78rem;">🎯 Seç</button>` : ''}
-                                    ${canVote ? `<button type="button" class="btn-divan-primary vk-vote-btn" data-target="${esc(p.connectionId)}" style="padding:0.3rem 0.65rem; font-size:0.78rem;">🗳 Oy Ver</button>` : ''}
+                                    ${canNightAct ? `<button type="button" class="btn-ottoman-outline vk-night-btn" data-target="${esc(p.connectionId)}" style="padding:0.3rem 0.65rem; font-size:0.78rem;">${T('🎯 Seç', '🎯 Choose')}</button>` : ''}
+                                    ${canVote ? `<button type="button" class="btn-divan-primary vk-vote-btn" data-target="${esc(p.connectionId)}" style="padding:0.3rem 0.65rem; font-size:0.78rem;">${T('🗳 Oy Ver', '🗳 Vote')}</button>` : ''}
                                 </div>
                             `;
                         }).join('')}
                     </div>
 
                     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.85rem;">
-                        ${state.phase === 'Lobby' ? `<button type="button" id="vkReadyBtn" class="btn-ottoman-outline">✅ Hazırım / İptal</button>` : ''}
-                        ${state.phase === 'Lobby' && isHost ? `<button type="button" id="vkStartBtn" class="btn-divan-primary">🌙 Oyunu Başlat (Min 4)</button>` : ''}
-                        ${state.phase === 'Night' && isHost ? `<button type="button" id="vkResolveNightBtn" class="btn-divan-primary">☀️ Geceyi Bitir &amp; Sabahı Aç</button>` : ''}
-                        ${state.phase === 'Day' && isHost ? `<button type="button" id="vkResolveDayBtn" class="btn-divan-primary">⚖️ Oylamayı Sonuçlandır</button>` : ''}
-                        ${state.phase !== 'Ended' ? `<button type="button" id="vkLeaveBtn" class="btn-ottoman-outline">🚪 Odadan Ayrıl</button>` : ''}
+                        ${state.phase === 'Lobby' ? `<button type="button" id="vkReadyBtn" class="btn-ottoman-outline">${T('✅ Hazırım / İptal', '✅ Ready / Cancel')}</button>` : ''}
+                        ${state.phase === 'Lobby' && isHost ? `<button type="button" id="vkStartBtn" class="btn-divan-primary">🌙 ${T('Oyunu Başlat (en az 4)', 'Start Game (min. 4)')}</button>` : ''}
+                        ${state.phase === 'Night' && isHost ? `<button type="button" id="vkResolveNightBtn" class="btn-divan-primary">☀️ ${T('Geceyi Bitir', 'End the Night')}</button>` : ''}
+                        ${state.phase === 'Day' && isHost ? `<button type="button" id="vkResolveDayBtn" class="btn-divan-primary">${T('⚖️ Oylamayı Sonuçlandır', '⚖️ Close the Vote')}</button>` : ''}
+                        ${state.phase !== 'Ended' ? `<button type="button" id="vkLeaveBtn" class="btn-ottoman-outline">${T('🚪 Odadan Ayrıl', '🚪 Leave Room')}</button>` : ''}
                     </div>
                 </div>
 
                 <div>
-                    <h4 style="margin:0 0 0.55rem; color:var(--gold-bright);">📜 Köy Günlüğü &amp; Sohbet</h4>
+                    <h4 style="margin:0 0 0.55rem; color:var(--gold-bright);">📜 ${T('Köy Günlüğü ve Sohbet', 'Village Log and Chat')}</h4>
                     <div id="vkLogBox" style="padding:0.65rem; border-radius:8px; background:rgba(0,0,0,0.28); max-height:150px; overflow-y:auto; font-size:0.82rem; margin-bottom:0.75rem;">
-                        ${(state.logs || []).map((l) => `<div style="margin-bottom:0.3rem;">• ${esc(l)}</div>`).join('')}
+                        ${(state.logs || []).map((l) => `<div style="margin-bottom:0.3rem;">• ${esc(pick(l))}</div>`).join('')}
                     </div>
                     <div id="vkChatBox" style="padding:0.65rem; border-radius:8px; background:rgba(0,0,0,0.28); height:150px; overflow-y:auto; font-size:0.84rem; margin-bottom:0.5rem;">
                         ${chatMessages.map((m) => `<div style="margin-bottom:0.35rem;"><span style="color:var(--text-muted);font-size:0.75rem;">[${esc(m.time)}]</span> <strong style="color:var(--gold-bright);">${esc(m.sender)}:</strong> ${esc(m.text)}</div>`).join('')}
                     </div>
                     <div style="display:flex; gap:0.45rem;">
-                        <input id="vkChatInput" class="divan-input" placeholder="Köy sohbetine yaz..." style="flex:1;" />
-                        <button type="button" id="vkSendChatBtn" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem;">Gönder</button>
+                        <input id="vkChatInput" class="divan-input" placeholder="${T('Köy sohbetine yaz...', 'Write to the village chat...')}" style="flex:1;" />
+                        <button type="button" id="vkSendChatBtn" class="btn-ottoman-outline" style="padding:0.45rem 0.9rem;">${T('Gönder', 'Send')}</button>
                     </div>
                 </div>
             </div>
@@ -313,7 +318,7 @@
 
         ['vkNewGameBtn', 'vkLeaveBtn'].forEach((id) => {
             document.getElementById(id)?.addEventListener('click', () => {
-                if (id === 'vkLeaveBtn' && state.phase !== 'Lobby' && !window.confirm('Oyundan ayrılmak istediğine emin misin? Geri dönemezsin.')) return;
+                if (id === 'vkLeaveBtn' && state.phase !== 'Lobby' && !window.confirm(T('Oyundan ayrılmak istediğine emin misin? Geri dönemezsin.', 'Leave the game? You cannot come back.'))) return;
                 clearSeat();
                 const reload = () => window.location.reload();
                 hub.invoke('LeaveRoom', state.code).then(reload, reload);
@@ -354,7 +359,7 @@
         try {
             await hub.start();
         } catch {
-            mount.innerHTML = '<div style="padding:1.5rem; text-align:center; color:#fca5a5;">Canlı oyun sunucusuna bağlanılamadı, tekrar deneniyor…</div>';
+            mount.innerHTML = `<div style="padding:1.5rem; text-align:center; color:#fca5a5;">${T('Canlı oyun sunucusuna bağlanılamadı, tekrar deneniyor…', 'Could not reach the live game server, trying again…')}</div>`;
             setTimeout(connect, 3000);
             return;
         }

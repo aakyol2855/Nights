@@ -17,7 +17,7 @@
         _ => fallback
     };
 
-    string LocalizeCategory(string? cat) => (cat ?? string.Empty).Trim().ToLowerInvariant() switch
+    string LocalizeCategory(string? cat) => (cat ?? string.Empty).Trim().Replace("İ", "i").ToLowerInvariant() switch
     {
         "günlük konuşma" or "gunluk konusma" => L["Fc_Cat_DailyConversation"].Value,
         "iş & yazılım" or "is & yazilim" => L["Fc_Cat_BusinessSoftware"].Value,

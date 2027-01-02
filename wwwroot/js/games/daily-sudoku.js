@@ -4,6 +4,9 @@
     const host = document.getElementById('dailySudokuHost');
     if (!host || host.dataset.alreadyPlayed === 'true') return;
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+
     const boardEl = document.getElementById('dailySudokuBoard');
     const numpadEl = document.getElementById('dailyNumpad');
     const submitBtn = document.getElementById('dailySubmitBoardBtn');
@@ -93,7 +96,7 @@
 
         const conflicts = countBoardConflicts();
         if (mistakesEl && !finished) {
-            mistakesEl.textContent = `${conflicts} Çakışma`;
+            mistakesEl.textContent = `${conflicts} ${T('Çakışma', conflicts === 1 ? 'conflict' : 'conflicts')}`;
         }
     }
 
@@ -137,7 +140,7 @@
 
         const emptyCount = board.filter((v) => v === 0).length;
         if (emptyCount > 0) {
-            showBanner(`<strong style="color:#fca5a5;">Tahtada henüz doldurulmamış ${emptyCount} boş hücre bulunuyor.</strong>`, false);
+            showBanner(`<strong style="color:#fca5a5;">${T(`Tahtada henüz doldurulmamış ${emptyCount} boş hücre bulunuyor.`, `The board still has ${emptyCount} empty cells.`)}</strong>`, false);
             return;
         }
 
@@ -159,7 +162,7 @@
 
             const data = await resp.json().catch(() => ({}));
             if (!resp.ok || !data.success) {
-                showBanner(`<strong style="color:#fca5a5;">${escapeHtml(data.message || 'Çözüm doğrulanamadı.')}</strong>`, false);
+                showBanner(`<strong style="color:#fca5a5;">${escapeHtml(data.message || T('Çözüm doğrulanamadı.', 'The solution could not be verified.'))}</strong>`, false);
                 submitting = false;
                 if (submitBtn) submitBtn.disabled = false;
                 return;
@@ -175,13 +178,13 @@
 
             if (data.isCompleted) {
                 showBanner(
-                    `<strong style="color:#6ee7b7;">${escapeHtml(data.message || 'Tebrikler! Bugünün Günlük Sudokusunu çözdün!')}</strong>` +
-                    `<div style="margin-top:0.35rem;font-size:0.88rem;">Puan: ${verifiedScore} • Süre: ${escapeHtml(timerEl ? timerEl.textContent : '')} • Hata: ${verifiedMistakes}</div>`,
+                    `<strong style="color:#6ee7b7;">${escapeHtml(data.message || T('Tebrikler! Bugünün Günlük Sudokusunu çözdün!', 'Well done! You solved today’s Sudoku!'))}</strong>` +
+                    `<div style="margin-top:0.35rem;font-size:0.88rem;">${T('Skor', 'Score')}: ${verifiedScore} • ${T('Süre', 'Time')}: ${escapeHtml(timerEl ? timerEl.textContent : '')} • ${T('Hata', 'Mistakes')}: ${verifiedMistakes}</div>`,
                     true
                 );
             } else {
                 showBanner(
-                    `<strong style="color:#fca5a5;">${escapeHtml(data.message || 'Çözümde hatalı hücreler tespit edildi.')}</strong>`,
+                    `<strong style="color:#fca5a5;">${escapeHtml(data.message || T('Çözümde hatalı hücreler tespit edildi.', 'Some cells are wrong.'))}</strong>`,
                     false
                 );
             }
@@ -193,7 +196,7 @@
                 renderLeaderboard(data.leaderboard);
             }
         } catch {
-            showBanner('<strong style="color:#fca5a5;">Sunucuya bağlanırken ağ hatası oluştu. Lütfen tekrar deneyin.</strong>', false);
+            showBanner(`<strong style="color:#fca5a5;">${T('Sunucuya bağlanırken ağ hatası oluştu. Lütfen tekrar deneyin.', 'A network error occurred. Please try again.')}</strong>`, false);
             submitting = false;
             if (submitBtn) submitBtn.disabled = false;
         }
@@ -206,7 +209,7 @@
             const mins = String(Math.floor((row.elapsedSeconds || 0) / 60)).padStart(2, '0');
             const secs = String((row.elapsedSeconds || 0) % 60).padStart(2, '0');
             const flawlessBadge = row.mistakeCount === 0
-                ? '<span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;">0 Hata</span>'
+                ? `<span class="badge-ottoman" style="font-size:0.65rem; padding:0.08rem 0.4rem;">${T('0 Hata', '0 mistakes')}</span>`
                 : '';
             const mistakeColor = row.mistakeCount === 0 ? '#34d399' : '#fbbf24';
             const avatarInner = row.avatarImagePath

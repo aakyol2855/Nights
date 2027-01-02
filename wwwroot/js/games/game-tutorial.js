@@ -41,11 +41,11 @@
                     },
                     {
                         icon: '♛',
-                        heading: '3. Zorluk Çarpanı & Top-Tier Puanı',
+                        heading: '3. Zorluk Çarpanı ve Sıralama Puanı',
                         text: 'Kolay, Orta, Zor ve İmkansız seviyeleri farklı zorluk çarpanlarına sahiptir.',
                         bullets: [
                             'Daha hızlı çözüm ve daha az hata size daha yüksek oyun skoru kazandırır.',
-                            'Top 10 listesine girerek Genel Top Tier List (Şampiyonlar Divanı) için kümülatif puan toplayın.',
+                            'İlk 10’a girerek genel sıralama için puan toplayın.',
                             'Misafir skorları yalnızca mevcut oturumda geçerlidir; kalıcı rekor için giriş yapabilirsiniz.'
                         ]
                     }
@@ -81,11 +81,11 @@
                     },
                     {
                         icon: '♛',
-                        heading: '3. Difficulty Multipliers & Top-Tier',
+                        heading: '3. Difficulty Multipliers & Ranking',
                         text: 'Easy, Medium, Hard, and Impossible each carry higher difficulty multipliers.',
                         bullets: [
                             'Faster solve times and fewer mistakes award a higher final score.',
-                            'Reach the Top 10 to earn cumulative Tier Points toward the Global Top Tier List.',
+                            'Reach the top 10 to earn points for the overall ranking.',
                             'Guest scores last for your current session only; sign in to save permanent records.'
                         ]
                     }
@@ -103,8 +103,8 @@
                 steps: [
                     {
                         icon: '⚔',
-                        heading: '1. Amaç: 3 Turluk Taktik Savaş (Best-of-3)',
-                        text: '24 kartlık Osmanlı-Türk ordusu destesinden maç başında 10 kart çekersiniz. Başlangıçta en fazla 2 kartı desteyle değiştirebilirsiniz (Mulligan).',
+                        heading: '1. Amaç: 3 Turluk Taktik Savaş (iki tur alan kazanır)',
+                        text: '24 kartlık Osmanlı-Türk ordusu destesinden maç başında 10 kart çekersiniz. Başlangıçta en fazla 2 kartı desteyle değiştirebilirsiniz.',
                         bullets: [
                             'Oyun boyunca ekstra kart çekilmez (Casus kartları hariç) — elinizdeki 10 kartı 3 tura akıllıca paylaştırın!',
                             'İstediğiniz zaman "Pas Geç" diyerek turu sonlandırabilirsiniz. İki taraf da pas geçtiğinde toplam gücü yüksek olan turu kazanır.',
@@ -149,7 +149,7 @@
                         bullets: [
                             '🗺 Meydan Coğrafyası: Sarp Geçit, Bataklık, Puslu Vadi ve Açık Bozkır farklı birlik sınıflarına güç ve kritik avantaj/dezavantaj verir.',
                             '✦ Nizam (Odaklan): Her turda 1 kez kullanılır; sonraki birliğinizin kritik vuruşunu garantiler ve o hattaki hava etkisini dağıtır.',
-                            '🔥 Topçu Cooldown: Topçu birlikleri sahaya indiğinde salvo atar ve bekleme süresi (CD) sıfırlanınca tekrar ateşlenebilir.',
+                            '🔥 Topçu beklemesi: Topçu birlikleri sahaya indiğinde salvo atar ve bekleme süresi sıfırlanınca tekrar ateşlenebilir.',
                             '⚔ PvP (30 sn): Kullanıcı adı veya davet koduyla arkadaşınıza meydan okuyun; her hamle için 30 saniye süreniz vardır.'
                         ]
                     }

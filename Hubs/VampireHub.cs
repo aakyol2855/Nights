@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Nights.Services.Implementations;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Hubs;
 
@@ -38,10 +39,28 @@ public sealed class VampireHub : Hub
         public List<VampirePlayer> Players { get; } = new();
         public Dictionary<string, string> NightActions { get; } = new(); // actorConnId -> targetConnId
         public Dictionary<string, string> DayVotes { get; } = new(); // voterConnId -> targetConnId
-        public List<string> Logs { get; } = new();
+        public List<LogLine> Logs { get; } = new();
         public string? WinnerSide { get; set; }
         public DateTime LastActivityUtc { get; set; } = DateTime.UtcNow;
+
+        public void Log(string tr, string en) => Logs.Add(new LogLine(tr, en));
     }
+
+    // Odadakiler farklı dilde olabilir; her satır iki dilde gider, tarayıcı kendi dilini gösterir
+    private sealed record LogLine(string Tr, string En);
+
+    private static (string Tr, string En) RoleName(string role) => role switch
+    {
+        "Vampir" => ("Vampir", "Vampire"),
+        "Doktor" => ("Doktor", "Doctor"),
+        "Gozcu" => ("Gözcü", "Seer"),
+        "Deli" => ("Deli", "Fool"),
+        _ => ("Köylü", "Villager")
+    };
+
+    private static LogLine SeerReport(string name, bool isVampire) => new(
+        $"🔍 Gözcü Raporu: {name} → {(isVampire ? "VAMPİR!" : "Masum (Köy Tarafı)")}",
+        $"🔍 Seer report: {name} → {(isVampire ? "VAMPIRE!" : "Innocent (village side)")}");
 
     private static readonly ConcurrentDictionary<string, VampireRoom> Rooms = new(StringComparer.OrdinalIgnoreCase);
     private readonly IServiceScopeFactory _scopeFactory;
@@ -88,7 +107,7 @@ public sealed class VampireHub : Hub
         if (!string.IsNullOrWhiteSpace(customName)) return customName.Trim()[..Math.Min(customName.Trim().Length, 24)];
         var raw = Context.User?.Identity?.Name;
         if (!string.IsNullOrWhiteSpace(raw)) return raw.Contains('@') ? raw.Split('@')[0] : raw;
-        return $"Oyuncu-{Context.ConnectionId[..4]}";
+        return T($"Oyuncu-{Context.ConnectionId[..4]}", $"Player-{Context.ConnectionId[..4]}");
     }
 
     private async Task<string?> ResolveAvatarPathAsync(string? userId)
@@ -105,7 +124,7 @@ public sealed class VampireHub : Hub
         PruneExpiredRooms();
         if (Rooms.Count >= MaxActiveRooms)
         {
-            await Clients.Caller.SendAsync("VampireError", "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
+            await Clients.Caller.SendAsync("VampireError", T("Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.", "The server has no free rooms right now. Please try again shortly."));
             return;
         }
 
@@ -127,7 +146,7 @@ public sealed class VampireHub : Hub
             IsReady = true
         });
         room.FounderSeatKey = room.Players[0].SeatKey;
-        room.Logs.Add("Oda kuruldu. 4–12 oyuncu katıldığında oyun başlatılabilir.");
+        room.Log("Oda kuruldu. 4–12 oyuncu katıldığında oyun başlatılabilir.", "The room is open. The game can start with 4–12 players.");
 
         Rooms[code] = room;
         await Groups.AddToGroupAsync(Context.ConnectionId, code);
@@ -139,19 +158,19 @@ public sealed class VampireHub : Hub
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await Clients.Caller.SendAsync("VampireError", "Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.");
+            await Clients.Caller.SendAsync("VampireError", T("Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.", "Room not found, or it closed after 30 idle minutes."));
             return;
         }
         using var gate = await room.Gate.EnterAsync();
         if (room.Phase != "Lobby")
         {
-            await Clients.Caller.SendAsync("VampireError", "Bu odada oyun zaten başlamış.");
+            await Clients.Caller.SendAsync("VampireError", T("Bu odada oyun zaten başlamış.", "The game in this room has already started."));
             return;
         }
         if (room.Players.Count >= 12) room.Players.RemoveAll(p => !p.IsConnected);
         if (room.Players.Count >= 12)
         {
-            await Clients.Caller.SendAsync("VampireError", "Oda dolu (en fazla 12 oyuncu).");
+            await Clients.Caller.SendAsync("VampireError", T("Oda dolu (en fazla 12 oyuncu).", "The room is full (12 players at most)."));
             return;
         }
         if (!room.Players.Any(p => p.ConnectionId == Context.ConnectionId))
@@ -167,7 +186,7 @@ public sealed class VampireHub : Hub
                 IsReady = false
             };
             room.Players.Add(p);
-            room.Logs.Add($"{p.Name} odaya katıldı.");
+            room.Log($"{p.Name} odaya katıldı.", $"{p.Name} joined the room.");
             await Clients.Caller.SendAsync("SeatAssigned", new { code, key = p.SeatKey });
         }
 
@@ -257,14 +276,14 @@ public sealed class VampireHub : Hub
         if (room.Phase == "Lobby")
         {
             room.Players.Remove(player);
-            room.Logs.Add($"{player.Name} odadan ayrıldı.");
+            room.Log($"{player.Name} odadan ayrıldı.", $"{player.Name} left the room.");
         }
         else if (room.Phase != "Ended" && player.IsAlive)
         {
             player.IsAlive = false;
             room.NightActions.Remove(player.ConnectionId);
             room.DayVotes.Remove(player.ConnectionId);
-            room.Logs.Add($"🚪 {player.Name} köyü terk etti. (Gerçek Rolü: {player.RealRole})");
+            room.Log($"🚪 {player.Name} köyü terk etti. (Gerçek Rolü: {RoleName(player.RealRole).Tr})", $"🚪 {player.Name} left the village. (Real role: {RoleName(player.RealRole).En})");
             if (await CheckAndFinalizeWinAsync(room)) return;
         }
 
@@ -297,7 +316,7 @@ public sealed class VampireHub : Hub
 
         if (room.HostConnectionId != Context.ConnectionId)
         {
-            await Clients.Caller.SendAsync("VampireError", "Oyunu yalnızca oda kurucusu başlatabilir.");
+            await Clients.Caller.SendAsync("VampireError", T("Oyunu yalnızca oda kurucusu başlatabilir.", "Only the host can start the game."));
             return;
         }
         if (room.Phase != "Lobby") return;
@@ -306,7 +325,7 @@ public sealed class VampireHub : Hub
         if (room.Players.Count < 4)
         {
             await BroadcastRoomStateAsync(room);
-            await Clients.Caller.SendAsync("VampireError", "Vampir Köylü için en az 4 oyuncu gereklidir.");
+            await Clients.Caller.SendAsync("VampireError", T("Vampir Köylü için en az 4 oyuncu gereklidir.", "Vampire Village needs at least 4 players."));
             return;
         }
 
@@ -329,7 +348,7 @@ public sealed class VampireHub : Hub
         room.Phase = "Night";
         room.NightActions.Clear();
         room.DayVotes.Clear();
-        room.Logs.Add("🌙 1. Gece başladı! Gece rolleri gizli hedeflerini seçsin (30 sn).");
+        room.Log("🌙 1. Gece başladı! Gece rolleri gizli hedeflerini seçsin (30 sn).", "🌙 Night 1 begins! Night roles, pick your secret targets (30 s).");
 
         // Her oyuncuya kendi gördüğü rolü (Deli kendini Gözcü görür!) gizlice gönder
         foreach (var p in room.Players)
@@ -352,12 +371,12 @@ public sealed class VampireHub : Hub
 
         if (actor.RealRole == "Doktor" && actor.LastProtectedTargetId == target.ConnectionId)
         {
-            await Clients.Caller.SendAsync("VampireError", "Doktor üst üste iki gece aynı kişiyi koruyamaz!");
+            await Clients.Caller.SendAsync("VampireError", T("Doktor üst üste iki gece aynı kişiyi koruyamaz!", "The Doctor cannot protect the same person two nights in a row!"));
             return;
         }
 
         room.NightActions[actor.ConnectionId] = target.ConnectionId;
-        await Clients.Caller.SendAsync("NightActionConfirmed", $"Hedef seçildi: {target.Name}");
+        await Clients.Caller.SendAsync("NightActionConfirmed", T($"Hedef seçildi: {target.Name}", $"Target chosen: {target.Name}"));
     }
 
     public async Task ResolveNight(string roomCode)
@@ -389,14 +408,14 @@ public sealed class VampireHub : Hub
             {
                 var isVamp = target.RealRole == "Vampir";
                 await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
-                    $"🔍 Gözcü Raporu: {target.Name} → {(isVamp ? "VAMPİR!" : "Masum (Köy Tarafı)")}");
+                    SeerReport(target.Name, isVamp));
             }
             else if (actor.RealRole == "Deli")
             {
                 // Feign Mekaniği: Deli kendini Gözcü sanır ama rastgele/yanıltıcı bilgi alır!
                 var fakeIsVamp = Random.Shared.Next(2) == 0;
                 await Clients.Client(actor.ConnectionId).SendAsync("InspectionResult",
-                    $"🔍 Gözcü Raporu: {target.Name} → {(fakeIsVamp ? "VAMPİR!" : "Masum (Köy Tarafı)")}");
+                    SeerReport(target.Name, fakeIsVamp));
             }
         }
 
@@ -406,12 +425,12 @@ public sealed class VampireHub : Hub
             if (victim != null)
             {
                 victim.IsAlive = false;
-                room.Logs.Add($"☀️ Sabah Raporu: {victim.Name} gece vampir saldırısına uğradı!");
+                room.Log($"☀️ Sabah Raporu: {victim.Name} gece vampir saldırısına uğradı!", $"☀️ Morning report: {victim.Name} was attacked by the vampires!");
             }
         }
         else
         {
-            room.Logs.Add("☀️ Sabah Raporu: Bu gece kimse hayatını kaybetmedi (Doktor kurtardı veya saldırı olmadı).");
+            room.Log("☀️ Sabah Raporu: Bu gece kimse hayatını kaybetmedi (Doktor kurtardı veya saldırı olmadı).", "☀️ Morning report: nobody died tonight (the Doctor saved them or there was no attack).");
         }
 
         room.NightActions.Clear();
@@ -419,7 +438,7 @@ public sealed class VampireHub : Hub
 
         room.Phase = "Day";
         room.DayVotes.Clear();
-        room.Logs.Add($"⚖ {room.DayNumber}. Gündüz Tartışması ve Oylama başladı (60 sn).");
+        room.Log($"⚖ {room.DayNumber}. Gündüz Tartışması ve Oylama başladı (60 sn).", $"⚖ Day {room.DayNumber}: discussion and voting begin (60 s).");
         await BroadcastRoomStateAsync(room);
     }
 
@@ -454,7 +473,7 @@ public sealed class VampireHub : Hub
         if (voter == null || target == null) return;
 
         room.DayVotes[voter.ConnectionId] = target.ConnectionId;
-        room.Logs.Add($"🗳 {voter.Name}, {target.Name} için oy kullandı.");
+        room.Log($"🗳 {voter.Name}, {target.Name} için oy kullandı.", $"🗳 {voter.Name} voted for {target.Name}.");
         await BroadcastRoomStateAsync(room);
     }
 
@@ -476,17 +495,17 @@ public sealed class VampireHub : Hub
             var eliminated = isTie ? null : room.Players.FirstOrDefault(p => p.ConnectionId == tally[0].Key);
             if (isTie)
             {
-                room.Logs.Add("⚖ Oylar eşit çıktı; bu gün kimse asılmadı.");
+                room.Log("⚖ Oylar eşit çıktı; bu gün kimse asılmadı.", "⚖ The vote was tied; nobody was hanged today.");
             }
             else if (eliminated != null)
             {
                 eliminated.IsAlive = false;
-                room.Logs.Add($"⚖ Köy oylaması sonucu {eliminated.Name} asıldı! (Gerçek Rolü: {eliminated.RealRole})");
+                room.Log($"⚖ Köy oylaması sonucu {eliminated.Name} asıldı! (Gerçek Rolü: {RoleName(eliminated.RealRole).Tr})", $"⚖ The village hanged {eliminated.Name}! (Real role: {RoleName(eliminated.RealRole).En})");
             }
         }
         else
         {
-            room.Logs.Add("⚖ Oylamada kimse asılmadı.");
+            room.Log("⚖ Oylamada kimse asılmadı.", "⚖ Nobody was hanged in the vote.");
         }
 
         room.DayVotes.Clear();
@@ -495,7 +514,7 @@ public sealed class VampireHub : Hub
         room.DayNumber++;
         room.Phase = "Night";
         room.NightActions.Clear();
-        room.Logs.Add($"🌙 {room.DayNumber}. Gece çöktü! Roller aksiyonlarını seçsin.");
+        room.Log($"🌙 {room.DayNumber}. Gece çöktü! Roller aksiyonlarını seçsin.", $"🌙 Night {room.DayNumber} falls! Roles, make your choices.");
         await BroadcastRoomStateAsync(room);
     }
 
@@ -508,13 +527,13 @@ public sealed class VampireHub : Hub
         {
             room.Phase = "Ended";
             room.WinnerSide = "Köylüler";
-            room.Logs.Add("🏆 KÖYLÜLER KAZANDI! Tüm vampirler etkisiz hale getirildi.");
+            room.Log("🏆 KÖYLÜLER KAZANDI! Tüm vampirler etkisiz hale getirildi.", "🏆 THE VILLAGERS WIN! Every vampire is gone.");
         }
         else if (aliveVampires >= aliveOthers)
         {
             room.Phase = "Ended";
             room.WinnerSide = "Vampirler";
-            room.Logs.Add("🦇 VAMPİRLER KAZANDI! Köy karanlığa teslim oldu.");
+            room.Log("🦇 VAMPİRLER KAZANDI! Köy karanlığa teslim oldu.", "🦇 THE VAMPIRES WIN! The village has fallen to darkness.");
         }
         else
         {

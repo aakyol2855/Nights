@@ -2123,6 +2123,11 @@ table tbody tr:hover td {
 }
 .mobile-only { display: none; }
 @media (max-width: 1180px) { .mobile-only { display: block; } }
+/* Dil düğmesi dar ekranda üst çubuktan menüye taşınır */
+.menu-lang-item { display: none; }
+@media (max-width: 576px) { .menu-lang-item { display: block; } }
+.divan-menu-lang { background: transparent; font-family: inherit; cursor: pointer; }
+.only-tr { font-size: 0.72rem; vertical-align: middle; }
 .divan-menu form { margin: 0; }
 .divan-menu-logout { background: transparent; font-family: inherit; cursor: pointer; }
 .divan-menu-logout:hover { background: rgba(217, 83, 79, 0.12); color: var(--danger-rose); }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Nights.Data;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Implementations;
 
@@ -37,6 +38,53 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         "Niş Geçidi: Taktik Üstünlük",
         "Estergon Kalesi: Altın Hamle"
     ];
+
+    private const string AutoHint = "Mehter Takımı yalnızca kendisinden SONRA oynananları 2x yapar; Casus bir sonraki karta +6 verir; Kritik kart 3. hamlede +6 kazanır.";
+    private const string AutoHintEn = "The Mehter Band doubles only the cards played AFTER it; a Spy gives +6 to the next card; a Critical card gains +6 on the 3rd move.";
+
+    private static string AutoDescription(int cardCount, int power) =>
+        $"Elindeki {cardCount} karttan yalnızca 3'ünü seçip doğru sırayla oynayarak {power} hedef gücüne ulaş!";
+
+    private static readonly Dictionary<string, string> AutoTitlesEn = new()
+    {
+        ["Plevne Tabyası: Tek Turda Mat"] = "Plevna Redoubt: Mate in One Turn",
+        ["Mohaç Ovası: Kusursuz Sıralama"] = "Plain of Mohács: The Perfect Order",
+        ["Belgrad Kuşatması: Son Salvo"] = "Siege of Belgrade: The Last Salvo",
+        ["Preveze Manevrası: 3 Hamlede Zafer"] = "Preveza Manoeuvre: Victory in 3 Moves",
+        ["Niş Geçidi: Taktik Üstünlük"] = "Niš Pass: Tactical Edge",
+        ["Estergon Kalesi: Altın Hamle"] = "Esztergom Castle: The Golden Move"
+    };
+
+    private static readonly Dictionary<string, string> CardNamesEn = new()
+    {
+        ["mehter-takimi.webp"] = "Mehter Military Band",
+        ["akinci-beyi.webp"] = "Akinci Bey",
+        ["ulak.webp"] = "Imperial Envoy",
+        ["delibasi-suvarisi.webp"] = "Delibashi Cavalry",
+        ["sahi-topu.webp"] = "Shahi Great Cannon",
+        ["has-oda-muhafizi.webp"] = "Imperial Chamber Guard",
+        ["yeniceri-ortasi.webp"] = "Janissary Regiment",
+        ["balyemez-topu.webp"] = "Balyemez Cannon",
+        ["timarli-sipahi.webp"] = "Timarli Sipahi",
+        ["sekban-bolugu.webp"] = "Sekban Company",
+        ["yaya-kemankes.webp"] = "Foot Archer"
+    };
+
+    private static PuzzleCardDto ToEnglish(PuzzleCardDto card) => new()
+    {
+        Id = card.Id,
+        Img = card.Img,
+        Power = card.Power,
+        Effect = card.Effect,
+        Name = CardNamesEn.GetValueOrDefault(card.Img, card.Name),
+        Description = card.Effect switch
+        {
+            "horn_double" => "Doubles the base power of cards played AFTER it only.",
+            "spy_boost" => $"Power: {card.Power} | Gives +6 to the card played right AFTER it.",
+            "crit_bonus" => $"Power: {card.Power} | Gains a +6 critical bonus when played as the 3rd (last) move.",
+            _ => $"Power: {card.Power} | A standard unit."
+        }
+    };
 
     public DailyPuzzleService(ApplicationDbContext context, IAuditLogService auditLogService)
     {
@@ -80,12 +128,14 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         return new DailyPuzzleViewDto
         {
             Id = puzzle.Id,
-            Title = puzzle.Title,
-            Description = puzzle.Description,
+            Title = T(puzzle.Title, AutoTitlesEn.GetValueOrDefault(puzzle.Title, puzzle.Title)),
+            Description = T(puzzle.Description, puzzle.Description == AutoDescription(cards.Count, puzzle.EnemyPower)
+                ? $"Pick 3 of your {cards.Count} cards and play them in the right order to reach {puzzle.EnemyPower} power!"
+                : puzzle.Description),
             EnemyPower = puzzle.EnemyPower,
             MaxSelectableCards = Math.Min(3, cards.Count),
-            Cards = cards,
-            Hint = puzzle.Hint,
+            Cards = En ? cards.Select(ToEnglish).ToList() : cards,
+            Hint = En && puzzle.Hint == AutoHint ? AutoHintEn : puzzle.Hint,
             TodaySolveCount = solveCount
         };
     }
@@ -212,12 +262,12 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         var puzzle = new DailyPuzzle
         {
             Title = title,
-            Description = $"Elindeki 4 karttan yalnızca 3'ünü seçip doğru sırayla oynayarak {optimalPower} hedef gücüne ulaş!",
+            Description = AutoDescription(cards.Count, optimalPower),
             PuzzleDate = todayUtc,
             EnemyPower = optimalPower,
             CardsJson = JsonSerializer.Serialize(cards),
             SolutionOrderCsv = string.Join(",", bestOrder),
-            Hint = "Mehter Takımı yalnızca kendisinden SONRA oynananları 2x yapar; Casus bir sonraki karta +6 verir; Kritik kart 3. hamlede +6 kazanır.",
+            Hint = AutoHint,
             IsActive = true,
             CreatedAtUtc = DateTime.UtcNow
         };
@@ -233,10 +283,10 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         var todayUtc = DateTime.UtcNow.Date;
         var puzzle = await _context.DailyPuzzles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == puzzleId && p.IsActive, ct);
         if (puzzle == null)
-            return (false, false, "Bulmaca bulunamadı.", 0);
+            return (false, false, T("Bulmaca bulunamadı.", "Puzzle not found."), 0);
 
         if (puzzle.PuzzleDate.HasValue && puzzle.PuzzleDate.Value.Date != todayUtc)
-            return (false, false, "Yalnızca bugünün aktif günlük bulmacası çözülebilir.", 0);
+            return (false, false, T("Yalnızca bugünün aktif günlük bulmacası çözülebilir.", "Only today's puzzle can be solved."), 0);
 
         var cards = DeserializeCards(puzzle.CardsJson);
         var requiredPicks = Math.Min(3, cards.Count);
@@ -247,12 +297,12 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
             playedCardIds.Distinct().Count() != requiredPicks ||
             !playedCardIds.All(validCardIds.Contains))
         {
-            return (false, false, $"Lütfen elindeki geçerli kartlardan tam {requiredPicks} farklı kart seçerek sırayla oyna.", 0);
+            return (false, false, T($"Lütfen elindeki geçerli kartlardan tam {requiredPicks} farklı kart seçerek sırayla oyna.", $"Please play exactly {requiredPicks} different cards from your hand, in order."), 0);
         }
 
         if (elapsedMs < 1000 || elapsedMs > 3_600_000)
         {
-            return (false, false, "Geçersiz çözüm süresi tespit edildi (1 sn ile 60 dk arasında olmalıdır).", 0);
+            return (false, false, T("Geçersiz çözüm süresi tespit edildi (1 sn ile 60 dk arasında olmalıdır).", "Invalid solving time (it must be between 1 second and 60 minutes)."), 0);
         }
 
         var totalPower = SimulatePlayOrder(cards, playedCardIds);
@@ -260,7 +310,7 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
 
         if (!isSolved)
         {
-            return (true, false, $"Toplam gücün {totalPower} oldu, hedef güç ({puzzle.EnemyPower}) için kart seçimini veya sırasını değiştirmelisin! Tekrar dene.", totalPower);
+            return (true, false, T($"Toplam gücün {totalPower} oldu, hedef güç ({puzzle.EnemyPower}) için kart seçimini veya sırasını değiştirmelisin! Tekrar dene.", $"Your total power is {totalPower}. Change the cards or their order to reach {puzzle.EnemyPower}, then try again!"), totalPower);
         }
 
         if (!string.IsNullOrWhiteSpace(userId))
@@ -271,7 +321,7 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
 
             if (alreadySolvedToday)
             {
-                return (false, false, "Bugünün günlük bulmacasından zaten puan aldınız.", totalPower);
+                return (false, false, T("Bugünün günlük bulmacasından zaten puan aldınız.", "You already scored today's puzzle."), totalPower);
             }
         }
 
@@ -291,7 +341,7 @@ public sealed class DailyPuzzleService : IDailyPuzzleService
         await _context.SaveChangesAsync(ct);
 
         var sec = Math.Round(safeMs / 1000.0, 1);
-        return (true, true, $"Tebrikler! {totalPower} güçle hedefi ({puzzle.EnemyPower}) {sec:0.0} saniyede mat ettin!", totalPower);
+        return (true, true, T($"Tebrikler! {totalPower} güçle hedefi ({puzzle.EnemyPower}) {sec:0.0} saniyede mat ettin!", $"Well done! You beat the target ({puzzle.EnemyPower}) with {totalPower} power in {sec:0.0} seconds!"), totalPower);
     }
 
     public async Task<List<PuzzleLeaderboardEntryDto>> GetFastestSolversAsync(int top = 10, CancellationToken ct = default)

@@ -1,12 +1,14 @@
+using static Nights.Infrastructure.Ui;
+
 namespace Nights.Services.Games.Modules;
 
 public sealed class VampireGameModule : IGameModule
 {
     public string Slug => "vampir-koylu";
-    public string Title => "Vampir Köylü";
-    public string Description => "4–12 kişilik sosyal çıkarım oyunu! Vampir, Doktor, Gözcü ve Deli (Feign mekaniği) ile gece aksiyonları ve gündüz oylaması.";
+    public string Title => T("Vampir Köylü", "Vampire Village");
+    public string Description => T("4–12 kişilik sosyal çıkarım oyunu! Vampir, Doktor, Gözcü ve Deli gece hamlesini yapar; köy gündüz oylamayla karar verir.", "A social deduction game for 4–12 players! Vampire, Doctor, Seer and Fool act at night, then the village votes by day.");
     public string IconClass => "icon-vampire";
-    public string Category => "Sosyal Çıkarım";
+    public string Category => T("Sosyal Çıkarım", "Social Deduction");
     public string? Cover => "vampir-koylu";
     public bool IsActive => true;
     public int SortOrder => 4;
@@ -17,7 +19,7 @@ public sealed class VampireGameModule : IGameModule
 
     public IReadOnlyList<GameDifficultyOption> Difficulties =>
     [
-        new("standard", "4-12 Oyuncu", 1.0, "Sosyal Çıkarım")
+        new("standard", T("4-12 Oyuncu", "4-12 players"), 1.0, T("Sosyal Çıkarım", "Social Deduction"))
     ];
 
     public bool ValidateSubmission(GameScoreSubmissionDto submission) => submission.Score >= 0 && submission.Score <= 500;

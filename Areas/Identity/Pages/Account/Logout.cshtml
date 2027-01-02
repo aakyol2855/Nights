@@ -1,7 +1,7 @@
 @page
 @model Nights.Areas.Identity.Pages.Account.LogoutModel
 @{
-    ViewData["Title"] = "Güvenli Çıkış";
+    ViewData["Title"] = T("Güvenli Çıkış", "Sign Out");
 }
 
 <div class="divan-auth-wrapper">
@@ -11,26 +11,26 @@
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
 
-        <h1 class="divan-auth-title">Güvenli Çıkış</h1>
+        <h1 class="divan-auth-title">@T("Güvenli Çıkış", "Sign Out")</h1>
 
         @if (User.Identity?.IsAuthenticated ?? false)
         {
             <p class="divan-auth-subtitle" style="margin-bottom: 1.75rem;">
-                Oturumunuzu güvenli bir şekilde sonlandırmak için aşağıdaki butona tıklayın.
+                @T("Oturumunuzu kapatmak için aşağıdaki düğmeye basın.", "Press the button below to sign out.")
             </p>
             <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
                 <button type="submit" class="btn-divan-primary" style="width: 100%; justify-content: center;">
-                    <span>@Icon("logout") Oturumu Kapat</span>
+                    <span>@Icon("logout") @T("Oturumu Kapat", "Sign Out")</span>
                 </button>
             </form>
         }
         else
         {
             <p class="divan-auth-subtitle" style="margin-bottom: 1.75rem;">
-                Oturumunuz başarıyla ve güvenle sonlandırıldı.
+                @T("Oturumunuz kapatıldı.", "You are signed out.")
             </p>
             <a asp-area="" asp-controller="Home" asp-action="Index" class="btn-divan-primary" style="width: 100%; justify-content: center;">
-                <span>Ana Sayfaya Dön</span>
+                <span>@T("Ana Sayfaya Dön", "Back to Home")</span>
             </a>
         }
     </div>

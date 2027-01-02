@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Nights.Services.Games;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers.Api;
 
@@ -39,7 +40,7 @@ public class MubarezePvpController : ControllerBase
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         if (!ModelState.IsValid)
-            return BadRequest(new { success = false, message = "Geçersiz meydan okuma isteği." });
+            return BadRequest(new { success = false, message = T("Geçersiz meydan okuma isteği.", "Invalid challenge.") });
 
         var (success, message, match) = await _pvpService.CreateChallengeAsync(userId, User.Identity?.Name, request, ct);
         if (!success)
@@ -87,7 +88,7 @@ public class MubarezePvpController : ControllerBase
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         if (!ModelState.IsValid)
-            return BadRequest(new { success = false, message = "Geçersiz davet kodu." });
+            return BadRequest(new { success = false, message = T("Geçersiz davet kodu.", "Invalid invite code.") });
 
         var (success, message, state) = await _pvpService.JoinByCodeAsync(request.MatchCode, userId, ct);
         if (!success)
@@ -133,7 +134,7 @@ public class MubarezePvpController : ControllerBase
         if (string.IsNullOrEmpty(userId)) return Unauthorized();
 
         if (!ModelState.IsValid)
-            return BadRequest(new { success = false, message = "Geçersiz hamle verisi." });
+            return BadRequest(new { success = false, message = T("Geçersiz hamle verisi.", "Invalid move.") });
 
         var (success, message, state) = await _pvpService.SubmitMoveAsync(matchId, userId, request, ct);
         if (!success)

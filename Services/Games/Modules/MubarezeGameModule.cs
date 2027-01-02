@@ -1,3 +1,5 @@
+using static Nights.Infrastructure.Ui;
+
 namespace Nights.Services.Games.Modules;
 
 /// <summary>
@@ -7,19 +9,19 @@ namespace Nights.Services.Games.Modules;
 public sealed class MubarezeGameModule : IGameModule
 {
     public string Slug => "mubareze";
-    public string Title => "Mübareze";
-    public string Description => "Osmanlı-Türk ordusuyla 3 savaş hattında (Piyade, Okçu, Topçu) 3 turluk taktik kart savaşı. Casus, Hekim, Mehter ve İklim kartlarıyla rakibi alt edin.";
+    public string Title => T("Mübareze", "Mubareze");
+    public string Description => T("Osmanlı-Türk ordusuyla 3 savaş hattında (Piyade, Okçu, Topçu) 3 turluk taktik kart savaşı. Casus, Hekim, Mehter ve İklim kartlarıyla rakibi alt edin.", "A three-round tactical card battle with the Ottoman-Turkish army across three lines (infantry, archers, artillery). Outplay your rival with spy, medic, band and weather cards.");
     public string IconClass => "icon-mubareze";
-    public string Category => "Taktik Kart";
+    public string Category => T("Taktik Kart", "Tactical Cards");
     public bool IsActive => true;
     public int SortOrder => 2;
     public int DefaultTop1Points => 100;
 
-    public IReadOnlyList<GameDifficultyOption> Difficulties { get; } = new List<GameDifficultyOption>
+    public IReadOnlyList<GameDifficultyOption> Difficulties => new List<GameDifficultyOption>
     {
-        new("apprentice", "Acemi", 0.85, "Acemi / Apprentice"),
-        new("tactician", "Serdar", 1.15, "Serdar / Tactician"),
-        new("grandmaster", "Veziriazam", 1.50, "Veziriazam / Grandmaster")
+        new("apprentice", T("Acemi", "Apprentice"), 0.85, T("Acemi / Apprentice", "Apprentice")),
+        new("tactician", T("Serdar", "Tactician"), 1.15, T("Serdar / Tactician", "Tactician")),
+        new("grandmaster", T("Veziriazam", "Grandmaster"), 1.50, T("Veziriazam / Grandmaster", "Grandmaster"))
     };
 
     public string ScriptPath => "/js/games/mubareze-game.js";

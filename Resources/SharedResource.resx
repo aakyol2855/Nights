@@ -170,20 +170,20 @@
   <data name="Games_Medium" xml:space="preserve"><value>Orta</value></data>
   <data name="Games_Hard" xml:space="preserve"><value>Zor</value></data>
   <data name="Games_Impossible" xml:space="preserve"><value>İmkansız</value></data>
-  <data name="Games_TopList" xml:space="preserve"><value>Oyun Bazlı Top-List</value></data>
-  <data name="Games_GlobalTierList" xml:space="preserve"><value>Genel Top Tier List</value></data>
+  <data name="Games_TopList" xml:space="preserve"><value>Oyun Sıralaması</value></data>
+  <data name="Games_GlobalTierList" xml:space="preserve"><value>Genel Sıralama</value></data>
   <data name="Games_GuestWarning" xml:space="preserve"><value>Misafir oturumundasınız; skorlarınızın kaydedilmesi için giriş yapınız.</value></data>
   <data name="Games_Notes" xml:space="preserve"><value>Not Modu</value></data>
   <data name="Games_Undo" xml:space="preserve"><value>Geri Al</value></data>
   <data name="Games_Mistakes" xml:space="preserve"><value>Hata</value></data>
   <data name="Games_Time" xml:space="preserve"><value>Süre</value></data>
-  <data name="Games_PageTitle" xml:space="preserve"><value>Oyunhane &amp; Genel Top Tier List</value></data>
+  <data name="Games_PageTitle" xml:space="preserve"><value>Oyunhane ve Genel Sıralama</value></data>
   <data name="Games_Badge" xml:space="preserve"><value>MECLİS-İ İRFAN &amp; OYUNHANE</value></data>
   <data name="Games_Heading" xml:space="preserve"><value>Oyunhane &amp; Zeka Meydanı</value></data>
-  <data name="Games_Subtitle" xml:space="preserve"><value>Tamamı tarayıcınızda sıfır sunucu yüküyle çalışan strateji ve mantık oyunları. Her oyunun ilk 10 listesine girerek kümülatif Tier Puanı toplayın ve Genel Sıralamada zirveye yükselin.</value></data>
-  <data name="Games_ActiveModules" xml:space="preserve"><value>Aktif Oyun Modülleri</value></data>
+  <data name="Games_Subtitle" xml:space="preserve"><value>Tarayıcınızda çalışan strateji ve mantık oyunları. Her oyunun ilk 10 listesine girerek sıralama puanı toplayın.</value></data>
+  <data name="Games_ActiveModules" xml:space="preserve"><value>Oyunlar</value></data>
   <data name="Games_ModularTag" xml:space="preserve"><value>Tak-Çıkar Modüler Altyapı</value></data>
-  <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Grand Prix Puanlı</value></data>
+  <data name="Games_GrandPrixTag" xml:space="preserve"><value>İlk 10 Puanlı</value></data>
   <data name="Games_PlayBtn" xml:space="preserve"><value>Oyna</value></data>
   <data name="Games_TierSubtitle" xml:space="preserve"><value>Tüm Oyunların Kümülatif Şampiyonluk Puanı</value></data>
   <data name="Games_Refresh" xml:space="preserve"><value>↻ Yenile</value></data>
@@ -191,10 +191,10 @@
   <data name="Games_GuestPill" xml:space="preserve"><value>Misafir</value></data>
   <data name="Games_RankTitle" xml:space="preserve"><value>Ünvan:</value></data>
   <data name="Games_RankedCount" xml:space="preserve"><value>Oyun Derecesi</value></data>
-  <data name="Games_TierPoints" xml:space="preserve"><value>Tier Puanı</value></data>
+  <data name="Games_TierPoints" xml:space="preserve"><value>Sıralama Puanı</value></data>
   <data name="Games_GrandPrixRule" xml:space="preserve"><value>Grand Prix Kuralı:</value></data>
-  <data name="Games_GrandPrixRuleDesc" xml:space="preserve"><value>Her oyunun Top 10 tablosu sırasıyla 100, 80, 65, 50, 40, 30, 25, 20, 15, 10 baz Tier Puanı × zorluk çarpanı kazandırır.</value></data>
-  <data name="Games_GuestNoticePrefix" xml:space="preserve"><value>Misafir oturumunda kazanılan puanlar yalnızca mevcut oturum süresince geçerlidir. Skorlarınızı kalıcı kılmak ve Genel Top Tier List'te yerinizi korumak için</value></data>
+  <data name="Games_GrandPrixRuleDesc" xml:space="preserve"><value>Her oyunun ilk 10 oyuncusu sırasıyla 100, 80, 65, 50, 40, 30, 25, 20, 15, 10 puan × zorluk çarpanı kazanır.</value></data>
+  <data name="Games_GuestNoticePrefix" xml:space="preserve"><value>Misafir skorları yalnızca bu oturumda görünür. Skorunuzu kalıcı kılmak ve genel sıralamada yer almak için</value></data>
   <data name="Games_GuestNoticeOr" xml:space="preserve"><value>veya</value></data>
   <data name="Games_LoginLink" xml:space="preserve"><value>giriş yapın</value></data>
   <data name="Games_RegisterLink" xml:space="preserve"><value>kayıt olun</value></data>
@@ -956,7 +956,7 @@
     <value>Arena Lobisine Dön</value>
   </data>
   <data name="SudokuArena_LeaderboardTitle" xml:space="preserve">
-    <value>Divan Sudoku — Genel Top 10</value>
+    <value>Divan Sudoku — İlk 10</value>
   </data>
   <data name="SudokuArena_SaveGuestBtn" xml:space="preserve">
     <value>Skoru Sıralamaya Kaydet</value>
@@ -980,4 +980,20 @@
   <data name="About_Banner" xml:space="preserve"><value>Hakkımda sayfasının üst görseli</value></data>
   <data name="About_PhotoAlt" xml:space="preserve"><value>Abdulvahab Akyol</value></data>
   <data name="Common_OnlyTurkish" xml:space="preserve"><value>Yalnızca Türkçe</value></data>
+  <data name="Games_FirstPlacePoints" xml:space="preserve"><value>Birinciye {0} puan</value></data>
+  <data name="Games_PlusPoints" xml:space="preserve"><value>+{0} puan</value></data>
+  <data name="Games_SecondsShort" xml:space="preserve"><value>sn</value></data>
+  <data name="Games_ScoreShort" xml:space="preserve"><value>puan</value></data>
+  <data name="Layout_ArchiveSubtitle" xml:space="preserve"><value>KİŞİSEL DİJİTAL ARŞİV</value></data>
+  <data name="Layout_SiteName" xml:space="preserve"><value>DİVAN — Kişisel Dijital Arşiv</value></data>
+  <data name="Açıklama 3 ile 280 karakter arasında olmalıdır." xml:space="preserve"><value>Açıklama 3 ile 280 karakter arasında olmalıdır.</value></data>
+  <data name="Açıklama alanı zorunludur." xml:space="preserve"><value>Açıklama alanı zorunludur.</value></data>
+  <data name="Başlık 2 ile 150 karakter arasında olmalıdır." xml:space="preserve"><value>Başlık 2 ile 150 karakter arasında olmalıdır.</value></data>
+  <data name="Başlık alanı zorunludur." xml:space="preserve"><value>Başlık alanı zorunludur.</value></data>
+  <data name="Başlık en fazla 120 karakter olabilir." xml:space="preserve"><value>Başlık en fazla 120 karakter olabilir.</value></data>
+  <data name="Lütfen bir fotoğraf seçiniz." xml:space="preserve"><value>Lütfen bir fotoğraf seçiniz.</value></data>
+  <data name="Not içeriği boş bırakılamaz." xml:space="preserve"><value>Not içeriği boş bırakılamaz.</value></data>
+  <data name="Not içeriği en fazla 100.000 karakter olabilir." xml:space="preserve"><value>Not içeriği en fazla 100.000 karakter olabilir.</value></data>
+  <data name="Yorum 2 ile 500 karakter arasında olmalıdır." xml:space="preserve"><value>Yorum 2 ile 500 karakter arasında olmalıdır.</value></data>
+  <data name="Yorum alanı boş bırakılamaz." xml:space="preserve"><value>Yorum alanı boş bırakılamaz.</value></data>
 </root>

@@ -1,3 +1,5 @@
+using static Nights.Infrastructure.Ui;
+
 namespace Nights.Services.Games.Modules;
 
 /// <summary>
@@ -7,19 +9,19 @@ public sealed class SudokuGameModule : IGameModule
 {
     public string Slug => "sudoku";
     public string Title => "Divan Sudoku";
-    public string Description => "Tek çözümlü 9x9 klasik mantık bulmacası. Kalem (not) modu, satır/blok aydınlatması ve 4 farklı ustalık derecesi.";
+    public string Description => T("Tek çözümlü 9x9 klasik mantık bulmacası. Kalem (not) modu, satır/blok aydınlatması ve 4 farklı ustalık derecesi.", "The classic 9x9 logic puzzle with a single solution. Pencil notes, row and box highlighting, and four levels of mastery.");
     public string IconClass => "icon-sudoku";
-    public string Category => "Zeka & Mantık";
+    public string Category => T("Zeka & Mantık", "Mind & Logic");
     public bool IsActive => true;
     public int SortOrder => 1;
     public int DefaultTop1Points => 60;
 
-    public IReadOnlyList<GameDifficultyOption> Difficulties { get; } = new List<GameDifficultyOption>
+    public IReadOnlyList<GameDifficultyOption> Difficulties => new List<GameDifficultyOption>
     {
-        new("easy", "Kolay", 0.70, "40 İpucu • Başlangıç"),
-        new("medium", "Orta", 1.00, "33 İpucu • Dengeli"),
-        new("hard", "Zor", 1.30, "27 İpucu • Üstad"),
-        new("impossible", "İmkansız", 1.60, "23 İpucu • Divan Sınavı")
+        new("easy", T("Kolay", "Easy"), 0.70, T("40 İpucu • Başlangıç", "40 clues • Starter")),
+        new("medium", T("Orta", "Medium"), 1.00, T("33 İpucu • Dengeli", "33 clues • Balanced")),
+        new("hard", T("Zor", "Hard"), 1.30, T("27 İpucu • Üstad", "27 clues • Master")),
+        new("impossible", T("İmkansız", "Impossible"), 1.60, T("23 İpucu • Divan Sınavı", "23 clues • The Divan exam"))
     };
 
     public string ScriptPath => "/js/games/sudoku-game.js";

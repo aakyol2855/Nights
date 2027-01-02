@@ -78,7 +78,7 @@
                 <div style="display: flex; align-items: center; gap: 0.6rem;">
                     <span id="demoStatusDot" style="display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: @(isDockerDemo ? "#C5A059" : "#2ecc71"); box-shadow: 0 0 8px @(isDockerDemo ? "rgba(197,160,89,0.5)" : "#2ecc71");"></span>
                     <span id="demoStatusText" style="font-size: 0.85rem; font-weight: 600; color: #FFFFFF;">
-                        @(isDockerDemo ? L["Detail_OnDemandSleep"].Value : Model.Project.Status == ProjectStatus.Live ? $"{L["Detail_LiveEnv"].Value}: {Model.Project.BadgeText}" : L[$"Projects_Status_{Model.Project.Status}"].Value)
+                        @(isDockerDemo ? L["Detail_OnDemandSleep"].Value : Model.Project.Status == ProjectStatus.Live ? $"{L["Detail_LiveEnv"].Value}: {(Model.Project.BadgeText == "Canlı Demo" ? T("Canlı Demo", "Live Demo") : Model.Project.BadgeText)}" : L[$"Projects_Status_{Model.Project.Status}"].Value)
                     </span>
                     <span id="demoIdleTimer" class="badge-ottoman" style="display: none; font-size: 0.72rem; padding: 0.15rem 0.55rem;">
                         @L["Detail_SleepLabel"] <span>15:00</span>

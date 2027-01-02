@@ -44,6 +44,7 @@
             <p style="color: var(--text-muted); font-size: 1.05rem; max-width: 620px; margin: 0 auto;">
                 @L["Memories_Subtitle"]
             </p>
+            @if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }
         </div>
 
         <div class="divan-page-header-action">
@@ -200,13 +201,13 @@
                                                     data-location="@(memory.Location ?? "")"
                                                     data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
                                                     style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
-                                                @Icon("pen") Düzenle
+                                                @Icon("pen") @T("Düzenle", "Edit")
                                             </button>
                                             <button type="button" class="btn-ottoman-outline"
                                                     data-user-memory-delete
                                                     data-id="@memory.Id"
                                                     style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
-                                                @Icon("trash") Sil
+                                                @Icon("trash") @T("Sil", "Delete")
                                             </button>
                                         </div>
                                     }
@@ -249,7 +250,7 @@
                                                 @if (canDelComment)
                                                 {
                                                     <button type="button" class="btn-ottoman-outline" data-comment-delete data-id="@comment.Id" data-memory-id="@memory.Id"
-                                                            style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;" aria-label="Yorumu Sil">✕</button>
+                                                            style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;" aria-label="@T("Yorumu Sil", "Delete comment")">✕</button>
                                                 }
                                             </div>
                                         }
@@ -332,13 +333,13 @@
                                         data-location="@(memory.Location ?? "")"
                                         data-date="@(memory.MemoryDate?.ToString("yyyy-MM-dd") ?? "")"
                                         style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; cursor: pointer;">
-                                    @Icon("pen") Düzenle
+                                    @Icon("pen") @T("Düzenle", "Edit")
                                 </button>
                                 <button type="button" class="btn-ottoman-outline"
                                         data-user-memory-delete
                                         data-id="@memory.Id"
                                         style="flex: 1; min-height: 28px; padding: 0.2rem 0.55rem; font-size: 0.76rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">
-                                    @Icon("trash") Sil
+                                    @Icon("trash") @T("Sil", "Delete")
                                 </button>
                             </div>
                         }
@@ -381,7 +382,7 @@
                                     @if (canDelComment)
                                     {
                                         <button type="button" class="btn-ottoman-outline" data-comment-delete data-id="@comment.Id" data-memory-id="@memory.Id"
-                                                style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;" aria-label="Yorumu Sil">✕</button>
+                                                style="min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;" aria-label="@T("Yorumu Sil", "Delete comment")">✕</button>
                                     }
                                 </div>
                             }
@@ -443,7 +444,7 @@
             <div class="form-group" style="margin-bottom: 1.05rem;">
                 <label for="memoryTitleInput" class="form-label">@T("Başlık (isteğe bağlı):", "Title (optional):")</label>
                 <input type="text" id="memoryTitleInput" class="form-control" maxlength="120"
-                       placeholder="Örn: Boğaz'da Akşam Çayı..." />
+                       placeholder="@T("Örn: Boğaz'da Akşam Çayı...", "e.g. Evening tea by the Bosphorus...")" />
             </div>
 
             <div class="form-group" style="margin-bottom: 1.15rem;">
@@ -521,10 +522,10 @@
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem; border-bottom: 1px solid var(--gold-border); padding-bottom: 0.75rem;">
                 <div>
                     <h3 id="userEditMemoryModalTitle" style="font-family: var(--font-serif); color: var(--gold-bright); margin: 0; font-size: 1.35rem;">
-                        @Icon("pen") Anımı Düzenle
+                        @Icon("pen") @T("Hatıramı Düzenle", "Edit My Memory")
                     </h3>
                     <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.3rem 0 0;">
-                        Güvenlik ve moderasyon gereği güncellenen anılar yeniden onay kuyruğuna alınır.
+                        @T("Güncellenen hatıralar yeniden onaya gönderilir.", "Edited memories go back to review before they appear.")
                     </p>
                 </div>
                 <button type="button" id="closeUserEditMemoryBtn" class="btn-ottoman-outline" style="min-height: 32px; width: 32px; padding: 0; border-radius: 50%; cursor: pointer;">✕</button>
@@ -561,7 +562,7 @@
 
                 <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
                     <button type="button" id="cancelUserEditMemoryBtn" class="btn-ottoman-outline" style="cursor: pointer;">@L["Notes_Cancel"]</button>
-                    <button type="submit" id="saveUserEditMemoryBtn" class="btn-divan-primary" style="cursor: pointer;">Kaydet &amp; Onaya Gönder</button>
+                    <button type="submit" id="saveUserEditMemoryBtn" class="btn-divan-primary" style="cursor: pointer;">@T("Kaydet ve Onaya Gönder", "Save and Send for Review")</button>
                 </div>
             </form>
         </div>

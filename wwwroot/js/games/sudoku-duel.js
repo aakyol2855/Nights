@@ -16,6 +16,10 @@
     }
 
     const t = (key, fallback = '') => (I18N && I18N[key]) ? I18N[key] : (fallback || key);
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+    // Sunucunun odadaki herkese gönderdiği metin iki dilde gelir
+    const pick = (msg) => (msg && typeof msg === 'object' ? T(msg.tr, msg.en) : msg);
     const fmt = (template, ...args) =>
         String(template || '').replace(/\{(\d+)\}/g, (_, idx) => (args[Number(idx)] !== undefined ? String(args[Number(idx)]) : ''));
 
@@ -305,7 +309,7 @@
         if (resumed) return;
         const wasInRoom = Boolean(roomCode);
         exitToMainLobbyUi();
-        if (wasInRoom) showNotice('Bağlantı uzun süre koptuğu için oda kapandı.', true);
+        if (wasInRoom) showNotice(T('Bağlantı uzun süre koptuğu için oda kapandı.', 'The room closed because the connection was lost for too long.'), true);
     }
 
     connection.on('SeatAssigned', (seat) => {
@@ -344,7 +348,7 @@
 
             const hostEl = document.createElement('strong');
             hostEl.style.cssText = 'color:var(--text-white); font-size:0.88rem;';
-            hostEl.textContent = r.hostName || 'Oyuncu';
+            hostEl.textContent = r.hostName || T('Oyuncu', 'Player');
 
             const codePill = document.createElement('span');
             codePill.style.cssText = 'font-family:monospace; font-size:0.74rem; color:var(--gold-bright);';
@@ -508,7 +512,7 @@
             if (finalCountdownText) {
                 finalCountdownText.textContent = fmt(
                     t('SudokuArena_FinalCountdownText'),
-                    finalCountdownFinisherName || 'Oyuncu',
+                    finalCountdownFinisherName || T('Oyuncu', 'Player'),
                     remSec
                 );
             }
@@ -994,7 +998,7 @@
         renderPublicRooms(rooms);
     });
 
-    connection.on('DuelNotice', (msg) => showNotice(msg, false));
+    connection.on('DuelNotice', (msg) => showNotice(pick(msg), false));
     connection.on('DuelError', (msg) => {
         pendingMoveCellIdx = -1;
         showNotice(msg, true);
@@ -1005,7 +1009,7 @@
         if (inviteText) {
             inviteText.textContent = `${fmt(
                 t('SudokuArena_InviteIncoming'),
-                data.fromName || 'Oyuncu',
+                data.fromName || T('Oyuncu', 'Player'),
                 localizeMode(data.mode),
                 localizeDiff(data.difficulty)
             )}`;
@@ -1014,7 +1018,7 @@
     });
 
     connection.on('InviteDeclined', (data) => {
-        showNotice(data.message || 'Davet reddedildi.', true);
+        showNotice(pick(data.message) || T('Davet reddedildi.', 'The invitation was declined.'), true);
     });
 
     connection.on('RoomCreated', (data) => {
@@ -1271,7 +1275,7 @@
             nameRow.className = 'tier-player-name';
             nameRow.style.fontSize = '0.86rem';
             const nm = document.createElement('span');
-            nm.textContent = item.playerDisplayName || 'Oyuncu';
+            nm.textContent = item.playerDisplayName || T('Oyuncu', 'Player');
             nameRow.appendChild(nm);
 
             if (item.isGuestSession) {
@@ -1297,7 +1301,7 @@
             val.textContent = String(item.score);
             const lbl = document.createElement('div');
             lbl.className = 'tier-points-lbl';
-            lbl.textContent = `+${item.tierPoints} Tier`;
+            lbl.textContent = T(`+${item.tierPoints} puan`, `+${item.tierPoints} pts`);
             pts.appendChild(val);
             pts.appendChild(lbl);
 
@@ -1347,14 +1351,14 @@
 
         if (modalTitleEl) {
             if (isCoop) {
-                modalTitleEl.textContent = `${data.winnerName} — ${data.teamScore} p`;
+                modalTitleEl.textContent = `${T(data.winnerName, data.winnerNameEn || data.winnerName)} — ${data.teamScore} ${T('puan', 'pts')}`;
             } else {
                 modalTitleEl.textContent = data.winnerName;
             }
         }
 
         if (modalReasonEl) {
-            modalReasonEl.textContent = `${data.reasonText || ''} (${localizeMode(data.mode)} • ${localizeDiff(data.difficulty)} • ${formatDuration(data.elapsedSeconds)})`;
+            modalReasonEl.textContent = `${T(data.reasonText, data.reasonTextEn) || ''} (${localizeMode(data.mode)} • ${localizeDiff(data.difficulty)} • ${formatDuration(data.elapsedSeconds)})`;
         }
 
         if (modalStandingsBody) {
@@ -1444,7 +1448,7 @@
 
         if (info.isSavedPermanently) {
             if (persistenceBanner) {
-                const rankPart = info.currentRank ? ` • #${info.currentRank} (+${info.earnedTierPoints} Tier)` : '';
+                const rankPart = info.currentRank ? ` • #${info.currentRank} (+${info.earnedTierPoints} ${T('puan', 'pts')})` : '';
                 persistenceBanner.textContent = `${info.message}${rankPart}`;
                 persistenceBanner.style.display = 'block';
             }
@@ -1495,7 +1499,7 @@
                 pendingGuestClaimToken = '';
                 if (guestClaimBox) guestClaimBox.style.display = 'none';
                 if (persistenceBanner) {
-                    const rankPart = data.currentRank ? ` • #${data.currentRank} (+${data.earnedTierPoints} Tier)` : '';
+                    const rankPart = data.currentRank ? ` • #${data.currentRank} (+${data.earnedTierPoints} ${T('puan', 'pts')})` : '';
                     persistenceBanner.textContent = `${data.message}${rankPart}`;
                     persistenceBanner.style.display = 'block';
                 }
@@ -1507,7 +1511,7 @@
             } else {
                 claimGuestScoreBtn.disabled = false;
                 if (persistenceBanner) {
-                    persistenceBanner.textContent = `${data.message || 'Skor kaydedilemedi.'}`;
+                    persistenceBanner.textContent = `${data.message || T('Skor kaydedilemedi.', 'The score could not be saved.')}`;
                     persistenceBanner.style.display = 'block';
                 }
             }

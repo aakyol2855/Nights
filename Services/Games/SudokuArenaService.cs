@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nights.Hubs;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Games;
 
@@ -355,7 +356,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
         {
             await _hubContext.Clients.Client(connectionId).SendAsync(
                 "DuelError",
-                "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
+                T("Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.", "The server has no free rooms right now. Please try again shortly."));
             return;
         }
 
@@ -453,7 +454,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
             {
                 await _hubContext.Clients.Client(connectionId).SendAsync(
                     "DuelNotice",
-                    $"'{cleanTarget}' şu an lobide çevrimiçi değil; davet kodunu ({code}) paylaşabilirsiniz.");
+                    new { tr = $"'{cleanTarget}' şu an lobide çevrimiçi değil; davet kodunu ({code}) paylaşabilirsiniz.", en = $"'{cleanTarget}' is not in the lobby right now; you can share the invite code ({code})." });
             }
         }
     }
@@ -467,7 +468,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", "Oda bulunamadı veya süresi doldu.");
+            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", T("Oda bulunamadı veya süresi doldu.", "Room not found or expired."));
             return;
         }
 
@@ -484,7 +485,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 await _hubContext.Clients.Client(hostConnId).SendAsync("InviteDeclined", new
                 {
                     code,
-                    message = $"{displayName} daveti reddetti."
+                    message = new { tr = $"{displayName} daveti reddetti.", en = $"{displayName} declined the invitation." }
                 });
             }
             return;
@@ -503,7 +504,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
         {
             await _hubContext.Clients.Client(connectionId).SendAsync(
                 "DuelError",
-                "Bu davet koduna ait aktif bir oda bulunamadı veya süresi doldu.");
+                T("Bu davet koduna ait aktif bir oda bulunamadı veya süresi doldu.", "No active room matches this invite code, or it expired."));
             return;
         }
 
@@ -542,7 +543,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
             }
             else if (room.IsStarted || room.IsFinished)
             {
-                errorMsg = "Bu odada maç zaten başlamış veya tamamlanmış.";
+                errorMsg = T("Bu odada maç zaten başlamış veya tamamlanmış.", "The match in this room has already started or finished.");
                 assignedSlot = -1;
             }
             else
@@ -550,7 +551,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 room.Players.RemoveAll(p => p.IsDisconnected);
                 if (room.Players.Count >= room.MaxPlayers)
                 {
-                    errorMsg = "Bu oda maksimum oyuncu kapasitesine ulaştı.";
+                    errorMsg = T("Bu oda maksimum oyuncu kapasitesine ulaştı.", "This room is full.");
                     assignedSlot = -1;
                 }
                 else
@@ -629,7 +630,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
     {
         if (!TryGetActiveRoom(roomCode, out _, out var room))
         {
-            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", "Oda bulunamadı veya süresi doldu.");
+            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", T("Oda bulunamadı veya süresi doldu.", "Room not found or expired."));
             return;
         }
 
@@ -638,18 +639,18 @@ public sealed class SudokuArenaService : ISudokuArenaService
         {
             if (room.HostConnectionId != connectionId)
             {
-                errorMsg = "Maçı yalnızca oda kurucusu başlatabilir.";
+                errorMsg = T("Maçı yalnızca oda kurucusu başlatabilir.", "Only the host can start the match.");
             }
             else if (room.IsStarted)
             {
-                errorMsg = "Maç zaten başlamış durumda.";
+                errorMsg = T("Maç zaten başlamış durumda.", "The match has already started.");
             }
             else
             {
                 room.Players.RemoveAll(p => p.IsDisconnected);
                 if (room.Players.Count < room.MinPlayers)
                 {
-                    errorMsg = $"Bu mod için en az {room.MinPlayers} oyuncu gereklidir.";
+                    errorMsg = T($"Bu mod için en az {room.MinPlayers} oyuncu gereklidir.", $"This mode needs at least {room.MinPlayers} players.");
                 }
                 else
                 {
@@ -722,7 +723,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", "Oda bulunamadı veya süresi doldu.");
+            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", T("Oda bulunamadı veya süresi doldu.", "Room not found or expired."));
             return;
         }
 
@@ -1280,7 +1281,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", "Oda bulunamadı veya süresi doldu.");
+            await _hubContext.Clients.Client(connectionId).SendAsync("DuelError", T("Oda bulunamadı veya süresi doldu.", "Room not found or expired."));
             return;
         }
 
@@ -1301,11 +1302,11 @@ public sealed class SudokuArenaService : ISudokuArenaService
             var caller = room.Players.FirstOrDefault(p => p.ConnectionId == connectionId && !p.IsDisconnected);
             if (caller == null)
             {
-                errorMsg = "Bu odada rövanş başlatma yetkiniz bulunmuyor.";
+                errorMsg = T("Bu odada rövanş başlatma yetkiniz bulunmuyor.", "You cannot start a rematch in this room.");
             }
             else if (!room.IsFinished)
             {
-                errorMsg = "Aktif devam eden bir maçta rövanş başlatılamaz.";
+                errorMsg = T("Aktif devam eden bir maçta rövanş başlatılamaz.", "A rematch cannot start while a match is running.");
             }
             else
             {
@@ -1398,7 +1399,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 await _hubContext.Clients.Group(room.Code).SendAsync("ScoreboardUpdated", scoreboard);
                 await _hubContext.Clients.Group(room.Code).SendAsync(
                     "DuelNotice",
-                    $"{awayName} bağlantısını kaybetti; dönmesi için {(int)grace.TotalSeconds} saniye bekleniyor.");
+                    new { tr = $"{awayName} bağlantısını kaybetti; dönmesi için {(int)grace.TotalSeconds} saniye bekleniyor.", en = $"{awayName} lost the connection; waiting {(int)grace.TotalSeconds} seconds for them to return." });
             }
             else if (lobby != null)
             {
@@ -1505,7 +1506,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
 
         await _hubContext.Clients.Group(code).SendAsync("ScoreboardUpdated", scoreboard);
         if (wasAway)
-            await _hubContext.Clients.GroupExcept(code, connectionId).SendAsync("DuelNotice", $"{name} geri döndü.");
+            await _hubContext.Clients.GroupExcept(code, connectionId).SendAsync("DuelNotice", new { tr = $"{name} geri döndü.", en = $"{name} is back." });
         return true;
     }
 
@@ -1654,7 +1655,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 await _hubContext.Clients.Group(room.Code).SendAsync("ScoreboardUpdated", scoreboardDto);
                 if (!string.IsNullOrEmpty(leftPlayerName))
                 {
-                    await _hubContext.Clients.Group(room.Code).SendAsync("DuelNotice", $"{leftPlayerName} odadan ayrıldı.");
+                    await _hubContext.Clients.Group(room.Code).SendAsync("DuelNotice", new { tr = $"{leftPlayerName} odadan ayrıldı.", en = $"{leftPlayerName} left the room." });
                 }
             }
 
@@ -1761,6 +1762,9 @@ public sealed class SudokuArenaService : ISudokuArenaService
             var winnerDisplay = mode == SudokuArenaMode.Coop
                 ? (isCoopVictory ? "Ortak Takım Zaferi" : "Takım Mücadelesi Sona Erdi")
                 : (topPlayer?.Name ?? "Oyuncu");
+            var winnerDisplayEn = mode == SudokuArenaMode.Coop
+                ? (isCoopVictory ? "Team Victory" : "The Team Challenge Is Over")
+                : (topPlayer?.Name ?? "Player");
 
             endedDto = new SudokuArenaMatchEndedDto
             {
@@ -1770,7 +1774,9 @@ public sealed class SudokuArenaService : ISudokuArenaService
                 Difficulty = difficulty,
                 ReasonCode = reasonCode,
                 ReasonText = reasonText,
+                ReasonTextEn = BuildFinishReasonTextEn(mode, reasonCode, topPlayer?.Name),
                 WinnerName = winnerDisplay,
+                WinnerNameEn = winnerDisplayEn,
                 WinnerSlotIndex = topPlayer?.SlotIndex,
                 MvpSlotIndex = mvpPlayer?.SlotIndex,
                 MvpName = mvpPlayer?.Name,
@@ -1902,7 +1908,7 @@ public sealed class SudokuArenaService : ISudokuArenaService
                             IsGuestSession = true,
                             FinalScore = p.Score,
                             ClaimToken = token,
-                            Message = "Misafir Arena skorunuz doğrulandı."
+                            Message = string.Empty
                         });
                     }
                 }
@@ -1929,6 +1935,18 @@ public sealed class SudokuArenaService : ISudokuArenaService
         record = null!;
         return false;
     }
+
+    private static string BuildFinishReasonTextEn(SudokuArenaMode mode, string reasonCode, string? topPlayerName) => reasonCode switch
+    {
+        "CoopVictory" => "The shared Sudoku board was completed by teamwork!",
+        "DuelSolved" => $"{topPlayerName ?? "The winner"} finished the board first and won with the +500 bonus!",
+        "DuelOpponentEliminated" => "The opponent was eliminated after 3 critical mistakes!",
+        "OpponentDisconnected" => "The match was decided because the opponent left.",
+        "BattleRoyaleTimeout" => "The 45-second countdown is over! The final ranking is by total score.",
+        "BattleRoyaleCompleted" => "All active players finished the board! The final ranking is by total score.",
+        "BattleRoyaleAllDone" => "No active players are left. The final ranking is by total score.",
+        _ => mode == SudokuArenaMode.Coop ? "The shared board session is over." : "The Arena match is over."
+    };
 
     private static string BuildFinishReasonText(SudokuArenaMode mode, string reasonCode, string? topPlayerName) => reasonCode switch
     {

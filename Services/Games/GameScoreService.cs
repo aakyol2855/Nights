@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Nights.Data;
 using Nights.Models.Entities;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Games;
 
@@ -90,7 +91,7 @@ public sealed partial class GameScoreService : IGameScoreService
             return new GameScoreSubmitResultDto
             {
                 Success = false,
-                Message = "İstenen oyun modülü bulunamadı veya aktif değil."
+                Message = T("İstenen oyun modülü bulunamadı veya aktif değil.", "This game was not found or is not active.")
             };
         }
 
@@ -100,7 +101,7 @@ public sealed partial class GameScoreService : IGameScoreService
             return new GameScoreSubmitResultDto
             {
                 Success = false,
-                Message = "Bu oyun yönetici tarafından geçici olarak devre dışı bırakılmıştır."
+                Message = T("Bu oyun yönetici tarafından geçici olarak devre dışı bırakılmıştır.", "This game is temporarily switched off.")
             };
         }
 
@@ -111,7 +112,7 @@ public sealed partial class GameScoreService : IGameScoreService
             return new GameScoreSubmitResultDto
             {
                 Success = false,
-                Message = "Skor doğrulaması başarısız oldu (geçersiz süre veya oyun verisi)."
+                Message = T("Skor doğrulaması başarısız oldu (geçersiz süre veya oyun verisi).", "The score could not be verified (invalid time or game data).")
             };
         }
 
@@ -187,8 +188,8 @@ public sealed partial class GameScoreService : IGameScoreService
                 IsGuestSession = false,
                 DisplayName = safeUserName,
                 Message = isPersonalBest
-                    ? "Tebrikler! Yeni kişisel rekorunuz kalıcı olarak kaydedildi."
-                    : "Oyun tamamlandı! Mevcut en iyi rekorunuz korundu."
+                    ? T("Tebrikler! Yeni kişisel rekorunuz kalıcı olarak kaydedildi.", "Congratulations! Your new personal best is saved.")
+                    : T("Oyun tamamlandı! Mevcut en iyi rekorunuz korundu.", "Game complete! Your best record still stands.")
             };
         }
 
@@ -258,7 +259,7 @@ public sealed partial class GameScoreService : IGameScoreService
             IsSavedPermanently = false,
             IsGuestSession = true,
             DisplayName = guestName,
-            Message = "Skorunuz bu misafir oturumu için sıralamaya işlendi."
+            Message = T("Skorunuz bu misafir oturumu için sıralamaya işlendi.", "Your score is on the board for this guest session.")
         };
     }
 
@@ -279,7 +280,7 @@ public sealed partial class GameScoreService : IGameScoreService
             return new GameScoreSubmitResultDto
             {
                 Success = false,
-                Message = "Oyun modülü bulunamadı veya geçersiz puan."
+                Message = T("Oyun modülü bulunamadı veya geçersiz puan.", "Game not found or invalid score.")
             };
         }
 
@@ -289,7 +290,7 @@ public sealed partial class GameScoreService : IGameScoreService
             return new GameScoreSubmitResultDto
             {
                 Success = false,
-                Message = "Bu oyun yönetici tarafından geçici olarak devre dışı bırakılmıştır."
+                Message = T("Bu oyun yönetici tarafından geçici olarak devre dışı bırakılmıştır.", "This game is temporarily switched off.")
             };
         }
 
@@ -360,8 +361,8 @@ public sealed partial class GameScoreService : IGameScoreService
                 IsGuestSession = false,
                 DisplayName = safeUserName,
                 Message = isPersonalBest
-                    ? "Tebrikler! Yeni kişisel Arena rekorunuz kalıcı olarak kaydedildi."
-                    : "Arena maçı tamamlandı! Mevcut en iyi rekorunuz korundu."
+                    ? T("Tebrikler! Yeni kişisel Arena rekorunuz kalıcı olarak kaydedildi.", "Congratulations! Your new Arena best is saved.")
+                    : T("Arena maçı tamamlandı! Mevcut en iyi rekorunuz korundu.", "Arena match complete! Your best record still stands.")
             };
         }
 
@@ -371,7 +372,7 @@ public sealed partial class GameScoreService : IGameScoreService
             {
                 Success = false,
                 IsGuestSession = true,
-                Message = "Misafir oturumu bulunamadı."
+                Message = T("Misafir oturumu bulunamadı.", "Guest session not found.")
             };
         }
 
@@ -443,7 +444,7 @@ public sealed partial class GameScoreService : IGameScoreService
             IsSavedPermanently = false,
             IsGuestSession = true,
             DisplayName = guestName,
-            Message = "Arena skorunuz bu misafir oturumu için sıralamaya işlendi."
+            Message = T("Arena skorunuz bu misafir oturumu için sıralamaya işlendi.", "Your Arena score is on the board for this guest session.")
         };
     }
 
@@ -514,7 +515,7 @@ public sealed partial class GameScoreService : IGameScoreService
                 TotalTierPoints = c.TotalTierPoints,
                 GamesRankedCount = c.GamesRankedCount,
                 BestRank = c.BestRank,
-                TierTitle = c.TierTitle,
+                TierTitle = Pick(c.TierTitle),
                 IsGuestSession = c.IsGuestSession,
                 IsCurrentUser = !string.IsNullOrEmpty(currentKey) && c.PlayerKey == currentKey
             }).ToList();
@@ -530,7 +531,7 @@ public sealed partial class GameScoreService : IGameScoreService
             TotalTierPoints = c.TotalTierPoints,
             GamesRankedCount = c.GamesRankedCount,
             BestRank = c.BestRank,
-            TierTitle = c.TierTitle,
+            TierTitle = Pick(c.TierTitle),
             IsGuestSession = c.IsGuestSession,
             IsCurrentUser = c.IsGuestSession || (!string.IsNullOrWhiteSpace(currentUserId) && c.PlayerKey == $"user:{currentUserId}")
         }).ToList();
@@ -759,10 +760,10 @@ public sealed partial class GameScoreService : IGameScoreService
 
     private static string GetOttomanTierTitle(int rank) => rank switch
     {
-        1 => "Başmimar",
-        2 or 3 => "Üstad",
-        <= 6 => "Kalfa",
-        _ => "Ehliyetli"
+        1 => Both("Başmimar", "Chief Architect"),
+        2 or 3 => Both("Üstad", "Master"),
+        <= 6 => Both("Kalfa", "Journeyman"),
+        _ => Both("Ehliyetli", "Licensed")
     };
 
     /// <summary>

@@ -13,6 +13,17 @@ public static class Ui
 
     public static string T(string tr, string en) => En ? en : tr;
 
+    /// <summary>İki oyuncunun aynı anda gördüğü kayıtlar iki dilde saklanır; <see cref="Pick"/> görüntüleyenin dilini seçer.</summary>
+    public static string Both(string tr, string en) => $"{tr}{Separator}{en}";
+
+    public static string Pick(string text)
+    {
+        var at = text.IndexOf(Separator);
+        return at < 0 ? text : En ? text[(at + 1)..] : text[..at];
+    }
+
+    private const char Separator = '\u001f';
+
     /// <summary>Yazı kategorileri veritabanında Türkçe durur; bilinenlerin İngilizce karşılığı burada gösterilir.</summary>
     public static string Category(string name) => En && CategoriesEn.TryGetValue(name.Trim(), out var en) ? en : name;
 

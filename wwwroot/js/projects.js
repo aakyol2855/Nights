@@ -2,6 +2,9 @@
  * Nights - Projeler ve Canlı Demo Gösterim Modülü
  */
 document.addEventListener('DOMContentLoaded', () => {
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+
     // Demo ekranı yenile butonu
     const reloadBtn = document.querySelector('[data-demo-reload]');
     if (reloadBtn) {
@@ -11,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const currentSrc = iframe.src;
                 iframe.src = '';
                 iframe.src = currentSrc;
-                NightsApp.notify('Canlı ekran yeniden yükleniyor...', false);
+                NightsApp.notify(T('Canlı ekran yeniden yükleniyor...', 'Reloading the live view...'), false);
             }
         });
     }

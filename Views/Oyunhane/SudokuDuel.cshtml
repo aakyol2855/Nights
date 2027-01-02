@@ -1,7 +1,7 @@
 @using Nights.Services.Games
 @{
     var isAuth = (bool)(ViewBag.IsAuthenticated ?? false);
-    var playerName = ViewBag.PlayerName as string ?? "Misafir";
+    var playerName = ViewBag.PlayerName as string ?? T("Misafir", "Guest");
     var playerAvatarPath = ViewBag.PlayerAvatarPath as string;
     var arenaI18nJson = ViewBag.ArenaI18nJson as string ?? "{}";
     var initialLeaderboard = ViewBag.InitialLeaderboard as IReadOnlyList<GameLeaderboardEntryDto> ?? Array.Empty<GameLeaderboardEntryDto>();
@@ -308,7 +308,7 @@
                                 </div>
                                 <div class="tier-points-box">
                                     <div class="tier-points-val" style="font-size:0.95rem;">@item.Score</div>
-                                    <div class="tier-points-lbl">+@item.TierPoints Tier</div>
+                                    <div class="tier-points-lbl">@L["Games_PlusPoints", item.TierPoints]</div>
                                 </div>
                             </div>
                         }

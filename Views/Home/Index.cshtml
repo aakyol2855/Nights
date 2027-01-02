@@ -3,8 +3,8 @@
 @{
     ViewData["Title"] = L["Home_Title"];
     ViewData["FullTitle"] = "aakyol | DİVAN";
-    ViewData["OgTitle"] = "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv";
-    ViewData["OgDescription"] = "Abdulvahab (Vahap) Akyol'un kişisel dijital arşivi, canlı proje laboratuvarı, okuma köşesi, dil kartları ve Mübareze strateji oyunu.";
+    ViewData["OgTitle"] = T("Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Geliştirici & Dijital Arşiv", "Abdulvahab (Vahap) Akyol | DİVAN - .NET Full-Stack Developer & Digital Archive");
+    ViewData["OgDescription"] = T("Abdulvahab (Vahap) Akyol'un kişisel dijital arşivi, canlı proje laboratuvarı, okuma köşesi, dil kartları ve Mübareze strateji oyunu.", "The personal digital archive of Abdulvahab (Vahap) Akyol: live project lab, reading corner, flashcards and the Mubareze strategy game.");
     var settings = await SettingService.GetSettingsAsync();
     var recentPosts = ViewBag.RecentPosts as List<Nights.Controllers.HomeController.RecentPost> ?? new();
     var dailyPuzzle = ViewBag.DailyPuzzle as Nights.Services.Interfaces.DailyPuzzleViewDto;
@@ -55,7 +55,7 @@
 
     <section class="panel home-today" aria-label="@T("Bugün", "Today")">
         <div>
-            <span class="label">@T("Günlük Mübareze bulmacası", "Daily Mübareze puzzle")</span>
+            <span class="label">@T("Günlük Mübareze bulmacası", "Daily Mubareze puzzle")</span>
             @if (dailyCard != null)
             {
                 <div class="today-card">
@@ -77,6 +77,7 @@
             @if (dailyArticle != null)
             {
                 <h2>@dailyArticle.Title</h2>
+                @if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }
                 <p>@dailyArticle.Summary</p>
                 <a href="/yazilar/@dailyArticle.Slug" class="more-link">@T("Yazıyı oku", "Read it")</a>
             }
@@ -132,7 +133,7 @@
                     {
                         <li>
                             <a href="@post.Url">
-                                <span class="home-note-title"><span class="badge-ottoman">@L[post.IsArticle ? "Home_KindArticle" : "Home_KindNote"]</span><strong>@post.Title</strong></span>
+                                <span class="home-note-title"><span class="badge-ottoman">@L[post.IsArticle ? "Home_KindArticle" : "Home_KindNote"]</span><strong>@post.Title</strong>@if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }</span>
                                 <time datetime="@post.DateUtc.ToString("yyyy-MM-ddTHH:mm:ssZ")">@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(post.DateUtc).ToString("d MMMM yyyy", CultureInfo.CurrentUICulture)</time>
                                 <p>@post.Summary</p>
                             </a>

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Hubs;
 
@@ -102,7 +103,7 @@ public sealed class TabooHub : Hub
         PruneExpiredRooms();
         if (Rooms.Count >= MaxActiveRooms)
         {
-            await Clients.Caller.SendAsync("TabooError", "Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.");
+            await Clients.Caller.SendAsync("TabooError", T("Sunucudaki maksimum aktif oda kapasitesine ulaşıldı. Lütfen kısa bir süre sonra tekrar deneyin.", "The server has no free rooms right now. Please try again shortly."));
             return;
         }
 
@@ -114,8 +115,8 @@ public sealed class TabooHub : Hub
         var room = new TabooRoom
         {
             Code = code,
-            Team1Name = string.IsNullOrWhiteSpace(team1) ? "Takım 1" : Shorten(team1),
-            Team2Name = string.IsNullOrWhiteSpace(team2) ? "Takım 2" : Shorten(team2),
+            Team1Name = string.IsNullOrWhiteSpace(team1) ? T("Takım 1", "Team 1") : Shorten(team1),
+            Team2Name = string.IsNullOrWhiteSpace(team2) ? T("Takım 2", "Team 2") : Shorten(team2),
             TurnSeconds = Math.Clamp(turnSeconds, 30, 120),
             MaxPasses = Math.Clamp(maxPasses, 1, 5),
             PassesLeft = Math.Clamp(maxPasses, 1, 5),
@@ -133,7 +134,7 @@ public sealed class TabooHub : Hub
     {
         if (!TryGetActiveRoom(roomCode, out var code, out var room))
         {
-            await Clients.Caller.SendAsync("TabooError", "Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.");
+            await Clients.Caller.SendAsync("TabooError", T("Oda bulunamadı veya 30 dakikalık hareketsizlik süresi doldu.", "Room not found, or it closed after 30 idle minutes."));
             return false;
         }
 
@@ -145,8 +146,8 @@ public sealed class TabooHub : Hub
         if (seat.ConnectionId != null && seat.ConnectionId != Context.ConnectionId && seat.Key != seatKey)
         {
             await Clients.Caller.SendAsync("TabooError", isNarrator
-                ? "Bu odada anlatıcı cihazı zaten bağlı. Hakem olarak katılabilirsiniz."
-                : "Bu odada hakem cihazı zaten bağlı. Anlatıcı olarak katılabilirsiniz.");
+                ? T("Bu odada anlatıcı cihazı zaten bağlı. Hakem olarak katılabilirsiniz.", "A narrator device is already connected. You can join as referee.")
+                : T("Bu odada hakem cihazı zaten bağlı. Anlatıcı olarak katılabilirsiniz.", "A referee device is already connected. You can join as narrator."));
             return false;
         }
 

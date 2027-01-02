@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Nights.Data;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Implementations;
 
@@ -228,7 +229,7 @@ public class MemoryService : IMemoryService
 
         var cleanDesc = (description ?? string.Empty).Trim();
         if (cleanDesc.Length < 3 || cleanDesc.Length > 280)
-            return (false, "Açıklama 3 ile 280 karakter arasında olmalıdır.");
+            return (false, T("Açıklama 3 ile 280 karakter arasında olmalıdır.", "The description must be 3 to 280 characters."));
 
         var wasApproved = memory.IsApproved;
         var oldFileName = memory.ImageFileName;
@@ -316,11 +317,11 @@ public class MemoryService : IMemoryService
         string currentUserName)
     {
         if (string.IsNullOrWhiteSpace(currentUserId))
-            return (false, "Bu işlem için oturum açmanız gerekmektedir.");
+            return (false, T("Bu işlem için oturum açmanız gerekmektedir.", "Please sign in to do this."));
 
         var memory = await _context.Memories.FindAsync(id);
         if (memory == null)
-            return (false, "Anı bulunamadı.");
+            return (false, T("Anı bulunamadı.", "Memory not found."));
 
         // IDOR Koruması: Yalnızca anının sahibi düzenleyebilir
         if (!string.Equals(memory.UserId, currentUserId, StringComparison.Ordinal))
@@ -333,12 +334,12 @@ public class MemoryService : IMemoryService
                 logLevel: "Security",
                 username: currentUserName,
                 component: "MemoryService");
-            return (false, "Yalnızca kendi yüklediğiniz anıları düzenleyebilirsiniz.");
+            return (false, T("Yalnızca kendi yüklediğiniz anıları düzenleyebilirsiniz.", "You can only edit your own memories."));
         }
 
         var cleanDesc = (description ?? string.Empty).Trim();
         if (cleanDesc.Length < 3 || cleanDesc.Length > 280)
-            return (false, "Açıklama 3 ile 280 karakter arasında olmalıdır.");
+            return (false, T("Açıklama 3 ile 280 karakter arasında olmalıdır.", "The description must be 3 to 280 characters."));
 
         var wasApproved = memory.IsApproved;
         var oldFileName = memory.ImageFileName;
@@ -374,18 +375,18 @@ public class MemoryService : IMemoryService
             username: currentUserName,
             component: "MemoryService");
 
-        return (true, "Anınız güncellendi ve güvenlik moderasyonu için yeniden onay kuyruğuna alındı.");
+        return (true, T("Anınız güncellendi ve güvenlik moderasyonu için yeniden onay kuyruğuna alındı.", "Your memory was updated and sent back for review."));
     }
 
     /// <inheritdoc/>
     public async Task<(bool Success, string Message)> UserDeleteOwnAsync(int id, string currentUserId, string currentUserName)
     {
         if (string.IsNullOrWhiteSpace(currentUserId))
-            return (false, "Bu işlem için oturum açmanız gerekmektedir.");
+            return (false, T("Bu işlem için oturum açmanız gerekmektedir.", "Please sign in to do this."));
 
         var memory = await _context.Memories.FindAsync(id);
         if (memory == null)
-            return (false, "Anı bulunamadı.");
+            return (false, T("Anı bulunamadı.", "Memory not found."));
 
         // IDOR Koruması: Yalnızca anının sahibi silebilir
         if (!string.Equals(memory.UserId, currentUserId, StringComparison.Ordinal))
@@ -398,7 +399,7 @@ public class MemoryService : IMemoryService
                 logLevel: "Security",
                 username: currentUserName,
                 component: "MemoryService");
-            return (false, "Yalnızca kendi yüklediğiniz anıları silebilirsiniz.");
+            return (false, T("Yalnızca kendi yüklediğiniz anıları silebilirsiniz.", "You can only delete your own memories."));
         }
 
         _imageService.MoveToTrash(memory.ImageFileName, isPending: !memory.IsApproved);
@@ -418,7 +419,7 @@ public class MemoryService : IMemoryService
             username: currentUserName,
             component: "MemoryService");
 
-        return (true, "Anınız başarıyla silindi.");
+        return (true, T("Anınız başarıyla silindi.", "Your memory was deleted."));
     }
 
     /// <inheritdoc/>
@@ -447,18 +448,18 @@ public class MemoryService : IMemoryService
         string authorName)
     {
         if (string.IsNullOrWhiteSpace(userId))
-            return (false, "Yorum yapmak için giriş yapmalısınız.", null);
+            return (false, T("Yorum yapmak için giriş yapmalısınız.", "Sign in to comment."), null);
 
         var cleanContent = (content ?? string.Empty).Trim();
         if (cleanContent.Length < 2 || cleanContent.Length > 500)
-            return (false, "Yorum 2 ile 500 karakter arasında olmalıdır.", null);
+            return (false, T("Yorum 2 ile 500 karakter arasında olmalıdır.", "A comment must be 2 to 500 characters."), null);
 
         var memoryExists = await _context.Memories
             .AsNoTracking()
             .AnyAsync(m => m.Id == memoryId && m.IsApproved);
 
         if (!memoryExists)
-            return (false, "Onaylı anı bulunamadı.", null);
+            return (false, T("Onaylı anı bulunamadı.", "This memory was not found."), null);
 
         var cleanAuthor = string.IsNullOrWhiteSpace(authorName) ? "Üye" : authorName.Trim();
         if (cleanAuthor.Length > 120) cleanAuthor = cleanAuthor[..120];
@@ -497,7 +498,7 @@ public class MemoryService : IMemoryService
     {
         var comment = await _context.MemoryComments.FirstOrDefaultAsync(c => c.Id == commentId);
         if (comment == null)
-            return (false, "Yorum bulunamadı.");
+            return (false, T("Yorum bulunamadı.", "Comment not found."));
 
         if (!isAdmin && !string.Equals(comment.UserId, currentUserId, StringComparison.Ordinal))
         {

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.SignalR;
 using Nights.Security;
 using Nights.Services.Games;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Hubs;
 
@@ -31,7 +32,7 @@ public sealed class SudokuDuelHub : Hub
         if (CanCurrentUserPlay(Context.User))
             return true;
 
-        await Clients.Caller.SendAsync("DuelError", "Oyunhane oynama yetkiniz kısıtlanmıştır.");
+        await Clients.Caller.SendAsync("DuelError", T("Oyunhane oynama yetkiniz kısıtlanmıştır.", "Your account is not allowed to play right now."));
         return false;
     }
 
@@ -49,7 +50,7 @@ public sealed class SudokuDuelHub : Hub
 
         var conn = Context.ConnectionId ?? string.Empty;
         var suffix = conn.Length >= 4 ? conn[..4].ToUpperInvariant() : conn.ToUpperInvariant();
-        return $"Misafir-{suffix}";
+        return T($"Misafir-{suffix}", $"Guest-{suffix}");
     }
 
     public override async Task OnConnectedAsync()

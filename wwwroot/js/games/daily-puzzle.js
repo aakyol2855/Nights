@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!puzzle || !Array.isArray(puzzle.Cards)) return;
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+
     const maxPicks = Math.min(3, puzzle.MaxSelectableCards || puzzle.Cards.length);
     const timerEl = document.getElementById('dpTimer');
     const seqEl = document.getElementById('dpSequenceDisplay');
@@ -80,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (solved) return;
         playedIds = [];
         submitting = false;
-        if (seqEl) seqEl.textContent = 'Henüz kart seçilmedi';
+        if (seqEl) seqEl.textContent = T('Henüz kart seçilmedi', 'No card picked yet');
         if (livePowerEl) livePowerEl.textContent = '0';
         if (pickCountEl) pickCountEl.textContent = `0 / ${maxPicks}`;
         if (feedbackEl) feedbackEl.style.display = 'none';
@@ -115,11 +118,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 showFeedback(`${res.message}`, true);
                 NightsApp.notify(res.message, false);
             } else {
-                showFeedback(`${res.message || 'Kart seçimi veya sıralaması yetersiz! Tekrar dene.'}`, false);
+                showFeedback(`${res.message || T('Kart seçimi veya sıralaması yetersiz! Tekrar dene.', 'These cards or their order are not enough. Try again.')}`, false);
                 submitting = false;
             }
         } catch {
-            showFeedback('Sunucuya bağlanılırken hata oluştu.', false);
+            showFeedback(T('Sunucuya bağlanılırken hata oluştu.', 'Could not reach the server.'), false);
             submitting = false;
         }
     };

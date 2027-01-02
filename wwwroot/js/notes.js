@@ -3,6 +3,9 @@
  * Gerçek zamanlı kelime sayacı, not ekleme, düzenleme ve silme
  */
 document.addEventListener('DOMContentLoaded', () => {
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+
     const countWords = (text) => {
         if (!text || !text.trim()) return 0;
         return text.trim().split(/\s+/).length;
@@ -94,12 +97,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const submitBtn = document.getElementById('noteSubmitBtn');
 
             if (!title) {
-                NightsApp.notify('Lütfen not başlığı giriniz.', true);
+                NightsApp.notify(T('Lütfen not başlığı giriniz.', 'Please enter a title for the note.'), true);
                 return;
             }
 
             if (!content) {
-                NightsApp.notify('Not içeriği boş bırakılamaz.', true);
+                NightsApp.notify(T('Not içeriği boş bırakılamaz.', 'The note cannot be empty.'), true);
                 return;
             }
 
@@ -126,14 +129,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     closeCreateModal();
                     setTimeout(() => window.location.reload(), 700);
                 } else {
-                    NightsApp.notify(result.message || 'Kayıt başarısız.', true);
+                    NightsApp.notify(result.message || T('Kayıt başarısız.', 'Could not save.'), true);
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span>Notu Kaydet</span>';
+                    submitBtn.innerHTML = `<span>${T('Notu Kaydet', 'Save Note')}</span>`;
                 }
             } catch {
-                NightsApp.notify('Sunucuyla iletişim kurulurken hata oluştu.', true);
+                NightsApp.notify(T('Sunucuyla iletişim kurulurken hata oluştu.', 'Could not reach the server.'), true);
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<span>Notu Kaydet</span>';
+                submitBtn.innerHTML = `<span>${T('Notu Kaydet', 'Save Note')}</span>`;
             }
         });
     }
@@ -255,11 +258,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     NightsApp.notify(result.message, false);
                     setTimeout(() => window.location.reload(), 700);
                 } else {
-                    NightsApp.notify(result.message || 'Güncelleme başarısız.', true);
+                    NightsApp.notify(result.message || T('Güncelleme başarısız.', 'Could not update.'), true);
                     saveBtn.disabled = false;
                 }
             } catch {
-                NightsApp.notify('Hata oluştu.', true);
+                NightsApp.notify(T('Hata oluştu.', 'Something went wrong.'), true);
                 saveBtn.disabled = false;
             }
         });
@@ -271,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const button = e.currentTarget;
             const id = button.dataset.id;
 
-            if (!confirm('Bu notu silmek istediğinize emin misiniz?')) {
+            if (!confirm(T('Bu notu silmek istediğinize emin misiniz?', 'Delete this note?'))) {
                 return;
             }
 
@@ -298,11 +301,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         setTimeout(() => card.remove(), 300);
                     }
                 } else {
-                    NightsApp.notify(result.message || 'Silme işlemi başarısız.', true);
+                    NightsApp.notify(result.message || T('Silme işlemi başarısız.', 'Could not delete.'), true);
                     button.disabled = false;
                 }
             } catch {
-                NightsApp.notify('Sunucu hatası oluştu.', true);
+                NightsApp.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
                 button.disabled = false;
             }
         });
@@ -329,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const authorName = authorInput ? authorInput.value.trim() : '';
         const content = contentInput ? contentInput.value.trim() : '';
         if (authorName.length < 2 || content.length < 3) {
-            NightsApp.notify('Lütfen geçerli bir isim ve yorum giriniz.', true);
+            NightsApp.notify(T('Lütfen geçerli bir isim ve yorum giriniz.', 'Please enter a valid name and comment.'), true);
             return;
         }
 
@@ -346,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const resp = await fetch('/Notes/AddComment', { method: 'POST', body: fd });
             const res = await resp.json();
-            NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+            NightsApp.notify(res.message || T('İşlem tamamlandı.', 'Done.'), !res.success);
 
             if (res.success) {
                 if (contentInput) contentInput.value = '';
@@ -399,7 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         } catch {
-            NightsApp.notify('Yorum gönderilirken sunucu hatası oluştu.', true);
+            NightsApp.notify(T('Yorum gönderilirken sunucu hatası oluştu.', 'A server error occurred while sending the comment.'), true);
         } finally {
             if (window.DivanTurnstile) window.DivanTurnstile.reset(commentForm);
             if (submitBtn) submitBtn.disabled = false;

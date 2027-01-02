@@ -128,6 +128,7 @@
                             <span class="badge-ottoman" style="font-size: 0.74rem;">
                                 @Icon("clock") @readingMin @L["Notes_ReadingMinutes"]
                             </span>
+                            @if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }
                             <h3 style="font-family: var(--font-serif); font-size: 1.5rem; color: var(--text-white); margin: 0;">
                                 <a asp-action="Detail" asp-route-id="@note.Id" style="color: inherit; text-decoration: none;">@note.Title</a>
                             </h3>

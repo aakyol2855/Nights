@@ -3,6 +3,7 @@ using Nights.Data;
 using Nights.Models.Entities;
 using Nights.Services.Games;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Implementations;
 
@@ -111,7 +112,7 @@ public sealed class DailySudokuService : IDailySudokuService
     {
         var today = GetTodayTurkeyDate();
         var (diff, puzzle, _) = GetDailyBoard(today);
-        var diffLabel = diff switch { "easy" => "Kolay", "hard" => "Zor", _ => "Orta" };
+        var diffLabel = diff switch { "easy" => T("Kolay", "Easy"), "hard" => T("Zor", "Hard"), _ => T("Orta", "Medium") };
 
         DailySudokuAttempt? existing = null;
         if (!string.IsNullOrWhiteSpace(userId))
@@ -144,7 +145,7 @@ public sealed class DailySudokuService : IDailySudokuService
             return new DailySudokuSubmitResultDto
             {
                 Success = false,
-                Message = "Geçersiz Sudoku tahtası gönderildi (81 hücre gereklidir)."
+                Message = T("Geçersiz Sudoku tahtası gönderildi (81 hücre gereklidir).", "Invalid Sudoku board (81 cells are required).")
             };
         }
 
@@ -159,7 +160,7 @@ public sealed class DailySudokuService : IDailySudokuService
                 return new DailySudokuSubmitResultDto
                 {
                     Success = false,
-                    Message = "Sabit başlangıç hücreleri değiştirilemez."
+                    Message = T("Sabit başlangıç hücreleri değiştirilemez.", "The given cells cannot be changed.")
                 };
             }
         }
@@ -199,8 +200,8 @@ public sealed class DailySudokuService : IDailySudokuService
                 Score = verifiedScore,
                 IsSavedPermanently = false,
                 Message = isCompleted
-                    ? "Tebrikler! Bugünün Günlük Sudokusunu doğru çözdünüz. Serinizi kaydetmek için giriş yapabilirsiniz."
-                    : $"Çözüm doğrulanamadı ({wrongOrEmptyCount} hatalı veya boş hücre bulunuyor)."
+                    ? T("Tebrikler! Bugünün Günlük Sudokusunu doğru çözdünüz. Serinizi kaydetmek için giriş yapabilirsiniz.", "Well done! You solved today's Sudoku. Sign in to keep a streak.")
+                    : T($"Çözüm doğrulanamadı ({wrongOrEmptyCount} hatalı veya boş hücre bulunuyor).", $"The solution is not right ({wrongOrEmptyCount} wrong or empty cells).")
             };
         }
 
@@ -213,7 +214,7 @@ public sealed class DailySudokuService : IDailySudokuService
             return new DailySudokuSubmitResultDto
             {
                 Success = false,
-                Message = "Bugünün Günlük Sudoku hakkınızı zaten kullandınız."
+                Message = T("Bugünün Günlük Sudoku hakkınızı zaten kullandınız.", "You already used today's Sudoku attempt.")
             };
         }
 
@@ -240,7 +241,7 @@ public sealed class DailySudokuService : IDailySudokuService
             return new DailySudokuSubmitResultDto
             {
                 Success = false,
-                Message = "Bugünün Günlük Sudoku hakkınızı zaten kullandınız."
+                Message = T("Bugünün Günlük Sudoku hakkınızı zaten kullandınız.", "You already used today's Sudoku attempt.")
             };
         }
 
@@ -253,8 +254,8 @@ public sealed class DailySudokuService : IDailySudokuService
             Score = attempt.Score,
             IsSavedPermanently = true,
             Message = attempt.IsCompleted
-                ? "Tebrikler! Bugünün Günlük Sudoku bulmacası doğrulandı ve takviminize işlendi."
-                : $"Bugünün Günlük Sudoku deneme hakkınız tamamlandı ({wrongOrEmptyCount} hatalı/boş hücre). Yarın yeni bulmacada görüşmek üzere!"
+                ? T("Tebrikler! Bugünün Günlük Sudoku bulmacası doğrulandı ve takviminize işlendi.", "Well done! Today's Sudoku is verified and added to your calendar.")
+                : T($"Bugünün Günlük Sudoku deneme hakkınız tamamlandı ({wrongOrEmptyCount} hatalı/boş hücre). Yarın yeni bulmacada görüşmek üzere!", $"Today's attempt is over ({wrongOrEmptyCount} wrong or empty cells). See you at tomorrow's puzzle!")
         };
     }
 
@@ -372,7 +373,7 @@ public sealed class DailySudokuService : IDailySudokuService
             var rawName = userNames.GetValueOrDefault(att.UserId, "Üye");
             var safeName = GameScoreService.SanitizeRegisteredUserName(rawName);
             var avatar = ProfileService.ResolveAvatarInfo(avatarKeys.GetValueOrDefault(att.UserId));
-            var diffLabel = att.Difficulty switch { "easy" => "Kolay", "hard" => "Zor", _ => "Orta" };
+            var diffLabel = att.Difficulty switch { "easy" => T("Kolay", "Easy"), "hard" => T("Zor", "Hard"), _ => T("Orta", "Medium") };
 
             result.Add(new DailySudokuLeaderboardEntryDto
             {

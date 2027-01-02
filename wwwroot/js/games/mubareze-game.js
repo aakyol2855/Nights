@@ -25,6 +25,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = document.querySelector('input[name="__RequestVerificationToken"]');
         return el ? el.value : '';
     };
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
     const isMobileViewport = () => window.innerWidth <= 768;
 
     const DIFF_CONFIG = {
@@ -766,6 +768,10 @@ document.addEventListener('DOMContentLoaded', () => {
         geoBannerEl.appendChild(desc);
     };
 
+    // Sunucu kart ve arazi kimliklerini yollar; günlükte görünen adları yazılır
+    const namedLog = (line) => String(line)
+        .replace(/\[([a-z_]+)\]/g, (_, id) => `[${cardName({ id })}]`)
+        .replace(new RegExp(GEOGRAPHIES.join('|'), 'g'), (geo) => geoLabel(geo));
     const renderBattleLog = (lines) => {
         battleLogEl.textContent = '';
         const hdr = document.createElement('div');
@@ -1649,7 +1655,7 @@ document.addEventListener('DOMContentLoaded', () => {
         state.player.nizamActive = false;
         const hit = applyDamageToStrongestTarget(state.ai, dmg, state.geography);
         cannon.cooldownLeft = cannon.maxCooldown + (state.geography === 'SwampMarsh' ? 1 : 0);
-        appendAiLog(`🔥 ${cardName(cannon)} yaylım ateşi: ${hit || 'Hedef yok'} (CD: ${cannon.cooldownLeft})`);
+        appendAiLog(`🔥 ${cardName(cannon)} ${T('yaylım ateşi', 'volley')}: ${hit || T('Hedef yok', 'No target')} (${T('bekleme', 'cooldown')}: ${cannon.cooldownLeft})`);
         afterAiModeAction('player');
     };
 
@@ -1724,16 +1730,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (card.maxCooldown > 0) {
             card.cooldownLeft = card.maxCooldown + (state.geography === 'SwampMarsh' ? 1 : 0);
             const hit = applyDamageToStrongestTarget(enemy, card.critDamage, state.geography);
-            appendAiLog(`💣 ${cardName(card)} salvo: ${hit || 'Hazır'} (CD: ${card.cooldownLeft})`);
+            appendAiLog(`💣 ${cardName(card)} salvo: ${hit || T('Hazır', 'Ready')} (${T('bekleme', 'cooldown')}: ${card.cooldownLeft})`);
         } else if (card.power > 0) {
             const effCrit = getEffectiveCritChance(card, state.geography);
             if (guaranteedCrit || Math.random() * 100 < effCrit) {
                 const hit = applyDamageToStrongestTarget(enemy, card.critDamage, state.geography);
                 if (hit) {
-                    appendAiLog(`⚡ KRİTİK! ${cardName(card)} -> ${hit}`);
+                    appendAiLog(`⚡ ${T('KRİTİK!', 'CRITICAL!')} ${cardName(card)} -> ${hit}`);
                 } else {
                     card.moraleBonus = (card.moraleBonus || 0) + card.critDamage;
-                    appendAiLog(`⚡ KRİTİK MORAL! ${cardName(card)} (+${card.critDamage})`);
+                    appendAiLog(`⚡ ${T('KRİTİK MORAL!', 'CRITICAL MORALE!')} ${cardName(card)} (+${card.critDamage})`);
                 }
             }
         }
@@ -1866,7 +1872,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (state.geoMode === 'DynamicPerRound') {
             const others = GEOGRAPHIES.filter((g) => g !== state.geography);
             state.geography = others[Math.floor(Math.random() * others.length)];
-            appendAiLog(`🗺 ${state.round}. Tur Coğrafyası: ${geoLabel(state.geography)}`);
+            appendAiLog(T(`🗺 ${state.round}. Tur Coğrafyası: ${geoLabel(state.geography)}`, `🗺 Round ${state.round} terrain: ${geoLabel(state.geography)}`));
         }
 
         state.phase = 'playing';
@@ -1942,10 +1948,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (window.DivanGameSDK && typeof window.DivanGameSDK.openResultModal === 'function') {
                     window.DivanGameSDK.openResultModal({
                         icon: isDraw ? '⚖' : '✕',
-                        title: isDraw ? 'Maç Berabere Bitti' : t('Mubareze_MatchLost', 'Mağlubiyet'),
+                        title: isDraw ? T('Maç Berabere Bitti', 'The Battle Ended in a Draw') : t('Mubareze_MatchLost', 'Mağlubiyet'),
                         summary: isDraw
-                            ? '3 turun sonunda iki taraf da eşit kaldı. Yeni bir mübareze başlatabilir veya Oyunhane\'ye dönebilirsiniz.'
-                            : 'Rakip ordu üstünlük sağladı. Yeni bir taktikle tekrar deneyebilir veya Oyunhane\'ye dönebilirsiniz.',
+                            ? T('3 turun sonunda iki taraf da eşit kaldı. Yeni bir mübareze başlatabilir veya Oyunhane\'ye dönebilirsiniz.', 'Both sides are level after three rounds. Start a new battle or go back to the Arcade.')
+                            : T('Rakip ordu üstünlük sağladı. Yeni bir taktikle tekrar deneyebilir veya Oyunhane\'ye dönebilirsiniz.', 'The enemy army prevailed. Try again with a new tactic or go back to the Arcade.'),
                         score: powerSum,
                         durationSeconds: duration,
                         mistakes: state.roundsLost,
@@ -2168,11 +2174,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderPvpGame();
             }
             if (!resp.ok) {
-                turnBannerEl.textContent = `⚠ ${data.message || 'Hamle kabul edilmedi, lütfen tekrar deneyin.'}`;
+                turnBannerEl.textContent = `⚠ ${data.message || T('Hamle kabul edilmedi, lütfen tekrar deneyin.', 'The move was not accepted, please try again.')}`;
             }
         } catch {
             lastTimeoutPollVersion = -1;
-            turnBannerEl.textContent = '⚠ Hamle gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+            turnBannerEl.textContent = T('⚠ Hamle gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.', '⚠ The move could not be sent. Check your connection and try again.');
         } finally {
             actionLock = false;
         }
@@ -2216,7 +2222,7 @@ document.addEventListener('DOMContentLoaded', () => {
         renderCommanderBox(oppCmdBox, pvpState.opponentUserName, oppTotal,
             pvpState.opponentGems, pvpState.opponentHandCount, pvpState.opponentDeckCount, pvpState.opponentGraveyardCount, pvpState.opponentPassed, false, !isOver && !pvpState.isMyTurn, pvpState.opponentAvatarImagePath || '');
         renderWeatherBox(pvpState.weather);
-        renderBattleLog(pvpState.battleLog);
+        renderBattleLog((pvpState.battleLog || []).map(namedLog));
         renderCommanderBox(playerCmdBox, pvpState.myUserName, myTotal,
             pvpState.myGems, pvpState.myHand.length, pvpState.myDeckCount, pvpState.myGraveyard.length, pvpState.myPassed, true, !isOver && pvpState.isMyTurn, pvpState.myAvatarImagePath || currentPlayerAvatarPath);
         renderMobileHud(pvpState.opponentUserName, oppTotal, pvpState.opponentGems, pvpState.opponentPassed,

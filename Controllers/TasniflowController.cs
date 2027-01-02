@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Nights.Models.ViewModels;
 using Nights.Security;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers;
 
@@ -159,7 +160,7 @@ public class TasniflowController : Controller
     public async Task<IActionResult> UploadAvatar(IFormFile? file, CancellationToken ct)
     {
         if (file == null)
-            return Json(new { success = false, message = "Lütfen bir görsel dosyası seçin." });
+            return Json(new { success = false, message = T("Lütfen bir görsel dosyası seçin.", "Please choose a picture.") });
 
         var (success, message, avatarUrl) = await _tasniflowService.UpdateAvatarFileAsync(CurrentUserId, file, ct);
         return Json(new { success, message, avatarUrl });
@@ -198,6 +199,6 @@ public class TasniflowController : Controller
         return ModelState.Values
             .SelectMany(v => v.Errors)
             .Select(e => e.ErrorMessage)
-            .FirstOrDefault() ?? "Geçersiz form verisi.";
+            .FirstOrDefault() ?? T("Geçersiz form verisi.", "Invalid form data.");
     }
 }

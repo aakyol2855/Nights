@@ -7,7 +7,7 @@
     var displayGameTitle = isMubareze ? L["Mubareze_Title"].Value : Model.Game.Title;
     var displayGameDesc = isMubareze ? L["Mubareze_Subtitle"].Value : Model.Game.Description;
     ViewData["Title"] = displayGameTitle + " - " + L["Nav_Games"];
-    ViewData["OgTitle"] = displayGameTitle + " — DİVAN Oyunhane";
+    ViewData["OgTitle"] = displayGameTitle + " — DİVAN " + L["Nav_Games"].Value;
     ViewData["OgDescription"] = displayGameDesc;
     var siteBase = SeoService.GetCanonicalBaseUrl(Context.Request);
     var gameJsonLd = System.Text.Json.JsonSerializer.Serialize(new
@@ -74,7 +74,7 @@
                 </a>
             }
             <button type="button" id="openHowToPlayBtn" class="btn-ottoman-outline" style="padding: 0.45rem 1rem; font-size: 0.84rem;">
-                <span>@Icon("book") @(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en" ? "How to Play" : "Nasıl Oynanır?")</span>
+                <span>@Icon("book") @T("Nasıl Oynanır?", "How to Play")</span>
             </button>
             @if (Model.IsAuthenticated)
             {
@@ -147,7 +147,7 @@
 
             <div class="tier-header">
                 <div>
-                    <h2 style="font-size: 1.4rem; color: var(--gold-bright); margin: 0;">@Icon("trophy") @Model.Game.Title — @L["Games_TopList"]</h2>
+                    <h2 style="font-size: 1.4rem; color: var(--gold-bright); margin: 0;">@Icon("trophy") @displayGameTitle — @L["Games_TopList"]</h2>
                     <span style="font-size: 0.78rem; color: var(--text-muted);">@L["Games_LeaderboardSub"]</span>
                 </div>
             </div>
@@ -200,7 +200,7 @@
                             </div>
                             <div class="tier-points-box">
                                 <div class="tier-points-val">@item.Score</div>
-                                <div class="tier-points-lbl">+@item.TierPoints Tier</div>
+                                <div class="tier-points-lbl">@L["Games_PlusPoints", item.TierPoints]</div>
                             </div>
                         </div>
                     }
@@ -270,7 +270,7 @@
                 @L["Games_PlayAgain"]
             </button>
             <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline" style="text-decoration: none;">
-                ← Oyunhaneye Dön
+                ← @T("Oyunhane'ye Dön", "Back to Arcade")
             </a>
         </div>
     </div>
@@ -285,8 +285,8 @@
         <span class="divan-corner c-br"></span>
 
         <div class="divan-tutorial-header">
-            <h2 id="tutorialModalTitle" style="font-size: 1.45rem; color: var(--gold-bright); margin: 0;">Nasıl Oynanır?</h2>
-            <span class="divan-tutorial-step-badge" id="tutorialStepBadge">Adım 1 / 3</span>
+            <h2 id="tutorialModalTitle" style="font-size: 1.45rem; color: var(--gold-bright); margin: 0;">@T("Nasıl Oynanır?", "How to Play")</h2>
+            <span class="divan-tutorial-step-badge" id="tutorialStepBadge">@T("Adım", "Step") 1 / 3</span>
         </div>
 
         <div class="divan-tutorial-body">
@@ -300,14 +300,14 @@
 
         <div class="divan-tutorial-footer">
             <button type="button" id="tutorialSkipBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1.05rem; font-size: 0.86rem;">
-                ⏭ Atla &amp; Oyna
+                ⏭ @T("Atla ve oyna", "Skip and play")
             </button>
             <div class="divan-tutorial-nav">
                 <button type="button" id="tutorialBackBtn" class="btn-ottoman-outline" style="display: none; padding: 0.5rem 1rem; font-size: 0.86rem;">
-                    &larr; Geri
+                    &larr; @T("Geri", "Back")
                 </button>
                 <button type="button" id="tutorialNextBtn" class="btn-divan-primary" style="padding: 0.55rem 1.35rem; font-size: 0.88rem;">
-                    Devam Et
+                    @T("Devam Et", "Continue")
                 </button>
             </div>
         </div>

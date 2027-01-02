@@ -45,7 +45,7 @@
                             <span class="badge-ottoman project-status status-@project.Status.ToString().ToLowerInvariant()">@L[$"Projects_Status_{project.Status}"]</span>
                             @if (project.Status == ProjectStatus.Live && !string.IsNullOrWhiteSpace(project.BadgeText) && project.BadgeText != "Canlı")
                             {
-                                <span class="badge-ottoman">@project.BadgeText</span>
+                                <span class="badge-ottoman">@(project.BadgeText == "Canlı Demo" ? T("Canlı Demo", "Live Demo") : project.BadgeText)</span>
                             }
                         </div>
 

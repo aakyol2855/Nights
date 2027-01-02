@@ -97,8 +97,8 @@
                                 <span class="badge-ottoman" style="font-size: 0.72rem; padding: 0.2rem 0.65rem;">@game.Category</span>
                             </div>
 
-                            <h3 style="font-size: 1.55rem; color: var(--text-white); margin-bottom: 0.4rem;">@(game.Slug == "mubareze" ? L["Mubareze_Title"].Value : game.Title)</h3>
-                            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.55;">@(game.Slug == "mubareze" ? L["Mubareze_Subtitle"].Value : game.Description)</p>
+                            <h3 style="font-size: 1.55rem; color: var(--text-white); margin-bottom: 0.4rem;">@game.Title</h3>
+                            <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.55;">@game.Description</p>
 
                             @if (game.Difficulties.Any())
                             {
@@ -129,7 +129,7 @@
                         </div>
 
                         <div style="border-top: 1px solid rgba(197, 160, 89, 0.2); padding-top: 1rem; display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.78rem; color: var(--gold-bright);">Top 1: <strong>@baseTop1</strong> Tier</span>
+                            <span style="font-size: 0.78rem; color: var(--gold-bright);">@L["Games_FirstPlacePoints", baseTop1]</span>
                             <a asp-controller="Oyunhane" asp-action="Play" asp-route-slug="@game.Slug" class="btn-divan-primary" style="padding: 0.55rem 1.25rem; font-size: 0.85rem;">
                                 <span>@L["Games_PlayBtn"]</span>
                             </a>
@@ -161,7 +161,7 @@
                         {
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
                                 <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong style="color: var(--gold-bright); margin-right: 0.35rem;">#@w.Rank</strong> @w.PlayerName</span>
-                                <span style="white-space:nowrap; color: var(--text-white);"><strong>@w.Wins</strong> • <span style="color: var(--gold-primary);">@w.BestScore p</span></span>
+                                <span style="white-space:nowrap; color: var(--text-white);"><strong>@w.Wins</strong> • <span style="color: var(--gold-primary);">@w.BestScore @L["Games_ScoreShort"]</span></span>
                             </div>
                         }
                     </div>
@@ -191,7 +191,7 @@
                         {
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.45rem; padding: 0.42rem 0.65rem; background: rgba(0,0,0,0.22); border-radius: 4px; font-size: 0.82rem;">
                                 <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><strong style="color: var(--gold-bright); margin-right: 0.35rem;">#@s.Rank</strong> @s.PlayerName</span>
-                                <span style="color: #2ecc71; font-weight: 600; white-space:nowrap;">@((s.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</span>
+                                <span style="color: #2ecc71; font-weight: 600; white-space:nowrap;">@((s.ElapsedMilliseconds / 1000.0).ToString("0.0")) @L["Games_SecondsShort"]</span>
                             </div>
                         }
                     </div>
@@ -239,7 +239,7 @@
                                 <span style="white-space:nowrap; color:var(--text-white);">
                                     <span style="color:@(ds.MistakeCount == 0 ? "#34d399" : "#fbbf24");">@ds.MistakeCount/3</span>
                                     • <span style="font-family:monospace;">@dm.ToString("00"):@dsSec.ToString("00")</span>
-                                    • <strong style="color:var(--gold-bright);">@ds.Score p</strong>
+                                    • <strong style="color:var(--gold-bright);">@ds.Score</strong>
                                 </span>
                             </div>
                         }

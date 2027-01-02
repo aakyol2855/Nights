@@ -171,19 +171,19 @@
   <data name="Games_Hard" xml:space="preserve"><value>Hard</value></data>
   <data name="Games_Impossible" xml:space="preserve"><value>Impossible</value></data>
   <data name="Games_TopList" xml:space="preserve"><value>Game Leaderboard</value></data>
-  <data name="Games_GlobalTierList" xml:space="preserve"><value>Global Top Tier List</value></data>
+  <data name="Games_GlobalTierList" xml:space="preserve"><value>Overall Ranking</value></data>
   <data name="Games_GuestWarning" xml:space="preserve"><value>You are playing as a guest; sign in to save your scores.</value></data>
   <data name="Games_Notes" xml:space="preserve"><value>Notes</value></data>
   <data name="Games_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Games_Mistakes" xml:space="preserve"><value>Mistakes</value></data>
   <data name="Games_Time" xml:space="preserve"><value>Time</value></data>
-  <data name="Games_PageTitle" xml:space="preserve"><value>Arcade &amp; Global Top Tier List</value></data>
+  <data name="Games_PageTitle" xml:space="preserve"><value>Arcade &amp; Overall Ranking</value></data>
   <data name="Games_Badge" xml:space="preserve"><value>THE ARCADE &amp; MIND ARENA</value></data>
   <data name="Games_Heading" xml:space="preserve"><value>Arcade &amp; Logic Arena</value></data>
-  <data name="Games_Subtitle" xml:space="preserve"><value>Strategy and logic games running 100% client-side with zero server load. Place in each game's Top 10 to earn cumulative Tier Points and climb the Global Leaderboard.</value></data>
-  <data name="Games_ActiveModules" xml:space="preserve"><value>Active Game Modules</value></data>
+  <data name="Games_Subtitle" xml:space="preserve"><value>Strategy and logic games that run in your browser. Reach the top 10 of each game to collect ranking points.</value></data>
+  <data name="Games_ActiveModules" xml:space="preserve"><value>Games</value></data>
   <data name="Games_ModularTag" xml:space="preserve"><value>Plug-and-Play Modular Engine</value></data>
-  <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Grand Prix Scored</value></data>
+  <data name="Games_GrandPrixTag" xml:space="preserve"><value>Top 10 Scored</value></data>
   <data name="Games_PlayBtn" xml:space="preserve"><value>Play</value></data>
   <data name="Games_TierSubtitle" xml:space="preserve"><value>Cumulative Championship Points Across All Games</value></data>
   <data name="Games_Refresh" xml:space="preserve"><value>↻ Refresh</value></data>
@@ -191,10 +191,10 @@
   <data name="Games_GuestPill" xml:space="preserve"><value>Guest</value></data>
   <data name="Games_RankTitle" xml:space="preserve"><value>Title:</value></data>
   <data name="Games_RankedCount" xml:space="preserve"><value>Ranked Games</value></data>
-  <data name="Games_TierPoints" xml:space="preserve"><value>Tier Points</value></data>
+  <data name="Games_TierPoints" xml:space="preserve"><value>Ranking Points</value></data>
   <data name="Games_GrandPrixRule" xml:space="preserve"><value>Grand Prix Rule:</value></data>
-  <data name="Games_GrandPrixRuleDesc" xml:space="preserve"><value>Each game's Top 10 awards 100, 80, 65, 50, 40, 30, 25, 20, 15, 10 base Tier Points × difficulty multiplier.</value></data>
-  <data name="Games_GuestNoticePrefix" xml:space="preserve"><value>Points earned during a guest session are only valid for the current session. To keep your scores permanent and secure your rank on the Global Top Tier List, please</value></data>
+  <data name="Games_GrandPrixRuleDesc" xml:space="preserve"><value>The top 10 players of each game earn 100, 80, 65, 50, 40, 30, 25, 20, 15, 10 points × the difficulty multiplier.</value></data>
+  <data name="Games_GuestNoticePrefix" xml:space="preserve"><value>Guest scores are only visible in this session. To keep your score and join the overall ranking, please</value></data>
   <data name="Games_GuestNoticeOr" xml:space="preserve"><value>or</value></data>
   <data name="Games_LoginLink" xml:space="preserve"><value>sign in</value></data>
   <data name="Games_RegisterLink" xml:space="preserve"><value>register</value></data>
@@ -466,7 +466,7 @@
     <value>Projects</value>
   </data>
   <data name="Footer_Games" xml:space="preserve">
-    <value>Arcade &amp; Mübareze</value>
+    <value>Arcade &amp; Mubareze</value>
   </data>
   <data name="Footer_DailyPuzzle" xml:space="preserve">
     <value>Daily Puzzle</value>
@@ -511,7 +511,7 @@
     <value>Solve Daily Puzzle</value>
   </data>
   <data name="Games_MubarezeTopWinners" xml:space="preserve">
-    <value>Mübareze — Top Winners (Top 10)</value>
+    <value>Mubareze — Top Winners (Top 10)</value>
   </data>
   <data name="Games_DailyPuzzleFastest" xml:space="preserve">
     <value>Daily Puzzle — Fastest Solvers (Top 10)</value>
@@ -955,7 +955,7 @@
     <value>Back to Arena Lobby</value>
   </data>
   <data name="SudokuArena_LeaderboardTitle" xml:space="preserve">
-    <value>Divan Sudoku — Global Top 10</value>
+    <value>Divan Sudoku — Top 10</value>
   </data>
   <data name="SudokuArena_SaveGuestBtn" xml:space="preserve">
     <value>Save Score to Leaderboard</value>
@@ -979,4 +979,20 @@
   <data name="About_Banner" xml:space="preserve"><value>Banner of the about page</value></data>
   <data name="About_PhotoAlt" xml:space="preserve"><value>Abdulvahab Akyol</value></data>
   <data name="Common_OnlyTurkish" xml:space="preserve"><value>Turkish only</value></data>
+  <data name="Games_FirstPlacePoints" xml:space="preserve"><value>{0} points for 1st place</value></data>
+  <data name="Games_PlusPoints" xml:space="preserve"><value>+{0} pts</value></data>
+  <data name="Games_SecondsShort" xml:space="preserve"><value>s</value></data>
+  <data name="Games_ScoreShort" xml:space="preserve"><value>pts</value></data>
+  <data name="Layout_ArchiveSubtitle" xml:space="preserve"><value>PERSONAL DIGITAL ARCHIVE</value></data>
+  <data name="Layout_SiteName" xml:space="preserve"><value>DİVAN — Personal Digital Archive</value></data>
+  <data name="Açıklama 3 ile 280 karakter arasında olmalıdır." xml:space="preserve"><value>The description must be 3 to 280 characters.</value></data>
+  <data name="Açıklama alanı zorunludur." xml:space="preserve"><value>The description is required.</value></data>
+  <data name="Başlık 2 ile 150 karakter arasında olmalıdır." xml:space="preserve"><value>The title must be 2 to 150 characters.</value></data>
+  <data name="Başlık alanı zorunludur." xml:space="preserve"><value>The title is required.</value></data>
+  <data name="Başlık en fazla 120 karakter olabilir." xml:space="preserve"><value>The title can be at most 120 characters.</value></data>
+  <data name="Lütfen bir fotoğraf seçiniz." xml:space="preserve"><value>Please choose a photo.</value></data>
+  <data name="Not içeriği boş bırakılamaz." xml:space="preserve"><value>The note cannot be empty.</value></data>
+  <data name="Not içeriği en fazla 100.000 karakter olabilir." xml:space="preserve"><value>The note can be at most 100,000 characters.</value></data>
+  <data name="Yorum 2 ile 500 karakter arasında olmalıdır." xml:space="preserve"><value>A comment must be 2 to 500 characters.</value></data>
+  <data name="Yorum alanı boş bırakılamaz." xml:space="preserve"><value>The comment cannot be empty.</value></data>
 </root>

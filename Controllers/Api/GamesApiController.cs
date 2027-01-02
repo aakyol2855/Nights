@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Nights.Services.Games;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Controllers.Api;
 
@@ -42,7 +43,7 @@ public class GamesApiController : ControllerBase
         var module = _registry.GetBySlug(slug);
         if (module == null)
         {
-            return NotFound(new { success = false, message = "Oyun bulunamadı." });
+            return NotFound(new { success = false, message = T("Oyun bulunamadı.", "Game not found.") });
         }
 
         var entries = await _scoreService.GetGameLeaderboardAsync(module.Slug, difficulty, User, HttpContext.Session, ct);
@@ -125,7 +126,7 @@ public class GamesApiController : ControllerBase
     {
         if (!ModelState.IsValid)
         {
-            return BadRequest(new { success = false, message = "Geçersiz skor verisi." });
+            return BadRequest(new { success = false, message = T("Geçersiz skor verisi.", "Invalid score data.") });
         }
 
         var result = await _scoreService.SubmitScoreAsync(slug, submission, User, HttpContext.Session, ct);

@@ -62,7 +62,7 @@ public class ProfileController : Controller
         ViewBag.TwoFactorEnabled = user.TwoFactorEnabled;
         ViewBag.RecoveryCodesLeft = user.TwoFactorEnabled ? await _userManager.CountRecoveryCodesAsync(user) : 0;
         ViewBag.CanDeleteAccount = !DivanPermissions.IsSuperAdmin(User);
-        ViewData["Title"] = "Hesabım & Profil";
+        ViewData["Title"] = T("Hesabım", "My Account");
         ViewData["DisableOpenGraph"] = true;
         return View(model);
     }
@@ -89,13 +89,13 @@ public class ProfileController : Controller
     {
         if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword))
         {
-            TempData["ErrorMessage"] = "Lütfen mevcut ve yeni şifrenizi girin.";
+            TempData["ErrorMessage"] = T("Lütfen mevcut ve yeni şifrenizi girin.", "Please enter your current and new password.");
             return RedirectToAction(nameof(Index), "Profile", null, "ayarlar");
         }
 
         if (!string.Equals(newPassword, confirmPassword, StringComparison.Ordinal))
         {
-            TempData["ErrorMessage"] = "Yeni şifre ve tekrar alanı eşleşmiyor.";
+            TempData["ErrorMessage"] = T("Yeni şifre ve tekrar alanı eşleşmiyor.", "The new passwords do not match.");
             return RedirectToAction(nameof(Index), "Profile", null, "ayarlar");
         }
 
@@ -105,7 +105,7 @@ public class ProfileController : Controller
         var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
         if (!result.Succeeded)
         {
-            TempData["ErrorMessage"] = string.Join(" ", result.Errors.Select(e => e.Code == "PasswordMismatch" ? "Mevcut şifren doğru değil." : e.Description));
+            TempData["ErrorMessage"] = string.Join(" ", result.Errors.Select(e => e.Code == "PasswordMismatch" ? T("Mevcut şifren doğru değil.", "Your current password is not right.") : e.Description));
             return RedirectToAction(nameof(Index), "Profile", null, "ayarlar");
         }
 

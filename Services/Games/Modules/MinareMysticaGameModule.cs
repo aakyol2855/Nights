@@ -1,3 +1,5 @@
+using static Nights.Infrastructure.Ui;
+
 namespace Nights.Services.Games.Modules;
 
 /// <summary>
@@ -12,9 +14,9 @@ public sealed class MinareMysticaGameModule : IGameModule
 
     public string Slug => GameSlug;
     public string Title => "Minare-Mystica";
-    public string Description => "Fizik tabanlı büyücü kulesi oyunu! Blokları rüzgâra karşı dengede tut, büyülerle kuleni sağlamlaştır, lanetlerle rakibini zorla. Beş mod, yapay zekâ rakipler ve arkadaşlarınla çevrimiçi odalar.";
+    public string Description => T("Fizik tabanlı büyücü kulesi oyunu! Blokları rüzgâra karşı dengede tut, büyülerle kuleni sağlamlaştır, lanetlerle rakibini zorla. Beş mod, yapay zekâ rakipler ve arkadaşlarınla çevrimiçi odalar.", "A physics-based wizard tower game! Balance your blocks against the wind, strengthen your tower with spells and trouble your rival with curses. Five modes, AI opponents and online rooms with friends.");
     public string IconClass => "icon-minare-mystica";
-    public string Category => "Fizik & Denge";
+    public string Category => T("Fizik & Denge", "Physics & Balance");
     public string? Cover => "minare-mystica";
     public bool IsActive => true;
     public int SortOrder => 5;
@@ -23,13 +25,13 @@ public sealed class MinareMysticaGameModule : IGameModule
     public string ScriptPath => "/js/games/minare-mystica.js";
     public string? StylePath => "/css/games/minare-mystica.css";
 
-    public IReadOnlyList<GameDifficultyOption> Difficulties { get; } = new List<GameDifficultyOption>
+    public IReadOnlyList<GameDifficultyOption> Difficulties => new List<GameDifficultyOption>
     {
-        new("race", "Yarış", 1.15, "Bitiş çizgisine ilk ulaşan"),
-        new("survival", "Hayatta kalma", 1.30, "Üç can, tüm bloklar"),
-        new("puzzle", "Bulmaca", 1.20, "15 ada"),
-        new("endless", "Sonsuz kule", 1.40, "Tavan yok"),
-        new("scales", "Kristal terazisi", 1.30, "Dört aşamalı denge")
+        new("race", T("Yarış", "Race"), 1.15, T("Bitiş çizgisine ilk ulaşan", "First to the finish line")),
+        new("survival", T("Hayatta kalma", "Survival"), 1.30, T("Üç can, tüm bloklar", "Three lives, every block")),
+        new("puzzle", T("Bulmaca", "Puzzle"), 1.20, T("15 ada", "15 islands")),
+        new("endless", T("Sonsuz kule", "Endless tower"), 1.40, T("Tavan yok", "No ceiling")),
+        new("scales", T("Kristal terazisi", "Crystal scales"), 1.30, T("Dört aşamalı denge", "Four-stage balance"))
     };
 
     public bool ValidateSubmission(GameScoreSubmissionDto submission)

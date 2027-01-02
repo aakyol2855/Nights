@@ -4,6 +4,9 @@
  * ve Tıklanabilir Büyük Görsel (Lightbox) İnceleme Sistemi
  */
 document.addEventListener('DOMContentLoaded', () => {
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+
     // 1. Zaman Çizelgesi (Timeline) <-> Izgara (Grid) Görünüm Geçişi
     const timelineView = document.getElementById('memoriesTimelineView');
     const gridView = document.getElementById('memoriesGridView');
@@ -117,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (lightboxImg) {
             lightboxImg.src = fullSrc;
-            lightboxImg.alt = desc || 'Misafir Anısı';
+            lightboxImg.alt = desc || T('Misafir Anısı', 'Guest memory');
         }
         if (lightboxDesc) {
             lightboxDesc.textContent = desc;
@@ -191,19 +194,19 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
 
             if (!fileInput.files.length) {
-                NightsApp.notify('Lütfen bir görsel seçiniz.', true);
+                NightsApp.notify(T('Lütfen bir görsel seçiniz.', 'Please choose a picture.'), true);
                 return;
             }
 
             const file = fileInput.files[0];
             if (file.size > 5 * 1024 * 1024) {
-                NightsApp.notify('Görsel boyutu en fazla 5MB olabilir.', true);
+                NightsApp.notify(T('Görsel boyutu en fazla 5MB olabilir.', 'The picture can be at most 5 MB.'), true);
                 return;
             }
 
             const desc = memoryDescInput ? memoryDescInput.value.trim() : '';
             if (desc.length < 3) {
-                NightsApp.notify('Lütfen anınız için en az 3 karakterlik bir açıklama yazınız.', true);
+                NightsApp.notify(T('Lütfen anınız için en az 3 karakterlik bir açıklama yazınız.', 'Please write a description of at least 3 characters.'), true);
                 return;
             }
 
@@ -228,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const originalBtnText = submitBtn.innerHTML;
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span>İşleniyor &amp; Yükleniyor...</span>';
+            submitBtn.innerHTML = `<span>${T('Yükleniyor...', 'Uploading...')}</span>`;
 
             try {
                 const response = await fetch('/Memories/Submit', {
@@ -237,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 if (response.status === 429) {
-                    NightsApp.notify('Çok fazla yükleme isteği gönderdiniz. Lütfen 1 dakika bekleyiniz.', true);
+                    NightsApp.notify(T('Çok fazla yükleme isteği gönderdiniz. Lütfen 1 dakika bekleyiniz.', 'Too many uploads. Please wait a minute.'), true);
                     return;
                 }
 
@@ -249,11 +252,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     closeMemoryModal();
                     setTimeout(() => window.location.reload(), 1200);
                 } else {
-                    NightsApp.notify(data.message || 'Yükleme sırasında hata oluştu.', true);
+                    NightsApp.notify(data.message || T('Yükleme sırasında hata oluştu.', 'The upload failed.'), true);
                     if (window.DivanTurnstile) window.DivanTurnstile.reset(memoryForm);
                 }
             } catch {
-                NightsApp.notify('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', true);
+                NightsApp.notify(T('Bağlantı hatası veya dosya boyutu sınırı aşıldı.', 'Connection error, or the file is too large.'), true);
             } finally {
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalBtnText;
@@ -304,7 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const saveBtn = document.getElementById('saveUserEditMemoryBtn');
             const editFile = document.getElementById('userEditMemoryFile');
             if (editFile && editFile.files.length > 0 && editFile.files[0].size > 5 * 1024 * 1024) {
-                NightsApp.notify('Görsel boyutu en fazla 5MB olabilir.', true);
+                NightsApp.notify(T('Görsel boyutu en fazla 5MB olabilir.', 'The picture can be at most 5 MB.'), true);
                 return;
             }
 
@@ -324,7 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const resp = await fetch('/Memories/EditOwn', { method: 'POST', body: fd });
                 const res = await resp.json();
-                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                NightsApp.notify(res.message || T('İşlem tamamlandı.', 'Done.'), !res.success);
                 if (res.success) {
                     closeUserEditModal();
                     setTimeout(() => window.location.reload(), 900);
@@ -332,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     saveBtn.disabled = false;
                 }
             } catch {
-                NightsApp.notify('Güncelleme sırasında hata oluştu.', true);
+                NightsApp.notify(T('Güncelleme sırasında hata oluştu.', 'Could not update.'), true);
                 saveBtn.disabled = false;
             }
         });
@@ -341,7 +344,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-user-memory-delete]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             const id = btn.dataset.id;
-            if (!confirm('Bu anınızı silmek istediğinize emin misiniz?')) return;
+            if (!confirm(T('Bu anınızı silmek istediğinize emin misiniz?', 'Delete this memory?'))) return;
 
             const fd = new FormData();
             fd.append('id', id);
@@ -351,14 +354,14 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const resp = await fetch('/Memories/DeleteOwn', { method: 'POST', body: fd });
                 const res = await resp.json();
-                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                NightsApp.notify(res.message || T('İşlem tamamlandı.', 'Done.'), !res.success);
                 if (res.success) {
                     document.querySelectorAll(`[data-memory-card="${id}"]`).forEach((card) => card.remove());
                 } else {
                     btn.disabled = false;
                 }
             } catch {
-                NightsApp.notify('Silme sırasında hata oluştu.', true);
+                NightsApp.notify(T('Silme sırasında hata oluştu.', 'Could not delete.'), true);
                 btn.disabled = false;
             }
         });
@@ -376,7 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', async () => {
             const commentId = btn.dataset.id;
             const memoryId = btn.dataset.memoryId;
-            if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+            if (!confirm(T('Bu yorumu silmek istediğinize emin misiniz?', 'Delete this comment?'))) return;
 
             const fd = new FormData();
             fd.append('id', commentId);
@@ -386,7 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const resp = await fetch('/Memories/DeleteComment', { method: 'POST', body: fd });
                 const res = await resp.json();
-                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                NightsApp.notify(res.message || T('İşlem tamamlandı.', 'Done.'), !res.success);
                 if (res.success) {
                     document.querySelectorAll(`[data-comment-item="${commentId}"]`).forEach((el) => el.remove());
                     if (memoryId) updateCommentCounts(memoryId, -1);
@@ -394,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     btn.disabled = false;
                 }
             } catch {
-                NightsApp.notify('Yorum silinirken hata oluştu.', true);
+                NightsApp.notify(T('Yorum silinirken hata oluştu.', 'Could not delete the comment.'), true);
                 btn.disabled = false;
             }
         });
@@ -453,7 +456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         delBtn.dataset.id = String(comment.id);
         delBtn.dataset.memoryId = String(comment.memoryId);
         delBtn.style.cssText = 'min-height: 22px; padding: 0.1rem 0.4rem; font-size: 0.68rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;';
-        delBtn.setAttribute('aria-label', 'Yorumu Sil');
+        delBtn.setAttribute('aria-label', T('Yorumu Sil', 'Delete comment'));
         delBtn.textContent = '✕';
         bindCommentDelete(delBtn);
 
@@ -470,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = form.querySelector('button[type="submit"]');
             const content = input ? input.value.trim() : '';
             if (content.length < 2) {
-                NightsApp.notify('Yorum en az 2 karakter olmalıdır.', true);
+                NightsApp.notify(T('Yorum en az 2 karakter olmalıdır.', 'A comment needs at least 2 characters.'), true);
                 return;
             }
 
@@ -488,7 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const resp = await fetch('/Memories/AddComment', { method: 'POST', body: fd });
                 const res = await resp.json();
-                NightsApp.notify(res.message || 'İşlem tamamlandı.', !res.success);
+                NightsApp.notify(res.message || T('İşlem tamamlandı.', 'Done.'), !res.success);
                 if (res.success && res.comment) {
                     if (input) input.value = '';
                     document.querySelectorAll(`[data-comment-list="${memoryId}"]`).forEach((listEl) => {
@@ -497,7 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     updateCommentCounts(memoryId, 1);
                 }
             } catch {
-                NightsApp.notify('Yorum gönderilirken hata oluştu.', true);
+                NightsApp.notify(T('Yorum gönderilirken hata oluştu.', 'Could not send the comment.'), true);
             } finally {
                 if (window.DivanTurnstile) window.DivanTurnstile.reset(form);
                 if (btn) btn.disabled = false;

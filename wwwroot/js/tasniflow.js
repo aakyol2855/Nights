@@ -11,13 +11,16 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
 (() => {
     'use strict';
 
+    const isEn = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+    const T = (tr, en) => (isEn ? en : tr);
+
     class TasniflowWorkspace {
         constructor(initialData, culture) {
             this.culture = culture || 'tr-TR';
             this.isEnglish = this.culture.toLowerCase().startsWith('en');
 
             this.state = {
-                displayName: initialData.displayName || 'Kullanıcı',
+                displayName: initialData.displayName || T('Kullanıcı', 'User'),
                 email: initialData.email || '',
                 initials: initialData.initials || 'TF',
                 avatarUrl: initialData.avatarUrl || null,
@@ -454,9 +457,9 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 }
                 if (this.el.newListNameInput) this.el.newListNameInput.value = '';
                 this.renderAll();
-                this.notify(res.message || 'Liste oluşturuldu.');
+                this.notify(res.message || T('Liste oluşturuldu.', 'List created.'));
             } catch {
-                this.notify('Sunucu ile iletişim kurulamadı.', true);
+                this.notify(T('Sunucu ile iletişim kurulamadı.', 'Could not reach the server.'), true);
             }
         }
 
@@ -474,7 +477,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 const res = await this.postJson('/Tasniflow/RenameList', { id: listId, name: trimmed });
                 if (!res.success) {
-                    this.notify(res.message || 'Liste güncellenemedi.', true);
+                    this.notify(res.message || T('Liste güncellenemedi.', 'The list could not be updated.'), true);
                     return;
                 }
                 current.name = res.list?.name || trimmed;
@@ -482,9 +485,9 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                     if (t.listId === listId) t.listName = current.name;
                 });
                 this.renderAll();
-                this.notify(res.message || 'Liste güncellendi.');
+                this.notify(res.message || T('Liste güncellendi.', 'List updated.'));
             } catch {
-                this.notify('Sunucu hatası oluştu.', true);
+                this.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
             }
         }
 
@@ -508,7 +511,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 this.renderAll();
                 this.notify(res.message || 'Liste silindi.');
             } catch {
-                this.notify('Sunucu hatası oluştu.', true);
+                this.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
             }
         }
 
@@ -523,7 +526,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 await this.postJson('/Tasniflow/ReorderLists', { orderedIds });
             } catch {
-                this.notify('Liste sıralaması kaydedilemedi.', true);
+                this.notify(T('Liste sıralaması kaydedilemedi.', 'The list order could not be saved.'), true);
             }
         }
 
@@ -635,7 +638,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             };
 
             if (!payload.title) {
-                this.setFormMsg(this.el.taskModalMsg, 'Görev adı boş bırakılamaz.', 'error');
+                this.setFormMsg(this.el.taskModalMsg, T('Görev adı boş bırakılamaz.', 'The task needs a name.'), 'error');
                 return;
             }
 
@@ -643,7 +646,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 const res = await this.postJson('/Tasniflow/SaveTask', payload);
                 if (!res.success || !res.task) {
-                    this.setFormMsg(this.el.taskModalMsg, res.message || 'Görev kaydedilemedi.', 'error');
+                    this.setFormMsg(this.el.taskModalMsg, res.message || T('Görev kaydedilemedi.', 'The task could not be saved.'), 'error');
                     return;
                 }
 
@@ -656,10 +659,10 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
 
                 this.closeModal('tfTaskModal');
                 this.renderAll();
-                this.notify(res.message || 'Görev kaydedildi.');
+                this.notify(res.message || T('Görev kaydedildi.', 'Task saved.'));
                 if (this.state.detailTaskId === res.task.id) this.openDetailModal(res.task.id);
             } catch {
-                this.setFormMsg(this.el.taskModalMsg, 'Sunucuyla iletişim kurulamadı.', 'error');
+                this.setFormMsg(this.el.taskModalMsg, T('Sunucuyla iletişim kurulamadı.', 'Could not reach the server.'), 'error');
             } finally {
                 this.el.saveTaskBtn.disabled = false;
             }
@@ -672,7 +675,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 }
                 const res = await this.postJson('/Tasniflow/ToggleTaskCompletion', { id: taskId, completed });
                 if (!res.success || !res.task) {
-                    this.notify(res.message || 'Görev durumu güncellenemedi.', true);
+                    this.notify(res.message || T('Görev durumu güncellenemedi.', 'The task status could not be updated.'), true);
                     this.renderAll();
                     return;
                 }
@@ -681,7 +684,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 this.renderAll();
                 this.refreshDetailModalIfOpen();
             } catch {
-                this.notify('Sunucu hatası oluştu.', true);
+                this.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
                 this.renderAll();
             }
         }
@@ -691,14 +694,14 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 const res = await this.postJson('/Tasniflow/AdjustTaskProgress', { id: taskId, delta });
                 if (!res.success || !res.task) {
-                    this.notify(res.message || 'İlerleme güncellenemedi.', true);
+                    this.notify(res.message || T('İlerleme güncellenemedi.', 'The progress could not be updated.'), true);
                     return;
                 }
                 this.replaceTaskInState(res.task);
                 this.renderAll();
                 this.refreshDetailModalIfOpen();
             } catch {
-                this.notify('Sunucu hatası oluştu.', true);
+                this.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
             } finally {
                 if (btn) btn.disabled = false;
             }
@@ -713,14 +716,14 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 const res = await this.postJson('/Tasniflow/ToggleTaskTimer', { id: taskId });
                 if (!res.success || !res.task) {
-                    this.notify(res.message || 'Zamanlayıcı güncellenemedi.', true);
+                    this.notify(res.message || T('Zamanlayıcı güncellenemedi.', 'The timer could not be updated.'), true);
                     return;
                 }
                 this.replaceTaskInState(res.task);
                 this.renderAll();
                 this.refreshDetailModalIfOpen();
             } catch {
-                this.notify('Sunucu hatası oluştu.', true);
+                this.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
             } finally {
                 if (buttonEl) buttonEl.disabled = false;
             }
@@ -735,14 +738,14 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 const res = await this.postJson('/Tasniflow/DeleteTask', { id: taskId });
                 if (!res.success) {
-                    this.notify(res.message || 'Görev silinemedi.', true);
+                    this.notify(res.message || T('Görev silinemedi.', 'The task could not be deleted.'), true);
                     return;
                 }
                 this.state.tasks = this.state.tasks.filter((t) => t.id !== taskId);
                 this.renderAll();
-                this.notify(res.message || 'Görev silindi.');
+                this.notify(res.message || T('Görev silindi.', 'Task deleted.'));
             } catch {
-                this.notify('Sunucu hatası oluştu.', true);
+                this.notify(T('Sunucu hatası oluştu.', 'A server error occurred.'), true);
             }
         }
 
@@ -768,7 +771,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 await this.postJson('/Tasniflow/ReorderTasks', { orderedIds: allOrderedIds });
             } catch {
-                this.notify('Görev sıralaması kaydedilemedi.', true);
+                this.notify(T('Görev sıralaması kaydedilemedi.', 'The task order could not be saved.'), true);
             }
         }
 
@@ -799,7 +802,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             try {
                 const res = await this.postJson('/Tasniflow/UpdateSettings', payload);
                 if (!res.success) {
-                    this.setFormMsg(this.el.settingsMsg, res.message || 'Güncelleme başarısız.', 'error');
+                    this.setFormMsg(this.el.settingsMsg, res.message || T('Güncelleme başarısız.', 'Could not update.'), 'error');
                     return;
                 }
                 this.state.displayName = res.displayName || payload.displayName;
@@ -808,7 +811,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 this.setFormMsg(this.el.settingsMsg, res.message || 'Ayarlar kaydedildi.', 'success');
                 setTimeout(() => this.closeModal('tfSettingsModal'), 900);
             } catch {
-                this.setFormMsg(this.el.settingsMsg, 'Sunucu hatası oluştu.', 'error');
+                this.setFormMsg(this.el.settingsMsg, T('Sunucu hatası oluştu.', 'A server error occurred.'), 'error');
             }
         }
 
@@ -826,7 +829,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
             if (!file) return;
 
             if (file.size > 5 * 1024 * 1024) {
-                this.setFormMsg(this.el.avatarMsg, 'Dosya boyutu 5MB sınırını aşıyor.', 'error');
+                this.setFormMsg(this.el.avatarMsg, T('Dosya boyutu 5MB sınırını aşıyor.', 'The file is larger than 5 MB.'), 'error');
                 return;
             }
 
@@ -855,7 +858,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
         async handleSaveAvatar() {
             const urlVal = (this.el.avatarUrlInput?.value || '').trim();
             if (!this.selectedAvatarFile && !urlVal) {
-                this.setFormMsg(this.el.avatarMsg, 'Lütfen bir dosya seçin veya HTTPS resim adresi girin.', 'error');
+                this.setFormMsg(this.el.avatarMsg, T('Lütfen bir dosya seçin veya HTTPS resim adresi girin.', 'Choose a file or enter an HTTPS picture address.'), 'error');
                 return;
             }
 
@@ -873,17 +876,17 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 }
 
                 if (!res.success) {
-                    this.setFormMsg(this.el.avatarMsg, res.message || 'Profil resmi güncellenemedi.', 'error');
+                    this.setFormMsg(this.el.avatarMsg, res.message || T('Profil resmi güncellenemedi.', 'The profile picture could not be updated.'), 'error');
                     return;
                 }
 
                 this.state.avatarUrl = res.avatarUrl || null;
                 this.renderAvatarAndProfile();
                 this.renderAvatarPreview(this.state.avatarUrl);
-                this.setFormMsg(this.el.avatarMsg, res.message || 'Profil resmi güncellendi!', 'success');
+                this.setFormMsg(this.el.avatarMsg, res.message || T('Profil resmi güncellendi!', 'Profile picture updated!'), 'success');
                 setTimeout(() => this.closeModal('tfAvatarModal'), 900);
             } catch {
-                this.setFormMsg(this.el.avatarMsg, 'Sunucu hatası oluştu.', 'error');
+                this.setFormMsg(this.el.avatarMsg, T('Sunucu hatası oluştu.', 'A server error occurred.'), 'error');
             } finally {
                 this.el.saveAvatarBtn.disabled = false;
             }
@@ -905,7 +908,7 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
                 this.setFormMsg(this.el.avatarMsg, res.message || 'Profil resmi kaldırıldı.', 'success');
                 setTimeout(() => this.closeModal('tfAvatarModal'), 800);
             } catch {
-                this.setFormMsg(this.el.avatarMsg, 'Sunucu hatası oluştu.', 'error');
+                this.setFormMsg(this.el.avatarMsg, T('Sunucu hatası oluştu.', 'A server error occurred.'), 'error');
             }
         }
 

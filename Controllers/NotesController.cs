@@ -249,7 +249,7 @@ public class NotesController : Controller
             var firstError = ModelState.Values
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage)
-                .FirstOrDefault() ?? "Geçersiz form verisi.";
+                .FirstOrDefault() ?? T("Geçersiz form verisi.", "Invalid form data.");
             return Json(new { success = false, message = firstError });
         }
 
@@ -283,7 +283,7 @@ public class NotesController : Controller
 
         if (!ModelState.IsValid)
         {
-            return Json(new { success = false, message = "Geçersiz veri." });
+            return Json(new { success = false, message = T("Geçersiz veri.", "Invalid data.") });
         }
 
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;

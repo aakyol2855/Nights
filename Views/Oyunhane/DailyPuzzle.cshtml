@@ -8,14 +8,14 @@
 
 <div class="oyunhane-container" style="max-width: 1020px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.5rem;">
-        <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">← Oyunhane'ye Dön</a>
-        <span class="badge-ottoman">@Icon("clock") 1 Dakikalık Tek Tur Strateji Bulmacası</span>
+        <a asp-controller="Oyunhane" asp-action="Index" class="btn-ottoman-outline" style="padding: 0.4rem 0.9rem; font-size: 0.85rem;">← @T("Oyunhane'ye Dön", "Back to Arcade")</a>
+        <span class="badge-ottoman">@Icon("clock") @T("1 Dakikalık Tek Tur Strateji Bulmacası", "One-Minute, One-Turn Strategy Puzzle")</span>
     </div>
 
     @if (Model == null)
     {
         <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center; color: var(--text-muted);">
-            Şu anda aktif bir günlük bulmaca bulunmuyor.
+            @T("Şu anda aktif bir günlük bulmaca bulunmuyor.", "There is no active daily puzzle right now.")
         </div>
     }
     else
@@ -35,7 +35,7 @@
                 </div>
                 <div style="display: flex; gap: 0.75rem; align-items: center;">
                     <div class="badge-ottoman" style="font-size: 0.9rem; border-color: var(--danger-rose); color: #ffb3b3;">
-                        Hedef Güç: <strong>@Model.EnemyPower</strong>
+                        @T("Hedef Güç:", "Target power:") <strong>@Model.EnemyPower</strong>
                     </div>
                     <div id="dpTimer" class="badge-ottoman" style="font-size: 0.9rem;">0.0s</div>
                 </div>
@@ -44,12 +44,12 @@
             <!-- Canlı Oynanan Sıra & Güç -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.85rem 1.1rem; background: rgba(0,0,0,0.28); border: 1px solid var(--gold-border); border-radius: 6px; margin-bottom: 1.5rem;">
                 <div>
-                    <span style="color: var(--text-muted); font-size: 0.85rem;">Seçilen Kart (<strong id="dpPickCount" style="color: var(--gold-bright);">0 / @Model.MaxSelectableCards</strong>):</span>
-                    <strong id="dpSequenceDisplay" style="color: var(--gold-bright); margin-left: 0.4rem;">Henüz kart seçilmedi</strong>
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">@T("Seçilen Kart", "Cards picked") (<strong id="dpPickCount" style="color: var(--gold-bright);">0 / @Model.MaxSelectableCards</strong>):</span>
+                    <strong id="dpSequenceDisplay" style="color: var(--gold-bright); margin-left: 0.4rem;">@T("Henüz kart seçilmedi", "No card picked yet")</strong>
                 </div>
                 <div style="display: flex; gap: 0.65rem; align-items: center;">
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">Mevcut Güç: <strong id="dpLivePower" style="color: #2ecc71; font-size: 1.05rem;">0</strong></span>
-                    <button type="button" id="dpResetBtn" class="btn-ottoman-outline" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.8rem; cursor: pointer;">↺ Tekrar Dene</button>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">@T("Mevcut Güç:", "Current power:") <strong id="dpLivePower" style="color: #2ecc71; font-size: 1.05rem;">0</strong></span>
+                    <button type="button" id="dpResetBtn" class="btn-ottoman-outline" style="min-height: 30px; padding: 0.25rem 0.75rem; font-size: 0.8rem; cursor: pointer;">↺ @T("Tekrar Dene", "Try Again")</button>
                 </div>
             </div>
 
@@ -60,7 +60,7 @@
                     <button type="button" class="divan-corner-box dp-card-btn" data-dp-card-id="@card.Id"
                             style="padding: 1rem; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0.65rem; background: var(--bg-glass);">
                         <div style="width: 100%; height: 150px; overflow: hidden; border-radius: 6px; border: 1px solid var(--gold-border); background: #0a1018;">
-                            <img src="~/images/games/mubareze/@card.Img" alt="@card.Name — Mübareze Kartı" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;" />
+                            <img src="~/images/games/mubareze/@card.Img" alt="@card.Name — @T("Mübareze Kartı", "Mubareze card")" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover;" />
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <strong style="font-family: var(--font-serif); font-size: 1.1rem; color: var(--text-white);">@card.Name</strong>
@@ -76,7 +76,7 @@
             @if (!string.IsNullOrWhiteSpace(Model.Hint))
             {
                 <details style="margin-top: 1rem; font-size: 0.86rem; color: var(--text-muted);">
-                    <summary style="cursor: pointer; color: var(--gold-bright);">@Icon("info") İpucu Göster</summary>
+                    <summary style="cursor: pointer; color: var(--gold-bright);">@Icon("info") @T("İpucu Göster", "Show Hint")</summary>
                     <p style="margin: 0.5rem 0 0;">@Model.Hint</p>
                 </details>
             }
@@ -85,11 +85,11 @@
         <!-- En Hızlı Çözenler (İlk 10) -->
         <div class="divan-corner-box" style="padding: 1.5rem;">
             <h2 style="font-family: var(--font-serif); font-size: 1.4rem; color: var(--gold-bright); margin: 0 0 1rem;">
-                Günlük Bulmaca — En Hızlı Çözenler (İlk 10)
+                @T("Günlük Bulmaca — En Hızlı Çözenler (İlk 10)", "Daily Puzzle — Fastest Solvers (Top 10)")
             </h2>
             @if (!solvers.Any())
             {
-                <p style="color: var(--text-muted); margin: 0;">Henüz kayıtlı çözüm yok. İlk çözen sen ol!</p>
+                <p style="color: var(--text-muted); margin: 0;">@T("Henüz kayıtlı çözüm yok. İlk çözen sen ol!", "No solutions yet. Be the first to solve it!")</p>
             }
             else
             {
@@ -101,7 +101,7 @@
                                 <strong style="color: var(--gold-bright); margin-right: 0.5rem;">#@entry.Rank</strong>
                                 <span style="color: var(--text-white);">@entry.PlayerName</span>
                             </div>
-                            <span style="color: #2ecc71; font-weight: 600;">@((entry.ElapsedMilliseconds / 1000.0).ToString("0.0")) sn</span>
+                            <span style="color: #2ecc71; font-weight: 600;">@((entry.ElapsedMilliseconds / 1000.0).ToString("0.0")) @L["Games_SecondsShort"]</span>
                         </div>
                     }
                 </div>
