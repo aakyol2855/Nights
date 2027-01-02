@@ -1,0 +1,75 @@
+@model Nights.Controllers.FlashcardsController.ExamPage
+@using Nights.Services.Implementations
+@{
+    var target = LanguageLevelService.Name(Model.From + 1);
+    var language = Model.Language.Code switch { "en" => L["Fc_Lang_en"].Value, "fr" => L["Fc_Lang_fr"].Value, _ => Model.Language.Name };
+    ViewData["Title"] = T($"{language} {target} sınavı", $"{language} {target} exam");
+    ViewData["DisableOpenGraph"] = true;
+}
+<div class="fc-page fc-exam">
+    <a asp-action="Index" asp-route-langId="@Model.Language.Id" class="more-link">← @T("Kartlara dön", "Back to the cards")</a>
+    <h1 class="divan-page-title">@ViewData["Title"]</h1>
+
+    @if (Model.Result is { } r)
+    {
+        <section class="divan-corner-box ottoman-frame fc-pick">
+            <h2>@(r.Passed ? T($"Tebrikler, artık {target} seviyesindesin!", $"Congratulations, you are now at {target}!") : T("Bu kez olmadı", "Not this time"))</h2>
+            <p>@T($"{r.Total} sorudan {r.Correct} tanesini bildin.", $"You got {r.Correct} of {r.Total} right.") @(r.Passed ? "" : T($"Geçmek için {LanguageLevelService.PassCount} doğru gerekiyor. Aşağıdakilere çalışıp istediğin zaman yeniden girebilirsin.", $"You need {LanguageLevelService.PassCount} to pass. Study the ones below and try again whenever you like."))</p>
+            <div class="fc-row">
+                <a asp-action="Index" asp-route-langId="@Model.Language.Id" class="btn-divan-primary">@(r.Passed ? T($"{target} kartlarına geç", $"Go to the {target} cards") : T("Kartlara çalış", "Study the cards"))</a>
+                @if (!r.Passed)
+                {
+                    <a asp-action="Exam" asp-route-langId="@Model.Language.Id" class="btn-ottoman-outline">@T("Yeniden gir", "Try again")</a>
+                }
+            </div>
+        </section>
+        @if (r.Mistakes.Count > 0)
+        {
+            <h2>@T("Yanlışların", "Your mistakes")</h2>
+            <ul class="fc-mistakes">
+                @foreach (var m in r.Mistakes)
+                {
+                    <li><strong>@m.Question.Front</strong>: @m.Question.Meaning<small>@(m.Chosen == null ? T("Boş bıraktın", "Left blank") : T($"Senin cevabın: {m.Chosen}", $"Your answer: {m.Chosen}"))</small></li>
+                }
+            </ul>
+        }
+    }
+    else if (Model.Exam is { } exam)
+    {
+        <form asp-action="FinishExam" method="post">
+            <input type="hidden" name="langId" value="@Model.Language.Id" />
+            <input type="hidden" name="examId" value="@exam.Id" />
+            @for (var i = 0; i < exam.Questions.Count; i++)
+            {
+                var q = exam.Questions[i];
+                <fieldset class="divan-corner-box fc-question">
+                    <legend>@(i + 1) / @exam.Questions.Count</legend>
+                    <small>@q.Instruction</small>
+                    <p class="fc-prompt">@q.Prompt</p>
+                    @if (q.Hint != null)
+                    {
+                        <p class="fc-hint">@q.Hint</p>
+                    }
+                    <div class="fc-options">
+                        @for (var o = 0; o < q.Options.Count; o++)
+                        {
+                            <label><input type="radio" name="answers[@i]" value="@o" /> <span>@q.Options[o]</span></label>
+                        }
+                    </div>
+                </fieldset>
+            }
+            <button type="submit" class="btn-divan-primary">@T("Sınavı bitir", "Finish the exam")</button>
+        </form>
+    }
+    else
+    {
+        <section class="divan-corner-box ottoman-frame fc-pick">
+            <p>@T($"{LanguageLevelService.QuestionCount} soru var. Çoğu {LanguageLevelService.Name(Model.From)}, birkaçı {target} kartlarından gelir. Geçmek için en az {LanguageLevelService.PassCount} doğru gerekir.", $"There are {LanguageLevelService.QuestionCount} questions, most from {LanguageLevelService.Name(Model.From)} and a few from {target}. You need at least {LanguageLevelService.PassCount} right to pass.")</p>
+            <p>@T("Geçemezsen hiçbir şey kaybetmezsin, istediğin kadar yeniden girebilirsin. Sınav 45 dakika açık kalır.", "Nothing is lost if you fail, and you can try as often as you like. The exam stays open for 45 minutes.")</p>
+            <form asp-action="StartExam" method="post">
+                <input type="hidden" name="langId" value="@Model.Language.Id" />
+                <button type="submit" class="btn-divan-primary">@T("Başla", "Start")</button>
+            </form>
+        </section>
+    }
+</div>

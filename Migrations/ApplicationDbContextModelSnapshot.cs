@@ -618,6 +618,11 @@ namespace Nights.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("nvarchar(80)");
 
+                    b.Property<string>("ContentHash")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -628,12 +633,27 @@ namespace Nights.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<string>("ExampleTranslation")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
                     b.Property<string>("FrontWordOrPhrase")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("IsPhrase")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(16)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(16)");
+
                     b.Property<int>("LanguageId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PackId")
                         .HasColumnType("int");
 
                     b.Property<string>("PronunciationHint")
@@ -642,9 +662,52 @@ namespace Nights.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Key")
+                        .IsUnique()
+                        .HasFilter("[Key] IS NOT NULL");
+
+                    b.HasIndex("PackId");
+
                     b.HasIndex("LanguageId", "Category");
 
+                    b.HasIndex("LanguageId", "DifficultyLevel");
+
                     b.ToTable("Flashcards");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.FlashcardPack", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("FlashcardPacks");
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.GameProgress", b =>
@@ -2164,6 +2227,41 @@ namespace Nights.Migrations
                     b.ToTable("UserFlashcardProgresses");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.UserLanguageLevel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("LanguageId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProvenLevel")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("UserId", "LanguageId")
+                        .IsUnique();
+
+                    b.ToTable("UserLanguageLevels");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.UserProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -2289,7 +2387,14 @@ namespace Nights.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Nights.Models.Entities.FlashcardPack", "Pack")
+                        .WithMany("Cards")
+                        .HasForeignKey("PackId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.Navigation("Language");
+
+                    b.Navigation("Pack");
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.MedicalCard", b =>
@@ -2374,6 +2479,17 @@ namespace Nights.Migrations
                     b.Navigation("Flashcard");
                 });
 
+            modelBuilder.Entity("Nights.Models.Entities.UserLanguageLevel", b =>
+                {
+                    b.HasOne("Nights.Models.Entities.Language", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+                });
+
             modelBuilder.Entity("Nights.Models.Entities.ArticleNote", b =>
                 {
                     b.Navigation("Comments");
@@ -2387,6 +2503,11 @@ namespace Nights.Migrations
             modelBuilder.Entity("Nights.Models.Entities.Flashcard", b =>
                 {
                     b.Navigation("ProgressRecords");
+                });
+
+            modelBuilder.Entity("Nights.Models.Entities.FlashcardPack", b =>
+                {
+                    b.Navigation("Cards");
                 });
 
             modelBuilder.Entity("Nights.Models.Entities.Language", b =>

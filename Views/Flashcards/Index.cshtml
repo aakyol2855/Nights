@@ -1,13 +1,11 @@
-@model List<Nights.Services.Interfaces.FlashcardStudyItemDto>
+@model Nights.Controllers.FlashcardsController.PageModel
+@using Nights.Services.Implementations
 @{
     ViewData["Title"] = L["Fc_Title"];
-    var languages = ViewBag.Languages as List<Nights.Models.Entities.Language> ?? new();
-    int? selectedLangId = ViewBag.SelectedLanguageId as int?;
-    var categories = ViewBag.Categories as List<string> ?? new();
-    string? selectedCategory = ViewBag.SelectedCategory as string;
-    bool isAuthenticated = ViewBag.IsAuthenticated is true;
+    var selected = Model.Selected;
+    string LevelName(int level) => LanguageLevelService.Name(level);
 
-    string LocalizeLang(string code, string fallback) => (code ?? string.Empty).Trim().ToLowerInvariant() switch
+    string LocalizeLang(string code, string fallback) => code.Trim().ToLowerInvariant() switch
     {
         "en" => L["Fc_Lang_en"].Value,
         "fr" => L["Fc_Lang_fr"].Value,
@@ -17,87 +15,164 @@
         _ => fallback
     };
 
-    string LocalizeCategory(string? cat) => (cat ?? string.Empty).Trim().Replace("İ", "i").ToLowerInvariant() switch
+    string LocalizeCategory(string cat) => cat switch
     {
-        "günlük konuşma" or "gunluk konusma" => L["Fc_Cat_DailyConversation"].Value,
-        "iş & yazılım" or "is & yazilim" => L["Fc_Cat_BusinessSoftware"].Value,
-        "deyimler" => L["Fc_Cat_Idioms"].Value,
-        "nezaket" => L["Fc_Cat_Politeness"].Value,
-        "genel" => L["Fc_Cat_General"].Value,
-        _ => cat ?? string.Empty
+        "Günlük Konuşma" => L["Fc_Cat_DailyConversation"].Value,
+        "İş & Yazılım" => L["Fc_Cat_BusinessSoftware"].Value,
+        "Deyimler" => L["Fc_Cat_Idioms"].Value,
+        "Nezaket" => L["Fc_Cat_Politeness"].Value,
+        "Genel" => L["Fc_Cat_General"].Value,
+        "Ev ve aile" => T(cat, "Home and family"),
+        "Yiyecek ve alışveriş" => T(cat, "Food and shopping"),
+        "Seyahat ve şehir" => T(cat, "Travel and city"),
+        "İş ve okul" => T(cat, "Work and school"),
+        "Sağlık ve beden" => T(cat, "Health and body"),
+        "Duygular ve kişilik" => T(cat, "Feelings and personality"),
+        "Zaman ve doğa" => T(cat, "Time and nature"),
+        "Toplum ve fikirler" => T(cat, "Society and ideas"),
+        "Teknoloji ve medya" => T(cat, "Technology and media"),
+        "Fiiller" => T(cat, "Verbs"),
+        "Sıfatlar ve zarflar" => T(cat, "Adjectives and adverbs"),
+        "Bağlaçlar" => T(cat, "Linking words"),
+        _ => cat
     };
 
-    var localizedDeck = Model.Select(item => new
+    var levelList = Enumerable.Range(1, LanguageLevelService.Highest).Where(n => n <= 5 || Model.Counts.ContainsKey(n)).ToList();
+    var learned = Model.Deck.Count(c => c.UserStatus == "Mastered");
+    var deckJson = System.Text.Json.JsonSerializer.Serialize(Model.Deck.Select(item => new
     {
         item.Id,
-        LanguageName = LocalizeLang(languages.FirstOrDefault(l => l.Name == item.LanguageName)?.Code ?? string.Empty, item.LanguageName),
+        item.LanguageCode,
+        LanguageName = LocalizeLang(item.LanguageCode, item.LanguageName),
         item.FlagIcon,
         Category = LocalizeCategory(item.Category),
         item.FrontWordOrPhrase,
         item.BackMeaning,
         item.ExampleSentence,
+        item.ExampleTranslation,
         item.PronunciationHint,
-        item.DifficultyLevel,
-        item.UserStatus
-    }).ToList();
+        item.UserStatus,
+        item.ReviewCount
+    }));
 
-    var deckJson = System.Text.Json.JsonSerializer.Serialize(localizedDeck);
+    // Süzgeç bağlantıları seçili dili ve seviyeyi korur
+    string Link(string? category, string? kind) => Url.Action("Index", "Flashcards", new { langId = selected?.Id, level = Model.Viewing, category, kind })!;
 }
 
-<div style="max-width: 960px; margin: 1.5rem auto 3.5rem;">
-    <div style="text-align: center; margin-bottom: 2rem;">
+<div class="fc-page">
+    <partial name="_Flash" />
+    <div style="text-align: center; margin-bottom: 1.5rem;">
         <h1 class="divan-page-title" style="margin: 0.45rem 0;">@L["Fc_Title"]</h1>
-        <p style="color: var(--text-muted); font-size: 1rem; max-width: 620px; margin: 0 auto;">
-            @L["Fc_Subtitle"]
-        </p>
+        <p class="fc-lead">@L["Fc_Subtitle"]</p>
     </div>
 
-    <!-- Dil Seçim Sekmeleri -->
-    <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem;">
-        @foreach (var lang in languages)
+    <nav class="fc-row" aria-label="@T("Dil", "Language")">
+        @foreach (var lang in Model.Languages)
         {
-            var isAct = selectedLangId == lang.Id;
-            <a asp-controller="Flashcards" asp-action="Index" asp-route-langId="@lang.Id"
-               class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")"
-               style="padding: 0.48rem 1.1rem; font-size: 0.9rem;">
-                @lang.FlagIcon @LocalizeLang(lang.Code, lang.Name)
-            </a>
+            <a asp-action="Index" asp-route-langId="@lang.Id" class="@(selected?.Id == lang.Id ? "btn-divan-primary" : "btn-ottoman-outline")">@lang.FlagIcon @LocalizeLang(lang.Code, lang.Name)</a>
         }
-    </div>
+    </nav>
 
-    <!-- Kategori Filtresi -->
-    @if (categories.Any())
+    @if (selected != null && Model.Viewing == 0)
     {
-        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.75rem;">
-            <a asp-controller="Flashcards" asp-action="Index" asp-route-langId="@selectedLangId"
-               class="@(string.IsNullOrWhiteSpace(selectedCategory) ? "btn-divan-primary" : "btn-ottoman-outline")"
-               style="padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 30px;">
-                @L["Fc_All"] (@Model.Count)
-            </a>
-            @foreach (var cat in categories)
+        <section class="divan-corner-box ottoman-frame fc-pick">
+            <h2>@T($"{LocalizeLang(selected.Code, selected.Name)} seviyen ne?", $"What is your level in {LocalizeLang(selected.Code, selected.Name)}?")</h2>
+            <p>@(Model.IsMember
+                ? T("Seçimin hesabına kaydedilir. Alt seviyeye istediğin zaman inebilirsin, bir üst seviyeye kısa bir sınavla geçersin.", "Your choice is saved to your account. You can move down at any time; a short exam takes you one level up.")
+                : T("Kartlara hemen bakabilirsin. Seviyenin ve ilerlemenin kaydedilmesi için giriş yap.", "You can look at the cards right away. Sign in to save your level and progress."))</p>
+            <div class="fc-levels">
+                @foreach (var n in levelList)
+                {
+                    if (Model.IsMember)
+                    {
+                        <form asp-action="SetLevel" method="post">
+                            <input type="hidden" name="langId" value="@selected.Id" />
+                            <button type="submit" name="level" value="@n" class="fc-level"><strong>@LevelName(n)</strong><span>@LanguageLevelService.Describe(n)</span></button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" asp-route-langId="@selected.Id" asp-route-level="@n" class="fc-level"><strong>@LevelName(n)</strong><span>@LanguageLevelService.Describe(n)</span></a>
+                    }
+                }
+            </div>
+        </section>
+    }
+    else if (selected != null)
+    {
+        <nav class="fc-row" aria-label="@T("Seviye", "Level")">
+            @foreach (var n in levelList)
             {
-                var isAct = string.Equals(selectedCategory, cat, StringComparison.OrdinalIgnoreCase);
-                <a asp-controller="Flashcards" asp-action="Index" asp-route-langId="@selectedLangId" asp-route-category="@cat"
-                   class="@(isAct ? "btn-divan-primary" : "btn-ottoman-outline")"
-                   style="padding: 0.25rem 0.75rem; font-size: 0.8rem; min-height: 30px;">
-                    @LocalizeCategory(cat)
-                </a>
+                if (n <= Model.Reach)
+                {
+                    <a asp-action="Index" asp-route-langId="@selected.Id" asp-route-level="@n" class="fc-chip @(n == Model.Viewing ? "on" : "")" aria-current="@(n == Model.Viewing ? "true" : null)">@LevelName(n)</a>
+                }
+                else
+                {
+                    <span class="fc-chip locked" title="@T("Sınavla açılır", "Opens with an exam")">@Icon("lock") @LevelName(n)</span>
+                }
+            }
+        </nav>
+        <div class="fc-row fc-state">
+            @if (!Model.IsMember)
+            {
+                <span>@T("Giriş yaparsan seviyen ve öğrendiğin kartlar kaydedilir.", "Sign in to save your level and the cards you learn.")</span>
+            }
+            else if (Model.Viewing != Model.Level)
+            {
+                <span>@T($"Seviyen {LevelName(Model.Level)}, şu an {LevelName(Model.Viewing)} kartlarına bakıyorsun.", $"Your level is {LevelName(Model.Level)}; you are looking at {LevelName(Model.Viewing)} cards.")</span>
+                <form asp-action="SetLevel" method="post">
+                    <input type="hidden" name="langId" value="@selected.Id" />
+                    <button type="submit" name="level" value="@Model.Viewing" class="btn-ottoman-outline">@T($"Seviyemi {LevelName(Model.Viewing)} yap", $"Make {LevelName(Model.Viewing)} my level")</button>
+                </form>
+            }
+            else
+            {
+                <span>@T($"Seviyen {LevelName(Model.Level)}", $"Your level: {LevelName(Model.Level)}")@(Model.Category == null && Model.Kind == null && Model.Deck.Count > 0 ? T($", {Model.Deck.Count} kartın {learned} tanesini öğrendin.", $", {learned} of {Model.Deck.Count} cards learned.") : ".")</span>
+                @if (Model.HasExam)
+                {
+                    <a asp-action="Exam" asp-route-langId="@selected.Id" class="btn-divan-primary">@T($"{LevelName(Model.Level + 1)} sınavına gir", $"Take the {LevelName(Model.Level + 1)} exam")</a>
+                }
             }
         </div>
+
+        <nav class="fc-row fc-filter" aria-label="@T("Kart türü ve konu", "Card type and topic")">
+            <a href="@Link(Model.Category, null)" class="fc-chip @(Model.Kind == null ? "on" : "")">@T("Hepsi", "Everything")</a>
+            <a href="@Link(Model.Category, "kelime")" class="fc-chip @(Model.Kind == "kelime" ? "on" : "")">@T("Kelimeler", "Words")</a>
+            <a href="@Link(Model.Category, "kalip")" class="fc-chip @(Model.Kind == "kalip" ? "on" : "")">@T("Kalıplar", "Phrases")</a>
+            @if (Model.IsMember)
+            {
+                <a href="@Link(Model.Category, "zor")" class="fc-chip @(Model.Kind == "zor" ? "on" : "")">@T("Zorlandıklarım", "My hard ones")</a>
+            }
+            @if (Model.Categories.Count > 1)
+            {
+                <select id="fcCategory" class="form-control" aria-label="@T("Konu", "Topic")">
+                    <option value="@Link(null, Model.Kind)">@T("Bütün konular", "All topics")</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <option value="@Link(cat, Model.Kind)" selected="@(cat == Model.Category)">@LocalizeCategory(cat)</option>
+                    }
+                </select>
+            }
+        </nav>
     }
 
-    @if (!Model.Any())
+    @if (Model.Deck.Count == 0)
     {
-        <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center;">
-            <p style="color: var(--text-muted); margin: 0;">@L["Fc_Empty"]</p>
-        </div>
+        if (selected == null || Model.Viewing > 0)
+        {
+            <div class="divan-corner-box ottoman-frame" style="padding: 3rem; text-align: center;">
+                <p style="color: var(--text-muted); margin: 0;">@(Model.Kind == "zor" ? T("Zorlandım dediğin kart yok.", "You have not marked any card as hard.") : L["Fc_Empty"].Value)</p>
+            </div>
+        }
     }
     else
     {
         <div id="flashcardDeckData"
              data-deck="@deckJson"
-             data-auth="@(isAuthenticated ? "true" : "false")"
+             data-auth="@(Model.IsMember ? "true" : "false")"
              data-lbl-card="@L["Fc_CardLabel"]"
+             data-lbl-new="@L["Fc_StatusNew"]"
              data-lbl-mastered="@L["Fc_StatusMastered"]"
              data-lbl-hard="@L["Fc_StatusHard"]"
              data-lbl-review="@L["Fc_StatusReview"]"
@@ -105,9 +180,9 @@
              data-lbl-conn-error="@L["Fc_ConnError"]"
              hidden></div>
 
-        <!-- İlerleme Çubuğu -->
+    <!-- İlerleme Çubuğu -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; font-size: 0.88rem; color: var(--text-muted);">
-            <span id="fcCounter">@L["Fc_CardLabel"] 1 / @Model.Count</span>
+            <span id="fcCounter">@L["Fc_CardLabel"] 1 / @Model.Deck.Count</span>
             <span id="fcStatusBadge" class="badge-ottoman" style="font-size: 0.75rem;">@L["Fc_StatusNew"]</span>
         </div>
 
@@ -143,7 +218,7 @@
         <div style="display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem;">
             <button type="button" id="fcPrevBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">@L["Fc_PrevBtn"]</button>
 
-            @if (isAuthenticated)
+            @if (Model.IsMember)
             {
                 <button type="button" class="btn-ottoman-outline" data-fc-rate="Unknown" style="padding: 0.5rem 1rem; border-color: var(--danger-rose); color: var(--danger-rose) !important; cursor: pointer;">@L["Fc_RateAgain"]</button>
                 <button type="button" class="btn-ottoman-outline" data-fc-rate="Hard" style="padding: 0.5rem 1rem; border-color: #f39c12; color: #f39c12 !important; cursor: pointer;">@L["Fc_RateHard"]</button>
@@ -156,6 +231,7 @@
                 </a>
             }
 
+            <button type="button" id="fcListen" class="btn-ottoman-outline" hidden style="padding: 0.5rem 1rem; cursor: pointer;">@T("Dinle", "Listen")</button>
             <button type="button" id="fcNextBtn" class="btn-ottoman-outline" style="padding: 0.5rem 1rem; cursor: pointer;">@L["Fc_NextBtn"]</button>
         </div>
     }

@@ -74,6 +74,11 @@ public sealed class AccountDataService(
                     x.ElapsedTimeMs > 0 ? T("harcanan süre ", "time spent ") + Clock((long)(x.ElapsedTimeMs / 1000)) : null),
                 x.Content)));
 
+        pdf.Add(T("Dil seviyeleri", "Language levels"),
+            (await db.UserLanguageLevels.AsNoTracking().Include(x => x.Language).Where(x => x.UserId == id).ToListAsync(ct))
+            .Select(x => new AccountPdf.Entry(x.Language?.Name ?? "", Join(LanguageLevelService.Name(x.Level),
+                x.ProvenLevel > 0 ? T("sınavla geçilen: ", "passed by exam: ") + LanguageLevelService.Name(x.ProvenLevel) : null, pdf.Date(x.UpdatedAtUtc)))));
+
         pdf.Add(T("Dil kartları", "Flashcards"),
             (await db.UserFlashcardProgresses.AsNoTracking().Include(x => x.Flashcard).Where(x => x.UserId == id)
                 .OrderByDescending(x => x.LastReviewedAtUtc).ToListAsync(ct))
@@ -141,6 +146,7 @@ public sealed class AccountDataService(
             await db.TasniflowLists.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.TasniflowUserProfiles.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.UserFlashcardProgresses.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
+            await db.UserLanguageLevels.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.MedicalCardProgresses.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.MedicalCardReports.Where(x => x.UserId == id).ExecuteDeleteAsync(ct);
             await db.GameScores.IgnoreQueryFilters().Where(x => x.UserId == id).ExecuteDeleteAsync(ct);

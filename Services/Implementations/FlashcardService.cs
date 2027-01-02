@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Nights.Data;
 using Nights.Models.Entities;
 using Nights.Services.Interfaces;
+using static Nights.Infrastructure.Ui;
 
 namespace Nights.Services.Implementations;
 
@@ -20,7 +21,7 @@ public sealed class FlashcardService : IFlashcardService
         => _context.Languages.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Id).ToListAsync(ct);
 
     public Task<List<Language>> GetAllLanguagesAsync(CancellationToken ct = default)
-        => _context.Languages.AsNoTracking().Include(l => l.Flashcards).OrderBy(l => l.Id).ToListAsync(ct);
+        => _context.Languages.AsNoTracking().OrderBy(l => l.Id).ToListAsync(ct);
 
     public async Task<(bool Success, string Message)> CreateLanguageAsync(string code, string name, string flagIcon, string performedBy, CancellationToken ct = default)
     {
@@ -60,15 +61,15 @@ public sealed class FlashcardService : IFlashcardService
         return (true, $"{lang.Name} {(lang.IsActive ? "aktif edildi" : "pasife alındı")}.");
     }
 
-    public async Task<List<FlashcardStudyItemDto>> GetStudyDeckAsync(int? languageId, string? category, string? userId, CancellationToken ct = default)
-    {
-        var query = _context.Flashcards
-            .AsNoTracking()
-            .Include(f => f.Language)
-            .Where(f => f.Language != null && f.Language.IsActive);
+    /// <summary>Açık dildeki, kapalı bir pakette olmayan kartlar.</summary>
+    public static IQueryable<Flashcard> Visible(ApplicationDbContext db) => db.Flashcards.AsNoTracking()
+        .Where(f => f.Language != null && f.Language.IsActive && (f.Pack == null || f.Pack.IsActive));
 
-        if (languageId.HasValue)
-            query = query.Where(f => f.LanguageId == languageId.Value);
+    public async Task<List<FlashcardStudyItemDto>> GetStudyDeckAsync(int languageId, int level, string? category, bool? phrases, string? userId, CancellationToken ct = default)
+    {
+        var query = Visible(_context).Include(f => f.Language).Where(f => f.LanguageId == languageId && f.DifficultyLevel == level);
+        if (phrases.HasValue)
+            query = query.Where(f => f.IsPhrase == phrases.Value);
 
         if (!string.IsNullOrWhiteSpace(category))
         {
@@ -76,15 +77,14 @@ public sealed class FlashcardService : IFlashcardService
             query = query.Where(f => f.Category == cat);
         }
 
-        var cards = await query.OrderBy(f => f.DifficultyLevel).ThenBy(f => f.Id).ToListAsync(ct);
+        var cards = await query.OrderBy(f => f.Id).ToListAsync(ct);
         Dictionary<int, UserFlashcardProgress> progressMap = new();
 
         if (!string.IsNullOrWhiteSpace(userId) && cards.Count > 0)
         {
-            var cardIds = cards.Select(c => c.Id).ToList();
             progressMap = await _context.UserFlashcardProgresses
                 .AsNoTracking()
-                .Where(p => p.UserId == userId && cardIds.Contains(p.FlashcardId))
+                .Where(p => p.UserId == userId && p.Flashcard!.LanguageId == languageId && p.Flashcard.DifficultyLevel == level)
                 .ToDictionaryAsync(p => p.FlashcardId, ct);
         }
 
@@ -115,6 +115,8 @@ public sealed class FlashcardService : IFlashcardService
                     FrontWordOrPhrase = c.FrontWordOrPhrase,
                     BackMeaning = c.BackMeaning,
                     ExampleSentence = c.ExampleSentence,
+                    ExampleTranslation = c.ExampleTranslation,
+                    IsPhrase = c.IsPhrase,
                     PronunciationHint = c.PronunciationHint,
                     DifficultyLevel = c.DifficultyLevel,
                     UserStatus = status,
@@ -128,13 +130,9 @@ public sealed class FlashcardService : IFlashcardService
             .ToList();
     }
 
-    public async Task<List<string>> GetCategoriesAsync(int? languageId, CancellationToken ct = default)
-    {
-        var query = _context.Flashcards.AsNoTracking().Where(f => f.Language != null && f.Language.IsActive);
-        if (languageId.HasValue) query = query.Where(f => f.LanguageId == languageId.Value);
-
-        return await query.Select(f => f.Category).Distinct().OrderBy(c => c).ToListAsync(ct);
-    }
+    public Task<List<string>> GetCategoriesAsync(int languageId, int level, CancellationToken ct = default) =>
+        Visible(_context).Where(f => f.LanguageId == languageId && f.DifficultyLevel == level)
+            .Select(f => f.Category).Distinct().OrderBy(c => c).ToListAsync(ct);
 
     private static readonly HashSet<string> AllowedProgressStatuses = new(StringComparer.Ordinal)
     {
@@ -146,18 +144,18 @@ public sealed class FlashcardService : IFlashcardService
     public async Task<(bool Success, string Message, string Status, DateTime NextReviewUtc)> RecordProgressAsync(string userId, int flashcardId, string status, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(userId))
-            return (false, "İlerlemenizi kaydetmek için giriş yapmalısınız.", "Unknown", DateTime.UtcNow);
+            return (false, T("İlerlemenizi kaydetmek için giriş yapmalısınız.", "Sign in to save your progress."), "Unknown", DateTime.UtcNow);
 
         var cleanStatus = (status ?? string.Empty).Trim();
         if (!AllowedProgressStatuses.Contains(cleanStatus))
-            return (false, "Geçersiz ilerleme durumu gönderildi.", "Unknown", DateTime.UtcNow);
+            return (false, T("Geçersiz ilerleme durumu gönderildi.", "Invalid progress status."), "Unknown", DateTime.UtcNow);
 
         var normalized = cleanStatus;
 
         var exists = await _context.Flashcards
             .AsNoTracking()
             .AnyAsync(f => f.Id == flashcardId && f.Language != null && f.Language.IsActive, ct);
-        if (!exists) return (false, "Kart bulunamadı.", normalized, DateTime.UtcNow);
+        if (!exists) return (false, T("Kart bulunamadı.", "Card not found."), normalized, DateTime.UtcNow);
 
         var now = DateTime.UtcNow;
         var nextReview = normalized switch
@@ -195,22 +193,28 @@ public sealed class FlashcardService : IFlashcardService
 
         var msg = normalized switch
         {
-            "Mastered" => "Harika! Bu kart öğrenildi olarak işaretlendi.",
-            "Hard" => "Not alındı! Bu kart tekrarında daha sık karşına çıkacak.",
-            _ => "Tekrar listesine eklendi."
+            "Mastered" => T("Harika! Bu kart öğrenildi olarak işaretlendi.", "Great! This card is marked as learned."),
+            "Hard" => T("Not alındı! Bu kart tekrarında daha sık karşına çıkacak.", "Noted! You will see this card more often."),
+            _ => T("Tekrar listesine eklendi.", "Added to your review list.")
         };
         return (true, msg, normalized, nextReview);
     }
 
-    public async Task<List<Flashcard>> GetAllForAdminAsync(int? languageId = null, CancellationToken ct = default)
+    public async Task<(List<Flashcard> Cards, int Total)> GetForAdminAsync(int? languageId, int? level, string? search, CancellationToken ct = default)
     {
         var query = _context.Flashcards.AsNoTracking().Include(f => f.Language).AsQueryable();
         if (languageId.HasValue) query = query.Where(f => f.LanguageId == languageId.Value);
-        return await query.OrderByDescending(f => f.CreatedAtUtc).ToListAsync(ct);
+        if (level.HasValue) query = query.Where(f => f.DifficultyLevel == level.Value);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var text = search.Trim();
+            query = query.Where(f => f.FrontWordOrPhrase.Contains(text) || f.BackMeaning.Contains(text));
+        }
+        return (await query.OrderByDescending(f => f.Id).Take(100).ToListAsync(ct), await query.CountAsync(ct));
     }
 
     public async Task<(bool Success, string Message)> CreateFlashcardAsync(
-        int languageId, string category, string front, string back, string? example, string? pronunciation, int difficulty, string performedBy, CancellationToken ct = default)
+        int languageId, string category, string front, string back, string? example, string? pronunciation, int difficulty, bool isPhrase, string performedBy, CancellationToken ct = default)
     {
         if (!await _context.Languages.AnyAsync(l => l.Id == languageId, ct))
             return (false, "Seçilen dil bulunamadı.");
@@ -228,7 +232,8 @@ public sealed class FlashcardService : IFlashcardService
             BackMeaning = cleanBack[..Math.Min(cleanBack.Length, 300)],
             ExampleSentence = string.IsNullOrWhiteSpace(example) ? null : example.Trim()[..Math.Min(example.Trim().Length, 400)],
             PronunciationHint = string.IsNullOrWhiteSpace(pronunciation) ? null : pronunciation.Trim()[..Math.Min(pronunciation.Trim().Length, 150)],
-            DifficultyLevel = Math.Clamp(difficulty, 1, 3),
+            DifficultyLevel = Math.Clamp(difficulty, 1, 6),
+            IsPhrase = isPhrase,
             CreatedAtUtc = DateTime.UtcNow
         };
 
@@ -237,29 +242,6 @@ public sealed class FlashcardService : IFlashcardService
 
         await _auditLogService.LogAsync("FlashcardCreated", $"Yeni dil kartı eklendi: '{card.FrontWordOrPhrase}'.", "Flashcard", card.Id.ToString(), "Information", performedBy, component: "FlashcardService", ct: ct);
         return (true, "Dil kartı başarıyla eklendi.");
-    }
-
-    public async Task<(bool Success, string Message)> UpdateFlashcardAsync(
-        int id, int languageId, string category, string front, string back, string? example, string? pronunciation, int difficulty, string performedBy, CancellationToken ct = default)
-    {
-        var card = await _context.Flashcards.FindAsync([id], ct);
-        if (card == null) return (false, "Dil kartı bulunamadı.");
-
-        var cleanFront = (front ?? string.Empty).Trim();
-        var cleanBack = (back ?? string.Empty).Trim();
-        if (cleanFront.Length < 1 || cleanBack.Length < 1)
-            return (false, "Ön yüz ve arka yüz alanları boş bırakılamaz.");
-
-        card.LanguageId = languageId;
-        card.Category = string.IsNullOrWhiteSpace(category) ? "Günlük Konuşma" : category.Trim()[..Math.Min(category.Trim().Length, 80)];
-        card.FrontWordOrPhrase = cleanFront[..Math.Min(cleanFront.Length, 200)];
-        card.BackMeaning = cleanBack[..Math.Min(cleanBack.Length, 300)];
-        card.ExampleSentence = string.IsNullOrWhiteSpace(example) ? null : example.Trim()[..Math.Min(example.Trim().Length, 400)];
-        card.PronunciationHint = string.IsNullOrWhiteSpace(pronunciation) ? null : pronunciation.Trim()[..Math.Min(pronunciation.Trim().Length, 150)];
-        card.DifficultyLevel = Math.Clamp(difficulty, 1, 3);
-
-        await _context.SaveChangesAsync(ct);
-        return (true, "Dil kartı güncellendi.");
     }
 
     public async Task<(bool Success, string Message)> DeleteFlashcardAsync(int id, string performedBy, CancellationToken ct = default)
@@ -280,15 +262,11 @@ public sealed class FlashcardService : IFlashcardService
 
         async Task<FlashcardStudyItemDto?> PickForCodeAsync(string langCode)
         {
-            var list = await _context.Flashcards
-                .AsNoTracking()
-                .Include(f => f.Language)
-                .Where(f => f.Language != null && f.Language.IsActive && f.Language.Code == langCode)
-                .OrderBy(f => f.Id)
-                .ToListAsync(ct);
-
-            if (list.Count == 0) return null;
-            var picked = list[Math.Abs(daySeed) % list.Count];
+            // Günün kelimesi ana sayfadadır: bütün kartlar değil, yalnızca seçilen okunur
+            var cards = Visible(_context).Include(f => f.Language).Where(f => f.Language!.Code == langCode);
+            var count = await cards.CountAsync(ct);
+            if (count == 0) return null;
+            var picked = await cards.OrderBy(f => f.Id).Skip(daySeed * 37 % count).FirstAsync(ct);
             return new FlashcardStudyItemDto
             {
                 Id = picked.Id,

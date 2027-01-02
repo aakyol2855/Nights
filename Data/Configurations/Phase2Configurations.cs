@@ -26,6 +26,12 @@ public class FlashcardConfiguration : IEntityTypeConfiguration<Flashcard>
         builder.Property(x => x.BackMeaning).HasMaxLength(300).IsRequired();
         builder.Property(x => x.ExampleSentence).HasMaxLength(400);
         builder.Property(x => x.PronunciationHint).HasMaxLength(150);
+        builder.Property(x => x.ExampleTranslation).HasMaxLength(400);
+        builder.Property(x => x.Key).HasMaxLength(16).IsUnicode(false);
+        builder.Property(x => x.ContentHash).HasMaxLength(16).IsUnicode(false);
+        builder.HasIndex(x => x.Key).IsUnique();
+        builder.HasIndex(x => new { x.LanguageId, x.DifficultyLevel });
+        builder.HasOne(x => x.Pack).WithMany(p => p.Cards).HasForeignKey(x => x.PackId).OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(x => x.Language)
             .WithMany(l => l.Flashcards)
@@ -33,6 +39,25 @@ public class FlashcardConfiguration : IEntityTypeConfiguration<Flashcard>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(x => new { x.LanguageId, x.Category });
+    }
+}
+
+public class FlashcardPackConfiguration : IEntityTypeConfiguration<FlashcardPack>
+{
+    public void Configure(EntityTypeBuilder<FlashcardPack> builder)
+    {
+        builder.Property(x => x.Key).HasMaxLength(60).IsRequired();
+        builder.Property(x => x.Title).HasMaxLength(120).IsRequired();
+        builder.HasIndex(x => x.Key).IsUnique();
+    }
+}
+
+public class UserLanguageLevelConfiguration : IEntityTypeConfiguration<UserLanguageLevel>
+{
+    public void Configure(EntityTypeBuilder<UserLanguageLevel> builder)
+    {
+        builder.Property(x => x.UserId).HasMaxLength(450).IsRequired();
+        builder.HasIndex(x => new { x.UserId, x.LanguageId }).IsUnique();
     }
 }
 

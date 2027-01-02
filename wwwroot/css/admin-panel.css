@@ -934,7 +934,7 @@ html:has(body.admin-body) { color-scheme: dark; }
 .srv-wrap span:last-child { white-space: normal; text-align: right; overflow-wrap: anywhere; }
 
 /* Tıp kartları sayfası */
-.kart-admin { display: grid; gap: 1.25rem; margin-top: 1.25rem; }
+.kart-admin { display: grid; gap: 1.25rem; margin: 1.25rem 0; }
 .kart-admin > .panel { min-width: 0; margin: 0; }
 .kart-admin [hidden] { display: none !important; }
 .kart-admin .panel > * + * { margin-top: 0.85rem; }

@@ -16,31 +16,26 @@ using Nights.Services.Interfaces;
 namespace Nights.Services.Implementations;
 
 /// <summary>
-/// Tıp kartı paketlerini alır, inceler ve siteye ekler.
-/// Dosya küçük parçalar halinde diske eklenir; bağlantı koparsa alınan bayt sayısından devam edilir.
+/// Tıp kartı paketlerini inceler ve siteye ekler.
 /// Paket: içinde paket.json ve resim/{özet}.webp dosyaları olan zip (resimsiz paket düz JSON da olabilir).
 /// </summary>
 public sealed partial class MedicalCardPackageService(
     ApplicationDbContext db,
+    CardPackageUploads uploads,
     IMemoryCache cache,
     IWebHostEnvironment env,
     IAuditLogService audit,
     ILogger<MedicalCardPackageService> logger)
 {
-    public const int MaxChunkBytes = 256 * 1024;
-    public const long MaxPackageBytes = 40L * 1024 * 1024;
-    private const long MaxJsonBytes = 16L * 1024 * 1024;
     private const long MaxImageBytes = 500 * 1024;
     private const int MaxCards = 5000;
     private const int BatchSize = 100;
     private const int MaxImageSide = 1600;
 
     // Yazma işleri tek tek yürür: yeniden denenen bir istek öncekiyle yarışmasın
-    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static SemaphoreSlim Gate => CardPackageUploads.Gate;
 
     private static readonly JsonSerializerOptions JsonOut = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-
-    public sealed class PackageException(string message) : Exception(message);
 
     private sealed record PackageFile(
         [property: JsonPropertyName("bicim")] string? Format,
@@ -68,92 +63,14 @@ public sealed partial class MedicalCardPackageService(
 
     public sealed record ApplyResult(int Added, int Changed, int BadImages);
 
-    private string WorkDirectory => Path.Combine(env.ContentRootPath, "Storage", "temp-kart");
-
-    [GeneratedRegex("^[0-9]{1,9}-[0-9a-f]{8}$")]
-    private static partial Regex UploadIdPattern();
-
     [GeneratedRegex("^[a-z0-9-]{3,60}$")]
     private static partial Regex PackKeyPattern();
-
-    // ---------------------------------------------------------------- yükleme
-
-    /// <summary>Alınmış bayt sayısı. Kimlik "boyut-özet" biçimindedir; aynı dosya her zaman aynı yerden sürer.</summary>
-    public long GetReceived(string uploadId)
-    {
-        var path = UploadPath(uploadId);
-        Directory.CreateDirectory(WorkDirectory);
-        foreach (var old in new DirectoryInfo(WorkDirectory).EnumerateFiles())
-        {
-            if (old.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-3)) old.Delete();
-        }
-        return File.Exists(path) ? new FileInfo(path).Length : 0;
-    }
-
-    /// <summary>Parçayı sona ekler ve yeni toplamı döner. Sıra tutmuyorsa hiçbir şey yazmaz, doğru toplamı döner.</summary>
-    public async Task<long> AppendAsync(string uploadId, long offset, byte[] chunk, CancellationToken ct)
-    {
-        var path = UploadPath(uploadId);
-        var size = ExpectedSize(uploadId);
-        Directory.CreateDirectory(WorkDirectory);
-
-        await Gate.WaitAsync(ct);
-        try
-        {
-            await using var file = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
-            if (file.Length != offset || offset + chunk.Length > size) return file.Length;
-            file.Position = offset;
-            await file.WriteAsync(chunk, CancellationToken.None);
-            await file.FlushAsync(CancellationToken.None);
-            return file.Length;
-        }
-        finally
-        {
-            Gate.Release();
-        }
-    }
-
-    private static long ExpectedSize(string uploadId)
-    {
-        if (!UploadIdPattern().IsMatch(uploadId)) throw new PackageException("Yükleme kimliği geçersiz.");
-        var size = long.Parse(uploadId.AsSpan(0, uploadId.IndexOf('-')), CultureInfo.InvariantCulture);
-        return size is > 0 and <= MaxPackageBytes ? size : throw new PackageException("Paket en fazla 40 MB olabilir.");
-    }
-
-    private string UploadPath(string uploadId)
-    {
-        ExpectedSize(uploadId);
-        return Path.Combine(WorkDirectory, uploadId + ".paket");
-    }
-
-    /// <summary>Dosyanın tamamı geldi mi ve yolda bozuldu mu (tarayıcıdaki FNV-1a özetiyle aynı).</summary>
-    private async Task<string> GetCompleteFileAsync(string uploadId, CancellationToken ct)
-    {
-        var path = UploadPath(uploadId);
-        if (!File.Exists(path) || new FileInfo(path).Length != ExpectedSize(uploadId))
-            throw new PackageException("Dosyanın tamamı henüz yüklenmedi.");
-
-        uint hash = 2166136261;
-        var buffer = new byte[64 * 1024];
-        await using (var file = File.OpenRead(path))
-        {
-            int read;
-            while ((read = await file.ReadAsync(buffer, ct)) > 0)
-            {
-                for (var i = 0; i < read; i++) hash = unchecked((hash ^ buffer[i]) * 16777619);
-            }
-        }
-        if (uploadId.EndsWith(hash.ToString("x8", CultureInfo.InvariantCulture), StringComparison.Ordinal)) return path;
-
-        File.Delete(path);
-        throw new PackageException("Dosya yolda bozulmuş. Yeniden yükle.");
-    }
 
     // ---------------------------------------------------------------- inceleme
 
     public async Task<Preview> PreviewAsync(string uploadId, CancellationToken ct)
     {
-        var path = await GetCompleteFileAsync(uploadId, ct);
+        var path = await uploads.GetCompleteFileAsync(uploadId, ct);
         var plan = await BuildPlanAsync(path, ct);
         var cards = plan.New.Concat(plan.Changed).ToList();
         return new Preview(plan.Title, plan.New.Count, plan.Changed.Count, plan.Same, plan.Similar.Count, plan.Invalid.Count,
@@ -164,11 +81,11 @@ public sealed partial class MedicalCardPackageService(
 
     private async Task<Plan> BuildPlanAsync(string path, CancellationToken ct)
     {
-        var package = await ReadPackageAsync(path, ct);
-        if (package.Format != "tipkart/1") throw new PackageException("Bu dosya bir tıp kartı paketi değil.");
-        if (package.Key == null || !PackKeyPattern().IsMatch(package.Key)) throw new PackageException("Paketin anahtarı geçersiz.");
-        if (string.IsNullOrWhiteSpace(package.Title) || package.Title.Length > 120) throw new PackageException("Paketin adı geçersiz.");
-        if (package.Cards is not { Count: > 0 and <= MaxCards }) throw new PackageException($"Pakette 1 ile {MaxCards} arasında kart olmalı.");
+        var package = await CardPackageUploads.ReadJsonAsync<PackageFile>(path, ct);
+        if (package.Format != "tipkart/1") throw new CardPackageException("Bu dosya bir tıp kartı paketi değil.");
+        if (package.Key == null || !PackKeyPattern().IsMatch(package.Key)) throw new CardPackageException("Paketin anahtarı geçersiz.");
+        if (string.IsNullOrWhiteSpace(package.Title) || package.Title.Length > 120) throw new CardPackageException("Paketin adı geçersiz.");
+        if (package.Cards is not { Count: > 0 and <= MaxCards }) throw new CardPackageException($"Pakette 1 ile {MaxCards} arasında kart olmalı.");
 
         var existing = await db.MedicalCards.AsNoTracking()
             .Select(c => new { c.Key, c.ContentHash, c.Subject, c.FrontNormalized }).ToListAsync(ct);
@@ -203,7 +120,7 @@ public sealed partial class MedicalCardPackageService(
         return plan with { Same = same };
     }
 
-    private static string Short(string? text) => string.IsNullOrWhiteSpace(text) ? "adsız" : text.Length > 60 ? text[..60] : text;
+    public static string Short(string? text) => string.IsNullOrWhiteSpace(text) ? "adsız" : text.Length > 60 ? text[..60] : text;
 
     private static (MedicalCard? Card, string Problem) ToCard(CardRow? row)
     {
@@ -268,50 +185,7 @@ public sealed partial class MedicalCardPackageService(
         return result.ToString();
     }
 
-    private static string ShortHash(ReadOnlySpan<byte> data) => Convert.ToHexStringLower(SHA256.HashData(data))[..16];
-
-    private static async Task<PackageFile> ReadPackageAsync(string path, CancellationToken ct)
-    {
-        try
-        {
-            await using var file = File.OpenRead(path);
-            var isZip = file.ReadByte() == 'P' && file.ReadByte() == 'K';
-            file.Position = 0;
-            byte[] json;
-            if (isZip)
-            {
-                await using var zip = new ZipArchive(file, ZipArchiveMode.Read);
-                var entry = zip.GetEntry("paket.json") ?? throw new PackageException("Pakette paket.json yok.");
-                json = await ReadEntryAsync(entry, MaxJsonBytes, ct);
-            }
-            else
-            {
-                if (file.Length > MaxJsonBytes) throw new PackageException("Paket metni çok büyük.");
-                json = new byte[file.Length];
-                await file.ReadExactlyAsync(json, ct);
-            }
-            return JsonSerializer.Deserialize<PackageFile>(json) ?? throw new PackageException("Paket boş.");
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException)
-        {
-            throw new PackageException("Paket okunamadı, dosya bozuk ya da başka biçimde.");
-        }
-    }
-
-    /// <summary>Boyut, zip başlığına güvenmeden okurken sınırlanır.</summary>
-    private static async Task<byte[]> ReadEntryAsync(ZipArchiveEntry entry, long max, CancellationToken ct)
-    {
-        await using var source = await entry.OpenAsync(ct);
-        using var target = new MemoryStream();
-        var buffer = new byte[32 * 1024];
-        int read;
-        while ((read = await source.ReadAsync(buffer, ct)) > 0)
-        {
-            if (target.Length + read > max) throw new PackageException($"{entry.Name} izin verilenden büyük.");
-            target.Write(buffer, 0, read);
-        }
-        return target.ToArray();
-    }
+    public static string ShortHash(ReadOnlySpan<byte> data) => Convert.ToHexStringLower(SHA256.HashData(data))[..16];
 
     // ---------------------------------------------------------------- ekleme
 
@@ -325,9 +199,9 @@ public sealed partial class MedicalCardPackageService(
         await Gate.WaitAsync();
         try
         {
-            if (cache.TryGetValue(resultKey, out ApplyResult? earlier) && !File.Exists(UploadPath(uploadId))) return earlier!;
+            if (cache.TryGetValue(resultKey, out ApplyResult? earlier) && !uploads.Exists(uploadId)) return earlier!;
 
-            var path = await GetCompleteFileAsync(uploadId, CancellationToken.None);
+            var path = await uploads.GetCompleteFileAsync(uploadId, CancellationToken.None);
             var plan = await BuildPlanAsync(path, CancellationToken.None);
             var badImages = await SaveImagesAsync(path, plan.New.Concat(plan.Changed).ToList());
 
@@ -442,7 +316,7 @@ public sealed partial class MedicalCardPackageService(
                 try
                 {
                     var entry = zip?.GetEntry($"resim/{group.Key}.webp") ?? throw new InvalidOperationException("Resim pakette yok.");
-                    var data = await ReadEntryAsync(entry, MaxImageBytes, CancellationToken.None);
+                    var data = await CardPackageUploads.ReadEntryAsync(entry, MaxImageBytes, CancellationToken.None);
                     if (ShortHash(data) != group.Key) throw new InvalidOperationException("Resim özeti tutmuyor.");
                     if (data.Length < 12 || !data.AsSpan(0, 4).SequenceEqual("RIFF"u8) || !data.AsSpan(8, 4).SequenceEqual("WEBP"u8))
                         throw new InvalidOperationException("Resim WebP değil.");
@@ -453,7 +327,7 @@ public sealed partial class MedicalCardPackageService(
                     await File.WriteAllBytesAsync(target + ".yeni", data);
                     File.Move(target + ".yeni", target, overwrite: true);
                 }
-                catch (Exception ex) when (ex is InvalidOperationException or PackageException or InvalidDataException)
+                catch (Exception ex) when (ex is InvalidOperationException or CardPackageException or InvalidDataException)
                 {
                     logger.LogWarning(ex, "Tıp kartı resmi alınamadı: {Hash}", group.Key);
                     bad++;

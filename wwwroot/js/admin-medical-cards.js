@@ -108,7 +108,7 @@
         if (p.same) parts.push(`${p.same} kart sitede zaten var`);
         if (p.images) parts.push(`${p.images} resim`);
         summary.append(Object.assign(document.createElement('p'), { textContent: parts.join(', ') + '.' }));
-        list('Derslere göre', p.subjects, p.subjects.length);
+        list(panel.dataset.grup || 'Derslere göre', p.subjects, p.subjects.length);
         list('Benzeri olduğu için atlanacak', p.similarExamples, p.similar);
         list('Hatalı olduğu için atlanacak', p.invalidExamples, p.invalid);
         summary.hidden = false;

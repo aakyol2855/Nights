@@ -33,6 +33,8 @@ public class ApplicationDbContext : IdentityDbContext
     // Faz 2 Modülleri: Dil Kartları, Notlar & Yazılar, Günlük Bulmaca
     public DbSet<Language> Languages => Set<Language>();
     public DbSet<Flashcard> Flashcards => Set<Flashcard>();
+    public DbSet<FlashcardPack> FlashcardPacks => Set<FlashcardPack>();
+    public DbSet<UserLanguageLevel> UserLanguageLevels => Set<UserLanguageLevel>();
     public DbSet<UserFlashcardProgress> UserFlashcardProgresses => Set<UserFlashcardProgress>();
     public DbSet<ArticleNote> ArticleNotes => Set<ArticleNote>();
     public DbSet<ArticleHelpfulVote> ArticleHelpfulVotes => Set<ArticleHelpfulVote>();

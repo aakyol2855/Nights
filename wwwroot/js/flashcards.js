@@ -2,6 +2,8 @@
  * DİVAN - Dil Öğrenme Kartları (3D Flip & Spaced Repetition)
  */
 document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('fcCategory')?.addEventListener('change', (e) => { location.href = e.target.value; });
+
     const dataEl = document.getElementById('flashcardDeckData');
     if (!dataEl) return;
 
@@ -36,7 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const lblSaveFailed = dataEl.dataset.lblSaveFailed || 'Kayıt başarısız.';
     const lblConnError = dataEl.dataset.lblConnError || 'Sunucuya bağlanılamadı.';
 
-    const statusLabel = (s) => {
+    const statusLabel = (item) => {
+        const s = item.UserStatus;
+        if (!item.ReviewCount) return dataEl.dataset.lblNew;
         if (s === 'Mastered') return lblMastered;
         if (s === 'Hard') return lblHard;
         return lblReview;
@@ -48,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cardInner) cardInner.classList.remove('is-flipped');
 
         if (counterEl) counterEl.textContent = `${lblCard} ${idx + 1} / ${deck.length}`;
-        if (statusEl) statusEl.textContent = statusLabel(item.UserStatus);
+        if (statusEl) statusEl.textContent = statusLabel(item);
         if (frontMetaEl) frontMetaEl.textContent = `${item.FlagIcon || ''} ${item.LanguageName} • ${item.Category}`;
         if (frontTextEl) frontTextEl.textContent = item.FrontWordOrPhrase || '';
         if (pronEl) {
@@ -57,7 +61,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (backTextEl) backTextEl.textContent = item.BackMeaning || '';
         if (exampleEl) {
-            exampleEl.textContent = item.ExampleSentence ? `"${item.ExampleSentence}"` : '';
+            exampleEl.textContent = item.ExampleSentence || '';
+            if (item.ExampleTranslation) exampleEl.append(Object.assign(document.createElement('small'), { textContent: item.ExampleTranslation }));
             exampleEl.style.display = item.ExampleSentence ? 'block' : 'none';
         }
     };
@@ -76,6 +81,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    // Okunuşu tarayıcının kendi sesi söyler; o dilin sesi yoksa düğme görünmez
+    const listenBtn = document.getElementById('fcListen');
+    const findVoice = () => window.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith(deck[0].LanguageCode));
+    const showListen = () => { if (listenBtn) listenBtn.hidden = !findVoice(); };
+    window.speechSynthesis?.addEventListener?.('voiceschanged', showListen);
+    showListen();
+    listenBtn?.addEventListener('click', () => {
+        const item = deck[idx];
+        const say = new SpeechSynthesisUtterance(isFlipped && item.ExampleSentence ? item.ExampleSentence : item.FrontWordOrPhrase);
+        say.voice = findVoice();
+        say.lang = say.voice.lang;
+        say.rate = 0.9;
+        speechSynthesis.cancel();
+        speechSynthesis.speak(say);
+    });
 
     if (prevBtn) {
         prevBtn.addEventListener('click', () => {
@@ -108,6 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await resp.json();
                 if (res.success) {
                     current.UserStatus = res.status;
+                    current.ReviewCount = (current.ReviewCount || 0) + 1;
                     NightsApp.notify(res.message, false);
                     idx = (idx + 1) % deck.length;
                     renderCard();

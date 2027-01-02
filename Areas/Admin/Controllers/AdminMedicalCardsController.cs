@@ -14,7 +14,7 @@ namespace Nights.Areas.Admin.Controllers;
 [Area("Admin")]
 [Authorize(Policy = Permissions.Admin.Access)]
 [Authorize(Policy = Permissions.TipKartlari.Manage)]
-public class AdminMedicalCardsController(ApplicationDbContext db, MedicalCardPackageService packages) : Controller
+public class AdminMedicalCardsController(ApplicationDbContext db, MedicalCardPackageService packages, CardPackageUploads uploads) : CardPackageController(uploads)
 {
     public sealed record PackRow(int Id, string Title, bool IsActive, DateTime? CompletedAtUtc, DateTime CreatedAtUtc, int Cards, int Hidden, int Images);
     public sealed record CardRow(int Id, string Subject, string Front, string Answer, string Info, bool IsHidden);
@@ -53,38 +53,11 @@ public class AdminMedicalCardsController(ApplicationDbContext db, MedicalCardPac
              c.Key, new CardRow(c.Id, c.Subject, c.Front, c.Answer, c.Info, c.IsHidden)))
         .Take(200).ToListAsync(ct);
 
-    // ---- yükleme: tarayıcı dosyayı küçük parçalarla, birer birer gönderir ----
-
-    [HttpGet]
-    public IActionResult UploadStatus(string id) => Run(() => Json(new { received = packages.GetReceived(id) }));
-
-    [HttpPost]
-    [RequestSizeLimit(MedicalCardPackageService.MaxChunkBytes)]
-    public Task<IActionResult> UploadChunk(string id, long offset, CancellationToken ct) => RunAsync(async () =>
-    {
-        // Parça önce tümüyle alınır: bağlantı yarıda koparsa diske eksik parça yazılmaz
-        using var chunk = new MemoryStream();
-        await Request.Body.CopyToAsync(chunk, ct);
-        return Json(new { received = await packages.AppendAsync(id, offset, chunk.ToArray(), ct) });
-    });
-
     [HttpPost]
     public Task<IActionResult> Preview(string id, CancellationToken ct) => RunAsync(async () => Json(await packages.PreviewAsync(id, ct)));
 
     [HttpPost]
     public Task<IActionResult> Apply(string id) => RunAsync(async () => Json(await packages.ApplyAsync(id, User.Identity?.Name ?? "Admin")));
-
-    private IActionResult Run(Func<IActionResult> action)
-    {
-        try { return action(); }
-        catch (MedicalCardPackageService.PackageException ex) { return UnprocessableEntity(new { message = ex.Message }); }
-    }
-
-    private async Task<IActionResult> RunAsync(Func<Task<IActionResult>> action)
-    {
-        try { return await action(); }
-        catch (MedicalCardPackageService.PackageException ex) { return UnprocessableEntity(new { message = ex.Message }); }
-    }
 
     // ---- yönetim ----
 

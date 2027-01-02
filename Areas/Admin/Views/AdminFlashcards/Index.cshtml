@@ -3,6 +3,10 @@
     ViewData["Title"] = "Dil Kartları Yönetimi";
     var languages = ViewBag.Languages as List<Nights.Models.Entities.Language> ?? new();
     int? selectedLangId = ViewBag.SelectedLangId as int?;
+    int? level = ViewBag.Level as int?;
+    var counts = (Dictionary<int, int>)ViewBag.Counts;
+    var packs = (List<Nights.Areas.Admin.Controllers.AdminFlashcardsController.PackRow>)ViewBag.Packs;
+    static string LevelName(int level) => Nights.Services.Implementations.LanguageLevelService.Name(level);
 }
 
 @if (TempData["AdminSuccess"] != null)
@@ -13,6 +17,61 @@
 {
     <div style="padding: 0.75rem 1rem; margin-bottom: 1rem; border-radius: 6px; background: rgba(231,76,60,0.14); border: 1px solid #ef4444; color: #fca5a5;">@TempData["AdminError"]</div>
 }
+
+<div class="kart-admin">
+<section class="panel" id="kartYukle" data-grup="Seviyelere göre"
+         data-durum="@Url.Action("UploadStatus")" data-parca="@Url.Action("UploadChunk")"
+         data-incele="@Url.Action("Preview")" data-ekle="@Url.Action("Apply")">
+    <h2>Kart paketi yükle</h2>
+    <p>Dosya küçük parçalar halinde, sunucuyu yormadan gider. Bağlantı koparsa kendisi bekleyip kaldığı yerden sürdürür. Eklemeden önce içinde ne olduğunu görürsün.</p>
+    <p><input type="file" id="kartDosya" class="form-control" accept=".zip,.json" aria-label="Kart paketi dosyası" /></p>
+    <div id="kartIlerleme" hidden>
+        <div class="srv-bar"><span id="kartCubuk" style="width:0"></span></div>
+    </div>
+    <p id="kartMesaj" role="status"></p>
+    <div id="kartOzet" hidden></div>
+    <div class="inline-actions">
+        <button type="button" id="kartEkle" class="btn-divan-primary btn-small" hidden>Siteye ekle</button>
+        <button type="button" id="kartTekrar" class="btn-ottoman-outline" hidden>Yeniden dene</button>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Paketler</h2>
+    @if (packs.Count == 0)
+    {
+        <p>Henüz paket yok.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Paket</th><th>Kart</th><th>Eklendi</th><th>Durum</th><th>İşlem</th></tr></thead>
+                <tbody>
+                @foreach (var p in packs)
+                {
+                    <tr>
+                        <td>@p.Title</td>
+                        <td>@p.Cards</td>
+                        <td>@Nights.Services.Implementations.AuditLogService.ToTurkeyTime(p.CreatedAtUtc).ToString("d MMM yyyy")</td>
+                        <td>@(p.CompletedAtUtc == null ? "Yarım kaldı, dosyayı yeniden yükle" : p.IsActive ? "Açık" : "Kapalı")</td>
+                        <td>
+                            <div class="inline-actions">
+                                @if (p.CompletedAtUtc != null)
+                                {
+                                    <form asp-action="TogglePack" asp-route-id="@p.Id" method="post"><button type="submit" class="btn-ottoman-outline">@(p.IsActive ? "Kapat" : "Aç")</button></form>
+                                }
+                                <form asp-action="DeletePack" asp-route-id="@p.Id" method="post"><button type="submit" class="btn-danger-soft btn-small" data-confirm="@p.Title silinsin mi? @p.Cards kart ve üyelerin bu kartlardaki ilerlemesi kalıcı olarak silinir. Yalnızca gizlemek istersen Kapat düğmesini kullan.">Sil</button></form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+</div>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
     <!-- 1. Yeni Dil Ekle -->
@@ -30,7 +89,7 @@
             {
                 <form asp-action="ToggleLanguage" method="post" style="display: inline-flex; align-items: center; gap: 0.35rem; background: #0f172a; border: 1px solid #334155; padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.82rem;">
                     <input type="hidden" name="id" value="@lang.Id" />
-                    <span>@lang.FlagIcon <strong>@lang.Name</strong> (@lang.Code) — @lang.Flashcards.Count kart</span>
+                    <span>@lang.FlagIcon <strong>@lang.Name</strong> (@lang.Code) — @counts.GetValueOrDefault(lang.Id) kart</span>
                     <button type="submit" class="btn-ottoman-outline" style="min-height: 22px; padding: 0.1rem 0.45rem; font-size: 0.72rem; cursor: pointer;">
                         @(lang.IsActive ? "Aktif" : "Pasif")
                     </button>
@@ -52,15 +111,17 @@
                 </select>
                 <input type="text" name="category" class="form-control" placeholder="Kategori (örn: Günlük Konuşma)" value="Günlük Konuşma" required />
                 <select name="difficultyLevel" class="form-control">
-                    <option value="1">Kolay</option>
-                    <option value="2">Orta</option>
-                    <option value="3">İleri</option>
+                    @for (var n = 1; n <= 6; n++)
+                    {
+                        <option value="@n">@LevelName(n)</option>
+                    }
                 </select>
             </div>
             <input type="text" name="frontWordOrPhrase" class="form-control" placeholder="Ön Yüz: Yabancı Kelime / Kalıp" maxlength="200" required />
             <input type="text" name="backMeaning" class="form-control" placeholder="Arka Yüz: Türkçe Anlamı" maxlength="300" required />
             <input type="text" name="exampleSentence" class="form-control" placeholder="Örnek Cümle (Opsiyonel)" maxlength="400" />
             <input type="text" name="pronunciationHint" class="form-control" placeholder="Okunuş İpucu (Opsiyonel)" maxlength="150" />
+            <label><input type="checkbox" name="isPhrase" value="true" /> Kalıp ya da deyim</label>
             <button type="submit" class="btn-divan-primary" style="align-self: flex-end; padding: 0.45rem 1.2rem; cursor: pointer;">Kartı Kaydet</button>
         </form>
     </div>
@@ -68,11 +129,34 @@
 
 <!-- Mevcut Kartlar Listesi -->
 <div class="divan-corner-box" style="padding: 1.35rem; overflow-x: auto;">
-    <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 1rem;">Kayıtlı Dil Kartları (@Model.Count)</h2>
+    <h2 style="font-size: 1.15rem; color: #f8fafc; margin: 0 0 1rem;">Kayıtlı Dil Kartları (@ViewBag.Total)</h2>
+    <form asp-action="Index" method="get" class="admin-filter">
+        <input type="search" name="q" value="@ViewBag.Search" class="form-control" placeholder="Kelime ya da Türkçesi" aria-label="Kart ara" />
+        <select name="langId" class="form-control" aria-label="Dil">
+            <option value="">Bütün diller</option>
+            @foreach (var lang in languages)
+            {
+                <option value="@lang.Id" selected="@(selectedLangId == lang.Id)">@lang.Name</option>
+            }
+        </select>
+        <select name="level" class="form-control" aria-label="Seviye">
+            <option value="">Bütün seviyeler</option>
+            @for (var n = 1; n <= 6; n++)
+            {
+                <option value="@n" selected="@(level == n)">@LevelName(n)</option>
+            }
+        </select>
+        <button type="submit" class="btn-ottoman-outline">Ara</button>
+    </form>
+    @if (Model.Count < (int)ViewBag.Total)
+    {
+        <p>En yeni @Model.Count kart gösteriliyor. Diğerleri için ara ya da süz.</p>
+    }
     <table style="width: 100%; border-collapse: collapse; font-size: 0.86rem;">
         <thead>
             <tr style="border-bottom: 1px solid #334155; text-align: left; color: #94a3b8;">
                 <th style="padding: 0.55rem;">Dil</th>
+                <th style="padding: 0.55rem;">Seviye</th>
                 <th style="padding: 0.55rem;">Kategori</th>
                 <th style="padding: 0.55rem;">Ön Yüz</th>
                 <th style="padding: 0.55rem;">Anlamı</th>
@@ -84,6 +168,7 @@
             {
                 <tr style="border-bottom: 1px solid rgba(51,65,85,0.5);">
                     <td style="padding: 0.55rem;">@card.Language?.FlagIcon @card.Language?.Name</td>
+                    <td style="padding: 0.55rem;">@LevelName(card.DifficultyLevel)</td>
                     <td style="padding: 0.55rem; color: #94a3b8;">@card.Category</td>
                     <td style="padding: 0.55rem; font-weight: 600; color: #f8fafc;">@card.FrontWordOrPhrase</td>
                     <td style="padding: 0.55rem;">@card.BackMeaning</td>
@@ -99,3 +184,6 @@
         </tbody>
     </table>
 </div>
+@section Scripts {
+    <script src="~/js/admin-medical-cards.js" asp-append-version="true"></script>
+}
