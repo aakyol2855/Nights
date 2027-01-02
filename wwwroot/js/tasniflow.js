@@ -1037,9 +1037,9 @@ const tfIcon = (name) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stro
 
         renderLists() {
             // Sabit filtre aktifliği ve sayıları
-            const nonDailyCount = this.state.tasks.length;
+            const activeCount = this.state.tasks.filter((t) => !this.isTaskCompleted(t)).length;
             const importantCount = this.state.tasks.filter((t) => Boolean(t.isImportant || t.isStarred) && !this.isTaskCompleted(t)).length;
-            if (this.el.countAll) this.el.countAll.textContent = String(nonDailyCount);
+            if (this.el.countAll) this.el.countAll.textContent = String(activeCount);
             if (this.el.countImportant) this.el.countImportant.textContent = String(importantCount);
 
             this.el.staticLists?.querySelectorAll('[data-static-key]').forEach((li) => {

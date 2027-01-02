@@ -60,7 +60,7 @@
                 <li class="tf-list-item active" data-static-key="all">
                     <button type="button" class="tf-list-btn" data-select-list="all">
                         <span class="tf-list-btn-label">@Icon("tasks") <span>@L["Tasniflow_AllTasks"]</span></span>
-                        <span class="tf-count-pill" id="tfCountAll">@Model.Stats.TotalTasks</span>
+                        <span class="tf-count-pill" id="tfCountAll">@(Model.Stats.TotalTasks - Model.Stats.CompletedTasks)</span>
                     </button>
                 </li>
                 <li class="tf-list-item" data-static-key="important">

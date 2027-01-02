@@ -333,6 +333,11 @@
                             }
                         </ul>
                     </li>
+                    <li class="mobile-only">
+                        <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                            <button type="submit" class="divan-menu-link divan-menu-logout">@Icon("logout") <span>@L["Nav_Logout"]</span></button>
+                        </form>
+                    </li>
                 }
             </ul>
 
