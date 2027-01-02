@@ -47,6 +47,10 @@
         <span class="divan-corner c-bl"></span>
         <span class="divan-corner c-br"></span>
 
+        @if (Pics.Category(Model.Category) is { } picture)
+        {
+            <img src="@picture" alt="" class="article-picture is-banner" width="1200" height="675" decoding="async" />
+        }
         <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-bottom: 0.9rem;">
             <span class="badge-ottoman" style="font-size: 0.76rem;">@Category(Model.Category)</span>
             @if (En) { <span class="badge-ottoman only-tr">@L["Common_OnlyTurkish"]</span> }

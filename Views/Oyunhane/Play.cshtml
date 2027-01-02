@@ -100,6 +100,7 @@
     <div class="@(isWideStage ? "mubareze-play-layout" : "sudoku-play-grid")"
          id="divanGameHost"
          data-game-slug="@Model.Game.Slug"
+         data-images="@(Model.Game.Slug == "mubareze" ? Pics.MubarezeJson : null)"
          data-default-difficulty="@firstDiff"
          data-is-authenticated="@(Model.IsAuthenticated ? "true" : "false")"
          data-player-name="@Model.SafeCurrentUserName"

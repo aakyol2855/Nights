@@ -295,6 +295,10 @@ public class OyunhaneController : Controller
         {
             ViewData["OgImage"] = $"/images/games/covers/{module.Cover}.webp";
         }
+        else if (HttpContext.RequestServices.GetRequiredService<Nights.Infrastructure.SiteImages>().Find(module.Slug) is { } picture)
+        {
+            ViewData["OgImage"] = picture;
+        }
 
         var vm = new OyunhanePlayViewModel
         {

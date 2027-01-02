@@ -363,6 +363,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const rootEl = document.createElement('div');
     rootEl.className = 'mub-root';
 
+    // Senaryo ve coğrafya görselleri (wwwroot/images/divan); dosya yoksa sade görünüm kalır
+    let sceneImages = {};
+    try { sceneImages = JSON.parse(document.getElementById('divanGameHost')?.dataset.images || '{}'); } catch { /* sade görünüm */ }
+
     // 1. Oyun Öncesi Kurulum & PvP Davet Lobisi Ekranı
     const setupScreenEl = document.createElement('div');
     setupScreenEl.className = 'mub-setup-screen';
@@ -751,6 +755,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const renderGeoBanner = (geo, geoMode) => {
         geoBannerEl.textContent = '';
+        boardEl.classList.toggle('has-scene', Boolean(sceneImages[geo]));
+        boardEl.style.setProperty('--sahne', sceneImages[geo] ? `url("${sceneImages[geo]}")` : 'none');
         const left = document.createElement('div');
         const nameSpan = document.createElement('span');
         nameSpan.className = 'mub-geo-name';
@@ -1118,6 +1124,15 @@ document.addEventListener('DOMContentLoaded', () => {
         HISTORICAL_SCENARIOS.forEach((sc) => {
             const card = document.createElement('div');
             card.className = 'mub-scenario-card';
+
+            if (sceneImages[sc.key]) {
+                const img = document.createElement('img');
+                img.className = 'mub-scenario-img';
+                img.src = sceneImages[sc.key];
+                img.alt = '';
+                img.loading = 'lazy';
+                card.appendChild(img);
+            }
 
             const top = document.createElement('div');
             const badge = document.createElement('span');

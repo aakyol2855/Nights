@@ -50,9 +50,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(ViewData["FullTitle"] as string ?? $"{ViewData["Title"]} - aakyol")</title>
-    <link rel="icon" type="image/png" href="/images/brand/tugra.png" />
-    <link rel="shortcut icon" href="/images/brand/tugra.png" />
-    <link rel="apple-touch-icon" href="/images/brand/tugra.png" />
+    <link rel="icon" type="image/png" sizes="180x180" href="/images/brand/simge-180.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/images/brand/simge-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/images/brand/simge-180.png" />
     <meta name="author" content="Abdulvahab Akyol" />
     <link rel="alternate" type="application/rss+xml" title="@settings.LogoText RSS" href="/rss" />
 
@@ -64,7 +64,7 @@
                      ?? ViewData["OgDescription"] as string
                      ?? settings.QuoteText;
         var ogType = ViewData["OgType"] as string ?? "website";
-        var ogImage = EnsureHttpsUrl(ViewData["OgImage"] as string, "/images/brand/tugra.png");
+        var ogImage = EnsureHttpsUrl(ViewData["OgImage"] as string, Pics.Pick("og-cover", "/images/brand/tugra.png"));
         <link rel="canonical" href="@resolvedCanonical" />
         <link rel="alternate" hreflang="tr" href="@resolvedCanonical" />
         <link rel="alternate" hreflang="en" href="@resolvedCanonical" />

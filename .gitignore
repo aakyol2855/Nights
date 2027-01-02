@@ -29,3 +29,6 @@ Storage/temp-images/
 # Yüklenen tıp kartı paketleri ve resimleri
 Storage/temp-kart/
 Storage/uploads/tip-kartlari/
+
+# Görsellerin asılları (araclar/gorseller.sh)
+gorsel-asillari/

@@ -1203,3 +1203,7 @@
         display: none;
     }
 }
+
+/* Senaryo ve coğrafya görselleri: kartlar okunsun diye tahtada koyu bir örtünün altında durur */
+.mub-scenario-img { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 220px; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 0.8rem; }
+.mub-board.has-scene { background-image: linear-gradient(rgba(5, 9, 17, 0.78), rgba(5, 9, 17, 0.78)), var(--sahne); background-size: cover; background-position: center; }

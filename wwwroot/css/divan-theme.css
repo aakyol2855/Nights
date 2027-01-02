@@ -2149,3 +2149,9 @@ table tbody tr:hover td {
 .helpful-vote button[aria-pressed="true"] { border-color: var(--gold-bright); background: rgba(197, 160, 89, 0.2); }
 #helpfulError:empty { display: none; }
 #helpfulError { color: var(--danger-rose); }
+
+/* Kategori görselleri ve 404 resmi */
+.article-picture { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 1rem; }
+.article-picture.is-banner { aspect-ratio: 3 / 1; margin-bottom: 1.4rem; }
+.status-picture { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); margin-bottom: 1.5rem; }
+@media (max-width: 576px) { .article-picture.is-banner { aspect-ratio: 16 / 9; } }

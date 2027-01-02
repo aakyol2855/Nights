@@ -12,6 +12,10 @@
     ViewData["Title"] = title;
 }
 <div class="status-page">
+    @if (Model == 404 && Pics.Find("404") is { } picture)
+    {
+        <img src="@picture" alt="" class="status-picture" width="1200" height="675" decoding="async" />
+    }
     <p class="status-code">@Model</p>
     <h1>@title</h1>
     <p>@text</p>

@@ -68,6 +68,10 @@
                             {
                                 <img class="oyunhane-game-cover cover-@game.Cover" src="@Url.Content($"~/images/games/covers/{game.Cover}-768.webp")" alt="" width="768" height="512" loading="lazy" decoding="async" />
                             }
+                            else if (Pics.Find(game.Slug) is { } picture)
+                            {
+                                <img class="oyunhane-game-cover" src="@picture" alt="" width="1200" height="630" loading="lazy" decoding="async" />
+                            }
                             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                                 <div class="oyunhane-game-icon" aria-hidden="true">
                                     @if (game.Slug == "mubareze")

@@ -34,6 +34,28 @@ public sealed class SiteImages(IWebHostEnvironment env)
 
     public string Pick(string name, string fallback) => Find(name) ?? fallback;
 
+    /// <summary>Yazı kategorisinin görseli: "Hikmet & Ahlak" için kategori-hikmet-ahlak.</summary>
+    public string? Category(string? category)
+    {
+        if (string.IsNullOrWhiteSpace(category)) return null;
+        var folded = category.ToLower(new System.Globalization.CultureInfo("tr-TR"))
+            .Replace('ı', 'i').Replace('ş', 's').Replace('ğ', 'g').Replace('ü', 'u').Replace('ö', 'o').Replace('ç', 'c').Replace('â', 'a').Replace('î', 'i');
+        var slug = new string(folded.Select(c => char.IsAsciiLetterOrDigit(c) ? c : '-').ToArray());
+        return Find("kategori-" + string.Join('-', slug.Split('-', StringSplitOptions.RemoveEmptyEntries)));
+    }
+
+    /// <summary>Mübareze'nin senaryo ve coğrafya görselleri; olmayanlar listede yer almaz.</summary>
+    public string MubarezeJson => System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string?>
+    {
+        ["plevne_defense"] = Find("senaryo-plevne"),
+        ["vienna_siege"] = Find("senaryo-viyana"),
+        ["mohacs_charge"] = Find("senaryo-mohac"),
+        ["MountainPass"] = Find("cografya-sarp-gecit"),
+        ["SwampMarsh"] = Find("cografya-bataklik"),
+        ["MistyValley"] = Find("cografya-puslu-vadi"),
+        ["OpenSteppe"] = Find("cografya-acik-bozkir")
+    }.Where(p => p.Value != null).ToDictionary());
+
     /// <summary>Hakkımda sayfası ancak Türkçe metin ve fotoğraf birlikte geldiğinde açılır.</summary>
     public bool AboutReady => Text("hakkimda-tr") != null && Find("vahap") != null;
 
